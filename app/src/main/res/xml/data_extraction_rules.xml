@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app keeps a child's food, nappy and medicine history, so nothing is backed up
+  or transferred until a backup design is chosen on purpose.
+
+  Android 12 and higher read these rules; older versions read android:allowBackup="false".
+  Excluding the three top-level domains (root, device_root, external) also excludes the
+  file, database and sharedpref directories inside them.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

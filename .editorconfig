@@ -1,0 +1,6 @@
+root = true
+
+[*.{kt,kts}]
+# Jetpack Compose names @Composable functions in PascalCase, which the
+# function-naming rule would otherwise reject.
+ktlint_function_naming_ignore_when_annotated_with = Composable

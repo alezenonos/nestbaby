@@ -1,0 +1,79 @@
+# CLAUDE.md
+
+Project memory for Claude Code and other coding agents working in this repo.
+
+## What this repo is
+
+nestbaby is an Android app (Kotlin, Jetpack Compose) for mothers and fathers to keep track of a
+baby's food, nappies and medicine. It is at the skeleton stage: one placeholder screen, no tracking
+features yet.
+
+Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests),
+`gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
+`settings.gradle.kts` (modules, repositories), `.github/` (CI workflow, PR template, Dependabot),
+`docs/reports/` (one report per task), `docs/superpowers/` (designs and plans).
+
+## How to work here
+
+- **Follow the `disciplined-delivery` skill** (<https://github.com/alezenonos/disciplined-delivery>):
+  small focused changes; plan and drive tests through the `superpowers` skills; **stop and ask
+  before any git write** (branch, commit, push, PR).
+- **Test first.** No production code without a failing test first. Configuration files and the
+  generated wrapper are the exception.
+- **Before opening a PR, run `code-review-skill` over the diff** and resolve blocking and important
+  findings.
+- **Every PR follows** [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md). No
+  bundled or unrelated changes in one PR.
+- **Every task leaves a report** under [`docs/reports/`](docs/reports/) (from `_TEMPLATE.md`):
+  decisions, what was done, evidence, outstanding items.
+- **A change is done only when CI is green**, not just locally. Reproduce CI before claiming done:
+  ```bash
+  ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew ci
+  ```
+- **Docs stay in sync.** Public declarations that are not self-evident carry KDoc; update the README
+  in the same change that changes behaviour.
+
+## Conventions
+
+- Kotlin official style, enforced by ktlint. The Compose exception to the function-naming rule
+  lives in `.editorconfig`; do not silence rules to get green.
+- Every version is pinned in `gradle/libs.versions.toml`. No dynamic versions.
+- Backups and device transfers are off: `android:allowBackup="false"` and the two rule files in
+  `app/src/main/res/xml/`. Turning them on is a deliberate decision, not a default.
+- No `org.jetbrains.kotlin.android` plugin: AGP 9's built-in Kotlin compiles Kotlin.
+- Unit tests use JUnit 5. The configuration cache is off (see the report of 2026-12-16).
+
+## Working principles (after Andrej Karpathy)
+
+Adapted from Andrej Karpathy's observations on LLM coding pitfalls (distilled by Forrest
+Chang — `multica-ai/andrej-karpathy-skills`). They bias toward caution over speed; use
+judgment on trivial tasks.
+
+### 1. Think before coding
+Don't assume, don't hide confusion, surface tradeoffs. State assumptions explicitly and ask
+when uncertain. If multiple interpretations exist, present them — don't pick silently. If a
+simpler approach exists, say so. If something is unclear, stop and name what's confusing.
+
+### 2. Simplicity first
+Minimum code that solves the problem — nothing speculative. No features beyond what was
+asked; no abstractions for single-use code; no unrequested "flexibility" or "configurability";
+no error handling for impossible scenarios. If you write 200 lines and it could be 50,
+rewrite it. Ask: "would a senior engineer call this overcomplicated?"
+
+### 3. Surgical changes
+Touch only what you must; clean up only your own mess. Don't "improve" adjacent code,
+comments, or formatting; don't refactor what isn't broken; match the existing style even if
+you'd do it differently. Remove imports/variables/functions that *your* change orphaned, but
+leave pre-existing dead code (mention it instead). Every changed line should trace directly
+to the request.
+
+### 4. Goal-driven execution
+Define success criteria, then loop until verified. "Add validation" → "write tests for
+invalid inputs, then make them pass." "Fix the bug" → "write a failing test that reproduces
+it, then make it pass." "Refactor X" → "ensure tests pass before and after." For multi-step
+work, state a brief plan with a verification check per step.
+
+---
+
+Source: <https://github.com/multica-ai/andrej-karpathy-skills> — Karpathy's commentary on LLM
+coding pitfalls, distilled into these guidelines.

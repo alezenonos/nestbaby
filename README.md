@@ -1,0 +1,62 @@
+# nestbaby
+
+nestbaby is an Android app for mothers and fathers to keep track of a baby's food, nappies and
+medicine. It is
+at the skeleton stage: the app builds and shows a placeholder screen, and none of the tracking
+features exist yet.
+
+## Requirements
+
+- JDK 21 (17 or newer works).
+- Android SDK platform 37.1 and build-tools 36.0.0. The Android Gradle plugin downloads what is
+  missing, as long as the SDK licences are accepted.
+- The SDK location, in one of two ways: export `ANDROID_HOME`, or create `local.properties` with
+  `sdk.dir=/path/to/Android/sdk` (Android Studio writes this file when it opens the project).
+  Without it the build fails with `SDK location not found`.
+
+## Getting started
+
+Open the project in Android Studio and run the `app` configuration, or use the command line:
+
+```bash
+./gradlew assembleDebug    # builds app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug     # installs it on a connected device or emulator
+```
+
+## Checks
+
+`./gradlew ci` is the exact command CI runs. It runs every check below in one go.
+
+| Command | What it checks |
+|---|---|
+| `./gradlew ci` | Everything below. GitHub Actions runs this on every push and pull request. |
+| `./gradlew :app:ktlintCheck` | Kotlin style, with ktlint |
+| `./gradlew :app:ktlintFormat` | Fixes the style problems ktlint can fix |
+| `./gradlew :app:lintDebug` | Android Lint |
+| `./gradlew :app:testDebugUnitTest` | Unit tests (JUnit 5) |
+| `./gradlew :app:assembleDebug` | The debug build |
+
+## Project layout
+
+```
+app/                       The Android application module
+  src/main/                Manifest, resources and Kotlin sources
+  src/test/                Unit tests
+gradle/libs.versions.toml  Every dependency and plugin version
+build.gradle.kts           Root build file; defines the ci task
+settings.gradle.kts        Modules and repositories
+.editorconfig              ktlint settings
+.github/workflows/ci.yml   CI: runs ./gradlew ci
+docs/reports/              One report per task
+CLAUDE.md                  Conventions for coding agents
+CONTRIBUTING.md            How to contribute
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): one branch per focused change, `./gradlew ci` green, a task
+report, and the pull request template filled in.
+
+## Licence
+
+No licence has been chosen yet.

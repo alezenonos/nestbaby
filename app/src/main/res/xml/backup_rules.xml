@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and lower read these rules; Android 12 and higher read data_extraction_rules.xml.
+
+  android:allowBackup="false" already switches backup off on these versions. This file states
+  the same intent in the format they understand, as the platform requires when minSdk is below 31.
+-->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="device_root" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

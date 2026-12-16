@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+
+# Local configuration (machine-specific, never committed)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+
+# Kotlin
+.kotlin/
+
+# Build outputs
+*.apk
+*.aab
+
+# Signing keys
+*.jks
+*.keystore
+
+# OS
+.DS_Store
