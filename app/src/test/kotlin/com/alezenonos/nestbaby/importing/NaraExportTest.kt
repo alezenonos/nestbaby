@@ -315,6 +315,19 @@ class NaraExportTest {
     }
 
     @Test
+    fun `ignores a blank line rather than report it as skipped`() {
+        val result =
+            import(
+                row("Type" to "Diaper", "[Diaper] Type" to "Wet", "_activityKey" to "t-wet"),
+                "",
+                row("Type" to "Diaper", "[Diaper] Type" to "Dirty", "_activityKey" to "t-dirty"),
+            )
+
+        assertEquals(listOf("t-wet", "t-dirty"), result.entries.map { it.sourceId })
+        assertTrue(result.skipped.isEmpty())
+    }
+
+    @Test
     fun `refuses a file that is not this export`() {
         assertThrows<IllegalArgumentException> { readNaraExport("Date,Amount\n2026-01-01,5\n") }
     }

@@ -48,6 +48,11 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
 - Kover fails CI below 80% line coverage of non-UI code; composables are covered by screenshot
   tests instead. A new screen gets a `@PreviewTest` in `app/src/screenshotTest/`; record its
   reference with `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` and commit the PNG.
+- PIT mutation testing (`:app:pitestDebug`, part of `ci`) fails below 90% test strength: of the
+  small code changes it makes on lines the tests run, at least 90% must make a test fail. A survivor
+  in the report is usually logic no test checks: add an assertion rather than lower the bar. Some
+  survivors sit in Kotlin's inlined standard-library code (line numbers past the end of the file)
+  and change nothing a test could see.
 - A bug fix starts with a regression test that reproduces the bug.
 - Integration tests (`app/src/androidTest`, JUnit 4 because the Android runner needs it) run on
   an emulator in a separate CI job: `./gradlew :app:pixel6Api36DebugAndroidTest`.
