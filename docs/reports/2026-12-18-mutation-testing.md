@@ -6,8 +6,8 @@
 | Last edited | 2026-12-18 |
 | Author | Claude (Claude Code, cloud session) |
 | Human partner | Alexandros |
-| Status | Complete (pending CI on the PR) |
-| Related | Branch `claude/project-thread-a3y895` |
+| Status | Complete |
+| Related | PR #17, branch `claude/project-thread-a3y895` |
 
 ## Task
 
@@ -60,6 +60,7 @@ All run locally in a cloud container (no emulator there; CI runs the integration
 | `:app:pitestDebug` after the test | Test strength 96% (131 of 137 covered mutations killed) |
 | Threshold temporarily set to 99 | Fails: `Test strength score of 96 is below threshold of 99` (reverted to 90) |
 | `./gradlew ci` | `BUILD SUCCESSFUL` (after retries for Maven Central HTTP 429) |
+| CI on PR #17 (commit 4aa9d0a) | All three jobs green: lint/test/build (with PIT), emulator, schema |
 
 ## Outstanding / next steps
 
