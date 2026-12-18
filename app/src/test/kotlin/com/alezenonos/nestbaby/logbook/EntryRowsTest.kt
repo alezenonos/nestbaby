@@ -1,0 +1,164 @@
+package com.alezenonos.nestbaby.logbook
+
+import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+// Expected values come from the design's table (docs/superpowers/specs/2026-12-18-logging-database-design.md)
+// and from clock arithmetic done by hand, not from running the converter.
+class EntryRowsTest {
+    private val nicosia = ZoneId.of("Asia/Nicosia")
+    private val london = ZoneId.of("Europe/London")
+    private val twoPm = LocalDateTime.of(2026, 12, 18, 14, 0)
+
+    private val me =
+        object : LogContext {
+            override val authorId = "user-me"
+            override val familyId = "family-1"
+            override val childId = "child-1"
+
+            override fun nameOf(userId: String) = if (userId == "user-sam") "Sam" else "Someone"
+        }
+
+    private fun assertDetails(
+        json: String,
+        row: EntryRow,
+    ) = assertEquals(Json.parseToJsonElement(json), Json.parseToJsonElement(row.details))
+
+    private fun row(
+        type: String,
+        details: String,
+        author: String = "user-me",
+    ) = EntryRow(
+        id = "e1",
+        familyId = "family-1",
+        childId = "child-1",
+        type = type,
+        occurredAt = "2026-12-18T12:00:00Z",
+        timeZone = "Asia/Nicosia",
+        details = details,
+        authorId = author,
+    )
+
+    @Test
+    fun `a row carries the family, child, author, moment and time zone`() {
+        val row = Entry.Temperature(twoPm, YOU, 379, id = "e9").toRow(me, nicosia)
+        assertEquals("e9", row.id)
+        assertEquals("family-1", row.familyId)
+        assertEquals("child-1", row.childId)
+        assertEquals("user-me", row.authorId)
+        assertEquals("2026-12-18T12:00:00Z", row.occurredAt)
+        assertEquals("Asia/Nicosia", row.timeZone)
+    }
+
+    @Test
+    fun `a bottle is saved as in the design`() {
+        val row = Entry.Bottle(twoPm, YOU, 120, Milk.FORMULA).toRow(me, nicosia)
+        assertEquals("bottle", row.type)
+        assertDetails("""{"ml":120,"milk":"formula"}""", row)
+        val noted = Entry.Bottle(twoPm, YOU, 90, Milk.EXPRESSED, note = "sleepy").toRow(me, nicosia)
+        assertDetails("""{"ml":90,"milk":"expressed","note":"sleepy"}""", noted)
+    }
+
+    @Test
+    fun `a breastfeed, solids and nappy are saved as in the design`() {
+        val feed = Entry.Breastfeed(twoPm, YOU, Side.LEFT, 12).toRow(me, nicosia)
+        assertEquals("breastfeed", feed.type)
+        assertDetails("""{"side":"left","minutes":12}""", feed)
+        val solids = Entry.Solids(twoPm, YOU, "Banana", 20).toRow(me, nicosia)
+        assertEquals("solids", solids.type)
+        assertDetails("""{"food":"Banana","grams":20}""", solids)
+        val nappy = Entry.Nappy(twoPm, YOU, NappyKind.WET, rash = false).toRow(me, nicosia)
+        assertEquals("nappy", nappy.type)
+        assertDetails("""{"kind":"wet","rash":false}""", nappy)
+        val both = Entry.Nappy(twoPm, YOU, NappyKind.BOTH, rash = true, note = "red").toRow(me, nicosia)
+        assertDetails("""{"kind":"both","rash":true,"note":"red"}""", both)
+    }
+
+    @Test
+    fun `a medicine keeps the dose exactly as typed`() {
+        val row = Entry.Medicine(twoPm, YOU, "Calpol", "2.5", DoseUnit.ML).toRow(me, nicosia)
+        assertEquals("medicine", row.type)
+        assertDetails("""{"name":"Calpol","amount":"2.5","unit":"ml"}""", row)
+        val back = row.toEntry(me, nicosia)!!
+        assertEquals("Medicine · Calpol", back.title)
+        assertEquals("2.5 ml", back.detail)
+    }
+
+    @Test
+    fun `a temperature and a vaccine are saved as in the design`() {
+        val temp = Entry.Temperature(twoPm, YOU, 379).toRow(me, nicosia)
+        assertEquals("temperature", temp.type)
+        assertDetails("""{"tenths":379}""", temp)
+        val vaccine = Entry.Vaccine(twoPm, YOU, "MMR").toRow(me, nicosia)
+        assertEquals("vaccine", vaccine.type)
+        assertDetails("""{"name":"MMR"}""", vaccine)
+    }
+
+    @Test
+    fun `every kind comes back as it was saved`() {
+        val entries =
+            listOf(
+                Entry.Bottle(twoPm, YOU, 120, Milk.FORMULA, note = "sleepy"),
+                Entry.Breastfeed(twoPm, YOU, Side.RIGHT, 7),
+                Entry.Solids(twoPm, YOU, "Avocado", 35),
+                Entry.Nappy(twoPm, YOU, NappyKind.DIRTY, rash = true),
+                Entry.Medicine(twoPm, YOU, "Nurofen", "0.75", DoseUnit.DROPS),
+                Entry.Temperature(twoPm, YOU, 412),
+                Entry.Vaccine(twoPm, YOU, "6-in-1"),
+            )
+        entries.forEach { assertEquals(it, it.toRow(me, nicosia).toEntry(me, nicosia)) }
+    }
+
+    @Test
+    fun `a time is shown on the clock of the phone reading it`() {
+        // 12:00 UTC on 18 December: 14:00 in Nicosia (UTC+2), 12:00 in London (UTC+0).
+        val row = row("vaccine", """{"name":"MMR"}""")
+        assertEquals(LocalDateTime.of(2026, 12, 18, 14, 0), row.toEntry(me, nicosia)!!.at)
+        assertEquals(LocalDateTime.of(2026, 12, 18, 12, 0), row.toEntry(me, london)!!.at)
+    }
+
+    @Test
+    fun `summer time is followed`() {
+        // 12:00 UTC on 1 July: London is on summer time (UTC+1), so 13:00.
+        val row = row("vaccine", """{"name":"MMR"}""").copy(occurredAt = "2026-07-01T12:00:00Z")
+        assertEquals(LocalDateTime.of(2026, 7, 1, 13, 0), row.toEntry(me, london)!!.at)
+    }
+
+    @Test
+    fun `own entries say You and the other parent's show their name`() {
+        assertEquals(YOU, row("vaccine", """{"name":"MMR"}""").toEntry(me, nicosia)!!.by)
+        assertEquals("Sam", row("vaccine", """{"name":"MMR"}""", author = "user-sam").toEntry(me, nicosia)!!.by)
+        assertEquals("Someone", row("vaccine", """{"name":"MMR"}""", author = "user-x").toEntry(me, nicosia)!!.by)
+    }
+
+    @Test
+    fun `last changed is shown only once the server records a later change`() {
+        val base = row("vaccine", """{"name":"MMR"}""", author = "user-sam")
+        val created = "2026-12-18T12:00:01Z"
+        val later = "2026-12-18T12:30:00Z"
+
+        fun changer(
+            by: String?,
+            updated: String,
+        ) = base.copy(updatedBy = by, createdAt = created, updatedAt = updated).toEntry(me, nicosia)!!.changedBy
+        assertNull(base.toEntry(me, nicosia)!!.changedBy)
+        assertNull(changer("user-me", created))
+        assertNull(changer(null, later))
+        assertEquals(YOU, changer("user-me", later))
+        assertEquals("Sam", changer("user-sam", later))
+    }
+
+    @Test
+    fun `unreadable rows are skipped`() {
+        assertNull(row("nap", "{}").toEntry(me, nicosia))
+        assertNull(row("medicine", "{}").toEntry(me, nicosia))
+        assertNull(row("medicine", "not json").toEntry(me, nicosia))
+        assertNull(row("bottle", """{"ml":"lots","milk":"formula"}""").toEntry(me, nicosia))
+        assertNull(row("bottle", """{"ml":120,"milk":"cow"}""").toEntry(me, nicosia))
+        assertNull(row("vaccine", """{"name":"MMR"}""").copy(occurredAt = "yesterday").toEntry(me, nicosia))
+    }
+}

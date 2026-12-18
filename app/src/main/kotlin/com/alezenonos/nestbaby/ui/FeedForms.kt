@@ -22,6 +22,7 @@ import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.START_GRAMS
 import com.alezenonos.nestbaby.logbook.START_MINUTES
 import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.stepGrams
 import com.alezenonos.nestbaby.logbook.stepMinutes
 import java.time.LocalDateTime

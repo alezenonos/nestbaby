@@ -46,6 +46,7 @@ import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.SampleBaby
+import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.ageText
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.medicineNames
