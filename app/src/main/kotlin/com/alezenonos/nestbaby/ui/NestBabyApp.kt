@@ -67,7 +67,8 @@ internal data class Shown(
 )
 
 /**
- * The draft app: tabs, the + sheet and the logging forms, over sample data held in memory.
+ * The app: tabs, the + sheet, the logging forms and the Entry screen, over the entries in [store], or over
+ * sample entries held in memory when there is none.
  *
  * [clock] gives the current time; screenshot tests pass a fixed one. [ticking] refreshes it every
  * second so timers move; tests turn it off.
@@ -78,6 +79,7 @@ fun NestBabyApp(
     ticking: Boolean = true,
     startTab: Tab = Tab.TODAY,
     startFeed: RunningFeed? = null,
+    store: EntryStore? = null,
 ) {
     var now by remember { mutableStateOf(clock()) }
     if (ticking) {
@@ -88,9 +90,11 @@ fun NestBabyApp(
             }
         }
     }
-    // Saveable so the log, an open form or entry and a running feed survive rotation; nothing persists past closing.
-    val store = rememberSaveable(saver = storeSaver) { InMemoryEntryStore(sampleLogbook(clock())) }
-    val book by store.book.collectAsState()
+    // Without a [store] the app shows sample entries, saveable so they survive rotation but not closing the app.
+    // An open form or entry and a running feed are saveable either way.
+    val sample = rememberSaveable(saver = storeSaver) { InMemoryEntryStore(sampleLogbook(clock())) }
+    val active = store ?: sample
+    val book by active.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
     var feed by rememberSaveable { mutableStateOf(startFeed) }
@@ -103,12 +107,12 @@ fun NestBabyApp(
         open != null -> {
             BackHandler { form = null }
             FormHost(open, shown, onFeed = { feed = it }) { saved ->
-                saved.forEach(store::add)
+                saved.forEach(active::add)
                 if (saved.isNotEmpty()) tab = Tab.TODAY
                 form = null
             }
         }
-        entry != null -> EntryHost(entry, shown, store) { opened = null }
+        entry != null -> EntryHost(entry, shown, active) { opened = null }
         else -> MainScreen(tab, shown, onTab = { tab = it }, onForm = { form = it }, onOpen = { opened = it.id })
     }
 }
