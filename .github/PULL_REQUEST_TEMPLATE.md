@@ -60,6 +60,12 @@ Adapted from obra/superpowers' PULL_REQUEST_TEMPLATE.md.
 - [ ] `./gradlew ci` is green locally, and CI is green on this branch
 - [ ] New behaviour is covered by tests written before the code
 - [ ] This change was tested adversarially, not just on the happy path
+      (negative and boundary cases)
+- [ ] Expected values in new tests come from the spec or the domain, not from the code
+- [ ] The task report lists each claim with its status and evidence class, and what was
+      not assessed
+- [ ] If this touches a critical instance in `docs/assurance/assessment-plan.md`, its status
+      there is updated
 
 ## Human review
 - [ ] A human has reviewed the COMPLETE proposed diff before submission
