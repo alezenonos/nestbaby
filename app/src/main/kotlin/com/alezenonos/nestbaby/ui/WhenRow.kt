@@ -44,6 +44,8 @@ internal fun WhenRow(
 ) {
     val today = now.toLocalDate()
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+    // The day the form opened on: a time taken as last night can be corrected back to it.
+    val formDay = rememberSaveable { at.toLocalDate() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel("When")
         OutlinedButton(onClick = { picking = if (pickDate) Picking.DATE else Picking.TIME }) {
@@ -59,8 +61,11 @@ internal fun WhenRow(
         Picking.TIME ->
             TimeDialog(at, onDismiss = { picking = null }) { hour, minute ->
                 // Without a date picker, a time well after now means last night (see timeOnDay).
-                val picked = if (pickDate) at.toLocalDate().atTime(hour, minute) else timeOnDay(at, hour, minute, now)
-                onChange(picked)
+                if (pickDate) {
+                    onChange(at.toLocalDate().atTime(hour, minute))
+                } else {
+                    onChange(timeOnDay(formDay, hour, minute, now))
+                }
                 picking = null
             }
         null -> Unit

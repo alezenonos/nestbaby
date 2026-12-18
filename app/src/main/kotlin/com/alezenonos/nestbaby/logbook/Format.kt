@@ -72,15 +72,16 @@ private fun plural(
 private const val HOURS_AHEAD_ALLOWED = 1L
 
 /**
- * [hour]:[minute] on [at]'s day, as picked on a form's time picker. A time more than an hour after
+ * [hour]:[minute] on [day], as picked on a form's time picker. A time more than an hour after
  * [now] cannot have happened yet, so it is taken as the day before: at 00:10, "23:50" is last night.
+ * [day] is the day the form opened on, not the last time picked, so a correction can come back to it.
  */
 fun timeOnDay(
-    at: LocalDateTime,
+    day: LocalDate,
     hour: Int,
     minute: Int,
     now: LocalDateTime,
 ): LocalDateTime {
-    val picked = at.toLocalDate().atTime(hour, minute)
+    val picked = day.atTime(hour, minute)
     return if (picked.isAfter(now.plusHours(HOURS_AHEAD_ALLOWED))) picked.minusDays(1) else picked
 }

@@ -35,6 +35,7 @@ proof's on-device database is on the open sync PR (21), so it could not be built
 | Temperature storage | Double; tenths as an integer | Tenths | Always one decimal, no float noise | Agent |
 | Today's health card | Detail only; name and dose | `Entry.brief`: "Paracetamol 2.5 ml" | The new row detail would have dropped the name | Agent |
 | A time picked after midnight | Leave; date picker on every form; rule | More than an hour after now means the day before | Review finding: 23:50 picked at 00:10 was saved nearly a day ahead | Agent |
+| Correcting a time taken as last night | Keep last picked day; keep the form's starting day | Times are read against the day the form opened on | Codex review on PR 22: 23:50 then 00:05 at 00:10 stayed on the day before | Agent |
 | "Last changed by" | Always; only when someone else changed it | Only when someone else | The design says "when different" | Agent (review finding) |
 
 Every ruling made during the build is in the execution ledger and summarised in the PR.
