@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.logbook
 
+import java.io.Serializable
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -20,11 +21,15 @@ data class DaySummary(
     val health: Int,
 )
 
-/** An immutable list of entries, always newest first. */
+/** An immutable list of entries, always newest first. Serializable so it survives screen rotation. */
 class Logbook(
     entries: List<Entry>,
-) {
+) : Serializable {
     val entries: List<Entry> = entries.sortedByDescending { it.at }
+
+    private companion object {
+        private const val serialVersionUID = 1L
+    }
 
     /** A new logbook with [entry] added in its place by time. */
     fun add(entry: Entry): Logbook = Logbook(entries + entry)

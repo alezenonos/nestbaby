@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -78,10 +81,11 @@ fun NestBabyApp(
             }
         }
     }
-    var book by remember { mutableStateOf(sampleLogbook(clock())) }
+    // Saveable so the log, an open form and a running feed survive rotation; nothing persists past closing.
+    var book by rememberSaveable { mutableStateOf(sampleLogbook(clock())) }
     var tab by rememberSaveable { mutableStateOf(startTab) }
-    var form by remember { mutableStateOf<LogChoice?>(null) }
-    var feed by remember { mutableStateOf(startFeed) }
+    var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
+    var feed by rememberSaveable { mutableStateOf(startFeed) }
 
     val open = form
     if (open == null) {
@@ -114,7 +118,8 @@ private fun FormHost(
 ) {
     val onClose = { onDone(emptyList()) }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.padding(top = 24.dp)) {
+        // Edge to edge: keep the form clear of the status bar, navigation bar and keyboard.
+        Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             when (open) {
                 LogChoice.BOTTLE ->
                     BottleScreen(now, onClose) { ml, milk, note ->

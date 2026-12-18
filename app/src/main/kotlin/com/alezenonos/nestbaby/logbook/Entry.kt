@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.logbook
 
+import java.io.Serializable
 import java.time.LocalDateTime
 
 /** The tracker's groups of entries, used by the Timeline's filter chips. */
@@ -36,7 +37,7 @@ enum class Side(
  *
  * [title] and [detail] are the two lines a list row shows; [by] is who logged it.
  */
-sealed interface Entry {
+sealed interface Entry : Serializable {
     val at: LocalDateTime
     val by: String
     val category: Category

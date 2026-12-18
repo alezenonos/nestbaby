@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.logbook
 
+import java.io.Serializable
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -13,7 +14,11 @@ data class RunningFeed(
     val started: LocalDateTime,
     val side: Side,
     val earlier: List<Entry.Breastfeed> = emptyList(),
-) {
+) : Serializable {
+    private companion object {
+        private const val serialVersionUID = 1L
+    }
+
     /** When the whole feed began, for the timer. */
     val began: LocalDateTime get() = earlier.firstOrNull()?.at ?: started
 
