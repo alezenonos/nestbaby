@@ -8,9 +8,11 @@ nestbaby is an Android app (Kotlin, Jetpack Compose) for mothers and fathers to 
 baby's food, nappies and medicine. It is at the skeleton stage: one placeholder screen, no tracking
 features yet.
 
-Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests),
+Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
+`src/screenshotTest` screenshot tests, `src/androidTest` integration tests),
 `gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
-`settings.gradle.kts` (modules, repositories), `.github/` (CI workflow, PR template, Dependabot),
+`settings.gradle.kts` (modules, repositories), `config/detekt/` (detekt overrides),
+`.github/` (CI workflow, PR template, Dependabot),
 `docs/reports/` (one report per task), `docs/superpowers/` (designs and plans).
 
 ## How to work here
@@ -35,13 +37,20 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
 
 ## Conventions
 
-- Kotlin official style, enforced by ktlint. The Compose exception to the function-naming rule
-  lives in `.editorconfig`; do not silence rules to get green.
+- Kotlin official style, enforced by ktlint; detekt checks code smells and Android Lint fails on
+  any warning. The Compose exceptions live in `.editorconfig` and `config/detekt/detekt.yml`; do
+  not silence rules to get green.
 - Every version is pinned in `gradle/libs.versions.toml`. No dynamic versions.
 - Backups and device transfers are off: `android:allowBackup="false"` and the two rule files in
   `app/src/main/res/xml/`. Turning them on is a deliberate decision, not a default.
 - No `org.jetbrains.kotlin.android` plugin: AGP 9's built-in Kotlin compiles Kotlin.
 - Unit tests use JUnit 5. The configuration cache is off (see the report of 2026-12-16).
+- Kover fails CI below 80% line coverage of non-UI code; composables are covered by screenshot
+  tests instead. A new screen gets a `@PreviewTest` in `app/src/screenshotTest/`; record its
+  reference with `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` and commit the PNG.
+- A bug fix starts with a regression test that reproduces the bug.
+- Integration tests (`app/src/androidTest`, JUnit 4 because the Android runner needs it) run on
+  an emulator in a separate CI job: `./gradlew :app:pixel6Api36DebugAndroidTest`.
 
 ## Working principles (after Andrej Karpathy)
 

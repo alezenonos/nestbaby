@@ -35,9 +35,14 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew ci` | Everything below. GitHub Actions runs this on every pull request and every push to `main`. |
 | `./gradlew :app:ktlintCheck` | Kotlin style, with ktlint |
 | `./gradlew :app:ktlintFormat` | Fixes the style problems ktlint can fix |
-| `./gradlew :app:lintDebug` | Android Lint |
+| `./gradlew :app:detektMain :app:detektTest` | Code smells and complexity, with detekt (overrides in `config/detekt/detekt.yml`) |
+| `./gradlew :app:lintDebug` | Android Lint; any warning fails the build |
 | `./gradlew :app:testDebugUnitTest` | Unit tests (JUnit 5) |
+| `./gradlew :app:koverVerifyDebug` | Fails if unit tests cover under 80% of non-UI lines (`:app:koverHtmlReportDebug` shows the gaps) |
+| `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` | Screenshot regression tests: renders each `@PreviewTest` in `app/src/screenshotTest/` and compares it with the committed reference image |
+| `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
+| `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job. Needs hardware virtualisation (KVM on Linux) |
 
 ## Project layout
 
@@ -45,6 +50,10 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 app/                       The Android application module
   src/main/                Manifest, resources and Kotlin sources
   src/test/                Unit tests
+  src/androidTest/         Integration tests (run on a device or emulator)
+  src/screenshotTest/      Screenshot tests (@PreviewTest composables)
+  src/screenshotTestDefaultDebug/reference/  Reference images for them
+config/detekt/             detekt rule overrides
 gradle/libs.versions.toml  Every dependency and plugin version
 build.gradle.kts           Root build file; defines the ci task
 settings.gradle.kts        Modules and repositories
