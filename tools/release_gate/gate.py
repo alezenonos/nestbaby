@@ -126,7 +126,9 @@ def statuses(claims, suites):
                         "which is not a critical instance in the assessment plan")
                 found[claim_id].append((suite, case))
 
-    missing_suite = any(not suite.cases for suite in suites)
+    # A suite that ran no test (none at all, or every one skipped) gives no evidence.
+    missing_suite = any(
+        all(case.outcome == "skipped" for case in suite.cases) for suite in suites)
     results = {}
     for claim_id, pairs in found.items():
         outcomes = {case.outcome for _, case in pairs}

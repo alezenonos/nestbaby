@@ -159,6 +159,14 @@ class Statuses(unittest.TestCase):
         self.assertEqual(r["C2"].status, "FAIL")
         self.assertEqual(r["C3"].status, "BLOCKED")
 
+    def test_a_suite_whose_tests_were_all_skipped_counts_as_missing(self):
+        suites = [
+            gate.Suite("unit", "ISOLATED", [gate.Case("C1 ok", "T", "passed")]),
+            gate.Suite("emulator", "INTEGRATED", [gate.Case("plain", "T", "skipped")]),
+        ]
+        r = results_for(suites=suites)
+        self.assertEqual(r["C1"].status, "BLOCKED")
+
     def test_evidence_classes_come_from_the_suites_that_hold_the_tests(self):
         suites = [
             gate.Suite("unit", "ISOLATED", [gate.Case("C2 a", "T", "passed")]),
