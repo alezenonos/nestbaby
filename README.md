@@ -28,11 +28,15 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 
 ## Checks
 
-`./gradlew ci` is the exact command CI runs. It runs every check below in one go.
+`./gradlew ci` runs every Gradle check below in one go; run it before every push. To save Actions
+minutes, GitHub runs the lighter `ciQuick` and the schema tests on pull requests, and the full `ci`,
+the schema tests and the emulator tests on every push to `main`. To run the full set on a branch
+before merging, start the CI workflow by hand (Actions > CI > Run workflow).
 
 | Command | What it checks |
 |---|---|
-| `./gradlew ci` | Everything below. GitHub Actions runs this on every pull request and every push to `main`. |
+| `./gradlew ci` | Every Gradle check below. GitHub Actions runs it on every push to `main` |
+| `./gradlew ciQuick` | `ci` without mutation testing. GitHub Actions runs it on every pull request |
 | `./gradlew :app:ktlintCheck` | Kotlin style, with ktlint |
 | `./gradlew :app:ktlintFormat` | Fixes the style problems ktlint can fix |
 | `./gradlew :app:detektMain :app:detektTest` | Code smells and complexity, with detekt (overrides in `config/detekt/detekt.yml`) |
@@ -44,7 +48,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
 | `supabase/tests/run.sh` | Backend schema tests: applies the migrations to a throwaway database on a local Postgres and checks the access rules. Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools and a server you can create databases and roles on |
-| `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job. Needs hardware virtualisation (KVM on Linux) |
+| `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux) |
 
 ## Project layout
 

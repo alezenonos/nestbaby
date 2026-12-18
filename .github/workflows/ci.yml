@@ -1,9 +1,14 @@
 name: CI
 
+# Actions minutes are limited on a private repo, so pull requests get the quick checks and the
+# backend schema tests. Pushes to main also run mutation testing and the emulator tests, the two
+# costly checks. To run those on a pull request's branch before merging, start this workflow by
+# hand: Actions > CI > Run workflow, and pick the branch.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,8 +35,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+      # Pull requests: ciQuick. Main and hand-started runs: ci, which adds mutation testing.
       - name: Run the CI checks
-        run: ./gradlew ci
+        run: ./gradlew ${{ github.event_name == 'pull_request' && 'ciQuick' || 'ci' }}
       # On failure, keep the reports (Lint, detekt, coverage, screenshot diffs) for download.
       - name: Upload reports
         if: failure()
@@ -43,6 +49,8 @@ jobs:
 
   integration:
     name: Integration tests (emulator)
+    # Booting an emulator is the costliest job: main and hand-started runs only.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

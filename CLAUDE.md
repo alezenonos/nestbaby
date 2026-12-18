@@ -70,7 +70,7 @@ then **R3**; the reason, the planned controls and their status are in
 - Kover fails CI below 80% line coverage of non-UI code; composables are covered by screenshot
   tests instead. A new screen gets a `@PreviewTest` in `app/src/screenshotTest/`; record its
   reference with `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` and commit the PNG.
-- PIT mutation testing (`:app:pitestDebug`, part of `ci`) fails below 90% test strength: of the
+- PIT mutation testing (`:app:pitestDebug`, part of `ci` but not `ciQuick`) fails below 90% test strength: of the
   small code changes it makes on lines the tests run, at least 90% must make a test fail. A survivor
   in the report is usually logic no test checks: add an assertion rather than lower the bar. Some
   survivors sit in Kotlin's inlined standard-library code (line numbers past the end of the file)
@@ -78,6 +78,10 @@ then **R3**; the reason, the planned controls and their status are in
 - A bug fix starts with a regression test that reproduces the bug.
 - Integration tests (`app/src/androidTest`, JUnit 4 because the Android runner needs it) run on
   an emulator in a separate CI job: `./gradlew :app:pixel6Api36DebugAndroidTest`.
+- To save Actions minutes, pull requests on GitHub run only `ciQuick` and the schema tests;
+  mutation and emulator tests run on pushes to `main`. Run the full `./gradlew ci` locally before
+  every push. When a change touches the app's screens or behaviour on a device, start the CI
+  workflow by hand on the branch so the emulator tests run before the owner merges.
 
 ## Working principles (after Andrej Karpathy)
 
