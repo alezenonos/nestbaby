@@ -69,7 +69,7 @@ class SyncedTablesTest {
                         .filter { it != "id" }
                         .toMutableSet()
             }
-        Regex("""alter table public\.(\w+) add column (\w+)""").findAll(sql).forEach { match ->
+        Regex("""alter table public\.(\w+)\s+add column (\w+)""").findAll(sql).forEach { match ->
             columns.getOrPut(match.groupValues[1]) { mutableSetOf() } += match.groupValues[2]
         }
         return columns

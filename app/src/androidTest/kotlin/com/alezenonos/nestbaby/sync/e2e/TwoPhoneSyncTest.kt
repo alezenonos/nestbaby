@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -178,6 +179,7 @@ class TwoPhoneSyncTest {
                         put("child_id", UUID.randomUUID().toString())
                         put("child_name", "Test baby")
                         put("birth_date", "2026-01-01")
+                        put("display_name", "Parent A")
                     },
                 ).decodeList<JsonObject>()
                 .single()["family_id"]!!
@@ -192,7 +194,17 @@ class TwoPhoneSyncTest {
                     phoneA.client.postgrest
                         .rpc("create_invitation", buildJsonObject { put("target_family", familyId) })
                         .decodeAs<String>()
-                phoneB.client.postgrest.rpc("accept_invitation", buildJsonObject { put("code", code) })
+                val answer =
+                    phoneB.client.postgrest
+                        .rpc(
+                            "accept_invitation",
+                            buildJsonObject {
+                                put("code", code)
+                                put("display_name", "Parent B")
+                            },
+                        ).decodeList<JsonObject>()
+                        .single()
+                check(answer["refusal"] is JsonNull) { "Invitation refused: ${answer["refusal"]}" }
             }
 
             else -> {
