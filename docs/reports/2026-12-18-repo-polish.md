@@ -32,7 +32,7 @@ README's status written against it.
 | Naming in docs | Name the backend products; stay neutral | Stay neutral in prose; file paths keep their names | Repo docs avoid naming vendors and other apps | Human (standing rule) |
 | Line endings | Force CRLF on `gradlew.bat`; leave it as committed | `*.bat -text` | Forcing CRLF would rewrite the generated wrapper script in the index | Agent |
 | Licence | None; MIT; Apache 2.0 | None for now: all rights reserved, said plainly in the README | A family app gains nothing yet from an open licence, and one cannot be taken back from copies | Alexandros (2026-12-18) |
-| Security reports | Contact by other means; GitHub private vulnerability reporting | GitHub private reporting, turned on for the repository | The repository is public; reports stay private and need no address in the repo | Agent, under Alexandros's go-ahead |
+| Security reports | Contact by other means; GitHub private vulnerability reporting | GitHub private reporting | The repository is public; reports stay private and need no address in the repo | Agent, under Alexandros's go-ahead |
 | Code of conduct | Add one; leave it out | Left out | A private family project with one maintainer gains nothing from it | Agent |
 
 ## What was done
@@ -40,8 +40,8 @@ README's status written against it.
 - `README.md`: badges, contents, "What it does", "Status", "Privacy", the checks split into `ci`
   and separate CI jobs, layout and contributing updated, and a clearer licence statement.
 - `SECURITY.md`: how to report a problem privately and what counts.
-- GitHub settings (not files): private vulnerability reporting on, a description and topics set,
-  the unused wiki turned off.
+- GitHub settings (not files) could not be changed from the agent's session, which may not write
+  repository settings; they are listed under outstanding items.
 - `.github/ISSUE_TEMPLATE/`: bug report and feature request forms, blank issues off, and a link to
   private security reporting.
 - `.github/CODEOWNERS`: the maintainer reviews every change.
@@ -60,6 +60,10 @@ README's status written against it.
 
 ## Outstanding / next steps
 
+- Owner, in the repository's Settings: turn on private vulnerability reporting (Security >
+  Advisories); until then the link in `SECURITY.md` works only for the maintainer.
+- Owner, in the repository's About box: a description and topics; turn off the unused wiki
+  (Settings > Features).
 - A licence, if the owner later wants others to reuse the code.
 - Branch protection for `main` (required checks, code-owner review) is a GitHub setting the owner
   may want; not changed here.
