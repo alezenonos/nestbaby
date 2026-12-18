@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code, cloud session) |
 | Human partner | Alexandros |
 | Status | In progress (PR open, awaiting review) |
-| Related | branch `claude/project-thread-kcoomr` |
+| Related | PR #19, branch `claude/project-thread-kcoomr` |
 
 ## Task
 
@@ -54,7 +54,7 @@ and silent assumptions.
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | The plan covers the framework's R2 REQUIRED list | Script: every ID marked REQUIRED in the R2 column of `methodology/baselines.md` (framework main, 2026-12-18) is searched for in the plan | All 70 IDs present as planned or NOT_APPLICABLE | First run found 4 missing (L6-AGR-11, L6-AIN-14, L6-TPA-15, L6-CHG-16), added; second run 0 missing | STATIC | PASS |
 | The NOT_APPLICABLE reasons and gaps are right for this product | Owner review | Owner agrees | Pending | EXTERNAL | NOT_ASSESSED |
-| Docs-only change does not break CI | GitHub CI on the PR | Green | Pending | INTEGRATED | NOT_ASSESSED |
+| Docs-only change does not break CI | GitHub CI on PR #19 at `a7f29d5` | Green | Lint, test and build; Backend schema tests; Integration tests (emulator): all success | INTEGRATED | PASS |
 | No production code changed | `git diff --stat` | Markdown files only | Markdown files only | STATIC | PASS |
 
 ## Outstanding / next steps
