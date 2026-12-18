@@ -10,7 +10,8 @@ features yet.
 
 Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests),
 `gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
-`settings.gradle.kts` (modules, repositories), `.github/` (CI workflow, PR template, Dependabot),
+`settings.gradle.kts` (modules, repositories), `config/detekt/` (detekt overrides),
+`.github/` (CI workflow, PR template, Dependabot),
 `docs/reports/` (one report per task), `docs/superpowers/` (designs and plans).
 
 ## How to work here
@@ -35,8 +36,9 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
 
 ## Conventions
 
-- Kotlin official style, enforced by ktlint. The Compose exception to the function-naming rule
-  lives in `.editorconfig`; do not silence rules to get green.
+- Kotlin official style, enforced by ktlint; detekt checks code smells and Android Lint fails on
+  any warning. The Compose exceptions live in `.editorconfig` and `config/detekt/detekt.yml`; do
+  not silence rules to get green.
 - Every version is pinned in `gradle/libs.versions.toml`. No dynamic versions.
 - Backups and device transfers are off: `android:allowBackup="false"` and the two rule files in
   `app/src/main/res/xml/`. Turning them on is a deliberate decision, not a default.

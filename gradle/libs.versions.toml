@@ -3,6 +3,7 @@ agp = "9.5.3"
 kotlin = "2.5.0"
 ktlintPlugin = "15.0.1"
 ktlint = "1.5.0"
+detekt = "2.0.0-alpha.8"
 composeBom = "2026.12.00"
 coreKtx = "1.20.0"
 activityCompose = "1.13.0"
@@ -25,3 +26,4 @@ junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
