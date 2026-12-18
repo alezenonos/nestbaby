@@ -11,3 +11,14 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+
+  # Keep the Gradle plugins and libraries in gradle/libs.versions.toml current.
+  # One grouped weekly PR; CI gates every bump.
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      gradle:
+        patterns: ["*"]

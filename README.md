@@ -1,5 +1,7 @@
 # nestbaby
 
+[![CI](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml)
+
 nestbaby is an Android app for mothers and fathers to keep track of a baby's food, nappies and
 medicine. It is
 at the skeleton stage: the app builds and shows a placeholder screen, and none of the tracking
@@ -7,7 +9,8 @@ features exist yet.
 
 ## Requirements
 
-- JDK 21 (17 or newer works).
+- JDK 21. The build declares a Java 21 toolchain, so Gradle uses an installed JDK 21 even when
+  another JDK runs Gradle itself.
 - Android SDK platform 37.1 and build-tools 36.0.0. The Android Gradle plugin downloads what is
   missing, as long as the SDK licences are accepted.
 - The SDK location, in one of two ways: export `ANDROID_HOME`, or create `local.properties` with
@@ -29,7 +32,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 
 | Command | What it checks |
 |---|---|
-| `./gradlew ci` | Everything below. GitHub Actions runs this on every push and pull request. |
+| `./gradlew ci` | Everything below. GitHub Actions runs this on every pull request and every push to `main`. |
 | `./gradlew :app:ktlintCheck` | Kotlin style, with ktlint |
 | `./gradlew :app:ktlintFormat` | Fixes the style problems ktlint can fix |
 | `./gradlew :app:lintDebug` | Android Lint |
