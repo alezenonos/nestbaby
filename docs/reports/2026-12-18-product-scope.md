@@ -6,7 +6,7 @@
 | Last edited | 2026-12-18 |
 | Author | Claude (Claude Code, cloud session) |
 | Human partner | alezenonos |
-| Status | Complete (scope awaiting the human partner's confirmation) |
+| Status | Complete |
 | Related | Branch `docs/product-scope`; spec `docs/superpowers/specs/2026-12-18-product-scope.md` |
 
 ## Task
@@ -31,9 +31,13 @@ phones; priorities are feeding, nappies, health; milestones are the differentiat
 | Decision | Options | Chosen | Why | Decided by |
 |----------|---------|--------|-----|------------|
 | What goes in the repository | Full analysis and reports; a narrow spec | One narrow spec and this report, with no reference-app, vendor or technology names | The human's instruction | Human |
-| First-release scope | See the spec | Feeding, nappies, health (medicine, temperature, vaccines), guided milestones, two-parent family, offline sync, timeline and today summary | Matches the stated priorities and the sync requirement while keeping the first release small | Agent proposal, awaiting human confirmation |
+| First-release scope | See the spec | Feeding, nappies, health (medicine, temperature, vaccines), milestones and memories, two-parent family, offline sync, timeline and today summary | Matches the stated priorities and the sync requirement while keeping the first release small | Agent proposal, confirmed by the human |
 | Health scope | Medicine and temperature; plus vaccines | Medicine, temperature and vaccines | The human asked for health on the same lines as the reference app, which covers those three | Human |
-| Multiple children | First release; later | Data model supports it now; app switching later | Cheap to model up front, expensive to retrofit | Agent proposal |
+| Multiple children | First release; later | One baby at first; a picker in settings later; the data model keyed by child now | The human's answer; keying by child is cheap now and expensive to retrofit | Human (keying: agent) |
+| Carers | First release; later | Later | The human's answer | Human |
+| Milestones | Guided age checklist; free-form memories; both | Free-form memories | The human's answer | Human |
+| Feed entry | Manual only; live timer; both | Both | The human's answer | Human |
+| Language and units | English or Greek; ml or oz | English only; metric; European date and time conventions; EU data location | The human's answer ("ml only and EU standards"); "EU standards" read as metric units, European formats and EU data protection and residency | Human (reading of "EU standards": agent) |
 | Backend | Name one now; decide in its own design | Decide in its own design | No vendor names here, and the options need comparing against the access model | Human direction (earlier spec) |
 
 ## What was done
@@ -48,9 +52,7 @@ phones; priorities are feeding, nappies, health; milestones are the differentiat
 
 ## Outstanding / next steps
 
-- The human confirms or edits the scope lists.
-- Open questions in the spec: backend and sync approach, medicine reminders, milestone source and
-  region, languages and units, live feed timer, sign-in methods.
+- Open questions in the spec: backend and sync approach, sign-in methods, live-timer behaviour.
 - Next design: backend and sync, compared against the shared-family access model.
 
 ## References
@@ -60,3 +62,4 @@ phones; priorities are feeding, nappies, health; milestones are the differentiat
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-18: updated with the human's scope answers.

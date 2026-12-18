@@ -4,7 +4,7 @@
 |---|---|
 | Created | 2026-12-18 |
 | Last edited | 2026-12-18 |
-| Status | Proposed. Scope awaiting the human partner's confirmation; open questions listed at the end |
+| Status | Scope confirmed by the human partner on 2026-12-18; open questions listed at the end |
 
 ## Purpose
 
@@ -14,7 +14,7 @@ technologies: those choices are made in their own design documents.
 
 ## Who it is for
 
-Mothers and fathers of a baby. Each parent logs on their own phone, and both see the same child's
+Mothers and fathers of one baby. Each parent logs on their own phone, and both see the same baby's
 records.
 
 ## Priorities
@@ -23,7 +23,7 @@ records.
 2. Nappies
 3. Health
 
-Developmental milestones are the feature that sets nestbaby apart.
+Milestones and memories are the feature that sets nestbaby apart.
 
 ## Scope
 
@@ -31,29 +31,41 @@ Developmental milestones are the feature that sets nestbaby apart.
 
 | Area | What it covers |
 |---|---|
-| Feeding | Bottle (amount; formula or expressed milk), breastfeeding (side and duration), solids (food and amount) |
+| Feeding | Bottle (amount; formula or expressed milk), breastfeeding (side and duration), solids (food and amount). A feed is either timed live with a start and stop timer or entered by hand afterwards |
 | Nappies | Wet, dirty, both or dry; a rash flag; an optional note |
 | Health | Medicine (name, dose and unit, time given), temperature (value and unit) and vaccines (which vaccine, date given) |
-| Milestones | An age-grouped guided checklist from a cited public source; the parent records the date a milestone was seen and an optional note |
-| Family | An individual account per parent; inviting the second parent; one child profile; a shared timeline showing who logged each entry |
+| Milestones and memories | Free-form entries: the parent writes what happened (a first smile, a first word, any family moment), when, and an optional note. No built-in checklist |
+| Family | An individual account per parent; inviting the second parent; one baby profile; a shared timeline showing who logged each entry |
 | Offline use | Every entry can be logged without a connection and syncs later |
 | Overview | A timeline of all entries and a summary of today |
 
-All entries are logged by hand: the parent picks the type, fills in a short form and saves.
+Entries are logged by hand: the parent picks the type, fills in a short form and saves. Feeds can
+also be timed live.
+
+### Language, units and formats
+
+- English only.
+- Metric units only: amounts in millilitres, weights in grams and kilograms, lengths in
+  centimetres, temperature in degrees Celsius.
+- European conventions: day-month-year dates, 24-hour times, weeks starting on Monday.
+- European data protection rules apply to every record, including where data is stored (see
+  architecture principle 11).
 
 ### Later
 
-- More than one child per family. The data model supports it from the first release; switching
-  between children in the app comes later.
+- More than one baby per family, chosen from settings. The data model supports it from the first
+  release; the picker comes later.
 - Other carers, such as grandparents or a nanny, with roles.
 - Sleep, pumping and growth (weight, height, head circumference, percentiles).
 - Reminders, such as time since the last feed or the next medicine dose.
-- Trends and charts, data export, milestone photos.
+- Trends and charts, data export, photos on milestones and memories.
 - Combined feeds (breast and bottle in one entry); nappy colour and consistency.
 
 ### Out of scope
 
 - Tracking the parent's own health, pregnancy tracking, routines.
+- A built-in milestone checklist or developmental guidance.
+- Other languages, and imperial units.
 - Subscriptions and paywalls, articles and guides, year-in-review stories.
 - Marketing messaging and install-attribution tools; analytics that start without consent.
 - Smartwatch and lock-screen companions.
@@ -64,14 +76,15 @@ All entries are logged by hand: the parent picks the type, fills in a short form
 - **Fast entry.** The common case of each tracker takes a few taps. Detail fields are optional.
 - **Records, not advice.** Health entries are what a parent recorded, not a diagnosis. The app gives
   no medical advice.
-- **Milestones without pass or fail.** Milestones are framed as things to look out for, never as a
-  test. Content is original wording, cites its public source and shows when it was last reviewed.
+- **Memories, not tests.** Milestones are the family's own record of moments. The app never judges
+  whether a baby is on track.
 - **Attribution.** Every entry shows which parent logged it.
 
 ## Architecture principles
 
 1. **Separate identities, shared family space.** Each parent is an individual account. A child
-   belongs to a family space, and every record belongs to a child. Accounts are never shared.
+   belongs to a family space, and every record belongs to a child. Accounts are never shared. A
+   family has one baby in the first release, but records are keyed by child so more can be added.
 2. **Access is enforced by the server.** Only members of a family can read or write its children's
    records. Hiding data in the app is not access control. The rules that enforce this are covered by
    automated tests.
@@ -94,18 +107,20 @@ All entries are logged by hand: the parent picks the type, fills in a short form
 9. **Consent before analytics.** Nothing that reports usage or crashes runs until the parent opts in.
 10. **Export and deletion.** A parent can export their family's data and delete their account; what
     happens to shared records when one parent leaves is decided before accounts ship.
+11. **Data stays in the European Union.** Records, backups and sign-in data are stored and processed
+    in the EU, under European data protection rules.
 
 ## Open questions
 
-- Which backend and sync approach meet principles 1 to 5. To be decided in its own design, comparing
-  options against the shared-family access model.
-- Medicine reminders: first release or later.
-- Milestone source and launch region, and whether milestone content is
-  translated.
-- Languages (English only, or Greek too) and units (millilitres only, or ounces too).
-- Whether a feed can be timed live as well as entered by hand.
+- Which backend and sync approach meet principles 1 to 5 and 11. To be decided in its own design,
+  comparing options against the shared-family access model.
 - Sign-in methods.
+- Whether a live feed timer keeps running when the app is closed, and whether the other parent sees
+  it running.
 
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-18: scope confirmed: health covers medicine, temperature and vaccines; milestones are
+  free-form memories; one baby and no carers at first; live timer and manual entry for feeds;
+  English only; metric units and European conventions; EU data location.
