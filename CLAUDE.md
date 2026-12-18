@@ -5,9 +5,9 @@ Project memory for Claude Code and other coding agents working in this repo.
 ## What this repo is
 
 nestbaby is an Android app (Kotlin, Jetpack Compose) for mothers and fathers to keep track of a
-baby's food, nappies and medicine. It is a clickable draft: the designed tabs and three logging forms
-over in-memory sample data (`logbook/` holds the logic, `ui/` the screens); no storage, sign-in or
-sync yet.
+baby's food, nappies and medicine. It is a clickable draft: the designed tabs, a form for every kind
+of entry and an Entry screen (edit, delete) over in-memory sample data behind `EntryStore`
+(`logbook/` holds the logic, `ui/` the screens); no storage, sign-in or sync yet.
 
 Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
 `src/screenshotTest` screenshot tests, `src/androidTest` integration tests),
