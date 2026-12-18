@@ -31,3 +31,9 @@ These live in one place each; read them, don't expect this file to restate them:
 5. **Fill the PR template** honestly. Blank sections, placeholder text, bundled changes, or no
    evidence of human review get the PR closed without review.
 6. **CI must be green** on the branch — local-only green is not "done".
+
+## Bugs, ideas and security problems
+
+- Bugs and ideas: open an [issue](https://github.com/alezenonos/nestbaby/issues/new/choose) from
+  one of the templates. Never paste real family data.
+- Security problems: report them privately, as [SECURITY.md](SECURITY.md) describes.

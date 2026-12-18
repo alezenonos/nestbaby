@@ -13,7 +13,7 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
 `src/screenshotTest` screenshot tests, `src/androidTest` integration tests),
 `gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
 `settings.gradle.kts` (modules, repositories), `config/detekt/` (detekt overrides),
-`.github/` (CI workflow, PR template, Dependabot),
+`.github/` (CI workflow, PR and issue templates, CODEOWNERS, Dependabot),
 `docs/reports/` (one report per task), `docs/superpowers/` (designs and plans).
 
 ## How to work here
