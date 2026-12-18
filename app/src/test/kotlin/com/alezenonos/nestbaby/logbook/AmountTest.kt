@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.logbook
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class AmountTest {
@@ -31,5 +32,13 @@ class AmountTest {
         assertEquals(15, stepGrams(20, up = false))
         assertEquals(500, stepGrams(500, up = true))
         assertEquals(0, stepGrams(0, up = false))
+    }
+
+    @Test
+    fun `a dose is typed with the digits 0 to 9 only`() {
+        // Arabic-Indic two and fullwidth five are digits to some regex engines but not to a parent reading 0-9.
+        assertNull(parseAmount("\u0662.5"))
+        assertNull(parseAmount("\uFF15"))
+        assertEquals("2.5", parseAmount("2,5"))
     }
 }

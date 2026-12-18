@@ -5,9 +5,9 @@
 nestbaby is an Android app for mothers and fathers to keep track of a baby's food, nappies and
 medicine. It is a clickable draft: Today, Timeline, Memories and Family tabs, a breastfeed timer,
 and forms for breastfeeds, bottles, solids, nappies, medicine, temperature and vaccines. Tapping
-an entry opens it to see who logged it and who last changed it, and to edit or delete it. It runs
-over sample data held in memory: nothing is saved between runs yet, and there is no sign-in or
-sync.
+an entry opens it to see who logged it and who last changed it, and to edit or delete it. It still
+opens over sample data held in memory. Saving entries in the phone's synced database is built
+(each phone shows times on its own clock) and is switched on once sign-in and family setup land.
 
 ## Requirements
 

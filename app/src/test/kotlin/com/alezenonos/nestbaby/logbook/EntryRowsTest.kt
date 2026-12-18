@@ -159,6 +159,7 @@ class EntryRowsTest {
         assertNull(row("medicine", "not json").toEntry(me, nicosia))
         assertNull(row("bottle", """{"ml":"lots","milk":"formula"}""").toEntry(me, nicosia))
         assertNull(row("bottle", """{"ml":120,"milk":"cow"}""").toEntry(me, nicosia))
+        assertNull(row("vaccine", """{"name":5}""").toEntry(me, nicosia))
         assertNull(row("vaccine", """{"name":"MMR"}""").copy(occurredAt = "yesterday").toEntry(me, nicosia))
     }
 }
