@@ -41,4 +41,19 @@ class LandingTest {
         assertEquals(false, familyAnswer(hasMembership = false, synced = true))
         assertEquals(null, familyAnswer(hasMembership = false, synced = false))
     }
+
+    @Test
+    fun `a signed-in parent stays signed in while the session cannot be checked`() {
+        assertEquals(signedIn, lastKnown(previous = signedIn, next = AuthState.Unknown))
+    }
+
+    @Test
+    fun `every other change of sign-in state is taken as it comes`() {
+        assertEquals(AuthState.Unknown, lastKnown(previous = AuthState.SignedOut, next = AuthState.Unknown))
+        assertEquals(AuthState.Unknown, lastKnown(previous = AuthState.Unknown, next = AuthState.Unknown))
+        assertEquals(AuthState.SignedOut, lastKnown(previous = signedIn, next = AuthState.SignedOut))
+        assertEquals(signedIn, lastKnown(previous = AuthState.Unknown, next = signedIn))
+        val other = AuthState.SignedIn("someone-else")
+        assertEquals(other, lastKnown(previous = signedIn, next = other))
+    }
 }

@@ -184,14 +184,20 @@ class AccountFlow(
         states.update { it.copy(message = message) }
     }
 
-    /** Asks the service, marking the screen busy meanwhile, then hands the answer to [then]. */
+    /**
+     * Asks the service, marking the screen busy meanwhile, then hands the answer to [then]. One
+     * request at a time; an answer that arrives after the parent moved to another screen is dropped.
+     */
     private fun ask(
         call: suspend AccountService.() -> AccountResult,
         then: (AccountResult) -> Unit,
     ) {
-        states.update { it.copy(busy = true) }
+        val asked = states.value
+        if (asked.busy) return
+        states.value = asked.copy(busy = true)
         scope.launch {
             val result = service.call()
+            if (states.value.screen != asked.screen) return@launch
             states.update { it.copy(busy = false) }
             then(result)
         }

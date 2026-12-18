@@ -104,3 +104,8 @@ email and locked "Send a new code" for a minute.
 
 - 2026-12-18: created. Local check green after the review fixes (sixth run; earlier runs failed on
   lint, on mutation strength at 89%, and on one test after the review fixes).
+- 2026-12-18: two findings from the automated review on the pull request, both reproduced with a
+  failing test first and fixed: a signed-in parent was taken off Today when the session could not
+  be checked offline (the first screen now keeps the last known sign-in), and an answer arriving
+  after the parent moved to another screen could replace that screen (late answers are dropped and
+  a second request is not sent while one is pending). ISOLATED, PASS; on a device NOT_ASSESSED.

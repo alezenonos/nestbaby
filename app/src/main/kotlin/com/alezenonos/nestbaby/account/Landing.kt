@@ -48,3 +48,12 @@ fun familyAnswer(
         synced -> false
         else -> null
     }
+
+/**
+ * The sign-in state to show after [next] arrives: a signed-in parent stays signed in while the
+ * session cannot be checked (a refresh that fails offline), so the app keeps working offline.
+ */
+fun lastKnown(
+    previous: AuthState,
+    next: AuthState,
+): AuthState = if (next == AuthState.Unknown && previous is AuthState.SignedIn) previous else next

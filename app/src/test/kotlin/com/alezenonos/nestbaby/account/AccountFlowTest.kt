@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.account
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,8 +21,12 @@ class AccountFlowTest {
         /** Answers for one kind of call, by its name, instead of [next]. */
         val answers = mutableMapOf<String, AccountResult>()
 
-        private fun answer(call: String): AccountResult {
+        /** While set, a call waits for it before answering, as a slow connection would. */
+        var hold: CompletableDeferred<Unit>? = null
+
+        private suspend fun answer(call: String): AccountResult {
             calls += call
+            hold?.await()
             return answers[call.substringBefore(' ')] ?: next
         }
 
@@ -342,5 +347,38 @@ class AccountFlowTest {
         watched.signIn("alex@example.com", "password1")
         assertTrue(busyDuringCall)
         assertFalse(watched.state.value.busy)
+    }
+
+    @Test
+    fun `an answer that arrives after the parent moved to another screen changes nothing`() {
+        val hold = CompletableDeferred<Unit>()
+        service.hold = hold
+        flow.show(AccountScreen.Forgot)
+        flow.requestReset("alex@example.com")
+        flow.show(AccountScreen.SignIn)
+        hold.complete(Unit)
+        assertEquals(AccountState(AccountScreen.SignIn), state)
+    }
+
+    @Test
+    fun `a late sign-up answer does not replace the screen the parent moved to`() {
+        val hold = CompletableDeferred<Unit>()
+        service.hold = hold
+        service.next = AccountResult.NEEDS_CONFIRMATION
+        flow.show(AccountScreen.Create)
+        flow.createAccount("Alex", "alex@example.com", "password1")
+        flow.show(AccountScreen.SignIn)
+        hold.complete(Unit)
+        assertEquals(AccountState(AccountScreen.SignIn), state)
+    }
+
+    @Test
+    fun `a second request while one is pending is not sent`() {
+        service.hold = CompletableDeferred()
+        flow.show(AccountScreen.SignIn)
+        flow.signIn("alex@example.com", "password1")
+        flow.signIn("alex@example.com", "password1")
+        assertEquals(listOf("signIn alex@example.com password1"), service.calls)
+        assertTrue(state.busy)
     }
 }
