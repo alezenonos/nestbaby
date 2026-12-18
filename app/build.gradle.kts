@@ -24,6 +24,20 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The end-to-end sync tests talk to the real backend and need test accounts, so the
+        // ordinary integration run leaves them out; CI runs them in their own job.
+        testInstrumentationRunnerArguments["notPackage"] = "com.alezenonos.nestbaby.sync.e2e"
+
+        // Where the backend and the sync service are. Not secrets (every installed app carries
+        // them), but kept out of the repository: set them as Gradle properties (for example in
+        // ~/.gradle/gradle.properties) or environment variables. Empty means "not configured".
+        buildConfigField("String", "SUPABASE_URL", quoted(setting("nestbaby.supabaseUrl", "NESTBABY_SUPABASE_URL")))
+        buildConfigField(
+            "String",
+            "SUPABASE_PUBLISHABLE_KEY",
+            quoted(setting("nestbaby.supabasePublishableKey", "NESTBABY_SUPABASE_PUBLISHABLE_KEY")),
+        )
+        buildConfigField("String", "POWERSYNC_URL", quoted(setting("nestbaby.powersyncUrl", "NESTBABY_POWERSYNC_URL")))
     }
 
     compileOptions {
@@ -33,6 +47,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -80,7 +95,14 @@ dependencies {
     // Renders @Preview in Android Studio; debug builds only, so it stays out of release.
     debugImplementation(libs.compose.ui.tooling)
 
+    // Local-first sync: the on-device database, sign-in and uploads to the backend.
+    implementation(libs.powersync.core)
+    implementation(libs.powersync.connector.supabase)
+    implementation(libs.supabase.auth)
+    implementation(libs.supabase.postgrest)
+
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
 
     // Instrumented (integration) tests run on a device with AndroidJUnitRunner, which uses JUnit 4.
@@ -88,6 +110,7 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
     // Registers the empty activity that compose test rules host content in; debug builds only.
     debugImplementation(libs.compose.ui.test.manifest)
 }
@@ -117,8 +140,11 @@ kover {
         filters.excludes {
             // UI is covered by screenshot tests, not line coverage.
             annotatedBy("androidx.compose.runtime.Composable")
-            classes("*.MainActivity", "*.ComposableSingletons*")
+            classes("*.MainActivity", "*.ComposableSingletons*", "*.BuildConfig")
             packages("com.alezenonos.nestbaby.ui.theme")
+            // Thin adapters over the backend and sync libraries; the end-to-end sync test on an
+            // emulator covers them, against the real services.
+            packages("com.alezenonos.nestbaby.sync.backend")
         }
         verify.rule {
             // Fails koverVerifyDebug when unit tests cover less than this share of non-UI lines.
@@ -141,6 +167,8 @@ pitest {
             "com.alezenonos.nestbaby.MainActivity*",
             "com.alezenonos.nestbaby.ComposableSingletons*",
             "com.alezenonos.nestbaby.ui.theme.*",
+            "com.alezenonos.nestbaby.BuildConfig",
+            "com.alezenonos.nestbaby.sync.backend.*",
         ),
     )
     // Kotlin's generated null checks: removing one changes no behaviour a test could see.
@@ -151,3 +179,16 @@ pitest {
     outputFormats.set(listOf("HTML", "XML"))
     timestampedReports = false
 }
+
+/** A Gradle property, else an environment variable, else empty. */
+fun setting(
+    property: String,
+    environmentVariable: String,
+): String =
+    providers
+        .gradleProperty(property)
+        .orElse(providers.environmentVariable(environmentVariable))
+        .getOrElse("")
+
+/** [value] as a Java string literal for a BuildConfig field. */
+fun quoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""

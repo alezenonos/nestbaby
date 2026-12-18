@@ -1,0 +1,34 @@
+package com.alezenonos.nestbaby.sync
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class UploadFailureTest {
+    @Test
+    fun `data the server refuses is permanent`() {
+        // Class 22: a value of the wrong type or out of range.
+        assertEquals(UploadFailure.PERMANENT, UploadFailure.of("22P02"))
+        // Class 23: a broken rule, such as an unknown entry type or a child of another family.
+        assertEquals(UploadFailure.PERMANENT, UploadFailure.of("23514"))
+        assertEquals(UploadFailure.PERMANENT, UploadFailure.of("23503"))
+    }
+
+    @Test
+    fun `a change the access rules refuse is permanent`() {
+        assertEquals(UploadFailure.PERMANENT, UploadFailure.of("42501"))
+    }
+
+    @Test
+    fun `everything else is temporary and retried`() {
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of(null))
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of(""))
+        // An unavailable server or a timed-out statement can succeed later.
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("57014"))
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("PGRST301"))
+        // Other members of class 42 are a fault in the app, not in the data; keep them queued.
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("42P01"))
+        // Codes that only start like a permanent class are not one.
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("2250"))
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("425010"))
+    }
+}
