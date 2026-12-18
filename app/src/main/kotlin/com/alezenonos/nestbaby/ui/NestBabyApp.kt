@@ -121,14 +121,8 @@ private fun FormHost(
         // Edge to edge: keep the form clear of the status bar, navigation bar and keyboard.
         Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             when (open) {
-                LogChoice.BOTTLE ->
-                    BottleScreen(now, onClose) { ml, milk, note ->
-                        onDone(listOf(Entry.Bottle(now, "You", ml, milk, note)))
-                    }
-                LogChoice.NAPPY ->
-                    NappyScreen(now, onClose) { kind, rash, note ->
-                        onDone(listOf(Entry.Nappy(now, "You", kind, rash, note)))
-                    }
+                LogChoice.BOTTLE -> BottleScreen(null, now, onClose) { onDone(listOf(it)) }
+                LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
                 LogChoice.TIMER ->
                     FeedTimerScreen(
                         now = now,

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.RunningFeed
@@ -45,6 +46,9 @@ import java.time.Duration
 import java.time.LocalDateTime
 
 private const val DEFAULT_BOTTLE_ML = 70
+
+/** Who "you" are until sign-in exists: the parent holding this phone. */
+internal const val YOU = "You"
 private val quickAmounts = listOf(60, 90, 120)
 
 /** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */
@@ -104,25 +108,27 @@ private fun <T> Choices(
     }
 }
 
-@Composable
-private fun WhenRow(at: LocalDateTime) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionLabel("When")
-        Text("Now, ${timeText(at)}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-/** Logs a bottle: milk, amount with a stepper and quick picks, and an optional note. */
+/**
+ * Logs a bottle: milk, amount with a stepper and quick picks, when, and an optional note.
+ * With [initial] it edits that bottle instead, keeping its id and author.
+ */
 @Composable
 internal fun BottleScreen(
+    initial: Entry.Bottle?,
     now: LocalDateTime,
     onBack: () -> Unit,
-    onSave: (millilitres: Int, milk: Milk, note: String) -> Unit,
+    onSave: (Entry.Bottle) -> Unit,
 ) {
-    var milk by rememberSaveable { mutableStateOf(Milk.FORMULA) }
-    var amount by rememberSaveable { mutableIntStateOf(DEFAULT_BOTTLE_ML) }
-    var note by rememberSaveable { mutableStateOf("") }
-    FormScreen("Bottle", onBack, bottom = { SaveButton(enabled = amount > 0) { onSave(amount, milk, note) } }) {
+    var milk by rememberSaveable { mutableStateOf(initial?.milk ?: Milk.FORMULA) }
+    var amount by rememberSaveable { mutableIntStateOf(initial?.millilitres ?: DEFAULT_BOTTLE_ML) }
+    var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
+    var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
+    val save = {
+        val bottle = initial ?: Entry.Bottle(at, YOU, amount, milk)
+        onSave(bottle.copy(at = at, millilitres = amount, milk = milk, note = note))
+    }
+    val title = if (initial == null) "Bottle" else "Edit bottle"
+    FormScreen(title, onBack, bottom = { SaveButton(enabled = amount > 0, onClick = save) }) {
         SectionLabel("Milk")
         Choices(Milk.entries.map { it to it.label }, milk) { milk = it }
         SectionLabel("Amount")
@@ -150,7 +156,7 @@ internal fun BottleScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             quickAmounts.forEach { ml -> OutlinedButton(onClick = { amount = ml }) { Text("$ml ml") } }
         }
-        WhenRow(now)
+        WhenRow(at, now.toLocalDate(), onChange = { at = it })
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },
@@ -160,20 +166,26 @@ internal fun BottleScreen(
     }
 }
 
-/** Logs a nappy in as few as three taps: open, pick, save. */
+/** Logs a nappy in as few as three taps: open, pick, save. With [initial] it edits that nappy. */
 @Composable
 internal fun NappyScreen(
+    initial: Entry.Nappy?,
     now: LocalDateTime,
     onBack: () -> Unit,
-    onSave: (kind: NappyKind, rash: Boolean, note: String) -> Unit,
+    onSave: (Entry.Nappy) -> Unit,
 ) {
-    var kind by rememberSaveable { mutableStateOf<NappyKind?>(null) }
-    var rash by rememberSaveable { mutableStateOf(false) }
-    var note by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(initial?.kind) }
+    var rash by rememberSaveable { mutableStateOf(initial?.rash ?: false) }
+    var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
+    var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
+    val save = { picked: NappyKind ->
+        val nappy = initial ?: Entry.Nappy(at, YOU, picked, rash)
+        onSave(nappy.copy(at = at, kind = picked, rash = rash, note = note))
+    }
     FormScreen(
-        "Nappy",
+        if (initial == null) "Nappy" else "Edit nappy",
         onBack,
-        bottom = { SaveButton(enabled = kind != null) { kind?.let { onSave(it, rash, note) } } },
+        bottom = { SaveButton(enabled = kind != null) { kind?.let(save) } },
     ) {
         SectionLabel("What was in it")
         Choices(NappyKind.entries.map { it to it.shortLabel }, kind) { kind = it }
@@ -181,7 +193,7 @@ internal fun NappyScreen(
             Text("Nappy rash", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Switch(checked = rash, onCheckedChange = { rash = it })
         }
-        WhenRow(now)
+        WhenRow(at, now.toLocalDate(), onChange = { at = it })
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },

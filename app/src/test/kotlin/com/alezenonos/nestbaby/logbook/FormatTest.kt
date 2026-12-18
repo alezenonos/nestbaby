@@ -49,4 +49,11 @@ class FormatTest {
         assertEquals("3 days old", ageText(born = LocalDate.of(2026, 12, 15), today = LocalDate.of(2026, 12, 18)))
         assertEquals("1 day old", ageText(born = LocalDate.of(2026, 12, 17), today = LocalDate.of(2026, 12, 18)))
     }
+
+    @Test
+    fun `a form's time says today, or gives the date`() {
+        val today = LocalDate.of(2026, 12, 18)
+        assertEquals("Today, 14:05", whenText(today.atTime(14, 5), today))
+        assertEquals("17-12-2026, 09:30", whenText(LocalDate.of(2026, 12, 17).atTime(9, 30), today))
+    }
 }

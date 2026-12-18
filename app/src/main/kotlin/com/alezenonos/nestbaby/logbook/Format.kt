@@ -42,6 +42,15 @@ fun dateText(date: LocalDate): String = date.format(DATE)
 /** A time on the 24-hour clock, "09:05". */
 fun timeText(at: LocalDateTime): String = at.format(TIME)
 
+/** When a form's entry happened: "Today, 14:05", or "17-12-2026, 09:30" on another day. */
+fun whenText(
+    at: LocalDateTime,
+    today: LocalDate,
+): String {
+    val day = if (at.toLocalDate() == today) "Today" else dateText(at.toLocalDate())
+    return "$day, ${timeText(at)}"
+}
+
 /** The baby's age: days in the first week, whole weeks after. */
 fun ageText(
     born: LocalDate,

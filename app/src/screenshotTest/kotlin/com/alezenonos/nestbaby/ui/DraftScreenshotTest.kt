@@ -47,12 +47,12 @@ fun LogSheetScreenshot() = NestBabyTheme { LogSheetContent {} }
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun BottleScreenshot() = NestBabyTheme { BottleScreen(now, {}) { _, _, _ -> } }
+fun BottleScreenshot() = NestBabyTheme { BottleScreen(null, now, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun NappyScreenshot() = NestBabyTheme { NappyScreen(now, {}) { _, _, _ -> } }
+fun NappyScreenshot() = NestBabyTheme { NappyScreen(null, now, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
