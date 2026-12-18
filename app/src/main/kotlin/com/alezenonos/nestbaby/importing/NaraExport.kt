@@ -140,6 +140,9 @@ private class Row(
         }
 
     private fun medical(): EntryDetails {
+        if (this["[Medical] Medication"] != null && this["[Medical] Temperature"] != null) {
+            throw UnreadableRow("both medicine and temperature")
+        }
         this["[Medical] Medication"]?.let { return Medicine(lines("[Medical] Medication").map(::dose)) }
         this["[Medical] Temperature"]?.let {
             val unit = this["[Medical] Temperature Unit"]

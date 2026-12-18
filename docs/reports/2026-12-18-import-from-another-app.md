@@ -31,6 +31,7 @@ reader locally; it is private family data and is not in the repository.
 | Rows of kinds not in the first release (growth, sleep) | Drop; set aside | Set aside whole | Nothing is lost; they can be imported once those features exist | Agent |
 | A bad row | Fail the whole import; skip the row with a reason | Skip with a reason | One odd row should not block years of records | Agent |
 | Units other than millilitres or Celsius | Convert; skip | Skip with a reason | The app is metric only and the export seen uses metric throughout | Agent |
+| A medical row with both a medicine and a temperature | Keep one; split into two entries; skip | Skip with a reason | None in the real export; skipping is visible, while keeping one would lose the other silently | Agent (after code review) |
 | Duplicate imports | Detect later; keep the source id now | Keep the other app's row id on every entry and memory | Lets a repeated import be recognised when saving lands | Agent |
 | Naming | Neutral names in code; the app's name in code | The app's name in the code that reads its format; neutral wording in docs | The reader is specific to one format; docs stay vendor-neutral per the human's rule | Agent (proposed to the human) |
 
@@ -42,11 +43,11 @@ reader locally; it is private family data and is not in the repository.
   rows skipped, plus `matchPhotos` to compare referenced photos with the files the parent supplied.
 - `importing/NaraExport.kt`: reads the export's columns into that output. Times come from the
   export's epoch milliseconds with the row's time zone; memories are dated by their local day.
-- Tests: `CsvTest` (5) and `NaraExportTest` (19), all on made-up rows.
+- Tests: `CsvTest` (5) and `NaraExportTest` (20), all on made-up rows.
 
 ## Verification / evidence
 
-- `./gradlew :app:testDebugUnitTest`: 25 tests, 0 failures (run in the cloud session).
+- `./gradlew :app:testDebugUnitTest`: 26 tests, 0 failures (run in the cloud session).
 - `./gradlew :app:lintDebug` and `:app:assembleDebug`: pass.
 - ktlint 1.5.0 (the version the build pins) run as its standalone command line over `app/src` and
   the build scripts: no findings. The Gradle `ktlintCheck` task could not download its reporters

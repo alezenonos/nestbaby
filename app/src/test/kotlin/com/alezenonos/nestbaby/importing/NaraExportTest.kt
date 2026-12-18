@@ -190,6 +190,22 @@ class NaraExportTest {
     }
 
     @Test
+    fun `skips a medical row holding both a medicine and a temperature rather than lose one`() {
+        val result =
+            import(
+                row(
+                    "Type" to "Medical",
+                    "[Medical] Medication" to "Syrup B",
+                    "[Medical] Temperature" to "38.0",
+                    "[Medical] Temperature Unit" to "C",
+                    "_activityKey" to "t-both",
+                ),
+            )
+
+        assertEquals(listOf(SkippedRow("t-both", "both medicine and temperature")), result.skipped)
+    }
+
+    @Test
     fun `reads one vaccine per line`() {
         val entry = import(row("Type" to "Vaccine", "[Vaccine] Vaccine" to "DTaP\nHib")).entries.single()
 
