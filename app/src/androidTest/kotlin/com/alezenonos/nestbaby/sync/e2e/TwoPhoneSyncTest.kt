@@ -53,7 +53,7 @@ class TwoPhoneSyncTest {
 
     @Before
     fun signInBothPhones() =
-        runBlocking {
+        runBlocking<Unit> {
             val args = InstrumentationRegistry.getArguments()
 
             fun arg(name: String) = requireNotNull(args.getString(name)) { "Missing instrumentation argument $name" }
@@ -82,7 +82,7 @@ class TwoPhoneSyncTest {
 
     @After
     fun tearDown() =
-        runBlocking {
+        runBlocking<Unit> {
             scope.cancel()
             phoneA.database.close()
             phoneB.database.close()
@@ -90,7 +90,7 @@ class TwoPhoneSyncTest {
 
     @Test
     fun anEntryLoggedOfflineReachesTheOtherPhone() =
-        runBlocking {
+        runBlocking<Unit> {
             val id = UUID.randomUUID().toString()
             phoneA.disconnect()
             phoneA.logBottle(id)
@@ -101,12 +101,12 @@ class TwoPhoneSyncTest {
             waitFor("phone B to show the entry") { phoneB.entryCount(id).takeIf { it == 1 } }
 
             phoneA.database.execute("DELETE FROM entry WHERE id = ?", listOf(id))
-            waitFor("the delete to reach phone B") { phoneB.entryCount(id).takeIf { it == 0 } }
+            waitFor<Int>("the delete to reach phone B") { phoneB.entryCount(id).takeIf { it == 0 } }
         }
 
     @Test
     fun aDeleteWinsOverAnEditMadeOffline() =
-        runBlocking {
+        runBlocking<Unit> {
             val id = UUID.randomUUID().toString()
             phoneA.logBottle(id)
             waitFor("phone B to show the entry") { phoneB.entryCount(id).takeIf { it == 1 } }
@@ -125,7 +125,7 @@ class TwoPhoneSyncTest {
 
     @Test
     fun aChangeTheServerRefusesIsUndoneAndReported() =
-        runBlocking {
+        runBlocking<Unit> {
             val id = UUID.randomUUID().toString()
             // The server only accepts the first release's entry types.
             phoneA.database.execute(
@@ -137,15 +137,15 @@ class TwoPhoneSyncTest {
                 withTimeout(SYNC_WAIT) { phoneA.rejectedChanges.events.first { it.id == id } }
             assertEquals("entry", rejected.table)
             assertEquals("23514", rejected.errorCode)
-            waitFor("phone A to undo the refused entry") { phoneA.entryCount(id).takeIf { it == 0 } }
+            waitFor<Int>("phone A to undo the refused entry") { phoneA.entryCount(id).takeIf { it == 0 } }
         }
 
     @Test
     fun signingOutClearsThePhonesCopy() =
-        runBlocking {
+        runBlocking<Unit> {
             assertTrue(phoneA.childCount() > 0)
             SignOutGuard(phoneA, phoneA).signOut(discardPending = true)
-            waitFor("phone A's copy to be cleared") { phoneA.childCount().takeIf { it == 0 } }
+            waitFor<Int>("phone A's copy to be cleared") { phoneA.childCount().takeIf { it == 0 } }
         }
 
     private suspend fun Backend.logBottle(id: String) {
