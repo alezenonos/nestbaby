@@ -44,8 +44,10 @@ import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.ageText
 import com.alezenonos.nestbaby.logbook.dateText
+import com.alezenonos.nestbaby.logbook.medicineNames
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
+import com.alezenonos.nestbaby.logbook.vaccineNames
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -94,8 +96,7 @@ fun NestBabyApp(
         BackHandler { form = null }
         FormHost(
             open = open,
-            now = now,
-            feed = feed,
+            shown = Shown(now, book, feed),
             onFeed = { feed = it },
             onDone = { saved ->
                 if (saved.isNotEmpty()) {
@@ -111,11 +112,11 @@ fun NestBabyApp(
 @Composable
 private fun FormHost(
     open: LogChoice,
-    now: LocalDateTime,
-    feed: RunningFeed?,
+    shown: Shown,
     onFeed: (RunningFeed?) -> Unit,
     onDone: (saved: List<Entry>) -> Unit,
 ) {
+    val (now, book, feed) = shown
     val onClose = { onDone(emptyList()) }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // Edge to edge: keep the form clear of the status bar, navigation bar and keyboard.
@@ -123,6 +124,11 @@ private fun FormHost(
             when (open) {
                 LogChoice.BOTTLE -> BottleScreen(null, now, onClose) { onDone(listOf(it)) }
                 LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
+                LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
+                LogChoice.SOLIDS -> SolidsScreen(null, now, onClose) { onDone(listOf(it)) }
+                LogChoice.MEDICINE -> MedicineScreen(null, now, book.medicineNames(), onClose) { onDone(listOf(it)) }
+                LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
+                LogChoice.VACCINE -> VaccineScreen(null, now, book.vaccineNames(), onClose) { onDone(listOf(it)) }
                 LogChoice.TIMER ->
                     FeedTimerScreen(
                         now = now,

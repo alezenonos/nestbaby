@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +54,7 @@ private val quickAmounts = listOf(60, 90, 120)
 
 /** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */
 @Composable
-private fun FormScreen(
+internal fun FormScreen(
     title: String,
     onBack: () -> Unit,
     bottom: @Composable () -> Unit,
@@ -76,7 +77,7 @@ private fun FormScreen(
 }
 
 @Composable
-private fun SaveButton(
+internal fun SaveButton(
     label: String = "Save",
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -92,20 +93,74 @@ private fun SaveButton(
 }
 
 @Composable
-private fun <T> Choices(
+internal fun <T> Choices(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Scrolls sideways rather than squeeze a label onto two lines on a narrow phone.
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         options.forEach { (value, label) ->
             FilterChip(
                 selected = value == selected,
                 onClick = { onSelect(value) },
-                label = { Text(label, fontSize = 15.sp) },
+                label = { Text(label, fontSize = 15.sp, maxLines = 1, softWrap = false) },
             )
         }
     }
+}
+
+/** A big value between − and + buttons, as on the bottle form. */
+@Composable
+internal fun Stepper(
+    value: String,
+    onStep: (up: Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        FilledTonalIconButton(onClick = { onStep(false) }, modifier = Modifier.size(56.dp)) {
+            Text("−", fontSize = 26.sp)
+        }
+        Text(
+            value,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.weight(1f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        FilledTonalIconButton(onClick = { onStep(true) }, modifier = Modifier.size(56.dp)) {
+            Text("+", fontSize = 26.sp)
+        }
+    }
+}
+
+/** Names typed before, as chips that fill the name in; nothing shows when there are none. */
+@Composable
+internal fun NameField(
+    label: String,
+    name: String,
+    usedNames: List<String>,
+    onName: (String) -> Unit,
+) {
+    if (usedNames.isNotEmpty()) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            usedNames.forEach { used ->
+                FilterChip(selected = used == name, onClick = { onName(used) }, label = { Text(used) })
+            }
+        }
+    }
+    OutlinedTextField(
+        value = name,
+        onValueChange = onName,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**

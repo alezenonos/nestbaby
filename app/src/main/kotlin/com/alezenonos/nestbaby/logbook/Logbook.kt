@@ -78,3 +78,24 @@ fun stepAmount(
     millilitres: Int,
     up: Boolean,
 ): Int = (millilitres + if (up) STEP_ML else -STEP_ML).coerceIn(0, MAX_BOTTLE_ML)
+
+/** Where the breastfeed minutes stepper starts. */
+const val START_MINUTES = 10
+private const val MAX_MINUTES = 180
+
+/** Breastfeed minutes after one tap on + ([up]) or −, kept between 1 and 180. */
+fun stepMinutes(
+    minutes: Int,
+    up: Boolean,
+): Int = (minutes + if (up) 1 else -1).coerceIn(1, MAX_MINUTES)
+
+/** Where the solids grams stepper starts. */
+const val START_GRAMS = 20
+private const val STEP_GRAMS = 5
+private const val MAX_GRAMS = 500
+
+/** Solids grams after one tap on + ([up]) or −, by 5, kept between 0 and 500. */
+fun stepGrams(
+    grams: Int,
+    up: Boolean,
+): Int = (grams + if (up) STEP_GRAMS else -STEP_GRAMS).coerceIn(0, MAX_GRAMS)

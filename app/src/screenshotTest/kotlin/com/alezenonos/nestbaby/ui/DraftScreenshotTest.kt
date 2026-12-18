@@ -2,6 +2,8 @@ package com.alezenonos.nestbaby.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.alezenonos.nestbaby.logbook.DoseUnit
+import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.Side
@@ -67,3 +69,36 @@ fun FeedTimerScreenshot() =
 @Composable
 fun EmptyTodayScreenshot() =
     NestBabyTheme { TodayScreen(Logbook(emptyList()), emptyList(), now, null) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MedicineScreenshot() = NestBabyTheme { MedicineScreen(null, now, listOf("Paracetamol", "Ibuprofen"), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MedicineFilledScreenshot() =
+    NestBabyTheme {
+        MedicineScreen(Entry.Medicine(now, "Sam", "Paracetamol", "2.5", DoseUnit.ML), now, listOf("Paracetamol"), {}) {}
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TemperatureScreenshot() = NestBabyTheme { TemperatureScreen(null, now, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun VaccineScreenshot() = NestBabyTheme { VaccineScreen(null, now, emptyList(), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BreastfeedScreenshot() = NestBabyTheme { BreastfeedScreen(null, now, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, now, {}) {} }
