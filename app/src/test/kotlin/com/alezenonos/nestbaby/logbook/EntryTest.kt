@@ -43,8 +43,9 @@ class EntryTest {
 
     @Test
     fun `health entries show what was given or measured`() {
-        assertEquals("Medicine", Entry.Medicine(at, "You", "Paracetamol 2.5 ml").title)
-        assertEquals("Paracetamol 2.5 ml", Entry.Medicine(at, "You", "Paracetamol 2.5 ml").detail)
+        assertEquals("Medicine · Paracetamol", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).title)
+        assertEquals("2.5 ml", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).detail)
+        assertEquals("0.125 drops", Entry.Medicine(at, "You", "Drops A", "0.125", DoseUnit.DROPS).detail)
         assertEquals("Temperature", Entry.Temperature(at, "You", 37.9).title)
         assertEquals("37.9 °C", Entry.Temperature(at, "You", 37.9).detail)
     }
@@ -62,7 +63,18 @@ class EntryTest {
         assertEquals(Category.FEED, Entry.Breastfeed(at, "You", Side.RIGHT, 5).category)
         assertEquals(Category.FEED, Entry.Solids(at, "You", "Pear", 10).category)
         assertEquals(Category.NAPPY, Entry.Nappy(at, "You", NappyKind.DRY, rash = false).category)
-        assertEquals(Category.HEALTH, Entry.Medicine(at, "You", "x").category)
+        assertEquals(Category.HEALTH, Entry.Medicine(at, "You", "x", "1", DoseUnit.MG).category)
         assertEquals(Category.HEALTH, Entry.Temperature(at, "You", 37.0).category)
+    }
+
+    @Test
+    fun `medicine units come in the design's order`() {
+        assertEquals(listOf("ml", "mg", "drops", "sachet", "tablet"), DoseUnit.entries.map { it.label })
+    }
+
+    @Test
+    fun `a medicine's one-line summary names the medicine with its dose`() {
+        assertEquals("Paracetamol 2.5 ml", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).brief)
+        assertEquals("37.9 °C", Entry.Temperature(at, "You", 37.9).brief)
     }
 }

@@ -36,6 +36,17 @@ enum class Side(
     RIGHT("right"),
 }
 
+/** The unit a medicine dose is measured in, in the order the form offers them. */
+enum class DoseUnit(
+    val label: String,
+) {
+    ML("ml"),
+    MG("mg"),
+    DROPS("drops"),
+    SACHET("sachet"),
+    TABLET("tablet"),
+}
+
 /**
  * One thing a parent logged about the baby.
  *
@@ -50,6 +61,9 @@ sealed interface Entry : Serializable {
     val category: Category
     val title: String
     val detail: String
+
+    /** One line for a summary card, where the title is not shown. */
+    val brief: String get() = detail
 
     /** A bottle feed of [millilitres] of [milk]. */
     data class Bottle(
@@ -109,17 +123,20 @@ sealed interface Entry : Serializable {
         override val detail get() = withNote(if (rash) "Rash" else "No rash", note)
     }
 
-    /** A dose of medicine, described as given (name and amount). */
+    /** A dose of the medicine [name]: [amount] (as typed, see [parseAmount]) of [unit]. */
     data class Medicine(
         override val at: LocalDateTime,
         override val by: String,
-        val dose: String,
+        val name: String,
+        val amount: String,
+        val unit: DoseUnit,
         override val id: String = newId(),
         override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.HEALTH
-        override val title get() = "Medicine"
-        override val detail get() = dose
+        override val title get() = "Medicine · $name"
+        override val detail get() = "$amount ${unit.label}"
+        override val brief get() = "$name $detail"
     }
 
     /** A temperature reading in degrees Celsius. */

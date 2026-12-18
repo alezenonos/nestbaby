@@ -110,7 +110,7 @@ private fun StatGrid(
                 R.drawable.ic_medicine,
                 HealthTint,
                 summary.health,
-                health?.let { "${it.detail} ${timeText(it.at)}" } ?: "Nothing logged",
+                health?.let { "${it.brief} ${timeText(it.at)}" } ?: "Nothing logged",
             )
             StatCard(
                 "Memories",
