@@ -158,7 +158,6 @@ wins over an edit. Its result decides whether this design needs changes.
 
 ## Open questions
 
-- Sign-in methods (email and password only, or also a platform account).
 - What happens to the family's data when the owner deletes their account while another parent
   remains (proposed: ownership passes to the remaining parent).
 - Whether the hosted services' free tiers suit development. One of them deactivates projects after a
@@ -169,3 +168,4 @@ wins over an edit. Its result decides whether this design needs changes.
 - 2026-12-18: created.
 - 2026-12-18: a change the backend rejects is undone on the phone; temporary and permanent
   failures are told apart.
+- 2026-12-18: sign-in question closed (email and password first; see the product scope).

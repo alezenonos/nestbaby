@@ -51,14 +51,25 @@ also be timed live.
 - European data protection rules apply to every record, including where data is stored (see
   architecture principle 11).
 
+### Next, in this order
+
+These follow the first release for the first family, in the order set out in
+`2026-12-18-app-blueprint.md`.
+
+- Feed and nappy reminders, and a "forgot to log?" reminder after a long gap. Each parent sets their
+  own on their own phone.
+- Bringing in history from another app's export file.
+- Photos on memories, including photos saved from the other app.
+
 ### Later
 
 - More than one baby per family, chosen from settings. The data model supports it from the first
   release; the picker comes later.
 - Other carers, such as grandparents or a nanny, with roles.
 - Sleep, pumping and growth (weight, height, head circumference, percentiles).
-- Reminders, such as time since the last feed or the next medicine dose.
-- Trends and charts, data export, photos on milestones and memories.
+- Reminders for the next medicine dose.
+- Trends and charts, data export.
+- Signing in with an account from an outside provider; a dark theme.
 - Combined feeds (breast and bottle in one entry); nappy colour and consistency.
 
 ### Out of scope
@@ -112,9 +123,11 @@ also be timed live.
 
 ## Open questions
 
-- Sign-in methods.
+None. Sign-in starts with email and password; signing in with an account from an outside provider
+comes later.
 
 Backend, sync and the live timer's behaviour are settled in `2026-12-18-sync-design.md`.
+The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
 
 ## Change log
 
@@ -123,3 +136,7 @@ Backend, sync and the live timer's behaviour are settled in `2026-12-18-sync-des
   free-form memories; one baby and no carers at first; live timer and manual entry for feeds;
   English only; metric units and European conventions; EU data location.
 - 2026-12-18: backend, sync and live-timer questions moved to the sync design.
+- 2026-12-18: feed and nappy reminders, import from another app and photos on memories moved from
+  "Later" to "Next, in this order"; pointer to the app blueprint added.
+- 2026-12-18: sign-in settled (email and password first, outside providers later); dark theme added
+  to "Later".
