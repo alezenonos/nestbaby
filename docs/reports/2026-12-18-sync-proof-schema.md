@@ -39,7 +39,7 @@ replication role and a publication before it can connect.
 
 ## What was done
 
-- `supabase/migrations/20261218100000_sync_proof_schema.sql`: the six tables, row-level access
+- `supabase/migrations/20261218094035_sync_proof_schema.sql`: the six tables, row-level access
   rules, the server-set-fields trigger, the four family functions, the replication role (no
   password) and the publication of the five synced tables.
 - `powersync/sync-config.yaml`: one stream every phone subscribes to automatically, with every
