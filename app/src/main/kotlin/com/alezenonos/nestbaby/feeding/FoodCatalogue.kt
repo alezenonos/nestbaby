@@ -79,7 +79,11 @@ object FoodCatalogue {
         linkedMapOf(
             FoodGroup.FIRST_FOODS to
                 listOf(
-                    FoodOption("baby_rice_cereal", "Baby rice cereal", listOf("rice cream", "krema ryzioy", "κρέμα ρυζιού")),
+                    FoodOption(
+                        "baby_rice_cereal",
+                        "Baby rice cereal",
+                        listOf("rice cream", "krema ryzioy", "κρέμα ρυζιού"),
+                    ),
                     FoodOption("milk_cereal", "Milk cereal (farine)", listOf("farine lactee", "φαρίν λακτέ")),
                     FoodOption("frutokrema", "Fruit cream with biscuit (frutokrema)", listOf("φρουτόκρεμα")),
                     FoodOption("strained_yoghurt", "Strained yoghurt", listOf("Greek yoghurt", "giaourti", "γιαούρτι")),

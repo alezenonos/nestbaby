@@ -13,7 +13,8 @@ class FoodCatalogueTest {
     @Test
     fun `every option id is unique across the catalogue`() {
         val ids = allOptions.map { it.id }
-        assertEquals(ids.size, ids.toSet().size, "duplicate ids: ${ids.groupBy { it }.filter { it.value.size > 1 }.keys}")
+        val duplicates = ids.groupBy { it }.filter { it.value.size > 1 }.keys
+        assertEquals(ids.size, ids.toSet().size, "duplicate ids: $duplicates")
     }
 
     @Test
@@ -52,7 +53,8 @@ class FoodCatalogueTest {
         listOf("first_infant_milk", "follow_on_milk", "anti_reflux", "goats_milk_formula", "soya_formula")
             .forEach { assertTrue(it in types, "missing type $it") }
         val brands = FoodCatalogue.formulaBrands.map { it.name }
-        listOf("Almiron", "Aptamil", "NAN", "Frezylac", "Kendamil").forEach { assertTrue(it in brands, "missing brand $it") }
+        listOf("Almiron", "Aptamil", "NAN", "Frezylac", "Kendamil")
+            .forEach { assertTrue(it in brands, "missing brand $it") }
     }
 
     @Test
