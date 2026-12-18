@@ -60,3 +60,4 @@ expressed milk), breastfeeding and solids, English only, metric units, and "reco
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-18: wrapped three lines over the new 120-character limit after the stricter checks landed on main (layout only).
