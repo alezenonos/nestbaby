@@ -39,6 +39,8 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    // Renders @Preview in Android Studio; debug builds only, so it stays out of release.
+    debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
