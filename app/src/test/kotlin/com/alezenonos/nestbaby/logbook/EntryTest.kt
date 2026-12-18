@@ -81,4 +81,15 @@ class EntryTest {
         assertEquals("Paracetamol 2.5 ml", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).brief)
         assertEquals("37.9 °C", Entry.Temperature(at, "You", 379).brief)
     }
+
+    @Test
+    fun `an entry says who logged it`() {
+        assertEquals(listOf("Logged by Sam"), Entry.Vaccine(at, "Sam", "MMR").authorLines())
+    }
+
+    @Test
+    fun `a changed entry also says who last changed it`() {
+        val changed = Entry.Vaccine(at, "Sam", "MMR").changed(by = "You")
+        assertEquals(listOf("Logged by Sam", "Last changed by You"), changed.authorLines())
+    }
 }

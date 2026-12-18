@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.logbook.Category
+import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.RunningFeed
@@ -45,12 +46,12 @@ private const val LATEST_COUNT = 3
 /** Today at a glance: a running feed, the day's counts and the latest entries. */
 @Composable
 internal fun TodayScreen(
-    book: Logbook,
+    shown: Shown,
     memories: List<Memory>,
-    now: LocalDateTime,
-    feed: RunningFeed?,
     onOpenFeed: () -> Unit,
+    onOpen: (Entry) -> Unit,
 ) {
+    val (now, book, feed) = shown
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding =
@@ -67,7 +68,7 @@ internal fun TodayScreen(
         }
         item { StatGrid(book, memories, now) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
-        items(book.entries.take(LATEST_COUNT)) { EntryRow(it) }
+        items(book.entries.take(LATEST_COUNT), key = { it.id }) { EntryRow(it) { onOpen(it) } }
     }
 }
 

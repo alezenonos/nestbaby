@@ -25,9 +25,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.EntryStore
+import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.SampleBaby
@@ -55,7 +59,7 @@ import java.time.LocalDateTime
 private const val TICK_MILLIS = 1_000L
 
 /** What the tabs show: the time, the log and any feed being timed. */
-private data class Shown(
+internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val feed: RunningFeed?,
@@ -83,29 +87,84 @@ fun NestBabyApp(
             }
         }
     }
-    // Saveable so the log, an open form and a running feed survive rotation; nothing persists past closing.
-    var book by rememberSaveable { mutableStateOf(sampleLogbook(clock())) }
+    // Saveable so the log, an open form or entry and a running feed survive rotation; nothing persists past closing.
+    val store = rememberSaveable(saver = storeSaver) { InMemoryEntryStore(sampleLogbook(clock())) }
+    val book by store.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
     var feed by rememberSaveable { mutableStateOf(startFeed) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val shown = Shown(now, book, feed)
     val open = form
-    if (open == null) {
-        MainScreen(tab, Shown(now, book, feed), onTab = { tab = it }, onForm = { form = it })
-    } else {
-        BackHandler { form = null }
-        FormHost(
-            open = open,
-            shown = Shown(now, book, feed),
-            onFeed = { feed = it },
-            onDone = { saved ->
-                if (saved.isNotEmpty()) {
-                    book = saved.fold(book) { log, entry -> log.add(entry) }
-                    tab = Tab.TODAY
-                }
+    val entry = opened?.let(book::find)
+    when {
+        open != null -> {
+            BackHandler { form = null }
+            FormHost(open, shown, onFeed = { feed = it }) { saved ->
+                saved.forEach(store::add)
+                if (saved.isNotEmpty()) tab = Tab.TODAY
                 form = null
-            },
-        )
+            }
+        }
+        entry != null -> EntryHost(entry, shown, store) { opened = null }
+        else -> MainScreen(tab, shown, onTab = { tab = it }, onForm = { form = it }, onOpen = { opened = it.id })
+    }
+}
+
+private val storeSaver = Saver<InMemoryEntryStore, Logbook>(save = { it.book.value }, restore = ::InMemoryEntryStore)
+
+/** A screen over the whole app, kept clear of the status bar, navigation bar and keyboard (edge to edge). */
+@Composable
+private fun FullScreen(content: @Composable () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) { content() }
+    }
+}
+
+/** An opened entry: its own screen, or its form while it is being edited. [onClose] goes back to the tabs. */
+@Composable
+private fun EntryHost(
+    entry: Entry,
+    shown: Shown,
+    store: EntryStore,
+    onClose: () -> Unit,
+) {
+    var editing by rememberSaveable(entry.id) { mutableStateOf(false) }
+    FullScreen {
+        if (editing) {
+            BackHandler { editing = false }
+            EditForm(entry, shown, onBack = { editing = false }) { edited ->
+                store.update(edited, by = YOU)
+                editing = false
+            }
+        } else {
+            BackHandler(onBack = onClose)
+            EntryScreen(entry, onBack = onClose, onEdit = { editing = true }, onDelete = {
+                store.delete(entry.id)
+                onClose()
+            })
+        }
+    }
+}
+
+/** The form for [entry]'s kind, filled in with it. */
+@Composable
+private fun EditForm(
+    entry: Entry,
+    shown: Shown,
+    onBack: () -> Unit,
+    onSave: (Entry) -> Unit,
+) {
+    val (now, book) = shown
+    when (entry) {
+        is Entry.Bottle -> BottleScreen(entry, now, onBack, onSave)
+        is Entry.Breastfeed -> BreastfeedScreen(entry, now, onBack, onSave)
+        is Entry.Solids -> SolidsScreen(entry, now, onBack, onSave)
+        is Entry.Nappy -> NappyScreen(entry, now, onBack, onSave)
+        is Entry.Medicine -> MedicineScreen(entry, now, book.medicineNames(), onBack, onSave)
+        is Entry.Temperature -> TemperatureScreen(entry, now, onBack, onSave)
+        is Entry.Vaccine -> VaccineScreen(entry, now, book.vaccineNames(), onBack, onSave)
     }
 }
 
@@ -118,30 +177,27 @@ private fun FormHost(
 ) {
     val (now, book, feed) = shown
     val onClose = { onDone(emptyList()) }
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        // Edge to edge: keep the form clear of the status bar, navigation bar and keyboard.
-        Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-            when (open) {
-                LogChoice.BOTTLE -> BottleScreen(null, now, onClose) { onDone(listOf(it)) }
-                LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
-                LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
-                LogChoice.SOLIDS -> SolidsScreen(null, now, onClose) { onDone(listOf(it)) }
-                LogChoice.MEDICINE -> MedicineScreen(null, now, book.medicineNames(), onClose) { onDone(listOf(it)) }
-                LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
-                LogChoice.VACCINE -> VaccineScreen(null, now, book.vaccineNames(), onClose) { onDone(listOf(it)) }
-                LogChoice.TIMER ->
-                    FeedTimerScreen(
-                        now = now,
-                        feed = feed,
-                        onBack = onClose,
-                        onSide = { side -> onFeed(feed?.switchTo(side, now) ?: RunningFeed(now, side)) },
-                        onFinish = { keep ->
-                            val finished = feed?.finish(now).orEmpty()
-                            onFeed(null)
-                            onDone(if (keep) finished else emptyList())
-                        },
-                    )
-            }
+    FullScreen {
+        when (open) {
+            LogChoice.BOTTLE -> BottleScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.SOLIDS -> SolidsScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.MEDICINE -> MedicineScreen(null, now, book.medicineNames(), onClose) { onDone(listOf(it)) }
+            LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.VACCINE -> VaccineScreen(null, now, book.vaccineNames(), onClose) { onDone(listOf(it)) }
+            LogChoice.TIMER ->
+                FeedTimerScreen(
+                    now = now,
+                    feed = feed,
+                    onBack = onClose,
+                    onSide = { side -> onFeed(feed?.switchTo(side, now) ?: RunningFeed(now, side)) },
+                    onFinish = { keep ->
+                        val finished = feed?.finish(now).orEmpty()
+                        onFeed(null)
+                        onDone(if (keep) finished else emptyList())
+                    },
+                )
         }
     }
 }
@@ -153,8 +209,9 @@ private fun MainScreen(
     shown: Shown,
     onTab: (Tab) -> Unit,
     onForm: (LogChoice) -> Unit,
+    onOpen: (Entry) -> Unit,
 ) {
-    val (now, book, feed) = shown
+    val (now, book) = shown
     var picking by remember { mutableStateOf(false) }
     Scaffold(
         topBar = { Header(tab, now) },
@@ -163,8 +220,11 @@ private fun MainScreen(
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (tab) {
-                Tab.TODAY -> TodayScreen(book, sampleMemories, now, feed) { onForm(LogChoice.TIMER) }
-                Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate())
+                Tab.TODAY -> {
+                    val openFeed = { onForm(LogChoice.TIMER) }
+                    TodayScreen(shown, sampleMemories, onOpenFeed = openFeed, onOpen = onOpen)
+                }
+                Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES -> MemoriesScreen(sampleMemories)
                 Tab.FAMILY -> FamilyScreen()
             }
