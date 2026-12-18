@@ -314,6 +314,30 @@ update public.entry set details = '{"amount_ml": 90}'
 select tests.check(tests.rows_in('entry') = 0,
   'a delete wins: a later edit from the other phone does not bring the entry back');
 
+-- The same late edit sent as an upsert of the whole row, as a phone may send it.
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
+                          author_id)
+values ('22222222-2222-4222-8222-222222222222',
+        (select value::uuid from tests.vars where name = 'family'),
+        (select value::uuid from tests.vars where name = 'child'),
+        'bottle', '2026-12-18 06:00+02', 'Europe/Nicosia', '{"amount_ml": 90}', :'bob')
+on conflict (id) do update set details = excluded.details;
+select tests.check(tests.rows_in('entry') = 0,
+  'a delete wins: a later upsert from the other phone does not bring the entry back');
+
+delete from public.memory where id = '33333333-3333-4333-8333-333333333333';
+insert into public.memory (id, family_id, child_id, title, occurred_on, author_id)
+values ('33333333-3333-4333-8333-333333333333',
+        (select value::uuid from tests.vars where name = 'family'),
+        (select value::uuid from tests.vars where name = 'child'),
+        'First smile, edited', '2026-11-20', :'bob')
+on conflict (id) do update set title = excluded.title;
+select tests.check(tests.rows_in('memory') = 0,
+  'a delete wins for memories too');
+
+select tests.fails_with('select * from public.deleted_record', '42501',
+  'deletion markers cannot be read directly');
+
 -- A child from another family cannot be used ------------------------------------------------
 
 select set_config('request.jwt.claims', json_build_object('sub', :'dave')::text, false);
@@ -360,4 +384,17 @@ select tests.fails_with(
   'a signed-out user cannot call the family functions');
 
 reset role;
+
+-- Deleting a whole family (as account deletion will) removes its rows and leaves no markers.
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, author_id)
+select gen_random_uuid(), f.value::uuid, c.value::uuid, 'nappy', now(), 'Europe/Nicosia', :'alice'
+  from tests.vars f, tests.vars c where f.name = 'family' and c.name = 'child';
+delete from public.family where id = (select value::uuid from tests.vars where name = 'family');
+select tests.check(
+  (select count(*) = 0 from public.child c, tests.vars v
+    where v.name = 'family' and c.family_id = v.value::uuid)
+  and (select count(*) = 0 from public.deleted_record d, tests.vars v
+        where v.name = 'family' and d.family_id = v.value::uuid),
+  'a family can be deleted with everything in it');
+
 \echo 'All sync-proof schema checks passed.'

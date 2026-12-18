@@ -42,10 +42,13 @@ replication role and a publication before it can connect.
 - `supabase/migrations/20261218094035_sync_proof_schema.sql`: the six tables, row-level access
   rules, the server-set-fields trigger, the four family functions, the replication role (no
   password) and the publication of the five synced tables.
+- `supabase/migrations/20261218100000_deletes_win.sql`: each delete leaves a server-only marker,
+  and an insert of a marked id is dropped, so a late edit sent as an upsert cannot bring a
+  deleted entry or memory back (found by an automated PR review).
 - `powersync/sync-config.yaml`: one stream every phone subscribes to automatically, with every
   row of the families the user is an active member of. Same condition as the access rules.
 - `supabase/tests/`: `run.sh` builds a throwaway database, applies a stand-in for the hosted
-  backend's built-ins (`hosted_shim.sql`), the migrations and the tests. The test file holds 40
+  backend's built-ins (`hosted_shim.sql`), the migrations and the tests. The test file holds 44
   checks.
 - CI: a new `database` job runs the tests on a Postgres 17 container.
 - Sync design: writing step 5 now says how a rejected change is undone.
@@ -65,8 +68,14 @@ replication role and a publication before it can connect.
   sets the publication to the five tables.
 - The sync config passes the sync service's own parser (`validateSyncConfig`, package version
   0.45.5) with no errors or warnings.
-- Not yet verified: the CI job (it has not run), the migration on the hosted project (not
-  applied), and the sync service connecting.
+- The first migration was applied to the hosted project on 2026-12-18 with the human partner's
+  approval; checked there: the publication holds the five tables, the replication role has
+  replication and row-level bypass, row-level security is on everywhere, logical replication is
+  on. The file was renamed to the version the hosted project recorded.
+- The deletes-win migration: tests failed first (a delete followed by an upsert brought the entry
+  back; deleting a whole family then failed on the marker), then passed. Not yet applied to the
+  hosted project.
+- Not yet verified: the CI job, and the sync service connecting.
 
 ## Outstanding / next steps
 
