@@ -166,8 +166,11 @@ sealed interface Entry : Serializable {
     }
 }
 
-/** Who logged this entry and, once it has been changed, who changed it last: "Logged by Sam". */
-fun Entry.authorLines(): List<String> = listOfNotNull("Logged by $by", changedBy?.let { "Last changed by $it" })
+/** Who logged this entry and, once someone else has changed it, who changed it last: "Logged by Sam". */
+fun Entry.authorLines(): List<String> {
+    val other = changedBy?.takeIf { it != by }
+    return listOfNotNull("Logged by $by", other?.let { "Last changed by $it" })
+}
 
 /** This entry as changed by [by]: the same id, author and time, with [Entry.changedBy] set. */
 fun Entry.changed(by: String): Entry =

@@ -68,3 +68,19 @@ private fun plural(
     count: Long,
     unit: String,
 ) = if (count == 1L) "1 $unit" else "$count ${unit}s"
+
+private const val HOURS_AHEAD_ALLOWED = 1L
+
+/**
+ * [hour]:[minute] on [at]'s day, as picked on a form's time picker. A time more than an hour after
+ * [now] cannot have happened yet, so it is taken as the day before: at 00:10, "23:50" is last night.
+ */
+fun timeOnDay(
+    at: LocalDateTime,
+    hour: Int,
+    minute: Int,
+    now: LocalDateTime,
+): LocalDateTime {
+    val picked = at.toLocalDate().atTime(hour, minute)
+    return if (picked.isAfter(now.plusHours(HOURS_AHEAD_ALLOWED))) picked.minusDays(1) else picked
+}

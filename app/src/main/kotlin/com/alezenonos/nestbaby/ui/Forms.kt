@@ -211,7 +211,7 @@ internal fun BottleScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             quickAmounts.forEach { ml -> OutlinedButton(onClick = { amount = ml }) { Text("$ml ml") } }
         }
-        WhenRow(at, now.toLocalDate(), onChange = { at = it })
+        WhenRow(at, now, onChange = { at = it })
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },
@@ -248,7 +248,7 @@ internal fun NappyScreen(
             Text("Nappy rash", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Switch(checked = rash, onCheckedChange = { rash = it })
         }
-        WhenRow(at, now.toLocalDate(), onChange = { at = it })
+        WhenRow(at, now, onChange = { at = it })
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },

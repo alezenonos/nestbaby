@@ -92,4 +92,10 @@ class EntryTest {
         val changed = Entry.Vaccine(at, "Sam", "MMR").changed(by = "You")
         assertEquals(listOf("Logged by Sam", "Last changed by You"), changed.authorLines())
     }
+
+    @Test
+    fun `an entry changed only by whoever logged it does not repeat their name`() {
+        val own = Entry.Vaccine(at, "You", "MMR").changed(by = "You")
+        assertEquals(listOf("Logged by You"), own.authorLines())
+    }
 }

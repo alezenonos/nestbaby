@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.logbook.timeOnDay
 import com.alezenonos.nestbaby.logbook.whenText
 import java.time.Instant
 import java.time.LocalDate
@@ -30,16 +31,18 @@ private enum class Picking { DATE, TIME }
 
 /**
  * When the entry happened, as a button that opens a time picker ([pickDate]: a date picker first).
- * Dates after [today] cannot be picked.
+ * Dates after today cannot be picked; without the date picker, a time more than an hour after [now]
+ * is taken as the day before.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WhenRow(
     at: LocalDateTime,
-    today: LocalDate,
+    now: LocalDateTime,
     onChange: (LocalDateTime) -> Unit,
     pickDate: Boolean = false,
 ) {
+    val today = now.toLocalDate()
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel("When")
@@ -55,13 +58,9 @@ internal fun WhenRow(
             }
         Picking.TIME ->
             TimeDialog(at, onDismiss = { picking = null }) { hour, minute ->
-                onChange(
-                    at
-                        .withHour(hour)
-                        .withMinute(minute)
-                        .withSecond(0)
-                        .withNano(0),
-                )
+                // Without a date picker, a time well after now means last night (see timeOnDay).
+                val picked = if (pickDate) at.toLocalDate().atTime(hour, minute) else timeOnDay(at, hour, minute, now)
+                onChange(picked)
                 picking = null
             }
         null -> Unit

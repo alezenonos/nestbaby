@@ -64,7 +64,7 @@ internal fun MedicineScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Choices(DoseUnit.entries.map { it to it.label }, unit) { unit = it }
-        WhenRow(at, now.toLocalDate(), onChange = { at = it })
+        WhenRow(at, now, onChange = { at = it })
     }
 }
 
@@ -90,7 +90,7 @@ internal fun TemperatureScreen(
     ) {
         SectionLabel("Temperature")
         Stepper("${temperatureText(tenths)} °C") { up -> tenths = stepTemperature(tenths, up) }
-        WhenRow(at, now.toLocalDate(), onChange = { at = it })
+        WhenRow(at, now, onChange = { at = it })
     }
 }
 
@@ -117,6 +117,6 @@ internal fun VaccineScreen(
     ) {
         SectionLabel("Vaccine")
         NameField("Which vaccine", name, usedNames) { name = it }
-        WhenRow(at, now.toLocalDate(), onChange = { at = it }, pickDate = true)
+        WhenRow(at, now, onChange = { at = it }, pickDate = true)
     }
 }

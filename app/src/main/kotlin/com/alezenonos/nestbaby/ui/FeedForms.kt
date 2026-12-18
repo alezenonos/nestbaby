@@ -54,7 +54,7 @@ internal fun BreastfeedScreen(
         Choices(Side.entries.map { it to it.label.replaceFirstChar { c -> c.uppercase() } }, side) { side = it }
         SectionLabel("How long")
         Stepper("$minutes min") { up -> minutes = stepMinutes(minutes, up) }
-        WhenRow(at, now.toLocalDate(), onChange = { at = it })
+        WhenRow(at, now, onChange = { at = it })
     }
 }
 
@@ -101,6 +101,6 @@ internal fun SolidsScreen(
         }
         SectionLabel("Amount")
         Stepper("$grams g") { up -> grams = stepGrams(grams, up) }
-        WhenRow(at, now.toLocalDate(), onChange = { at = it })
+        WhenRow(at, now, onChange = { at = it })
     }
 }
