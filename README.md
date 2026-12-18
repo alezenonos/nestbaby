@@ -42,6 +42,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` | Screenshot regression tests: renders each `@PreviewTest` in `app/src/screenshotTest/` and compares it with the committed reference image |
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
+| `supabase/tests/run.sh` | Backend schema tests: applies the migrations to a throwaway database on a local Postgres and checks the access rules. Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools and a server you can create databases and roles on |
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job. Needs hardware virtualisation (KVM on Linux) |
 
 ## Project layout
@@ -59,6 +60,9 @@ build.gradle.kts           Root build file; defines the ci task
 settings.gradle.kts        Modules and repositories
 .editorconfig              ktlint settings
 .github/workflows/ci.yml   CI: runs ./gradlew ci
+supabase/migrations/       Backend database schema, applied in file-name order
+supabase/tests/            Backend schema tests (run.sh)
+powersync/sync-config.yaml Which rows each signed-in phone downloads
 docs/reports/              One report per task
 CLAUDE.md                  Conventions for coding agents
 CONTRIBUTING.md            How to contribute
