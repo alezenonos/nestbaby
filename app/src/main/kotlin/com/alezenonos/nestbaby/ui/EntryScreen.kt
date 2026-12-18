@@ -1,0 +1,89 @@
+package com.alezenonos.nestbaby.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.authorLines
+import com.alezenonos.nestbaby.logbook.dateText
+import com.alezenonos.nestbaby.logbook.timeText
+import com.alezenonos.nestbaby.ui.theme.Muted
+
+/** The question Delete asks before removing an entry. */
+internal const val DELETE_QUESTION = "Delete this entry? This removes it for both of you."
+
+/** One entry on its own: what, when, who logged and last changed it, with Edit and Delete. */
+@Composable
+internal fun EntryScreen(
+    entry: Entry,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    startAsking: Boolean = false,
+) {
+    var asking by rememberSaveable { mutableStateOf(startAsking) }
+    FormScreen(
+        entry.title,
+        onBack,
+        bottom = {
+            SaveButton("Edit", onClick = onEdit)
+            OutlinedButton(
+                onClick = { asking = true },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text("Delete", fontSize = 16.sp)
+            }
+        },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(entry.icon, entry.category.tint)
+            Text(entry.detail, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionLabel("When")
+            val day =
+                entry.at.dayOfWeek.name
+                    .take(DAY_LETTERS)
+                    .lowercase()
+                    .replaceFirstChar { it.uppercase() }
+            Text("$day ${dateText(entry.at.toLocalDate())}, ${timeText(entry.at)}", fontSize = 16.sp)
+        }
+        Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            entry.authorLines().forEach { Text(it, fontSize = 15.sp, color = Muted) }
+        }
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            text = { Text(DELETE_QUESTION, fontSize = 16.sp) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    onDelete()
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+private const val DAY_LETTERS = 3

@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.RunningFeed
@@ -45,11 +47,14 @@ import java.time.Duration
 import java.time.LocalDateTime
 
 private const val DEFAULT_BOTTLE_ML = 70
+
+/** Who "you" are until sign-in exists: the parent holding this phone. */
+internal const val YOU = "You"
 private val quickAmounts = listOf(60, 90, 120)
 
 /** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */
 @Composable
-private fun FormScreen(
+internal fun FormScreen(
     title: String,
     onBack: () -> Unit,
     bottom: @Composable () -> Unit,
@@ -72,7 +77,7 @@ private fun FormScreen(
 }
 
 @Composable
-private fun SaveButton(
+internal fun SaveButton(
     label: String = "Save",
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -88,41 +93,97 @@ private fun SaveButton(
 }
 
 @Composable
-private fun <T> Choices(
+internal fun <T> Choices(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Scrolls sideways rather than squeeze a label onto two lines on a narrow phone.
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         options.forEach { (value, label) ->
             FilterChip(
                 selected = value == selected,
                 onClick = { onSelect(value) },
-                label = { Text(label, fontSize = 15.sp) },
+                label = { Text(label, fontSize = 15.sp, maxLines = 1, softWrap = false) },
             )
         }
     }
 }
 
+/** A big value between − and + buttons, as on the bottle form. */
 @Composable
-private fun WhenRow(at: LocalDateTime) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionLabel("When")
-        Text("Now, ${timeText(at)}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+internal fun Stepper(
+    value: String,
+    onStep: (up: Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        FilledTonalIconButton(onClick = { onStep(false) }, modifier = Modifier.size(56.dp)) {
+            Text("−", fontSize = 26.sp)
+        }
+        Text(
+            value,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.weight(1f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        FilledTonalIconButton(onClick = { onStep(true) }, modifier = Modifier.size(56.dp)) {
+            Text("+", fontSize = 26.sp)
+        }
     }
 }
 
-/** Logs a bottle: milk, amount with a stepper and quick picks, and an optional note. */
+/** Names typed before, as chips that fill the name in; nothing shows when there are none. */
+@Composable
+internal fun NameField(
+    label: String,
+    name: String,
+    usedNames: List<String>,
+    onName: (String) -> Unit,
+) {
+    if (usedNames.isNotEmpty()) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            usedNames.forEach { used ->
+                FilterChip(selected = used == name, onClick = { onName(used) }, label = { Text(used) })
+            }
+        }
+    }
+    OutlinedTextField(
+        value = name,
+        onValueChange = onName,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * Logs a bottle: milk, amount with a stepper and quick picks, when, and an optional note.
+ * With [initial] it edits that bottle instead, keeping its id and author.
+ */
 @Composable
 internal fun BottleScreen(
+    initial: Entry.Bottle?,
     now: LocalDateTime,
     onBack: () -> Unit,
-    onSave: (millilitres: Int, milk: Milk, note: String) -> Unit,
+    onSave: (Entry.Bottle) -> Unit,
 ) {
-    var milk by rememberSaveable { mutableStateOf(Milk.FORMULA) }
-    var amount by rememberSaveable { mutableIntStateOf(DEFAULT_BOTTLE_ML) }
-    var note by rememberSaveable { mutableStateOf("") }
-    FormScreen("Bottle", onBack, bottom = { SaveButton(enabled = amount > 0) { onSave(amount, milk, note) } }) {
+    var milk by rememberSaveable { mutableStateOf(initial?.milk ?: Milk.FORMULA) }
+    var amount by rememberSaveable { mutableIntStateOf(initial?.millilitres ?: DEFAULT_BOTTLE_ML) }
+    var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
+    var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
+    val save = {
+        val bottle = initial ?: Entry.Bottle(at, YOU, amount, milk)
+        onSave(bottle.copy(at = at, millilitres = amount, milk = milk, note = note))
+    }
+    val title = if (initial == null) "Bottle" else "Edit bottle"
+    FormScreen(title, onBack, bottom = { SaveButton(enabled = amount > 0, onClick = save) }) {
         SectionLabel("Milk")
         Choices(Milk.entries.map { it to it.label }, milk) { milk = it }
         SectionLabel("Amount")
@@ -150,7 +211,7 @@ internal fun BottleScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             quickAmounts.forEach { ml -> OutlinedButton(onClick = { amount = ml }) { Text("$ml ml") } }
         }
-        WhenRow(now)
+        WhenRow(at, now, onChange = { at = it })
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },
@@ -160,20 +221,26 @@ internal fun BottleScreen(
     }
 }
 
-/** Logs a nappy in as few as three taps: open, pick, save. */
+/** Logs a nappy in as few as three taps: open, pick, save. With [initial] it edits that nappy. */
 @Composable
 internal fun NappyScreen(
+    initial: Entry.Nappy?,
     now: LocalDateTime,
     onBack: () -> Unit,
-    onSave: (kind: NappyKind, rash: Boolean, note: String) -> Unit,
+    onSave: (Entry.Nappy) -> Unit,
 ) {
-    var kind by rememberSaveable { mutableStateOf<NappyKind?>(null) }
-    var rash by rememberSaveable { mutableStateOf(false) }
-    var note by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(initial?.kind) }
+    var rash by rememberSaveable { mutableStateOf(initial?.rash ?: false) }
+    var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
+    var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
+    val save = { picked: NappyKind ->
+        val nappy = initial ?: Entry.Nappy(at, YOU, picked, rash)
+        onSave(nappy.copy(at = at, kind = picked, rash = rash, note = note))
+    }
     FormScreen(
-        "Nappy",
+        if (initial == null) "Nappy" else "Edit nappy",
         onBack,
-        bottom = { SaveButton(enabled = kind != null) { kind?.let { onSave(it, rash, note) } } },
+        bottom = { SaveButton(enabled = kind != null) { kind?.let(save) } },
     ) {
         SectionLabel("What was in it")
         Choices(NappyKind.entries.map { it to it.shortLabel }, kind) { kind = it }
@@ -181,7 +248,7 @@ internal fun NappyScreen(
             Text("Nappy rash", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Switch(checked = rash, onCheckedChange = { rash = it })
         }
-        WhenRow(now)
+        WhenRow(at, now, onChange = { at = it })
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },

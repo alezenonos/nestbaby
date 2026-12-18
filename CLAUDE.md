@@ -5,9 +5,9 @@ Project memory for Claude Code and other coding agents working in this repo.
 ## What this repo is
 
 nestbaby is an Android app (Kotlin, Jetpack Compose) for mothers and fathers to keep track of a
-baby's food, nappies and medicine. It is a clickable draft: the designed tabs and three logging forms
-over in-memory sample data (`logbook/` holds the logic, `ui/` the screens); no storage, sign-in or
-sync yet.
+baby's food, nappies and medicine. It is a clickable draft: the designed tabs, a form for every kind
+of entry and an Entry screen (edit, delete) over in-memory sample data behind `EntryStore`
+(`logbook/` holds the logic, `ui/` the screens); no storage, sign-in or sync yet.
 
 Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
 `src/screenshotTest` screenshot tests, `src/androidTest` integration tests),
@@ -78,8 +78,8 @@ then **R3**; the reason, the planned controls and their status are in
 - A bug fix starts with a regression test that reproduces the bug.
 - Integration tests (`app/src/androidTest`, JUnit 4 because the Android runner needs it) run on
   an emulator in a separate CI job: `./gradlew :app:pixel6Api36DebugAndroidTest`.
-- To save Actions minutes, pull requests on GitHub run only `ciQuick` and the schema tests;
-  mutation and emulator tests run on pushes to `main`. Run the full `./gradlew ci` locally before
+- To keep pull-request checks fast, pull requests on GitHub run only `ciQuick` and the schema
+  tests; mutation, emulator and two-phone sync tests run on pushes to `main`. Run the full `./gradlew ci` locally before
   every push. When a change touches the app's screens or behaviour on a device, start the CI
   workflow by hand on the branch so the emulator tests run before the owner merges.
 

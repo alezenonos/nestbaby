@@ -2,6 +2,10 @@ package com.alezenonos.nestbaby.logbook
 
 import java.io.Serializable
 import java.time.LocalDateTime
+import java.util.UUID
+
+/** A new random entry id. Ids are made on the phone so an entry can be saved before it reaches the server. */
+fun newId(): String = UUID.randomUUID().toString()
 
 /** The tracker's groups of entries, used by the Timeline's filter chips. */
 enum class Category { FEED, NAPPY, HEALTH }
@@ -32,17 +36,34 @@ enum class Side(
     RIGHT("right"),
 }
 
+/** The unit a medicine dose is measured in, in the order the form offers them. */
+enum class DoseUnit(
+    val label: String,
+) {
+    ML("ml"),
+    MG("mg"),
+    DROPS("drops"),
+    SACHET("sachet"),
+    TABLET("tablet"),
+}
+
 /**
  * One thing a parent logged about the baby.
  *
- * [title] and [detail] are the two lines a list row shows; [by] is who logged it.
+ * [title] and [detail] are the two lines a list row shows; [by] is who logged it and [changedBy] who last
+ * changed it, or null if nobody has. [id] stays the same through every change.
  */
 sealed interface Entry : Serializable {
+    val id: String
     val at: LocalDateTime
     val by: String
+    val changedBy: String?
     val category: Category
     val title: String
     val detail: String
+
+    /** One line for a summary card, where the title is not shown. */
+    val brief: String get() = detail
 
     /** A bottle feed of [millilitres] of [milk]. */
     data class Bottle(
@@ -51,6 +72,8 @@ sealed interface Entry : Serializable {
         val millilitres: Int,
         val milk: Milk,
         val note: String = "",
+        override val id: String = newId(),
+        override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Bottle · $millilitres ml"
@@ -63,6 +86,8 @@ sealed interface Entry : Serializable {
         override val by: String,
         val side: Side,
         val minutes: Int,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Breastfeed · ${side.label}"
@@ -75,6 +100,8 @@ sealed interface Entry : Serializable {
         override val by: String,
         val food: String,
         val grams: Int,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Solids"
@@ -88,34 +115,74 @@ sealed interface Entry : Serializable {
         val kind: NappyKind,
         val rash: Boolean,
         val note: String = "",
+        override val id: String = newId(),
+        override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.NAPPY
         override val title get() = "Nappy · ${kind.label}"
         override val detail get() = withNote(if (rash) "Rash" else "No rash", note)
     }
 
-    /** A dose of medicine, described as given (name and amount). */
+    /** A dose of the medicine [name]: [amount] (as typed, see [parseAmount]) of [unit]. */
     data class Medicine(
         override val at: LocalDateTime,
         override val by: String,
-        val dose: String,
+        val name: String,
+        val amount: String,
+        val unit: DoseUnit,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.HEALTH
-        override val title get() = "Medicine"
-        override val detail get() = dose
+        override val title get() = "Medicine · $name"
+        override val detail get() = "$amount ${unit.label}"
+        override val brief get() = "$name $detail"
     }
 
-    /** A temperature reading in degrees Celsius. */
+    /** A temperature reading in tenths of a degree Celsius (37.8 °C is 378), so it always shows one decimal. */
     data class Temperature(
         override val at: LocalDateTime,
         override val by: String,
-        val celsius: Double,
+        val tenths: Int,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.HEALTH
         override val title get() = "Temperature"
-        override val detail get() = "$celsius °C"
+        override val detail get() = "${temperatureText(tenths)} °C"
+    }
+
+    /** A vaccine, by the [name] the parent typed, given at [at]. */
+    data class Vaccine(
+        override val at: LocalDateTime,
+        override val by: String,
+        val name: String,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
+    ) : Entry {
+        override val category = Category.HEALTH
+        override val title get() = "Vaccine"
+        override val detail get() = name
     }
 }
+
+/** Who logged this entry and, once someone else has changed it, who changed it last: "Logged by Sam". */
+fun Entry.authorLines(): List<String> {
+    val other = changedBy?.takeIf { it != by }
+    return listOfNotNull("Logged by $by", other?.let { "Last changed by $it" })
+}
+
+/** This entry as changed by [by]: the same id, author and time, with [Entry.changedBy] set. */
+fun Entry.changed(by: String): Entry =
+    when (this) {
+        is Entry.Bottle -> copy(changedBy = by)
+        is Entry.Breastfeed -> copy(changedBy = by)
+        is Entry.Solids -> copy(changedBy = by)
+        is Entry.Nappy -> copy(changedBy = by)
+        is Entry.Medicine -> copy(changedBy = by)
+        is Entry.Temperature -> copy(changedBy = by)
+        is Entry.Vaccine -> copy(changedBy = by)
+    }
 
 private fun withNote(
     detail: String,

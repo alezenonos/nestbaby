@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.logbook.Category
+import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.dateText
 import java.time.LocalDate
@@ -35,6 +36,7 @@ private val filters =
 internal fun TimelineScreen(
     book: Logbook,
     today: LocalDate,
+    onOpen: (Entry) -> Unit,
 ) {
     var filter by rememberSaveable { mutableStateOf<Category?>(null) }
     Column {
@@ -61,7 +63,7 @@ internal fun TimelineScreen(
                         }
                     Column(modifier = Modifier.padding(top = 8.dp)) { SectionLabel("$name · ${dateText(day.date)}") }
                 }
-                items(day.entries) { EntryRow(it) }
+                items(day.entries, key = { it.id }) { EntryRow(it) { onOpen(it) } }
             }
         }
     }

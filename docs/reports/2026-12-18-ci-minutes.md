@@ -6,8 +6,8 @@
 | Last edited | 2026-12-18 |
 | Author | Claude (Claude Code, cloud session) |
 | Human partner | Alexandros |
-| Status | Complete locally; CI cannot run until Actions minutes are available |
-| Related | Branch `claude/project-thread-a3y895`, based on main at `9c4f823` |
+| Status | Complete; awaiting the owner's merge |
+| Related | PR #23, branch `claude/project-thread-a3y895`, based on main at `9c4f823` |
 
 ## Task
 
@@ -50,7 +50,7 @@ Local, in a cloud container (no KVM, so the emulator job itself was not run).
 | `actionlint .github/workflows/ci.yml` (v1.7.7) | No findings |
 | `./gradlew ciQuick --dry-run` | Task graph has no `pitestDebug` |
 | `./gradlew ci` | `BUILD SUCCESSFUL`; runs `pitestDebug` (test strength 93%), `ciQuick` and `ci` |
-| GitHub Actions | Not run: the account is out of minutes |
+| GitHub Actions on PR #23 (5f49047) | `Lint, test and build` ran `ciQuick` and passed; schema tests passed; emulator job skipped as intended |
 
 ## Outstanding / next steps
 
@@ -63,6 +63,16 @@ Local, in a cloud container (no KVM, so the emulator job itself was not run).
   into one weekly PR per ecosystem.
 - Spending limit: Alexandros sets it in GitHub billing.
 
+## Update after main moved on (same day)
+
+PR 21 added a `sync-e2e` job (two-phone sync on an emulator against the live backend) and the repo
+was made public, so Actions minutes are no longer limited. Merging main into this branch:
+
+| Decision | Options | Chosen | Why | Decided by |
+|----------|---------|--------|-----|------------|
+| Where `sync-e2e` runs | Every PR; main and hand-started runs | Main and hand-started runs | It boots an emulator and hits the live services, like the emulator job; the planned release workflow ("pre-release test battery" thread) is where a missing or skipped run must fail | Agent |
+| Why the split, now minutes are free | Keep; drop the PR | Keep, reason restated as fast PR feedback | Owner asked for the conflict to be resolved; dropping the split is his call | Agent |
+
 ## References
 
 - <https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#workflow_dispatch>
@@ -70,3 +80,4 @@ Local, in a cloud container (no KVM, so the emulator job itself was not run).
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-18: merged main (PR 21, 22); `sync-e2e` moved to main-only; reason restated.

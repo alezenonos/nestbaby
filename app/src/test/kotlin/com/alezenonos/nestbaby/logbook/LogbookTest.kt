@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.logbook
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -67,7 +68,7 @@ class LogbookTest {
                     Entry.Nappy(at(10), "Sam", NappyKind.DIRTY, rash = false),
                     Entry.Nappy(at(11), "Sam", NappyKind.BOTH, rash = false),
                     Entry.Nappy(at(13), "Sam", NappyKind.DRY, rash = false),
-                    Entry.Temperature(at(13, 50), "You", 37.9),
+                    Entry.Temperature(at(13, 50), "You", 379),
                 ),
             )
         val summary = book.summary(today)
@@ -91,5 +92,46 @@ class LogbookTest {
         val book = sampleLogbook(now)
         assertEquals(true, book.entries.all { !it.at.isAfter(now) })
         assertEquals(true, book.summary(today).feeds > 0)
+    }
+
+    @Test
+    fun `replace keeps the id, the author and one entry`() {
+        val nappy = Entry.Nappy(at(9), "Sam", NappyKind.WET, rash = false)
+        val book = Logbook(listOf(nappy)).replace(nappy.copy(kind = NappyKind.DRY))
+        assertEquals(1, book.entries.size)
+        val only = book.entries.single() as Entry.Nappy
+        assertEquals(NappyKind.DRY, only.kind)
+        assertEquals("Sam", only.by)
+        assertEquals(nappy.id, only.id)
+    }
+
+    @Test
+    fun `remove takes out only the entry with that id`() {
+        val first = Entry.Nappy(at(9), "You", NappyKind.WET, rash = false)
+        val twin = first.copy(id = newId())
+        val book = Logbook(listOf(first, twin)).remove(first.id)
+        assertEquals(listOf(twin.id), book.entries.map { it.id })
+    }
+
+    @Test
+    fun `replace with an unknown id changes nothing`() {
+        val nappy = Entry.Nappy(at(9), "You", NappyKind.WET, rash = false)
+        val book = Logbook(listOf(nappy))
+        assertEquals(book.entries, book.replace(nappy.copy(id = newId(), kind = NappyKind.DRY)).entries)
+    }
+
+    @Test
+    fun `find returns the entry with that id or nothing`() {
+        val nappy = Entry.Nappy(at(9), "You", NappyKind.WET, rash = false)
+        val book = Logbook(listOf(nappy))
+        assertEquals(nappy, book.find(nappy.id))
+        assertNull(book.find(newId()))
+    }
+
+    @Test
+    fun `every new entry gets its own id`() {
+        val a = Entry.Nappy(at(9), "You", NappyKind.WET, rash = false)
+        val b = Entry.Nappy(at(9), "You", NappyKind.WET, rash = false)
+        assertNotEquals(a.id, b.id)
     }
 }
