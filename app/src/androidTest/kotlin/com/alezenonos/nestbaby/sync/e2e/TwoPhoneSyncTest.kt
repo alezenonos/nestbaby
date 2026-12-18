@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -73,10 +74,14 @@ class TwoPhoneSyncTest {
             phoneA.signIn(arg("syncTestEmailA"), arg("syncTestPasswordA"))
             phoneB.signIn(arg("syncTestEmailB"), arg("syncTestPasswordB"))
             joinTestFamily()
-            withTimeout(SYNC_WAIT) {
+            // Names each phone's sync state on a timeout, so a failure says why (for example a
+            // refused sign-in token) rather than only that time ran out.
+            withTimeoutOrNull(SYNC_WAIT) {
                 phoneA.database.waitForFirstSync()
                 phoneB.database.waitForFirstSync()
-            }
+            } ?: throw AssertionError(
+                "First sync did not finish. A: ${phoneA.database.currentStatus}, B: ${phoneB.database.currentStatus}",
+            )
             childId = waitFor("the baby to reach phone B") { phoneB.childOf(familyId) }
         }
 
