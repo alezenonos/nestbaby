@@ -85,9 +85,18 @@ later addition.
 3. When online, the sync client sends queued changes to the backend in order. Each change is an
    upsert or delete by `id`, so sending it twice is harmless.
 4. The backend checks the access rules and the per-type schema, then applies the change.
-5. A change the backend rejects (no longer a member, invalid data) is removed from the queue; the
-   next download restores the server's version on the phone, and the app tells the parent the
-   change could not be saved.
+5. A change the backend rejects is undone on the phone. The sync client tells two kinds of failure
+   apart:
+   - **Temporary** (no connection, server unavailable, expired token): the change stays at the
+     head of the queue and is retried with backoff.
+   - **Permanent** (no longer a member, data that breaks a rule, a record that does not exist):
+     retrying cannot help. The change is removed from the queue, the phone's copy of the record
+     is put back to the server's version (or removed, if the server never had it), and the app
+     tells the parent the change could not be saved.
+
+   A permanent failure never blocks the changes queued after it, and the phone never keeps a
+   change the server refused. Tests cover both kinds, including an entry created offline by a
+   parent who was removed while offline.
 
 ### Reading
 
@@ -158,3 +167,5 @@ wins over an edit. Its result decides whether this design needs changes.
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-18: a change the backend rejects is undone on the phone; temporary and permanent
+  failures are told apart.
