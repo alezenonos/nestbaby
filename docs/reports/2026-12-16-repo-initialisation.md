@@ -11,8 +11,8 @@
 
 ## Task
 
-The human asked, in order: "can we initialise the repo?", then "Do you know the Nara app? Describe
-it", then "I will do a similar app for parents to keep track of food, nappies and medicine", then
+The human asked, in order: "can we initialise the repo?", then asked for a description of an existing
+baby-tracking app, then "I will do a similar app for parents to keep track of food, nappies and medicine", then
 "this would be an android app. initialise the readme files, use local ci and best practices as in
 disciplined delivery".
 
@@ -23,7 +23,7 @@ command and the standards from the human's `disciplined-delivery` plugin.
 
 The repository was empty apart from `.git`, on `main` with no commits, with a remote at
 `github.com/alezenonos/nestbaby` that is also empty. The product is an Android app for mothers and
-fathers to track a baby's food, nappies and medicine, narrower than the Nara Baby tracker; the human
+fathers to track a baby's food, nappies and medicine, narrower than full baby trackers; the human
 stated on 2026-12-16 that both mothers and fathers use it. The product design (whether each parent
 logs from their own phone, what is stored) has not been discussed yet.
 
