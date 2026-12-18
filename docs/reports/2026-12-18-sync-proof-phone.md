@@ -6,7 +6,7 @@
 | Last edited | 2026-12-18 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (two-phone test must pass in CI) |
+| Status | Complete, pending review (PR 21) |
 | Related | branch `claude/project-thread-izjtbr`; builds on the schema report `2026-12-18-sync-proof-schema.md` |
 
 ## Task
@@ -61,21 +61,32 @@ code yet.
 
 ## Verification / evidence
 
-- Local: the new unit tests pass (20 tests). Full `./gradlew ci` plus androidTest compilation:
-  see the PR; local runs were slowed by download rate limits.
-- Database side: replication slot for the sync role active (checked 14:42); two confirmed test
-  accounts exist (checked 14:49).
-- Two-phone test: runs only in CI (no hardware virtualisation in the agent container). Result to
-  be recorded here once CI has run.
+| Claim | Status | Evidence class | Evidence |
+|---|---|---|---|
+| Unit-level logic (config, failure classes, lifecycle, sign-out guard, JSON upload values, table list vs migrations) | PASS | ISOLATED | `./gradlew ci` green locally and in CI; PIT test strength 95% |
+| Sign-in, family creation and joining by invitation against the hosted backend | PASS | INTEGRATED | `sync-e2e` job, commit 7a3c824; test family and both memberships present in the database |
+| Entry logged offline reaches the other phone, and its delete follows | PASS | INTEGRATED | `sync-e2e` job, commit 7a3c824 (run 2026-12-18 19:46 UTC); delete markers recorded server-side |
+| A delete wins over an edit made offline | PASS | INTEGRATED | same run; no entry left behind after the late edit |
+| A refused change is reported (23514) and undone on the phone | PASS | INTEGRATED | same run |
+| Signing out clears the phone's copy | PASS | INTEGRATED | same run |
+| Behaviour on real phones, flaky networks, long offline periods | NOT_ASSESSED | - | only an emulator in CI, with short offline pauses |
+
+The two-phone test runs only in CI (no hardware virtualisation in the agent container).
+
+Getting it green took four fixes outside the code under test: JUnit 4 refused test methods that
+returned a value; the accounts migration had to be applied to the hosted project (applied by
+Alexandros in the SQL editor, then recorded in the migration history); the sync service's client
+auth had to accept the `authenticated` audience (manual JWKS URI plus audience; the "use backend
+auth" checkbox alone did not stick); and a JSON column was uploaded as text (review finding).
 
 ## Outstanding / next steps
 
-- Record the CI result of the two-phone test.
-- The accounts-and-family change (open PR) changes the family and invitation function signatures
-  and adds a display name. Whichever merges second updates `TwoPhoneSyncTest` and `SyncedTables`.
-- Risk: test-account passwords are passed as instrumentation arguments and could appear in the
-  uploaded failure reports. They are test-only accounts in a test family; rotate them if a report
-  is shared.
+- The hosted sync publication also lists `invitation` and `deleted_record`, which the migrations
+  do not add. Nothing syncs them to phones (the sync filter does not select them), but the hosted
+  publication has drifted from the repo; decide whether to put it back to the migrations' list.
+- The test family keeps two entries from failed runs; harmless test data.
+- Test-account passwords are passed as instrumentation arguments. The reports are no longer
+  uploaded (the repository is public); failures print to the job log, where secrets are masked.
 - No screens yet: sign-in and the sign-out warning have logic but no UI. That is step 2.
 
 ## References
