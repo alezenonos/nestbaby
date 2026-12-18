@@ -1,0 +1,111 @@
+# nestbaby product scope and architecture principles
+
+| | |
+|---|---|
+| Created | 2026-12-18 |
+| Last edited | 2026-12-18 |
+| Status | Proposed. Scope awaiting the human partner's confirmation; open questions listed at the end |
+
+## Purpose
+
+Say what nestbaby does in its first release, what comes later and what it will not do, and set the
+architecture principles every feature follows. It deliberately names no products, vendors or
+technologies: those choices are made in their own design documents.
+
+## Who it is for
+
+Mothers and fathers of a baby. Each parent logs on their own phone, and both see the same child's
+records.
+
+## Priorities
+
+1. Feeding
+2. Nappies
+3. Health
+
+Developmental milestones are the feature that sets nestbaby apart.
+
+## Scope
+
+### First release
+
+| Area | What it covers |
+|---|---|
+| Feeding | Bottle (amount; formula or expressed milk), breastfeeding (side and duration), solids (food and amount) |
+| Nappies | Wet, dirty, both or dry; a rash flag; an optional note |
+| Health | Medicine (name, dose and unit, time given), temperature (value and unit) and vaccines (which vaccine, date given) |
+| Milestones | An age-grouped guided checklist from a cited public source; the parent records the date a milestone was seen and an optional note |
+| Family | An individual account per parent; inviting the second parent; one child profile; a shared timeline showing who logged each entry |
+| Offline use | Every entry can be logged without a connection and syncs later |
+| Overview | A timeline of all entries and a summary of today |
+
+All entries are logged by hand: the parent picks the type, fills in a short form and saves.
+
+### Later
+
+- More than one child per family. The data model supports it from the first release; switching
+  between children in the app comes later.
+- Other carers, such as grandparents or a nanny, with roles.
+- Sleep, pumping and growth (weight, height, head circumference, percentiles).
+- Reminders, such as time since the last feed or the next medicine dose.
+- Trends and charts, data export, milestone photos.
+- Combined feeds (breast and bottle in one entry); nappy colour and consistency.
+
+### Out of scope
+
+- Tracking the parent's own health, pregnancy tracking, routines.
+- Subscriptions and paywalls, articles and guides, year-in-review stories.
+- Marketing messaging and install-attribution tools; analytics that start without consent.
+- Smartwatch and lock-screen companions.
+- Any in-app way to sign in as another user.
+
+## Product principles
+
+- **Fast entry.** The common case of each tracker takes a few taps. Detail fields are optional.
+- **Records, not advice.** Health entries are what a parent recorded, not a diagnosis. The app gives
+  no medical advice.
+- **Milestones without pass or fail.** Milestones are framed as things to look out for, never as a
+  test. Content is original wording, cites its public source and shows when it was last reviewed.
+- **Attribution.** Every entry shows which parent logged it.
+
+## Architecture principles
+
+1. **Separate identities, shared family space.** Each parent is an individual account. A child
+   belongs to a family space, and every record belongs to a child. Accounts are never shared.
+2. **Access is enforced by the server.** Only members of a family can read or write its children's
+   records. Hiding data in the app is not access control. The rules that enforce this are covered by
+   automated tests.
+3. **Invitations are explicit.** An invitation is short-lived, single-use and can be withdrawn. A
+   member can be removed; a removed member loses access to the family's data, including copies cached
+   on their device.
+4. **Local first, then sync.** Entries are written to an on-device store first, so logging is
+   instant and works offline. A queue of pending changes syncs in the background and retries with
+   backoff.
+5. **Defined conflict and delete behaviour.** Each record carries a version; concurrent edits are
+   resolved by a documented rule, and deletions are kept as markers until every device has synced
+   them.
+6. **Two kinds of time.** Each record keeps when the event happened, set by the parent, separately
+   from when it was created and last changed. Times are stored with their time zone.
+7. **Private data stays private on the device.** Child data is excluded from platform backups and
+   device transfers. Logs never contain record contents.
+8. **Encryption.** All traffic is encrypted in transit. If photos are added, they are encrypted
+   before upload, and their keys are protected by the device's hardware-backed key storage rather
+   than kept in plain form.
+9. **Consent before analytics.** Nothing that reports usage or crashes runs until the parent opts in.
+10. **Export and deletion.** A parent can export their family's data and delete their account; what
+    happens to shared records when one parent leaves is decided before accounts ship.
+
+## Open questions
+
+- Which backend and sync approach meet principles 1 to 5. To be decided in its own design, comparing
+  options against the shared-family access model.
+- Medicine reminders: first release or later.
+- Milestone source and launch region, and whether milestone content is
+  translated.
+- Languages (English only, or Greek too) and units (millilitres only, or ounces too).
+- Whether a feed can be timed live as well as entered by hand.
+- Sign-in methods.
+
+## Change log
+
+- 2026-12-18: created.
