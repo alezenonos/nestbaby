@@ -226,13 +226,16 @@ sequenceDiagram
 - The file is read on the phone; it is never uploaded as a file. Imported rows become ordinary
   entries and memories and reach the other parent through normal sync.
 - Nothing is saved until the parent has seen the summary and confirmed.
-- **No duplicates.** Each imported row's identifier is derived from the family, the source row and
-  the family's import round (a number that starts at 1). Importing the same file again adds only
-  rows that are not there yet. It never overwrites a row a parent has edited, and a row a parent has
-  deleted stays deleted (deletes win, as in the sync design). Author's call.
-- **Undo.** Each imported row carries the identifier of its import, so one import can be removed as
-  a whole. Undo deletes those rows and moves the family to the next import round, so a later import
-  of the same file brings everything in again as new rows. Author's call.
+- **No duplicates.** Each imported row's identifier is derived from the family and the source row,
+  and never changes. Importing the same file again adds only rows that are not there yet. It never
+  overwrites a row a parent has edited, and a row a parent has deleted stays deleted (deletes win,
+  as in the sync design). Author's call.
+- **Undo.** Each import is a record of its own, and each imported row carries its import's
+  identifier. Undoing an import marks that import as undone; its rows are kept but hidden
+  everywhere, and other imports' rows are untouched. Importing the same file again moves the hidden
+  rows to the new import, which shows them again, so nothing is duplicated and nothing a parent
+  deleted comes back. Hidden rows of an undone import are removed for good after a period the
+  import design sets. Author's call.
 - **Left out.** Kinds the app does not track yet are counted in the summary and skipped.
 - **Attribution.** Imported rows show the importing parent as author and are marked as imported.
 - **Photos.** Until step 7, a memory keeps the file names of its photos and nothing else. In step 7
@@ -260,7 +263,7 @@ To be folded into the sync design when each step is built. Named now so step 1's
 | Step | Addition | Why |
 |---|---|---|
 | 3 | `updated_by` on `entry` and `memory` | The Entry screen shows who last changed a record. Only the last change is shown, not a history |
-| 6 | `source` (logged in the app, or imported) and `import_id` on `entry` and `memory`; an import round number on `family` | Marks imported rows, lets one import be undone, and lets the same file be imported again afterwards |
+| 6 | `source` (logged in the app, or imported) and `import_id` on `entry` and `memory`; an `import` table (`id`, `family_id`, `created_by`, `created_at`, `undone_at`) | Marks imported rows, lets one import be undone without touching another, and lets the same file be imported again afterwards |
 | 6 | Photo file names on `memory` (a list of names, no files) | Lets step 7 attach photos without importing again |
 | 7 | Photo references on `memory`, a file store, and a family key | Photos |
 | 5 | Nothing on the server | Reminder settings stay on the phone |
@@ -286,8 +289,8 @@ To be folded into the sync design when each step is built. Named now so step 1's
   track.
 - The Entry screen shows the last change only, which needs `updated_by`.
 - A memory can be opened, edited and deleted on its own screen.
-- Re-importing never overwrites edits or revives single deleted rows; undoing an import starts a new
-  import round.
+- Re-importing never overwrites edits or revives single deleted rows; undoing an import hides its
+  rows rather than deleting them.
 - Leaving (remove, delete account, export) is built last.
 
 ## Left to the builder and to later designs
@@ -310,3 +313,5 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - 2026-12-18: created.
 - 2026-12-18: approved, with Android for both parents, email and password first, and the dark
   theme later.
+- 2026-12-18: undo no longer uses a family-wide import round, which would have duplicated rows of
+  other imports; an undone import's rows are hidden instead (review finding on the pull request).

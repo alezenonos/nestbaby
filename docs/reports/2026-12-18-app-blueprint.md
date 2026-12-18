@@ -35,7 +35,7 @@ decisions. Nothing in the repository showed the whole app in one place.
 | Dark theme | With the first logging screens; later | Later | The human's choice; the accepted cost is re-recording screenshots then | Human |
 | Reminders before import | Either order | Reminders first | Small, depends only on logging | Agent, approved |
 | What resets a reminder | Own entries only; either parent's | Either parent's entry, on each phone when it arrives | The reminder is about the baby, not the parent | Agent, approved |
-| Re-import and undo | Overwrite; add missing only | Add missing only; never overwrite edits or revive deleted rows; undo starts a new import round | Fits "deletes win" in the sync design while still allowing a fresh import after undo | Agent, approved |
+| Re-import and undo | Overwrite; add missing only | Add missing only; never overwrite edits or revive deleted rows; undo hides the import's rows instead of deleting them | Fits "deletes win" in the sync design, allows a fresh import after undo, and leaves other imports alone | Agent; the undo mechanism was changed after approval following a review finding |
 | Edit history on an entry | Full history; last change only | Last change only (`updated_by`) | One field instead of a history table | Agent, approved |
 | Memory detail screen | None; a screen with edit and delete | A screen with edit and delete | Deleting a memory was implied by the photo outline but had no screen | Agent, approved |
 | Leaving (remove, delete account, export) | Early; last | Last, but before any other family uses the app | One family does not need it yet | Agent, approved |
@@ -65,7 +65,7 @@ decisions. Nothing in the repository showed the whole app in one place.
   deletes their account.
 - Each of reminders, import and photos needs its own design before it is built. The photo design's
   main question is the family key.
-- The data-model additions (`updated_by`, `source`, `import_id`, an import round, photo file names)
+- The data-model additions (`updated_by`, `source`, `import_id`, the `import` table, photo file names)
   are not yet in the sync design or the schema.
 - The memory detail screen has no draft.
 
@@ -77,3 +77,4 @@ decisions. Nothing in the repository showed the whole app in one place.
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-18: undo mechanism changed after a review finding on the pull request.
