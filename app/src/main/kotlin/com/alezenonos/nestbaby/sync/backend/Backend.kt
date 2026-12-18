@@ -1,0 +1,120 @@
+package com.alezenonos.nestbaby.sync.backend
+
+import android.content.Context
+import com.alezenonos.nestbaby.sync.AuthState
+import com.alezenonos.nestbaby.sync.BackendConfig
+import com.alezenonos.nestbaby.sync.PendingUploads
+import com.alezenonos.nestbaby.sync.RejectedChanges
+import com.alezenonos.nestbaby.sync.SessionEnder
+import com.alezenonos.nestbaby.sync.SyncEngine
+import com.alezenonos.nestbaby.sync.SyncLifecycle
+import com.powersync.DatabaseDriverFactory
+import com.powersync.PowerSyncDatabase
+import com.powersync.connector.supabase.SupabaseAuthenticator
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.SessionManager
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/**
+ * One phone's connection to the backend and the sync service: sign-in, the on-device database,
+ * and the link between them. Screens read and write the on-device [database] only.
+ *
+ * @param databaseFile the on-device database's file name; tests give each simulated phone its own.
+ * @param sessionManager where the signed-in session is kept; null keeps it in the app's settings.
+ */
+class Backend(
+    context: Context,
+    config: BackendConfig,
+    databaseFile: String = "nestbaby.db",
+    sessionManager: SessionManager? = null,
+) : PendingUploads,
+    SessionEnder {
+    val client: SupabaseClient =
+        createSupabaseClient(config.backendUrl, config.publishableKey) {
+            install(Auth) { sessionManager?.let { this.sessionManager = it } }
+            install(Postgrest)
+        }
+
+    val database: PowerSyncDatabase =
+        PowerSyncDatabase(
+            factory = DatabaseDriverFactory(context),
+            schema = localSchema,
+            dbFilename = databaseFile,
+        )
+
+    /** Changes the backend refused; the screens tell the parent about them. */
+    val rejectedChanges = RejectedChanges()
+
+    private val engine =
+        object : SyncEngine {
+            private val authenticator = SupabaseAuthenticator(client)
+            private val uploader = ReportingUploader(client, rejectedChanges)
+
+            override suspend fun connect() {
+                database.connect(endpoint = config.syncUrl, authenticator = authenticator, uploader = uploader)
+            }
+
+            override suspend fun disconnectAndClear() {
+                database.disconnectAndClear()
+            }
+        }
+
+    /** Who is signed in on this phone. */
+    val authState: Flow<AuthState> =
+        client.auth.sessionStatus.map { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> {
+                    status.session.user
+                        ?.id
+                        ?.let { AuthState.SignedIn(it) } ?: AuthState.Unknown
+                }
+
+                is SessionStatus.NotAuthenticated -> {
+                    AuthState.SignedOut
+                }
+
+                // Still loading, or a refresh failed while offline: keep the current state.
+                else -> {
+                    AuthState.Unknown
+                }
+            }
+        }
+
+    /** Starts syncing again after [disconnect], keeping the phone's copy. */
+    suspend fun connect() = engine.connect()
+
+    /** Stops syncing but keeps the phone's copy and the upload queue, as when the phone goes offline. */
+    suspend fun disconnect() = database.disconnect()
+
+    /** Keeps syncing in step with sign-in and sign-out for as long as [scope] lives. */
+    fun start(scope: CoroutineScope): Job = scope.launch { SyncLifecycle(engine).follow(authState) }
+
+    suspend fun signIn(
+        email: String,
+        password: String,
+    ) {
+        client.auth.signInWith(Email) {
+            this.email = email
+            this.password = password
+        }
+    }
+
+    override suspend fun pendingCount(): Int {
+        val sql = "SELECT count(*) FROM ps_crud"
+        return database.get(sql) { cursor -> cursor.getLong(0)?.toInt() ?: 0 }
+    }
+
+    override suspend fun endSession() {
+        client.auth.signOut()
+    }
+}
