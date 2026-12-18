@@ -1,0 +1,248 @@
+package com.alezenonos.nestbaby.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.RunningFeed
+import com.alezenonos.nestbaby.logbook.SampleBaby
+import com.alezenonos.nestbaby.logbook.ageText
+import com.alezenonos.nestbaby.logbook.dateText
+import com.alezenonos.nestbaby.logbook.sampleLogbook
+import com.alezenonos.nestbaby.logbook.sampleMemories
+import com.alezenonos.nestbaby.ui.theme.Muted
+import kotlinx.coroutines.delay
+import java.time.LocalDateTime
+
+private const val TICK_MILLIS = 1_000L
+
+/** What the tabs show: the time, the log and any feed being timed. */
+private data class Shown(
+    val now: LocalDateTime,
+    val book: Logbook,
+    val feed: RunningFeed?,
+)
+
+/**
+ * The draft app: tabs, the + sheet and the logging forms, over sample data held in memory.
+ *
+ * [clock] gives the current time; screenshot tests pass a fixed one. [ticking] refreshes it every
+ * second so timers move; tests turn it off.
+ */
+@Composable
+fun NestBabyApp(
+    clock: () -> LocalDateTime = LocalDateTime::now,
+    ticking: Boolean = true,
+    startTab: Tab = Tab.TODAY,
+    startFeed: RunningFeed? = null,
+) {
+    var now by remember { mutableStateOf(clock()) }
+    if (ticking) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(TICK_MILLIS)
+                now = clock()
+            }
+        }
+    }
+    // Saveable so the log, an open form and a running feed survive rotation; nothing persists past closing.
+    var book by rememberSaveable { mutableStateOf(sampleLogbook(clock())) }
+    var tab by rememberSaveable { mutableStateOf(startTab) }
+    var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
+    var feed by rememberSaveable { mutableStateOf(startFeed) }
+
+    val open = form
+    if (open == null) {
+        MainScreen(tab, Shown(now, book, feed), onTab = { tab = it }, onForm = { form = it })
+    } else {
+        BackHandler { form = null }
+        FormHost(
+            open = open,
+            now = now,
+            feed = feed,
+            onFeed = { feed = it },
+            onDone = { saved ->
+                if (saved.isNotEmpty()) {
+                    book = saved.fold(book) { log, entry -> log.add(entry) }
+                    tab = Tab.TODAY
+                }
+                form = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun FormHost(
+    open: LogChoice,
+    now: LocalDateTime,
+    feed: RunningFeed?,
+    onFeed: (RunningFeed?) -> Unit,
+    onDone: (saved: List<Entry>) -> Unit,
+) {
+    val onClose = { onDone(emptyList()) }
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // Edge to edge: keep the form clear of the status bar, navigation bar and keyboard.
+        Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+            when (open) {
+                LogChoice.BOTTLE ->
+                    BottleScreen(now, onClose) { ml, milk, note ->
+                        onDone(listOf(Entry.Bottle(now, "You", ml, milk, note)))
+                    }
+                LogChoice.NAPPY ->
+                    NappyScreen(now, onClose) { kind, rash, note ->
+                        onDone(listOf(Entry.Nappy(now, "You", kind, rash, note)))
+                    }
+                LogChoice.TIMER ->
+                    FeedTimerScreen(
+                        now = now,
+                        feed = feed,
+                        onBack = onClose,
+                        onSide = { side -> onFeed(feed?.switchTo(side, now) ?: RunningFeed(now, side)) },
+                        onFinish = { keep ->
+                            val finished = feed?.finish(now).orEmpty()
+                            onFeed(null)
+                            onDone(if (keep) finished else emptyList())
+                        },
+                    )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainScreen(
+    tab: Tab,
+    shown: Shown,
+    onTab: (Tab) -> Unit,
+    onForm: (LogChoice) -> Unit,
+) {
+    val (now, book, feed) = shown
+    var picking by remember { mutableStateOf(false) }
+    Scaffold(
+        topBar = { Header(tab, now) },
+        bottomBar = { BottomBar(tab, onTab) },
+        floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { picking = true } },
+    ) { padding ->
+        Box(modifier = Modifier.padding(padding)) {
+            when (tab) {
+                Tab.TODAY -> TodayScreen(book, sampleMemories, now, feed) { onForm(LogChoice.TIMER) }
+                Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate())
+                Tab.MEMORIES -> MemoriesScreen(sampleMemories)
+                Tab.FAMILY -> FamilyScreen()
+            }
+        }
+    }
+    if (picking) {
+        ModalBottomSheet(
+            onDismissRequest = { picking = false },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            LogSheetContent { choice ->
+                picking = false
+                onForm(choice)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(
+    tab: Tab,
+    onTab: (Tab) -> Unit,
+) {
+    NavigationBar(containerColor = Color.White) {
+        Tab.entries.forEach { t ->
+            NavigationBarItem(
+                selected = t == tab,
+                onClick = { onTab(t) },
+                icon = { Icon(painterResource(t.icon), contentDescription = null) },
+                label = { Text(t.label) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddButton(onClick: () -> Unit) {
+    FloatingActionButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = Color.White,
+        modifier = Modifier.size(64.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_plus), contentDescription = "Log something", modifier = Modifier.size(30.dp))
+    }
+}
+
+@Composable
+private fun Header(
+    tab: Tab,
+    now: LocalDateTime,
+) {
+    val today = now.toLocalDate()
+    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 8.dp)) {
+        Row(
+            modifier = Modifier.height(40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val title = if (tab == Tab.TODAY) SampleBaby.NAME else tab.label
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            if (tab == Tab.TODAY) {
+                Icon(
+                    painterResource(R.drawable.ic_cloud),
+                    contentDescription = null,
+                    tint = Muted,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text("On this phone", fontSize = 13.sp, color = Muted)
+            }
+        }
+        if (tab == Tab.TODAY) {
+            val day =
+                today.dayOfWeek.name
+                    .lowercase()
+                    .replaceFirstChar { it.uppercase() }
+            Text("${ageText(SampleBaby.born, today)} · $day ${dateText(today)}", fontSize = 14.sp, color = Muted)
+        }
+    }
+}
