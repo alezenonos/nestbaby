@@ -139,17 +139,30 @@ sealed interface Entry : Serializable {
         override val brief get() = "$name $detail"
     }
 
-    /** A temperature reading in degrees Celsius. */
+    /** A temperature reading in tenths of a degree Celsius (37.8 °C is 378), so it always shows one decimal. */
     data class Temperature(
         override val at: LocalDateTime,
         override val by: String,
-        val celsius: Double,
+        val tenths: Int,
         override val id: String = newId(),
         override val changedBy: String? = null,
     ) : Entry {
         override val category = Category.HEALTH
         override val title get() = "Temperature"
-        override val detail get() = "$celsius °C"
+        override val detail get() = "${temperatureText(tenths)} °C"
+    }
+
+    /** A vaccine, by the [name] the parent typed, given at [at]. */
+    data class Vaccine(
+        override val at: LocalDateTime,
+        override val by: String,
+        val name: String,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
+    ) : Entry {
+        override val category = Category.HEALTH
+        override val title get() = "Vaccine"
+        override val detail get() = name
     }
 }
 
@@ -162,6 +175,7 @@ fun Entry.changed(by: String): Entry =
         is Entry.Nappy -> copy(changedBy = by)
         is Entry.Medicine -> copy(changedBy = by)
         is Entry.Temperature -> copy(changedBy = by)
+        is Entry.Vaccine -> copy(changedBy = by)
     }
 
 private fun withNote(

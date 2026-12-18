@@ -68,7 +68,7 @@ class LogbookTest {
                     Entry.Nappy(at(10), "Sam", NappyKind.DIRTY, rash = false),
                     Entry.Nappy(at(11), "Sam", NappyKind.BOTH, rash = false),
                     Entry.Nappy(at(13), "Sam", NappyKind.DRY, rash = false),
-                    Entry.Temperature(at(13, 50), "You", 37.9),
+                    Entry.Temperature(at(13, 50), "You", 379),
                 ),
             )
         val summary = book.summary(today)

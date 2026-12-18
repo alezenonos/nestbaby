@@ -46,8 +46,11 @@ class EntryTest {
         assertEquals("Medicine · Paracetamol", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).title)
         assertEquals("2.5 ml", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).detail)
         assertEquals("0.125 drops", Entry.Medicine(at, "You", "Drops A", "0.125", DoseUnit.DROPS).detail)
-        assertEquals("Temperature", Entry.Temperature(at, "You", 37.9).title)
-        assertEquals("37.9 °C", Entry.Temperature(at, "You", 37.9).detail)
+        assertEquals("Temperature", Entry.Temperature(at, "You", 379).title)
+        assertEquals("37.9 °C", Entry.Temperature(at, "You", 379).detail)
+        assertEquals("37.0 °C", Entry.Temperature(at, "You", 370).detail)
+        assertEquals("Vaccine", Entry.Vaccine(at, "You", "MMR").title)
+        assertEquals("MMR", Entry.Vaccine(at, "You", "MMR").detail)
     }
 
     @Test
@@ -64,7 +67,8 @@ class EntryTest {
         assertEquals(Category.FEED, Entry.Solids(at, "You", "Pear", 10).category)
         assertEquals(Category.NAPPY, Entry.Nappy(at, "You", NappyKind.DRY, rash = false).category)
         assertEquals(Category.HEALTH, Entry.Medicine(at, "You", "x", "1", DoseUnit.MG).category)
-        assertEquals(Category.HEALTH, Entry.Temperature(at, "You", 37.0).category)
+        assertEquals(Category.HEALTH, Entry.Temperature(at, "You", 370).category)
+        assertEquals(Category.HEALTH, Entry.Vaccine(at, "You", "MMR").category)
     }
 
     @Test
@@ -75,6 +79,6 @@ class EntryTest {
     @Test
     fun `a medicine's one-line summary names the medicine with its dose`() {
         assertEquals("Paracetamol 2.5 ml", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).brief)
-        assertEquals("37.9 °C", Entry.Temperature(at, "You", 37.9).brief)
+        assertEquals("37.9 °C", Entry.Temperature(at, "You", 379).brief)
     }
 }

@@ -43,7 +43,7 @@ fun sampleLogbook(now: LocalDateTime): Logbook {
         listOf(
             Entry.Bottle(ago(25), "You", 70, Milk.FORMULA),
             Entry.Medicine(ago(120), "You", "Paracetamol", "2.5", DoseUnit.ML),
-            Entry.Temperature(ago(135), "You", 37.9),
+            Entry.Temperature(ago(135), "You", 379),
             Entry.Nappy(ago(215), "Sam", NappyKind.WET, rash = false),
             Entry.Breastfeed(ago(295), "You", Side.LEFT, 14),
             Entry.Nappy(ago(330), "Sam", NappyKind.DIRTY, rash = false),
