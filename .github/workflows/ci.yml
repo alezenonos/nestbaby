@@ -1,9 +1,14 @@
 name: CI
 
+# Pull requests get the quick checks and the backend schema tests, so feedback stays fast. Pushes
+# to main also run the slow checks: mutation testing, the emulator tests and the two-phone sync
+# test against the live services. To run those on a pull request's branch before merging, start this workflow by
+# hand: Actions > CI > Run workflow, and pick the branch.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,8 +35,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+      # Pull requests: ciQuick. Main and hand-started runs: ci, which adds mutation testing.
       - name: Run the CI checks
-        run: ./gradlew ci
+        run: ./gradlew ${{ github.event_name == 'pull_request' && 'ciQuick' || 'ci' }}
       # On failure, keep the reports (Lint, detekt, coverage, screenshot diffs) for download.
       - name: Upload reports
         if: failure()
@@ -43,6 +49,8 @@ jobs:
 
   integration:
     name: Integration tests (emulator)
+    # Booting an emulator is the costliest job: main and hand-started runs only.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -98,6 +106,71 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Apply the migrations and run the schema tests
         run: supabase/tests/run.sh
+
+  sync-e2e:
+    name: Two-phone sync (real backend)
+    # Boots an emulator and uses the live services: main and hand-started runs only.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NESTBABY_SUPABASE_URL: ${{ secrets.NESTBABY_SUPABASE_URL }}
+      NESTBABY_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NESTBABY_SUPABASE_PUBLISHABLE_KEY }}
+      NESTBABY_POWERSYNC_URL: ${{ secrets.NESTBABY_POWERSYNC_URL }}
+      SYNC_TEST_EMAIL_A: ${{ secrets.SYNC_TEST_EMAIL_A }}
+      SYNC_TEST_PASSWORD_A: ${{ secrets.SYNC_TEST_PASSWORD_A }}
+      SYNC_TEST_EMAIL_B: ${{ secrets.SYNC_TEST_EMAIL_B }}
+      SYNC_TEST_PASSWORD_B: ${{ secrets.SYNC_TEST_PASSWORD_B }}
+    steps:
+      # Secrets are not available to pull requests from forks, nor before they are set up. Say so
+      # loudly instead of failing, so the rest of CI stays usable.
+      - name: Check the backend secrets
+        id: secrets
+        run: |
+          for name in NESTBABY_SUPABASE_URL NESTBABY_SUPABASE_PUBLISHABLE_KEY NESTBABY_POWERSYNC_URL \
+                      SYNC_TEST_EMAIL_A SYNC_TEST_PASSWORD_A SYNC_TEST_EMAIL_B SYNC_TEST_PASSWORD_B; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::Two-phone sync test NOT RUN: repository secret $name is not set."
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Enable KVM for the emulator
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Runs only the end-to-end package, which the ordinary integration job leaves out.
+      - name: Run the two-phone sync test on a managed emulator
+        if: steps.secrets.outputs.ready == 'true'
+        run: >-
+          ./gradlew :app:pixel6Api36DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none
+          -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=$SYNC_TEST_EMAIL_A"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordA=$SYNC_TEST_PASSWORD_A"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailB=$SYNC_TEST_EMAIL_B"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordB=$SYNC_TEST_PASSWORD_B"
+      # Prints each failing test's message and first stack lines. The reports themselves are not
+      # uploaded: they can hold the test accounts' passwords, and the log masks secrets.
+      - name: Show failing tests
+        if: failure()
+        run: |
+          find app/build/outputs/androidTest-results -name '*.xml' -print0 \
+            | xargs -0 -r grep -h -A 12 '<failure' | head -n 200
 
   release-gate:
     name: Release gate script tests

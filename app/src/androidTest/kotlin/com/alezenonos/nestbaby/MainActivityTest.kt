@@ -1,16 +1,20 @@
 package com.alezenonos.nestbaby
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Launches the real app on a device and logs a nappy through the + sheet. */
+/** Launches the real app on a device, logs through the + sheet, and opens and deletes an entry. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
     @get:Rule
@@ -28,5 +32,22 @@ class MainActivityTest {
         composeRule.onNodeWithText("Dry").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.onNodeWithText("Nappy · dry").assertIsDisplayed()
+    }
+
+    @Test
+    fun aLoggedMedicineShowsWhatWasTypedAndCanBeDeleted() {
+        composeRule.onNodeWithContentDescription("Log something").performClick()
+        composeRule.onNodeWithText("Medicine").performClick()
+        composeRule.onNodeWithText("Name").performTextInput("Calpol test")
+        composeRule.onNodeWithText("Amount").performTextInput("2,5")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Medicine · Calpol test").assertIsDisplayed()
+        composeRule.onNodeWithText("Medicine · Calpol test").performClick()
+        composeRule.onNodeWithText("2.5 ml").assertIsDisplayed()
+        composeRule.onNodeWithText("Logged by You").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete this entry? This removes it for both of you.").assertIsDisplayed()
+        composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+        composeRule.onNodeWithText("Medicine · Calpol test").assertDoesNotExist()
     }
 }

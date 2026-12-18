@@ -3,9 +3,11 @@
 [![CI](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml)
 
 nestbaby is an Android app for mothers and fathers to keep track of a baby's food, nappies and
-medicine. It is a clickable draft: Today, Timeline, Memories and Family tabs, and working bottle,
-nappy and breastfeed-timer forms, over sample data held in memory. Nothing is saved between runs
-yet, and there is no sign-in or sync.
+medicine. It is a clickable draft: Today, Timeline, Memories and Family tabs, a breastfeed timer,
+and forms for breastfeeds, bottles, solids, nappies, medicine, temperature and vaccines. Tapping
+an entry opens it to see who logged it and who last changed it, and to edit or delete it. It runs
+over sample data held in memory: nothing is saved between runs yet, and there is no sign-in or
+sync.
 
 ## Requirements
 
@@ -26,13 +28,24 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 ./gradlew installDebug     # installs it on a connected device or emulator
 ```
 
+To sign in and sync, the build needs the backend's address, its publishable key and the sync
+service's address. Put them in `~/.gradle/gradle.properties` (never in the repo) as
+`nestbaby.supabaseUrl`, `nestbaby.supabasePublishableKey` and `nestbaby.powersyncUrl`, or set the
+environment variables `NESTBABY_SUPABASE_URL`, `NESTBABY_SUPABASE_PUBLISHABLE_KEY` and
+`NESTBABY_POWERSYNC_URL`. Without them the app builds but cannot connect.
+
 ## Checks
 
-`./gradlew ci` is the exact command CI runs. It runs every check below in one go.
+`./gradlew ci` runs every Gradle check below in one go; run it before every push. To keep
+pull-request checks fast, GitHub runs the lighter `ciQuick` and the schema tests on pull requests,
+and the full `ci`, the schema tests, the emulator tests and the two-phone sync test on every push
+to `main`. To run the full set on a branch
+before merging, start the CI workflow by hand (Actions > CI > Run workflow).
 
 | Command | What it checks |
 |---|---|
-| `./gradlew ci` | Everything below. GitHub Actions runs this on every pull request and every push to `main`. |
+| `./gradlew ci` | Every Gradle check below. GitHub Actions runs it on every push to `main` |
+| `./gradlew ciQuick` | `ci` without mutation testing. GitHub Actions runs it on every pull request |
 | `./gradlew :app:ktlintCheck` | Kotlin style, with ktlint |
 | `./gradlew :app:ktlintFormat` | Fixes the style problems ktlint can fix |
 | `./gradlew :app:detektMain :app:detektTest` | Code smells and complexity, with detekt (overrides in `config/detekt/detekt.yml`) |
@@ -45,7 +58,8 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew :app:assembleDebug` | The debug build |
 | `supabase/tests/run.sh` | Backend schema tests: applies the migrations to a throwaway database on a local Postgres and checks the access rules. Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools and a server you can create databases and roles on |
 | `python3 -m unittest discover -s tools/release_gate` | Tests of the release gate script (`tools/release_gate/gate.py`), which decides from a release run's test results whether a version may ship. Not part of `ci`: CI runs it as a separate job. Needs Python 3 |
-| `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job. Needs hardware virtualisation (KVM on Linux) |
+| `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux). Skips the two-phone sync test |
+| `./gradlew :app:pixel6Api36DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none` plus the test-account arguments | Two-phone sync test against the real backend and sync service. Needs the backend settings above and two confirmed test accounts, passed as `-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=...` (and `syncTestPasswordA`, `syncTestEmailB`, `syncTestPasswordB`). CI runs it as the `sync-e2e` job on pushes to `main` and hand-started runs when the repository secrets are set, and skips it with a warning when they are not |
 
 ## Project layout
 

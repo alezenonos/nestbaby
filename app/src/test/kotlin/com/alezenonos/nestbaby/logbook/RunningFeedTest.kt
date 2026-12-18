@@ -7,10 +7,13 @@ import java.time.LocalDateTime
 class RunningFeedTest {
     private val start = LocalDateTime.of(2026, 12, 18, 15, 52)
 
+    // Each logged side gets a fresh id; these tests are about times, sides and minutes.
+    private fun List<Entry.Breastfeed>.withoutIds() = map { it.copy(id = "") }
+
     @Test
     fun `finishing a feed logs a breastfeed from its start`() {
         val entries = RunningFeed(start, Side.LEFT).finish(start.plusMinutes(14))
-        assertEquals(listOf(Entry.Breastfeed(start, "You", Side.LEFT, 14)), entries)
+        assertEquals(listOf(Entry.Breastfeed(start, "You", Side.LEFT, 14, id = "")), entries.withoutIds())
     }
 
     @Test
@@ -32,10 +35,10 @@ class RunningFeedTest {
                 .finish(switched.plusMinutes(5))
         assertEquals(
             listOf(
-                Entry.Breastfeed(start, "You", Side.LEFT, 10),
-                Entry.Breastfeed(switched, "You", Side.RIGHT, 5),
+                Entry.Breastfeed(start, "You", Side.LEFT, 10, id = ""),
+                Entry.Breastfeed(switched, "You", Side.RIGHT, 5, id = ""),
             ),
-            entries,
+            entries.withoutIds(),
         )
     }
 

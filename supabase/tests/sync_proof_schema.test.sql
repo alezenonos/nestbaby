@@ -71,6 +71,15 @@ select tests.check(
   = array['child', 'entry', 'family', 'family_member', 'memory'],
   'the sync publication holds exactly the five synced tables');
 
+-- The hosted publication once gained tables by hand. Re-applying the reset puts the list back.
+alter publication powersync add table public.invitation, public.deleted_record;
+\ir ../migrations/20261218195500_reset_sync_publication.sql
+select tests.check(
+  (select array_agg(tablename::text order by tablename) from pg_publication_tables
+    where pubname = 'powersync')
+  = array['child', 'entry', 'family', 'family_member', 'memory'],
+  'resetting the sync publication removes tables added by hand');
+
 select tests.check(
   (select rolreplication and rolbypassrls and rolcanlogin from pg_roles
     where rolname = 'powersync_role'),

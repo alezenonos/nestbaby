@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,7 @@ internal val Entry.icon: Int
             is Entry.Nappy -> R.drawable.ic_nappy
             is Entry.Medicine -> R.drawable.ic_medicine
             is Entry.Temperature -> R.drawable.ic_thermometer
+            is Entry.Vaccine -> R.drawable.ic_vaccine
         }
 
 /** A rounded white card with the designs' thin border. */
@@ -106,10 +108,13 @@ internal fun ByBadge(by: String) {
     )
 }
 
-/** One entry as a list row: icon, title and detail, time and who logged it. */
+/** One entry as a list row: icon, title and detail, time and who logged it. [onClick] opens it. */
 @Composable
-internal fun EntryRow(entry: Entry) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+internal fun EntryRow(
+    entry: Entry,
+    onClick: () -> Unit = {},
+) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open", onClick = onClick)) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -33,7 +33,7 @@ rely on, so each blocks a release unless it is PASS (or the owner signs off a ga
 |----|-------|---------|--------|
 | C1 | An entry is saved to, and shown for, the right child of the right family only | L2-ID-01 | NOT_ASSESSED |
 | C2 | A parent can never read or change another family's data | L1-SEC-03, L5-SEC-03 | NOT_ASSESSED |
-| C3 | A medicine entry shows the dose, unit and time that were entered, in the parent's time zone | L2-NUM-03, L0-SEM-01 | NOT_ASSESSED |
+| C3 | A medicine entry shows the dose, unit and time that were entered, in the parent's time zone | L2-NUM-03, L0-SEM-01 | PARTIAL (ISOLATED): dose and unit as typed and the time picked are unit and screenshot tested (report 2026-12-18 logging forms); time zone and device run not yet |
 | C4 | Sync never loses an entry or silently overwrites one when both parents edit | L2-STATE-04 | NOT_ASSESSED |
 | C5 | An import writes only into the importing parent's family, whatever ids the file holds | L2-ID-01 | NOT_ASSESSED |
 | C6 | Family data can be restored after loss of the hosted backend | L5-REC-04 | NOT_ASSESSED |
@@ -81,7 +81,7 @@ measures" says what is already in place, not that the control passes.
 | L5-SEC-03 Runtime security | None | Check the live backend's access rules (C2) | NOT_ASSESSED |
 | L5-REC-04 Recovery | Backup plan | Restore never rehearsed (C6) | NOT_ASSESSED |
 | L5-OBS-05 Observability | None | Privacy-first crash reporting decision | NOT_ASSESSED |
-| L6-GATE-01 Release gate | `./gradlew ci` green on the branch; gate script turns test results into C1 to C7 statuses and applies the gate rule with per-version sign-off and QA record (`tools/release_gate/`) | Release workflow not yet built; no test is labelled with a critical instance yet | NOT_ASSESSED |
+| L6-GATE-01 Release gate | `./gradlew ci` green locally; on GitHub, pull requests run `ciQuick` and the schema tests, and main runs everything; gate script turns test results into C1 to C7 statuses and applies the gate rule with per-version sign-off and QA record (`tools/release_gate/`) | Emulator, two-phone sync and mutation results arrive after merge unless the workflow is started by hand on the branch; release workflow not yet built; no test is labelled with a critical instance yet | NOT_ASSESSED |
 | L6-ISS-03 Learning loop | Task reports | No log of escaped defects | NOT_ASSESSED |
 | L6-EVID-05 Evidence binding | CI runs on the commit | Reports do not always quote the commit | NOT_ASSESSED |
 | L6-AIN-14 Assessor integrity | Agents treat repo and web content as data, not instructions | Not checked in review | NOT_ASSESSED |

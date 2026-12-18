@@ -42,6 +42,15 @@ fun dateText(date: LocalDate): String = date.format(DATE)
 /** A time on the 24-hour clock, "09:05". */
 fun timeText(at: LocalDateTime): String = at.format(TIME)
 
+/** When a form's entry happened: "Today, 14:05", or "17-12-2026, 09:30" on another day. */
+fun whenText(
+    at: LocalDateTime,
+    today: LocalDate,
+): String {
+    val day = if (at.toLocalDate() == today) "Today" else dateText(at.toLocalDate())
+    return "$day, ${timeText(at)}"
+}
+
 /** The baby's age: days in the first week, whole weeks after. */
 fun ageText(
     born: LocalDate,
@@ -59,3 +68,20 @@ private fun plural(
     count: Long,
     unit: String,
 ) = if (count == 1L) "1 $unit" else "$count ${unit}s"
+
+private const val HOURS_AHEAD_ALLOWED = 1L
+
+/**
+ * [hour]:[minute] on [day], as picked on a form's time picker. A time more than an hour after
+ * [now] cannot have happened yet, so it is taken as the day before: at 00:10, "23:50" is last night.
+ * [day] is the day the form opened on, not the last time picked, so a correction can come back to it.
+ */
+fun timeOnDay(
+    day: LocalDate,
+    hour: Int,
+    minute: Int,
+    now: LocalDateTime,
+): LocalDateTime {
+    val picked = day.atTime(hour, minute)
+    return if (picked.isAfter(now.plusHours(HOURS_AHEAD_ALLOWED))) picked.minusDays(1) else picked
+}

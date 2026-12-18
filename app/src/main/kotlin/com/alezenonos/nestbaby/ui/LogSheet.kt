@@ -41,13 +41,13 @@ private data class Kind(
 
 private val kinds =
     listOf(
-        Kind("Breastfeed", R.drawable.ic_breastfeed, FeedTint, LogChoice.TIMER),
+        Kind("Breastfeed", R.drawable.ic_breastfeed, FeedTint, LogChoice.BREASTFEED),
         Kind("Bottle", R.drawable.ic_bottle, FeedTint, LogChoice.BOTTLE),
-        Kind("Solids", R.drawable.ic_solids, FeedTint, null),
+        Kind("Solids", R.drawable.ic_solids, FeedTint, LogChoice.SOLIDS),
         Kind("Nappy", R.drawable.ic_nappy, NappyTint, LogChoice.NAPPY),
-        Kind("Medicine", R.drawable.ic_medicine, HealthTint, null),
-        Kind("Temperature", R.drawable.ic_thermometer, HealthTint, null),
-        Kind("Vaccine", R.drawable.ic_vaccine, HealthTint, null),
+        Kind("Medicine", R.drawable.ic_medicine, HealthTint, LogChoice.MEDICINE),
+        Kind("Temperature", R.drawable.ic_thermometer, HealthTint, LogChoice.TEMPERATURE),
+        Kind("Vaccine", R.drawable.ic_vaccine, HealthTint, LogChoice.VACCINE),
         Kind("Memory", R.drawable.ic_star, MemoryTint, null),
     )
 
