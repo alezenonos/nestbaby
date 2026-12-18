@@ -32,3 +32,11 @@ jobs:
           cache: gradle
       - name: Run the CI checks
         run: ./gradlew ci
+      # On failure, keep the reports (Lint, detekt, coverage, screenshot diffs) for download.
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: app/build/reports/
+          retention-days: 14

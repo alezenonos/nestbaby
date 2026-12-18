@@ -8,7 +8,8 @@ nestbaby is an Android app (Kotlin, Jetpack Compose) for mothers and fathers to 
 baby's food, nappies and medicine. It is at the skeleton stage: one placeholder screen, no tracking
 features yet.
 
-Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests),
+Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
+`src/screenshotTest` screenshot tests),
 `gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
 `settings.gradle.kts` (modules, repositories), `config/detekt/` (detekt overrides),
 `.github/` (CI workflow, PR template, Dependabot),
@@ -44,6 +45,10 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
   `app/src/main/res/xml/`. Turning them on is a deliberate decision, not a default.
 - No `org.jetbrains.kotlin.android` plugin: AGP 9's built-in Kotlin compiles Kotlin.
 - Unit tests use JUnit 5. The configuration cache is off (see the report of 2026-12-16).
+- Kover fails CI below 80% line coverage of non-UI code; composables are covered by screenshot
+  tests instead. A new screen gets a `@PreviewTest` in `app/src/screenshotTest/`; record its
+  reference with `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` and commit the PNG.
+- A bug fix starts with a regression test that reproduces the bug.
 
 ## Working principles (after Andrej Karpathy)
 
