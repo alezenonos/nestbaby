@@ -7,11 +7,13 @@ plugins {
     alias(libs.plugins.pitest) apply false
 }
 
-tasks.register("ci") {
+// The checks GitHub runs on every pull request. Mutation testing is left out to save Actions
+// minutes: it runs on main and on demand, as part of ci below.
+tasks.register("ciQuick") {
     group = "verification"
     description =
-        "Runs every check CI runs: ktlint, detekt, Android Lint, unit tests with coverage, " +
-        "mutation testing, screenshot tests and the debug build."
+        "Runs the pull-request checks: ktlint, detekt, Android Lint, unit tests with coverage, " +
+        "screenshot tests and the debug build."
     dependsOn(
         ":app:ktlintCheck",
         ":app:detektMain",
@@ -19,8 +21,13 @@ tasks.register("ci") {
         ":app:lintDebug",
         ":app:testDebugUnitTest",
         ":app:koverVerifyDebug",
-        ":app:pitestDebug",
         ":app:testDebugScreenshotTestDefaultTestSuite",
         ":app:assembleDebug",
     )
+}
+
+tasks.register("ci") {
+    group = "verification"
+    description = "Runs ciQuick plus mutation testing: what CI runs on main. Run it before every push."
+    dependsOn("ciQuick", ":app:pitestDebug")
 }
