@@ -44,7 +44,15 @@ why is above).
 ## Verification / evidence
 
 Exactly what was run and the result. Claim only what was actually executed. Distinguish
-"verified locally" from "verified in CI / production".
+"verified locally" from "verified in CI / production". One row per claim; list what was not
+checked as NOT_ASSESSED rather than leaving it out (see `docs/assurance/assessment-plan.md`).
+
+| Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
+|-------|------------------|--------------------------------|--------|----------------|--------|
+|       |                  |                                |        |                |        |
+
+Evidence class: STATIC, ISOLATED, INTEGRATED, DEPLOYED or EXTERNAL. Status: PASS, FAIL,
+PARTIAL, BLOCKED, NOT_ASSESSED, NOT_APPLICABLE or EXPIRED.
 
 ## Outstanding / next steps
 

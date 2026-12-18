@@ -35,6 +35,27 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
 - **Docs stay in sync.** Public declarations that are not self-evident carry KDoc; update the README
   in the same change that changes behaviour.
 
+## Assurance
+
+Every change follows the [Assurance Framework](https://github.com/alezenonos/assurance-framework-public)
+(its `PRINCIPLES.md` and `AGENTS.md`). The product's risk tier is **R2** until a public release,
+then **R3**; the reason, the planned controls and their status are in
+[`docs/assurance/assessment-plan.md`](docs/assurance/assessment-plan.md). In practice:
+
+- **Missing evidence is not a pass.** Every claim in a report or PR gets a status (PASS, FAIL,
+  PARTIAL, BLOCKED, NOT_ASSESSED, NOT_APPLICABLE, EXPIRED) and the class of evidence behind it
+  (STATIC, ISOLATED, INTEGRATED, DEPLOYED, EXTERNAL). Say what was not checked.
+- **Independent expected values.** A test's expected result comes from the spec or the domain,
+  never from running the code under test.
+- **Critical failures block.** A failed check on a critical instance listed in the assessment
+  plan blocks the release; nothing averages it away.
+- **No self-approval.** An agent never approves or merges its own PR; the human partner decides.
+- **No paid or destructive tests** without the human partner's approval.
+- **Ambiguity goes to the owner.** Name plausible readings and ask; do not invent thresholds or
+  domain rules.
+- Releases are labelled "not yet assessed under the framework" until the adoption assessment in
+  the plan is complete.
+
 ## Conventions
 
 - Kotlin official style, enforced by ktlint; detekt checks code smells and Android Lint fails on
