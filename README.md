@@ -44,6 +44,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
 | `supabase/tests/run.sh` | Backend schema tests: applies the migrations to a throwaway database on a local Postgres and checks the access rules. Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools and a server you can create databases and roles on |
+| `python3 -m unittest discover -s tools/release_gate` | Tests of the release gate script (`tools/release_gate/gate.py`), which decides from a release run's test results whether a version may ship. Not part of `ci`: CI runs it as a separate job. Needs Python 3 |
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job. Needs hardware virtualisation (KVM on Linux) |
 
 ## Project layout
@@ -64,6 +65,8 @@ settings.gradle.kts        Modules and repositories
 supabase/migrations/       Backend database schema, applied in file-name order
 supabase/tests/            Backend schema tests (run.sh)
 powersync/sync-config.yaml Which rows each signed-in phone downloads
+tools/release_gate/        Release gate script and its tests
+docs/releases/             Per-version sign-offs and QA records the release gate reads
 docs/reports/              One report per task
 CLAUDE.md                  Conventions for coding agents
 CONTRIBUTING.md            How to contribute
