@@ -1,0 +1,68 @@
+package com.alezenonos.nestbaby.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.alezenonos.nestbaby.logbook.Category
+import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.dateText
+import java.time.LocalDate
+
+private val filters =
+    listOf(
+        null to "All",
+        Category.FEED to "Feeds",
+        Category.NAPPY to "Nappies",
+        Category.HEALTH to "Health",
+    )
+
+/** Every entry, newest first, grouped by day, with a filter per category. */
+@Composable
+internal fun TimelineScreen(
+    book: Logbook,
+    today: LocalDate,
+) {
+    var filter by rememberSaveable { mutableStateOf<Category?>(null) }
+    Column {
+        Row(modifier = Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            filters.forEach { (category, label) ->
+                FilterChip(selected = filter == category, onClick = { filter = category }, label = { Text(label) })
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            book.only(filter).byDay().forEach { day ->
+                item(key = day.date.toString()) {
+                    val name =
+                        when (day.date) {
+                            today -> "Today"
+                            today.minusDays(1) -> "Yesterday"
+                            else ->
+                                day.date.dayOfWeek.name
+                                    .lowercase()
+                                    .replaceFirstChar { it.uppercase() }
+                        }
+                    Column(modifier = Modifier.padding(top = 8.dp)) { SectionLabel("$name · ${dateText(day.date)}") }
+                }
+                items(day.entries) { EntryRow(it) }
+            }
+        }
+    }
+}

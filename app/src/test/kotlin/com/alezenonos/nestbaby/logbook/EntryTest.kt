@@ -1,0 +1,68 @@
+package com.alezenonos.nestbaby.logbook
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
+
+class EntryTest {
+    private val at = LocalDateTime.of(2026, 12, 18, 15, 40)
+
+    @Test
+    fun `a bottle shows its amount and its milk`() {
+        val entry = Entry.Bottle(at, by = "You", millilitres = 70, milk = Milk.FORMULA)
+        assertEquals("Bottle · 70 ml", entry.title)
+        assertEquals("Formula", entry.detail)
+    }
+
+    @Test
+    fun `a bottle of expressed milk says so`() {
+        val entry = Entry.Bottle(at, by = "You", millilitres = 90, milk = Milk.EXPRESSED)
+        assertEquals("Expressed milk", entry.detail)
+    }
+
+    @Test
+    fun `a note follows the detail`() {
+        val entry = Entry.Bottle(at, by = "You", millilitres = 90, milk = Milk.FORMULA, note = "Sleepy")
+        assertEquals("Formula · Sleepy", entry.detail)
+    }
+
+    @Test
+    fun `a nappy shows its kind and whether there was a rash`() {
+        assertEquals("Nappy · wet", Entry.Nappy(at, "Sam", NappyKind.WET, rash = false).title)
+        assertEquals("No rash", Entry.Nappy(at, "Sam", NappyKind.WET, rash = false).detail)
+        assertEquals("Rash", Entry.Nappy(at, "Sam", NappyKind.BOTH, rash = true).detail)
+        assertEquals("Nappy · wet and dirty", Entry.Nappy(at, "Sam", NappyKind.BOTH, rash = true).title)
+    }
+
+    @Test
+    fun `a breastfeed shows its side and length`() {
+        val entry = Entry.Breastfeed(at, "You", Side.LEFT, minutes = 14)
+        assertEquals("Breastfeed · left", entry.title)
+        assertEquals("14 min", entry.detail)
+    }
+
+    @Test
+    fun `health entries show what was given or measured`() {
+        assertEquals("Medicine", Entry.Medicine(at, "You", "Paracetamol 2.5 ml").title)
+        assertEquals("Paracetamol 2.5 ml", Entry.Medicine(at, "You", "Paracetamol 2.5 ml").detail)
+        assertEquals("Temperature", Entry.Temperature(at, "You", 37.9).title)
+        assertEquals("37.9 °C", Entry.Temperature(at, "You", 37.9).detail)
+    }
+
+    @Test
+    fun `solids show the food and its weight`() {
+        val entry = Entry.Solids(at, "Sam", "Pear purée", grams = 20)
+        assertEquals("Solids", entry.title)
+        assertEquals("Pear purée · 20 g", entry.detail)
+    }
+
+    @Test
+    fun `entries fall into the tracker's categories`() {
+        assertEquals(Category.FEED, Entry.Bottle(at, "You", 70, Milk.FORMULA).category)
+        assertEquals(Category.FEED, Entry.Breastfeed(at, "You", Side.RIGHT, 5).category)
+        assertEquals(Category.FEED, Entry.Solids(at, "You", "Pear", 10).category)
+        assertEquals(Category.NAPPY, Entry.Nappy(at, "You", NappyKind.DRY, rash = false).category)
+        assertEquals(Category.HEALTH, Entry.Medicine(at, "You", "x").category)
+        assertEquals(Category.HEALTH, Entry.Temperature(at, "You", 37.0).category)
+    }
+}

@@ -1,0 +1,259 @@
+package com.alezenonos.nestbaby.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Milk
+import com.alezenonos.nestbaby.logbook.NappyKind
+import com.alezenonos.nestbaby.logbook.RunningFeed
+import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.logbook.stepAmount
+import com.alezenonos.nestbaby.logbook.timeText
+import com.alezenonos.nestbaby.logbook.timerText
+import com.alezenonos.nestbaby.ui.theme.Muted
+import java.time.Duration
+import java.time.LocalDateTime
+
+private const val DEFAULT_BOTTLE_ML = 70
+private val quickAmounts = listOf(60, 90, 120)
+
+/** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */
+@Composable
+private fun FormScreen(
+    title: String,
+    onBack: () -> Unit,
+    bottom: @Composable () -> Unit,
+    fields: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.height(64.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
+            Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) { fields() }
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { bottom() }
+    }
+}
+
+@Composable
+private fun SaveButton(
+    label: String = "Save",
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun <T> Choices(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (value, label) ->
+            FilterChip(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                label = { Text(label, fontSize = 15.sp) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WhenRow(at: LocalDateTime) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel("When")
+        Text("Now, ${timeText(at)}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Logs a bottle: milk, amount with a stepper and quick picks, and an optional note. */
+@Composable
+internal fun BottleScreen(
+    now: LocalDateTime,
+    onBack: () -> Unit,
+    onSave: (millilitres: Int, milk: Milk, note: String) -> Unit,
+) {
+    var milk by rememberSaveable { mutableStateOf(Milk.FORMULA) }
+    var amount by rememberSaveable { mutableIntStateOf(DEFAULT_BOTTLE_ML) }
+    var note by rememberSaveable { mutableStateOf("") }
+    FormScreen("Bottle", onBack, bottom = { SaveButton(enabled = amount > 0) { onSave(amount, milk, note) } }) {
+        SectionLabel("Milk")
+        Choices(Milk.entries.map { it to it.label }, milk) { milk = it }
+        SectionLabel("Amount")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FilledTonalIconButton(
+                onClick = { amount = stepAmount(amount, up = false) },
+                modifier = Modifier.size(56.dp),
+            ) {
+                Text("−", fontSize = 26.sp)
+            }
+            Text(
+                "$amount ml",
+                fontSize = 34.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.weight(1f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            FilledTonalIconButton(
+                onClick = { amount = stepAmount(amount, up = true) },
+                modifier = Modifier.size(56.dp),
+            ) {
+                Text("+", fontSize = 26.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            quickAmounts.forEach { ml -> OutlinedButton(onClick = { amount = ml }) { Text("$ml ml") } }
+        }
+        WhenRow(now)
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it },
+            label = { Text("Note (optional)") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Logs a nappy in as few as three taps: open, pick, save. */
+@Composable
+internal fun NappyScreen(
+    now: LocalDateTime,
+    onBack: () -> Unit,
+    onSave: (kind: NappyKind, rash: Boolean, note: String) -> Unit,
+) {
+    var kind by rememberSaveable { mutableStateOf<NappyKind?>(null) }
+    var rash by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf("") }
+    FormScreen(
+        "Nappy",
+        onBack,
+        bottom = { SaveButton(enabled = kind != null) { kind?.let { onSave(it, rash, note) } } },
+    ) {
+        SectionLabel("What was in it")
+        Choices(NappyKind.entries.map { it to it.shortLabel }, kind) { kind = it }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Nappy rash", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Switch(checked = rash, onCheckedChange = { rash = it })
+        }
+        WhenRow(now)
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it },
+            label = { Text("Note (optional)") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("The common case is three taps: open, pick Wet, save.", color = Muted, fontSize = 13.sp)
+    }
+}
+
+private val NappyKind.shortLabel
+    get() = if (this == NappyKind.BOTH) "Both" else label.replaceFirstChar { it.uppercase() }
+
+/** Times a breastfeed. [onSide] starts the timer or switches side; [onFinish] stops it, saving or discarding. */
+@Composable
+internal fun FeedTimerScreen(
+    now: LocalDateTime,
+    feed: RunningFeed?,
+    onBack: () -> Unit,
+    onSide: (Side) -> Unit,
+    onFinish: (save: Boolean) -> Unit,
+) {
+    FormScreen(
+        "Breastfeed",
+        onBack,
+        bottom = {
+            if (feed == null) {
+                SaveButton("Start on the left") { onSide(Side.LEFT) }
+                OutlinedButton(
+                    onClick = { onSide(Side.RIGHT) },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text("Start on the right", fontSize = 16.sp)
+                }
+            } else {
+                SaveButton("Stop and save") { onFinish(true) }
+                OutlinedButton(
+                    onClick = { onFinish(false) },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text("Discard", fontSize = 16.sp)
+                }
+            }
+        },
+    ) {
+        val seconds = feed?.let { Duration.between(it.began, now).seconds } ?: 0
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(timerText(seconds), fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                feed?.let { "Started ${timeText(it.began)} by you" } ?: "Not started",
+                color = Muted,
+                fontSize = 15.sp,
+            )
+        }
+        if (feed != null) {
+            SectionLabel("Side")
+            Choices(
+                Side.entries.map { it to it.label.replaceFirstChar { c -> c.uppercase() } },
+                feed.side,
+                onSide,
+            )
+        }
+        Text(
+            "In this draft the timer lives in the app: closing the app stops it. " +
+                "The real one keeps running and the other parent sees it.",
+            color = Muted,
+            fontSize = 13.sp,
+        )
+    }
+}

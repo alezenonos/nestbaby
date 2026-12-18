@@ -11,6 +11,9 @@ These live in one place each; read them, don't expect this file to restate them:
   (plan and brainstorm via `superpowers`; grill load-bearing decisions with `grill-with-docs`), TDD
   red-first, verify, then stop and ask before any git write.
 - **Project conventions and working principles:** [`CLAUDE.md`](CLAUDE.md).
+- **Assurance (statuses, evidence, what blocks a release):** the
+  [Assurance Framework](https://github.com/alezenonos/assurance-framework-public), applied in
+  [`docs/assurance/assessment-plan.md`](docs/assurance/assessment-plan.md).
 - **The PR template (mandatory, every section honest):**
   [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 
