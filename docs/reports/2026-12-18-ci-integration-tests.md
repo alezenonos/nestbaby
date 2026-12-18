@@ -6,7 +6,7 @@
 | Last edited | 2026-12-18 |
 | Author | Claude (Claude Code, cloud session) |
 | Human partner | alezenonos |
-| Status | In progress (emulator run verified only on GitHub Actions) |
+| Status | Complete (verified on GitHub Actions) |
 | Related | Branch `claude/project-thread-az1661-integration`, stacked on `claude/project-thread-az1661-tests` (PR #10). Third of three CI PRs |
 
 ## Task
@@ -55,11 +55,12 @@ Run on 2026-12-18 in a Linux cloud container (JDK 21.0.13, Gradle 9.9.4). This c
 | After adding the dependencies, `:app:assembleDebugAndroidTest ci` | `BUILD SUCCESSFUL` |
 | `:app:tasks --all` | Lists `pixel6Api36DebugAndroidTest` |
 | YAML parse of `ci.yml` | Parses; jobs `ci` and `integration` |
-| `integration` job on GitHub Actions | Pending: see the PR's checks |
+| `integration` job on GitHub Actions, commit `8622d28` | Passed (6m 49s); emulator booted, tests ran on `pixel6Api36` |
+| Same job with the expected text changed to "Hello, nobody!" (commit `284c62d`, then reverted) | Failed: `There were failing tests` in `pixel6Api36DebugAndroidTest` |
+| CI build log for `8622d28` | Warned that `createAndroidComposeRule` is deprecated; switched to the `junit4.v2` API |
 
 ## Outstanding / next steps
 
-- Confirm the `integration` job passes on the PR, and record a deliberate failure there.
 - Add integration tests as features land (logging a feed, reminders).
 
 ## References
@@ -68,4 +69,4 @@ Run on 2026-12-18 in a Linux cloud container (JDK 21.0.13, Gradle 9.9.4). This c
 
 ## Change log
 
-- 2026-12-18: created.
+- 2026-12-18: created; CI results recorded.

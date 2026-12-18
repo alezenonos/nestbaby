@@ -16,6 +16,6 @@ class MainActivityTest {
 
     @Test
     fun launchShowsTheGreeting() {
-        composeRule.onNodeWithText("Hello, nobody!").assertIsDisplayed()
+        composeRule.onNodeWithText("Hello, nestbaby!").assertIsDisplayed()
     }
 }
