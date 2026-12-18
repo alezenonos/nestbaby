@@ -1,0 +1,122 @@
+package com.alezenonos.nestbaby.logbook
+
+import java.time.LocalDateTime
+
+/** The tracker's groups of entries, used by the Timeline's filter chips. */
+enum class Category { FEED, NAPPY, HEALTH }
+
+/** The milk in a bottle. */
+enum class Milk(
+    val label: String,
+) {
+    FORMULA("Formula"),
+    EXPRESSED("Expressed milk"),
+}
+
+/** What a nappy held. */
+enum class NappyKind(
+    val label: String,
+) {
+    WET("wet"),
+    DIRTY("dirty"),
+    BOTH("wet and dirty"),
+    DRY("dry"),
+}
+
+/** The breast a feed was given from. */
+enum class Side(
+    val label: String,
+) {
+    LEFT("left"),
+    RIGHT("right"),
+}
+
+/**
+ * One thing a parent logged about the baby.
+ *
+ * [title] and [detail] are the two lines a list row shows; [by] is who logged it.
+ */
+sealed interface Entry {
+    val at: LocalDateTime
+    val by: String
+    val category: Category
+    val title: String
+    val detail: String
+
+    /** A bottle feed of [millilitres] of [milk]. */
+    data class Bottle(
+        override val at: LocalDateTime,
+        override val by: String,
+        val millilitres: Int,
+        val milk: Milk,
+        val note: String = "",
+    ) : Entry {
+        override val category = Category.FEED
+        override val title get() = "Bottle · $millilitres ml"
+        override val detail get() = withNote(milk.label, note)
+    }
+
+    /** A breastfeed of [minutes] on one [side]. */
+    data class Breastfeed(
+        override val at: LocalDateTime,
+        override val by: String,
+        val side: Side,
+        val minutes: Int,
+    ) : Entry {
+        override val category = Category.FEED
+        override val title get() = "Breastfeed · ${side.label}"
+        override val detail get() = "$minutes min"
+    }
+
+    /** A solid food, weighed in [grams]. */
+    data class Solids(
+        override val at: LocalDateTime,
+        override val by: String,
+        val food: String,
+        val grams: Int,
+    ) : Entry {
+        override val category = Category.FEED
+        override val title get() = "Solids"
+        override val detail get() = "$food · $grams g"
+    }
+
+    /** A nappy change. */
+    data class Nappy(
+        override val at: LocalDateTime,
+        override val by: String,
+        val kind: NappyKind,
+        val rash: Boolean,
+        val note: String = "",
+    ) : Entry {
+        override val category = Category.NAPPY
+        override val title get() = "Nappy · ${kind.label}"
+        override val detail get() = withNote(if (rash) "Rash" else "No rash", note)
+    }
+
+    /** A dose of medicine, described as given (name and amount). */
+    data class Medicine(
+        override val at: LocalDateTime,
+        override val by: String,
+        val dose: String,
+    ) : Entry {
+        override val category = Category.HEALTH
+        override val title get() = "Medicine"
+        override val detail get() = dose
+    }
+
+    /** A temperature reading in degrees Celsius. */
+    data class Temperature(
+        override val at: LocalDateTime,
+        override val by: String,
+        val celsius: Double,
+    ) : Entry {
+        override val category = Category.HEALTH
+        override val title get() = "Temperature"
+        override val detail get() = "$celsius °C"
+    }
+}
+
+private fun withNote(
+    detail: String,
+    note: String,
+) = if (note.isBlank()) detail else "$detail · ${note.trim()}"

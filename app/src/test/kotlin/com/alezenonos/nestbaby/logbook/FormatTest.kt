@@ -1,0 +1,52 @@
+package com.alezenonos.nestbaby.logbook
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class FormatTest {
+    @Test
+    fun `a gap under an hour shows minutes only`() {
+        assertEquals("5 min", gapText(minutes = 5))
+    }
+
+    @Test
+    fun `a gap over an hour shows hours and minutes`() {
+        assertEquals("1 h 10 min", gapText(minutes = 70))
+    }
+
+    @Test
+    fun `a whole number of hours drops the minutes`() {
+        assertEquals("2 h", gapText(minutes = 120))
+    }
+
+    @Test
+    fun `the timer shows minutes and seconds`() {
+        assertEquals("12:34", timerText(seconds = 754))
+        assertEquals("0:05", timerText(seconds = 5))
+    }
+
+    @Test
+    fun `the timer adds hours once a feed passes an hour`() {
+        assertEquals("1:02:05", timerText(seconds = 3725))
+    }
+
+    @Test
+    fun `dates read day first`() {
+        assertEquals("18-12-2026", dateText(LocalDate.of(2026, 12, 18)))
+    }
+
+    @Test
+    fun `times use the 24 hour clock`() {
+        assertEquals("09:05", timeText(LocalDateTime.of(2026, 12, 18, 9, 5)))
+    }
+
+    @Test
+    fun `age is in whole weeks`() {
+        assertEquals("9 weeks old", ageText(born = LocalDate.of(2026, 10, 16), today = LocalDate.of(2026, 12, 18)))
+        assertEquals("1 week old", ageText(born = LocalDate.of(2026, 12, 10), today = LocalDate.of(2026, 12, 18)))
+        assertEquals("3 days old", ageText(born = LocalDate.of(2026, 12, 15), today = LocalDate.of(2026, 12, 18)))
+        assertEquals("1 day old", ageText(born = LocalDate.of(2026, 12, 17), today = LocalDate.of(2026, 12, 18)))
+    }
+}

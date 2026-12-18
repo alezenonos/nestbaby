@@ -1,0 +1,66 @@
+package com.alezenonos.nestbaby.logbook
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/** One day's entries, newest first. */
+data class Day(
+    val date: LocalDate,
+    val entries: List<Entry>,
+)
+
+/** The counts the Today screen shows for one day. */
+data class DaySummary(
+    val feeds: Int,
+    val bottleMillilitres: Int,
+    val lastFeed: LocalDateTime?,
+    val nappies: Int,
+    val wet: Int,
+    val dirty: Int,
+    val health: Int,
+)
+
+/** An immutable list of entries, always newest first. */
+class Logbook(
+    entries: List<Entry>,
+) {
+    val entries: List<Entry> = entries.sortedByDescending { it.at }
+
+    /** A new logbook with [entry] added in its place by time. */
+    fun add(entry: Entry): Logbook = Logbook(entries + entry)
+
+    /** Entries grouped by day, newest day first. */
+    fun byDay(): List<Day> = entries.groupBy { it.at.toLocalDate() }.map { (date, list) -> Day(date, list) }
+
+    /** Only the entries of [category]; null keeps everything. */
+    fun only(category: Category?): Logbook {
+        if (category == null) return this
+        return Logbook(entries.filter { it.category == category })
+    }
+
+    /** The counts for [date]. */
+    fun summary(date: LocalDate): DaySummary {
+        val day = entries.filter { it.at.toLocalDate() == date }
+        val feeds = day.filter { it.category == Category.FEED }
+        val nappies = day.filterIsInstance<Entry.Nappy>()
+        return DaySummary(
+            feeds = feeds.size,
+            bottleMillilitres = day.filterIsInstance<Entry.Bottle>().sumOf { it.millilitres },
+            lastFeed = feeds.maxOfOrNull { it.at },
+            nappies = nappies.size,
+            wet = nappies.count { it.kind == NappyKind.WET || it.kind == NappyKind.BOTH },
+            dirty = nappies.count { it.kind == NappyKind.DIRTY || it.kind == NappyKind.BOTH },
+            health = day.count { it.category == Category.HEALTH },
+        )
+    }
+}
+
+/** The largest bottle the amount stepper allows, in millilitres. */
+const val MAX_BOTTLE_ML = 400
+private const val STEP_ML = 10
+
+/** The bottle amount after one tap on + ([up]) or −, kept between 0 and [MAX_BOTTLE_ML]. */
+fun stepAmount(
+    millilitres: Int,
+    up: Boolean,
+): Int = (millilitres + if (up) STEP_ML else -STEP_ML).coerceIn(0, MAX_BOTTLE_ML)
