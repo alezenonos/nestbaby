@@ -21,6 +21,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
@@ -33,6 +35,19 @@ android {
     }
 
     testOptions {
+        // An emulator Gradle creates and boots itself, so integration tests run the same way
+        // locally and in CI: ./gradlew :app:pixel6Api36DebugAndroidTest
+        managedDevices {
+            localDevices {
+                create("pixel6Api36") {
+                    device = "Pixel 6"
+                    apiLevel = 36
+                    // Automated Test Device image: headless and trimmed for faster tests.
+                    systemImageSource = "aosp-atd"
+                }
+            }
+        }
+
         // Renders @PreviewTest composables in src/screenshotTest and compares them with the
         // committed reference images, so an unintended visual change fails CI.
         screenshotTests.create("screenshotTest") {
@@ -66,6 +81,14 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    // Instrumented (integration) tests run on a device with AndroidJUnitRunner, which uses JUnit 4.
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    // Registers the empty activity that compose test rules host content in; debug builds only.
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 kotlin {

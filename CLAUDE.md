@@ -9,7 +9,7 @@ baby's food, nappies and medicine. It is at the skeleton stage: one placeholder 
 features yet.
 
 Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
-`src/screenshotTest` screenshot tests),
+`src/screenshotTest` screenshot tests, `src/androidTest` integration tests),
 `gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
 `settings.gradle.kts` (modules, repositories), `config/detekt/` (detekt overrides),
 `.github/` (CI workflow, PR template, Dependabot),
@@ -49,6 +49,8 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
   tests instead. A new screen gets a `@PreviewTest` in `app/src/screenshotTest/`; record its
   reference with `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` and commit the PNG.
 - A bug fix starts with a regression test that reproduces the bug.
+- Integration tests (`app/src/androidTest`, JUnit 4 because the Android runner needs it) run on
+  an emulator in a separate CI job: `./gradlew :app:pixel6Api36DebugAndroidTest`.
 
 ## Working principles (after Andrej Karpathy)
 
