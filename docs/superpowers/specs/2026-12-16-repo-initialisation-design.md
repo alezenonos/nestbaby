@@ -10,7 +10,7 @@
 
 nestbaby will be an Android app for mothers and fathers to keep track of a baby's food, nappies and
 medicine. It is
-narrower than the Nara Baby tracker, which covers sleep, growth, pregnancy and more. The repository is
+narrower than full baby trackers, which also cover sleep, growth, pregnancy and more. The repository is
 empty, so this first increment creates the project skeleton, the documentation and the CI pipeline. Its
 job is to make every later change small, tested and gated.
 
