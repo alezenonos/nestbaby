@@ -71,13 +71,15 @@ These follow the first release for the first family, in the order set out in
 - Trends and charts, data export.
 - Signing in with an account from an outside provider; a dark theme.
 - Combined feeds (breast and bottle in one entry); nappy colour and consistency.
+- A paid family plan, with referrals and vouchers that can make it free (see
+  `2026-12-18-family-plan-referrals-vouchers-design.md`). Logging and sync stay free.
 
 ### Out of scope
 
 - Tracking the parent's own health, pregnancy tracking, routines.
 - A built-in milestone checklist or developmental guidance.
 - Other languages, and imperial units.
-- Subscriptions and paywalls, articles and guides, year-in-review stories.
+- Paywalls on logging or sync, articles and guides, year-in-review stories.
 - Marketing messaging and install-attribution tools; analytics that start without consent.
 - Smartwatch and lock-screen companions.
 - Any in-app way to sign in as another user.
