@@ -6,8 +6,9 @@ nestbaby is an Android app for mothers and fathers to keep track of a baby's foo
 medicine. It is a clickable draft: Today, Timeline, Memories and Family tabs, a breastfeed timer,
 and forms for breastfeeds, bottles, solids, nappies, medicine, temperature and vaccines. Tapping
 an entry opens it to see who logged it and who last changed it, and to edit or delete it. It runs
-over sample data held in memory: nothing is saved between runs yet, and there is no sign-in or
-sync.
+over sample data held in memory: nothing logged is saved between runs yet. A build with backend
+settings opens on a welcome screen instead: create an account, confirm the email, sign in or reset
+a password.
 
 ## Requirements
 
@@ -32,7 +33,7 @@ To sign in and sync, the build needs the backend's address, its publishable key 
 service's address. Put them in `~/.gradle/gradle.properties` (never in the repo) as
 `nestbaby.supabaseUrl`, `nestbaby.supabasePublishableKey` and `nestbaby.powersyncUrl`, or set the
 environment variables `NESTBABY_SUPABASE_URL`, `NESTBABY_SUPABASE_PUBLISHABLE_KEY` and
-`NESTBABY_POWERSYNC_URL`. Without them the app builds but cannot connect.
+`NESTBABY_POWERSYNC_URL`. Without them the app builds and opens straight on the draft over sample data.
 
 ## Checks
 
