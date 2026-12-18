@@ -6,45 +6,47 @@ package com.alezenonos.nestbaby.importing
  *
  * @throws IllegalArgumentException if a quoted field is never closed.
  */
-fun parseCsv(text: String): List<List<String>> {
-    val rows = mutableListOf<List<String>>()
-    var row = mutableListOf<String>()
-    val field = StringBuilder()
-    var quoted = false
-    var i = if (text.startsWith('\uFEFF')) 1 else 0
+fun parseCsv(text: String): List<List<String>> = CsvReader(text.removePrefix("\uFEFF")).readAll()
 
-    fun endField() {
-        row.add(field.toString())
-        field.clear()
+private class CsvReader(
+    private val text: String,
+) {
+    private var pos = 0
+
+    fun readAll(): List<List<String>> = buildList { while (pos < text.length) add(readRow()) }
+
+    private fun readRow(): List<String> {
+        val fields = buildList { do add(readField()) while (consume(',')) }
+        consume('\r')
+        consume('\n')
+        return fields
     }
 
-    fun endRow() {
-        endField()
-        rows.add(row)
-        row = mutableListOf()
+    private fun readField(): String = if (consume('"')) readQuoted() else readPlain()
+
+    private fun readPlain(): String {
+        val start = pos
+        while (pos < text.length && text[pos] !in ",\r\n") pos++
+        return text.substring(start, pos)
     }
 
-    while (i < text.length) {
-        val c = text[i]
-        when {
-            quoted && c == '"' && text.getOrNull(i + 1) == '"' -> {
-                field.append('"')
-                i++
+    private fun readQuoted(): String =
+        buildString {
+            var closed = false
+            while (!closed) {
+                require(pos < text.length) { "A quoted field is never closed" }
+                val c = text[pos++]
+                when {
+                    c != '"' -> append(c)
+                    consume('"') -> append('"')
+                    else -> closed = true
+                }
             }
-            quoted && c == '"' -> quoted = false
-            quoted -> field.append(c)
-            c == '"' -> quoted = true
-            c == ',' -> endField()
-            c == '\r' && text.getOrNull(i + 1) == '\n' -> {
-                endRow()
-                i++
-            }
-            c == '\n' -> endRow()
-            else -> field.append(c)
         }
-        i++
+
+    private fun consume(c: Char): Boolean {
+        val matches = pos < text.length && text[pos] == c
+        if (matches) pos++
+        return matches
     }
-    require(!quoted) { "A quoted field is never closed" }
-    if (field.isNotEmpty() || row.isNotEmpty()) endRow()
-    return rows
 }

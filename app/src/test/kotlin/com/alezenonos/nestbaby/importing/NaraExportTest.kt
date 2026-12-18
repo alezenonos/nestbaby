@@ -80,6 +80,24 @@ class NaraExportTest {
     }
 
     @Test
+    fun `keeps both milks of a mixed bottle when an amount was not recorded`() {
+        val entry =
+            import(
+                row(
+                    "Type" to "Bottle Feed",
+                    "[Bottle Feed] Type" to "Breast Milk Formula",
+                    "[Bottle Feed] Formula Volume" to "180",
+                    "[Bottle Feed] Formula Volume Unit" to "ML",
+                ),
+            ).entries.single()
+
+        assertEquals(
+            Bottle(listOf(MilkPortion(Milk.BREAST_MILK, null), MilkPortion(Milk.FORMULA, 180.0)), null),
+            entry.details,
+        )
+    }
+
+    @Test
     fun `skips a bottle measured in a unit other than millilitres`() {
         val result =
             import(
@@ -131,7 +149,12 @@ class NaraExportTest {
     @Test
     fun `maps every nappy kind and keeps blowout, colour and texture`() {
         val kinds =
-            mapOf("Wet" to NappyKind.WET, "Dirty" to NappyKind.DIRTY, "Dirty Wet" to NappyKind.BOTH, "Dry" to NappyKind.DRY)
+            mapOf(
+                "Wet" to NappyKind.WET,
+                "Dirty" to NappyKind.DIRTY,
+                "Dirty Wet" to NappyKind.BOTH,
+                "Dry" to NappyKind.DRY,
+            )
         kinds.forEach { (source, kind) ->
             val entry = import(row("Type" to "Diaper", "[Diaper] Type" to source)).entries.single()
             assertEquals(Nappy(kind, blowout = false, colour = null, texture = null), entry.details)
@@ -258,7 +281,12 @@ class NaraExportTest {
     fun `sets growth and sleep aside with their fields`() {
         val result =
             import(
-                row("Type" to "Growth", "[Growth] Weight" to "5.2", "[Growth] Weight Unit" to "KG", "_activityKey" to "t-g"),
+                row(
+                    "Type" to "Growth",
+                    "[Growth] Weight" to "5.2",
+                    "[Growth] Weight Unit" to "KG",
+                    "_activityKey" to "t-g",
+                ),
                 row("Type" to "Sleep", "[Sleep] Duration (Seconds)" to "3600", "_activityKey" to "t-s"),
             )
 
@@ -300,7 +328,10 @@ class NaraExportTest {
                 row("Type" to "Diaper", "[Diaper] Type" to "Wet"),
             )
 
-        assertEquals(PhotoMatch(found = setOf("a.jpg"), missing = setOf("b.jpg")), result.matchPhotos(setOf("a.jpg", "other.jpg")))
+        assertEquals(
+            PhotoMatch(found = setOf("a.jpg"), missing = setOf("b.jpg")),
+            result.matchPhotos(setOf("a.jpg", "other.jpg")),
+        )
     }
 
     private fun import(vararg rows: String): ImportResult {

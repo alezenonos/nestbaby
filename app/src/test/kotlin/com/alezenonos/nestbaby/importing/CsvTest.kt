@@ -12,7 +12,11 @@ class CsvTest {
 
     @Test
     fun `keeps commas, doubled quotes and line breaks inside quoted fields`() {
-        val text = "\"x, y\",\"say \"\"hi\"\"\",\"Bread\nLentils\"\r\n"
+        val text =
+            """
+            'x, y','say ''hi''','Bread
+            Lentils'
+            """.trimIndent().replace('\'', '"') + "\r\n"
         assertEquals(listOf(listOf("x, y", "say \"hi\"", "Bread\nLentils")), parseCsv(text))
     }
 

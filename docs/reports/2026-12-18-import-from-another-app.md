@@ -32,6 +32,7 @@ reader locally; it is private family data and is not in the repository.
 | A bad row | Fail the whole import; skip the row with a reason | Skip with a reason | One odd row should not block years of records | Agent |
 | Units other than millilitres or Celsius | Convert; skip | Skip with a reason | The app is metric only and the export seen uses metric throughout | Agent |
 | A medical row with both a medicine and a temperature | Keep one; split into two entries; skip | Skip with a reason | None in the real export; skipping is visible, while keeping one would lose the other silently | Agent (after code review) |
+| A mixed bottle with an amount missing | Keep only recorded amounts; keep each known milk with a blank amount | Keep each known milk | Raised by an automated review on the PR; no such rows in the real export | Agent |
 | Duplicate imports | Detect later; keep the source id now | Keep the other app's row id on every entry and memory | Lets a repeated import be recognised when saving lands | Agent |
 | Naming | Neutral names in code; the app's name in code | The app's name in the code that reads its format; neutral wording in docs | The reader is specific to one format; docs stay vendor-neutral per the human's rule | Agent (proposed to the human) |
 
@@ -41,14 +42,16 @@ reader locally; it is private family data and is not in the repository.
 - `importing/ImportResult.kt`: the import's output: baby profile, entries with typed details
   (bottle, breastfeed, solids, nappy, medicine, temperature, vaccine), memories, rows set aside and
   rows skipped, plus `matchPhotos` to compare referenced photos with the files the parent supplied.
-- `importing/NaraExport.kt`: reads the export's columns into that output. Times come from the
+- `importing/NaraExport.kt` and `importing/NaraEntryDetails.kt`: read the export's columns into that output. Times come from the
   export's epoch milliseconds with the row's time zone; memories are dated by their local day.
-- Tests: `CsvTest` (5) and `NaraExportTest` (20), all on made-up rows.
+- Tests: `CsvTest` (5) and `NaraExportTest` (21), all on made-up rows.
 
 ## Verification / evidence
 
-- `./gradlew :app:testDebugUnitTest`: 26 tests, 0 failures (run in the cloud session).
-- `./gradlew :app:lintDebug` and `:app:assembleDebug`: pass.
+- After merging `main` (which added detekt and an 80% coverage gate): `testDebugUnitTest` (41 tests,
+  0 failures), `detektMain`, `detektTest`, `koverVerifyDebug`, `lintDebug` and `assembleDebug` all
+  pass in the cloud session. The first CI run failed on 14 detekt findings in this code; the code was
+  restructured to meet them, with no rule silenced.
 - ktlint 1.5.0 (the version the build pins) run as its standalone command line over `app/src` and
   the build scripts: no findings. The Gradle `ktlintCheck` task could not download its reporters
   because the public package server was rate-limiting this session, so `./gradlew ci` as one command
