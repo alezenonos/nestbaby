@@ -42,7 +42,7 @@ replication role and a publication before it can connect.
 - `supabase/migrations/20261218094035_sync_proof_schema.sql`: the six tables, row-level access
   rules, the server-set-fields trigger, the four family functions, the replication role (no
   password) and the publication of the five synced tables.
-- `supabase/migrations/20261218100000_deletes_win.sql`: each delete leaves a server-only marker,
+- `supabase/migrations/20261218094331_deletes_win.sql`: each delete leaves a server-only marker,
   and an insert of a marked id is dropped, so a late edit sent as an upsert cannot bring a
   deleted entry or memory back (found by an automated PR review).
 - `powersync/sync-config.yaml`: one stream every phone subscribes to automatically, with every
@@ -73,8 +73,8 @@ replication role and a publication before it can connect.
   replication and row-level bypass, row-level security is on everywhere, logical replication is
   on. The file was renamed to the version the hosted project recorded.
 - The deletes-win migration: tests failed first (a delete followed by an upsert brought the entry
-  back; deleting a whole family then failed on the marker), then passed. Not yet applied to the
-  hosted project.
+  back; deleting a whole family then failed on the marker), then passed. Applied to the hosted
+  project with the human partner's approval and renamed to its recorded version.
 - Not yet verified: the CI job, and the sync service connecting.
 
 ## Outstanding / next steps
