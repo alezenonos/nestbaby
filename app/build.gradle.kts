@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -28,6 +29,13 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    lint {
+        // Every Lint warning fails the build, as ruff does for Python.
+        warningsAsErrors = true
+        // Dependabot owns version bumps; these checks would fail CI whenever a release ships.
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 }
 
@@ -58,4 +66,10 @@ tasks.withType<Test>().configureEach {
 ktlint {
     // Pin the ktlint engine itself; the plugin's default changes between plugin releases.
     version = libs.versions.ktlint.get()
+}
+
+detekt {
+    // detekt's default rules, plus the overrides in config/detekt/detekt.yml.
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 }

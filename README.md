@@ -35,7 +35,8 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew ci` | Everything below. GitHub Actions runs this on every pull request and every push to `main`. |
 | `./gradlew :app:ktlintCheck` | Kotlin style, with ktlint |
 | `./gradlew :app:ktlintFormat` | Fixes the style problems ktlint can fix |
-| `./gradlew :app:lintDebug` | Android Lint |
+| `./gradlew :app:detektMain :app:detektTest` | Code smells and complexity, with detekt (overrides in `config/detekt/detekt.yml`) |
+| `./gradlew :app:lintDebug` | Android Lint; any warning fails the build |
 | `./gradlew :app:testDebugUnitTest` | Unit tests (JUnit 5) |
 | `./gradlew :app:assembleDebug` | The debug build |
 
@@ -45,6 +46,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 app/                       The Android application module
   src/main/                Manifest, resources and Kotlin sources
   src/test/                Unit tests
+config/detekt/             detekt rule overrides
 gradle/libs.versions.toml  Every dependency and plugin version
 build.gradle.kts           Root build file; defines the ci task
 settings.gradle.kts        Modules and repositories
