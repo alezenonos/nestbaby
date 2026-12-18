@@ -1,5 +1,5 @@
--- Tests for the sync-proof schema: access rules, server-set fields, invitations and the
--- replication setup. Run with supabase/tests/run.sh; any failed check stops the run.
+-- Tests for the backend schema: access rules, server-set fields, families, display names,
+-- invitations and the replication setup. Run with supabase/tests/run.sh; any failed check stops the run.
 
 \set ON_ERROR_STOP 1
 \set QUIET 1
@@ -98,7 +98,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'alice')::text
 
 insert into tests.vars
 select 'family', family_id::text from public.create_family(
-  '11111111-1111-4111-8111-111111111111', 'Mia', '2026-10-01');
+  '11111111-1111-4111-8111-111111111111', 'Mia', '2026-10-01', '  Alex ');
 insert into tests.vars values ('child', '11111111-1111-4111-8111-111111111111');
 
 select tests.check(
@@ -110,8 +110,12 @@ select tests.check(
   (select count(*) = 1 from public.child where name = 'Mia'),
   'the baby profile is created with the family');
 
+select tests.check(
+  (select display_name = 'Alex' from public.family_member where user_id = :'alice'),
+  'the creator''s display name is stored, trimmed');
+
 select tests.fails_with(
-  $$select public.create_family(gen_random_uuid(), 'Second', '2026-10-01')$$,
+  $$select public.create_family(gen_random_uuid(), 'Second', '2026-10-01', 'Alex')$$,
   'P0001', 'an account cannot create a second family');
 
 -- Entries: server-set fields and checks -----------------------------------------------------
@@ -219,17 +223,26 @@ select tests.fails_with(
 
 select set_config('request.jwt.claims', json_build_object('sub', :'alice')::text, false);
 insert into tests.vars
-select 'code', public.create_invitation((select value::uuid from tests.vars where name = 'family'));
-insert into tests.vars
 select 'revoked_code',
        public.create_invitation((select value::uuid from tests.vars where name = 'family'));
+select public.revoke_invitation(
+  (select value from tests.vars where name = 'revoked_code'));
+insert into tests.vars
+select 'old_code',
+       public.create_invitation((select value::uuid from tests.vars where name = 'family'));
+insert into tests.vars
+select 'code', public.create_invitation((select value::uuid from tests.vars where name = 'family'));
 
 reset role;
 select tests.check(
   (select count(*) = 0 from public.invitation i, tests.vars v
     where v.name = 'code' and i.code_hash = v.value),
   'only a hash of the code is stored');
--- Make a third invitation that has already expired.
+select tests.check(
+  (select count(*) = 1 from public.invitation
+    where used_at is null and revoked_at is null and expires_at > now()),
+  'creating a code withdraws the family''s earlier unused codes');
+-- Make another invitation that has already expired.
 insert into tests.vars
 select 'expired_code', 'EXPIREDC';
 insert into public.invitation (family_id, code_hash, created_by, expires_at)
@@ -237,42 +250,99 @@ select (select value::uuid from tests.vars where name = 'family'),
        encode(extensions.digest('EXPIREDC', 'sha256'), 'hex'), :'alice', now() - interval '1 minute';
 set role authenticated;
 
-select public.revoke_invitation(
-  (select value from tests.vars where name = 'revoked_code'));
-
 select set_config('request.jwt.claims', json_build_object('sub', :'bob')::text, false);
 
+-- A code that does not work is answered, not raised, so the attempt can be counted.
+select tests.check(
+  (select family_id is null and refusal = 'invitation is not valid'
+     from public.accept_invitation('WRONG123', 'Sam')),
+  'an unknown code is refused');
+select tests.check(
+  (select family_id is null and refusal = 'invitation is not valid'
+     from public.accept_invitation((select value from tests.vars where name = 'revoked_code'), 'Sam')),
+  'a revoked code is refused');
+select tests.check(
+  (select family_id is null and refusal = 'invitation is not valid'
+     from public.accept_invitation((select value from tests.vars where name = 'old_code'), 'Sam')),
+  'a code withdrawn by a newer one is refused');
+select tests.check(
+  (select family_id is null and refusal = 'invitation is not valid'
+     from public.accept_invitation((select value from tests.vars where name = 'expired_code'), 'Sam')),
+  'an expired code is refused');
+
 select tests.fails_with(
-  format('select public.accept_invitation(%L)', 'WRONG123'),
-  'P0001', 'an unknown code is refused');
-select tests.fails_with(
-  format('select public.accept_invitation(%L)',
-         (select value from tests.vars where name = 'revoked_code')),
-  'P0001', 'a revoked code is refused');
-select tests.fails_with(
-  format('select public.accept_invitation(%L)',
-         (select value from tests.vars where name = 'expired_code')),
-  'P0001', 'an expired code is refused');
+  format('select * from public.accept_invitation(%L, %L)',
+         (select value from tests.vars where name = 'code'), '   '),
+  'P0001', 'joining needs a display name');
 
 select tests.check(
-  public.accept_invitation(lower((select value from tests.vars where name = 'code')))
-  = (select value::uuid from tests.vars where name = 'family'),
-  'the second parent joins with the code, typed in any case');
+  (select family_id = (select value::uuid from tests.vars where name = 'family')
+          and refusal is null
+     from public.accept_invitation(
+       lower((select value from tests.vars where name = 'code')), 'Sam')),
+  'the second parent joins with the code, typed in any case, after four wrong attempts');
 
 select tests.check(
-  (select role = 'parent' from public.family_member where user_id = :'bob'),
-  'the second parent joins as a parent');
+  (select role = 'parent' and display_name = 'Sam' from public.family_member
+    where user_id = :'bob'),
+  'the second parent joins as a parent, with their display name');
 
 select tests.check(
   tests.rows_in('entry') = 1 and tests.rows_in('memory') = 1 and tests.rows_in('child') = 1
   and tests.rows_in('family_member') = 2,
   'the second parent now sees the family''s data');
 
-select set_config('request.jwt.claims', json_build_object('sub', :'carol')::text, false);
 select tests.fails_with(
-  format('select public.accept_invitation(%L)',
-         (select value from tests.vars where name = 'code')),
-  'P0001', 'a code works only once');
+  format('select * from public.accept_invitation(%L, %L)', 'WRONG123', 'Sam'),
+  'P0001', 'a parent already in a family cannot use a code');
+
+-- Display names
+select public.set_display_name(' Samuel ');
+select tests.check(
+  (select display_name = 'Samuel' from public.family_member where user_id = :'bob'),
+  'a parent can change their own display name');
+select tests.fails_with(
+  $$select public.set_display_name('')$$, 'P0001', 'a display name cannot be blank');
+select tests.fails_with(
+  format('select public.set_display_name(%L)', repeat('x', 51)),
+  'P0001', 'a display name is at most 50 characters');
+select tests.fails_with(
+  format($$update public.family_member set display_name = 'Hacked' where user_id = %L$$, :'alice'),
+  '42501', 'memberships cannot be edited directly');
+select set_config('request.jwt.claims', json_build_object('sub', :'alice')::text, false);
+select tests.check(
+  (select display_name = 'Samuel' from public.family_member where user_id = :'bob'),
+  'the other parent sees the new display name');
+
+-- Wrong attempts are limited to five an hour per account.
+select set_config('request.jwt.claims', json_build_object('sub', :'carol')::text, false);
+select tests.check(
+  (select refusal = 'invitation is not valid'
+     from public.accept_invitation((select value from tests.vars where name = 'code'), 'Carol')),
+  'a code works only once');
+select public.accept_invitation('WRONG' || n, 'Carol') from generate_series(2, 5) n;
+select tests.check(
+  (select family_id is null and refusal = 'too many attempts'
+     from public.accept_invitation('WRONG6', 'Carol')),
+  'the sixth wrong attempt within an hour is refused as too many');
+select tests.fails_with(
+  'select * from public.invitation_attempt', '42501',
+  'attempts cannot be read directly');
+select tests.fails_with(
+  $$select public.set_display_name('Carol')$$, 'P0001',
+  'someone in no family has no display name to change');
+
+reset role;
+select tests.check(
+  (select count(*) = 5 from public.invitation_attempt where user_id = :'carol')
+  and (select count(*) = 4 from public.invitation_attempt where user_id = :'bob'),
+  'only wrong attempts are counted, and a refusal for too many is not');
+update public.invitation_attempt set attempted_at = now() - interval '61 minutes'
+ where user_id = :'carol';
+set role authenticated;
+select tests.check(
+  (select refusal = 'invitation is not valid' from public.accept_invitation('WRONG7', 'Carol')),
+  'attempts older than an hour no longer count');
 
 -- Edits, attribution and deletes ------------------------------------------------------------
 
@@ -341,9 +411,13 @@ select tests.fails_with('select * from public.deleted_record', '42501',
 -- A child from another family cannot be used ------------------------------------------------
 
 select set_config('request.jwt.claims', json_build_object('sub', :'dave')::text, false);
+select tests.fails_with(
+  $$select public.create_family(gen_random_uuid(), 'Leo', '2026-09-01', ' ')$$,
+  'P0001', 'creating a family needs a display name');
+
 insert into tests.vars
 select 'other_family', family_id::text from public.create_family(
-  '44444444-4444-4444-8444-444444444444', 'Leo', '2026-09-01');
+  '44444444-4444-4444-8444-444444444444', 'Leo', '2026-09-01', 'Dave');
 
 select tests.fails_with(
   format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
@@ -380,7 +454,7 @@ select tests.fails_with(format('select count(*) from public.%I', t), '42501',
          format('a signed-out user cannot read %s', t))
   from unnest(array['family', 'family_member', 'child', 'entry', 'memory', 'invitation']) t;
 select tests.fails_with(
-  $$select public.create_family(gen_random_uuid(), 'x', '2026-01-01')$$, '42501',
+  $$select public.create_family(gen_random_uuid(), 'x', '2026-01-01', 'x')$$, '42501',
   'a signed-out user cannot call the family functions');
 
 reset role;
