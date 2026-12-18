@@ -3,9 +3,11 @@
 [![CI](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml)
 
 nestbaby is an Android app for mothers and fathers to keep track of a baby's food, nappies and
-medicine. It is a clickable draft: Today, Timeline, Memories and Family tabs, and working bottle,
-nappy and breastfeed-timer forms, over sample data held in memory. Nothing is saved between runs
-yet, and there is no sign-in or sync.
+medicine. It is a clickable draft: Today, Timeline, Memories and Family tabs, a breastfeed timer,
+and forms for breastfeeds, bottles, solids, nappies, medicine, temperature and vaccines. Tapping
+an entry opens it to see who logged it and who last changed it, and to edit or delete it. It runs
+over sample data held in memory: nothing is saved between runs yet, and there is no sign-in or
+sync.
 
 ## Requirements
 
