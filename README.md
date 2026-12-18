@@ -42,6 +42,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` | Screenshot regression tests: renders each `@PreviewTest` in `app/src/screenshotTest/` and compares it with the committed reference image |
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
+| `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job. Needs hardware virtualisation (KVM on Linux) |
 
 ## Project layout
 
@@ -49,6 +50,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 app/                       The Android application module
   src/main/                Manifest, resources and Kotlin sources
   src/test/                Unit tests
+  src/androidTest/         Integration tests (run on a device or emulator)
   src/screenshotTest/      Screenshot tests (@PreviewTest composables)
   src/screenshotTestDefaultDebug/reference/  Reference images for them
 config/detekt/             detekt rule overrides
