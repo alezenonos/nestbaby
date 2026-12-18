@@ -247,7 +247,10 @@ class TwoPhoneSyncTest {
                 result
             }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            throw AssertionError("Timed out waiting for $what", e)
+            throw AssertionError(
+                "Timed out waiting for $what. A: ${phoneA.database.currentStatus}, B: ${phoneB.database.currentStatus}",
+                e,
+            )
         }
 
     private companion object {
