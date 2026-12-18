@@ -1,9 +1,13 @@
 package com.alezenonos.nestbaby.sync
 
-/** A table the phone keeps a copy of. Every column is stored as text; `id` is implicit. */
+/**
+ * A table the phone keeps a copy of. Every column is stored as text; `id` is implicit.
+ * [jsonColumns] hold a JSON object as text on the phone and must reach the server as JSON.
+ */
 data class SyncedTable(
     val name: String,
     val columns: List<String>,
+    val jsonColumns: Set<String> = emptySet(),
 )
 
 /** The tables the sync service sends to the phone, matching the server's migrations. */
@@ -27,6 +31,7 @@ object SyncedTables {
                     "created_at",
                     "updated_at",
                 ),
+                jsonColumns = setOf("details"),
             ),
             SyncedTable(
                 "memory",

@@ -36,6 +36,22 @@ class SyncedTablesTest {
         }
     }
 
+    @Test
+    fun `marks exactly the server's json columns`() {
+        val sql = migrations.joinToString("\n")
+        val server =
+            Regex("""create table public\.(\w+) \((.*?)\n\);""", RegexOption.DOT_MATCHES_ALL)
+                .findAll(sql)
+                .flatMap { table ->
+                    Regex("""^\s*(\w+)\s+jsonb\b""", RegexOption.MULTILINE)
+                        .findAll(table.groupValues[2])
+                        .map { table.groupValues[1] to it.groupValues[1] }
+                }.toSet()
+        val phone = SyncedTables.all.flatMap { table -> table.jsonColumns.map { table.name to it } }.toSet()
+        assertEquals(setOf("entry" to "details"), server)
+        assertEquals(server, phone)
+    }
+
     /** Column names per table, without `id`, which every synced table has. */
     private fun serverColumns(): Map<String, Set<String>> {
         val columns = mutableMapOf<String, MutableSet<String>>()

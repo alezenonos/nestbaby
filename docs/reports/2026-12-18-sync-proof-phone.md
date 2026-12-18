@@ -36,6 +36,7 @@ code yet.
 | Switching account on one phone | keep the old copy; clear it | Clear the local copy on sign-out and before connecting as a different person | One family's data must never show to another account | Agent |
 | How the two-phone test gets accounts | create accounts in the test; two pre-made confirmed test accounts | Pre-made accounts, passed as secrets; A owns a test family, B joins it by invitation the first time | Sign-up needs email confirmation; test accounts never touch a real family | Agent; accounts created by Alexandros |
 | Where the two-phone test runs | inside the normal integration job; its own job | Its own CI job, skipped with a warning when secrets are missing | Forks and fresh clones have no secrets; the rest of CI stays usable | Agent |
+| How JSON columns upload | library default (sends the phone's text); convert JSON columns before upload | Convert: `SyncedTable.jsonColumns` marks them, `UploadValues` parses them, the uploader sends objects | Sent as text, the server stores a JSON string and its object check refuses every entry (found in automated review of PR 21) | Agent |
 | PR and push | wait for review first; push when local checks pass | Push and open the PR when local checks pass | Only CI can test the secrets | Alexandros (decision card, 14:48) |
 
 ## What was done
@@ -47,6 +48,8 @@ code yet.
 - `sync/backend/`: `Backend` (wires sign-in, the local database and the upload connector),
   `LocalSchema`, `ReportingUploader`. Thin wrappers over the libraries; covered by the two-phone
   test, excluded from unit coverage and mutation testing.
+- `UploadValues` + `SyncedTable.jsonColumns`: JSON columns (entry details) upload as JSON objects;
+  a test checks the list against the migrations' `jsonb` columns.
 - Unit tests for each class above, including `SyncedTablesTest`, which reads the migrations and
   fails if the phone's table list drifts from the database's sync publication.
 - `app/src/androidTest/.../sync/e2e/TwoPhoneSyncTest.kt`: entry logged offline on A reaches B and

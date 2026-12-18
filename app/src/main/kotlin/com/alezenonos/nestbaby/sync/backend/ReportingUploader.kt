@@ -3,11 +3,16 @@ package com.alezenonos.nestbaby.sync.backend
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.alezenonos.nestbaby.sync.UploadFailure
+import com.alezenonos.nestbaby.sync.UploadValues
 import com.powersync.connector.supabase.SupabaseUploader
 import com.powersync.db.crud.CrudEntry
 import com.powersync.db.crud.CrudTransaction
+import com.powersync.db.crud.UpdateType
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
+import io.github.jan.supabase.postgrest.from
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Uploads queued changes as the signed-in parent, so the backend's access rules apply. A change the
@@ -18,6 +23,17 @@ class ReportingUploader(
     client: SupabaseClient,
     private val rejected: RejectedChanges,
 ) : SupabaseUploader(client) {
+    // Same as the library's upload, except JSON columns are sent as JSON rather than as text.
+    override suspend fun uploadCrudEntry(entry: CrudEntry) {
+        val table = supabaseClient.from(entry.table)
+        val values = UploadValues.forServer(entry.table, entry.opData?.jsonValues ?: JsonObject(emptyMap()))
+        when (entry.op) {
+            UpdateType.PUT -> table.upsert(JsonObject(values + ("id" to JsonPrimitive(entry.id))))
+            UpdateType.PATCH -> table.update(values) { filter { eq("id", entry.id) } }
+            UpdateType.DELETE -> table.delete { filter { eq("id", entry.id) } }
+        }
+    }
+
     override suspend fun handleError(
         tx: CrudTransaction,
         entry: CrudEntry,
