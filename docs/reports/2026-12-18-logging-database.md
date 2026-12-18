@@ -35,6 +35,9 @@ until they land, the app has no family to log into.
 | Both parents edit one entry offline | Later edit wins; notify | Later edit wins for now | Matches approved sync rule; rare | Pending Alexandros (card open) |
 | How the accounts work plugs in | Their `FamilyView`; our interface | Our `LogContext`, they adapt | Neither thread waits | Agreed with accounts thread |
 | `NestBabyApp` parameter | `store` + `refusals`; one object | `logging: Logging?` | detekt parameter limit | Agent |
+| Final review: dose-only edit on the night clocks go back | Re-derive the moment; keep the stored one | Keep the stored time and zone when the shown time is unchanged | Re-deriving moved such an entry an hour | Agent |
+| Final review: write order and failures | One task per change; one queue | One queue, in order; a failed change is skipped and the rest still save; changes waiting at sign-out are dropped | Out-of-order saves could resurrect a deleted entry | Agent |
+| Final review: timestamps from the database | ISO only; also a space separator and `+00` | Accept both | Postgres writes the space form; failing would hide every entry | Agent |
 | `\d` in `parseAmount` | Change to `[0-9]`; keep | Keep, add test | The test passed unchanged: Kotlin/Java `\d` is ASCII-only by default, so part 1's deferred minor was not a bug | Agent |
 
 ## What was done
@@ -42,8 +45,9 @@ until they land, the app has no family to log into.
 - `logbook/LogContext.kt`: the interface the accounts work adapts to; `YOU` moved here.
 - `logbook/EntryRow.kt`, `logbook/EntryDetails.kt`: entry ⇄ row converter per the design's table;
   UTC moment plus zone; dose as text; unreadable rows skipped.
-- `logbook/DatabaseEntryStore.kt`: `EntryTable` seam and the store (book from a watched query,
-  writes on a scope, nothing while signed out).
+- `logbook/DatabaseEntryStore.kt`: `EntryTable` seam and the store (book from a watched query of
+  the signed-in family's child; writes through one ordered queue, only changed columns on edit,
+  nothing while signed out).
 - `supabase/migrations/20261218210000_entry_updated_by.sql`: `updated_by` on entry and memory,
   stamped from the signed-in user; `sync/SyncedTables.kt` syncs it.
 - `sync/backend/PowerSyncEntryTable.kt`: the seam over the real database.
@@ -63,6 +67,13 @@ until they land, the app has no family to log into.
 | Times show on the reading phone's clock (C3) | `EntryRowsTest` time zone tests | 12:00Z → 14:00 Nicosia, 12:00 London (Dec), 13:00 London (Jul) | Same | ISOLATED | PASS |
 | An edit never changes family, child or author (C1) | `DatabaseEntryStoreTest` | Unchanged | Unchanged | ISOLATED | PASS |
 | Another family's rows are not shown (C1) | `DatabaseEntryStoreTest` | Not shown | Not shown | ISOLATED | PASS |
+| Another child's rows are not shown (C1) | `DatabaseEntryStoreTest` | Not shown | Not shown | ISOLATED | PASS |
+| A change waiting at sign-out is not saved (C1) | `DatabaseEntryStoreTest` | Not saved | Not saved | ISOLATED | PASS |
+| Changes are saved in the order made | `DatabaseEntryStoreTest` | Add then delete leaves nothing | Nothing | ISOLATED | PASS |
+| A failed change does not stop later ones | `DatabaseEntryStoreTest` | Later one saved | Saved | ISOLATED | PASS |
+| Dose-only edit keeps the time, even on the night clocks go back (C3) | `DatabaseEntryStoreTest` | London 01:30 GMT on 25 Oct stays 01:30Z | Same | ISOLATED | PASS |
+| An edit writes only changed columns (C4) | `DatabaseEntryStoreTest` | Dose edit: no time; time edit: no details | Same | ISOLATED | PASS |
+| A database moment with a space is read | `EntryRowsTest` | `2026-12-18 12:00:00.123+00` → 14:00:00.123 Nicosia | Same | ISOLATED | PASS |
 | Server stamps `updated_by`, phone can't fake it | `supabase/tests/run.sh` (local Postgres 16) | Sender recorded; phone value ignored | All checks passed | ISOLATED | PASS |
 | Old rows keep `updated_by` empty | Read of the migration | No update statement | None | STATIC | PASS |
 | Medicine from phone A shows on B with dose and name | `TwoPhoneSyncTest.aMedicineLogged…` | "2.5 ml", "Parent A" | Not run (no emulator here) | INTEGRATED | NOT_ASSESSED |
@@ -71,6 +82,8 @@ until they land, the app has no family to log into.
 | Refusal message only for entries | `RefusalsTest` | Message for entry, none for memory | Same | ISOLATED | PASS |
 | Two edits to one entry offline (C4) | Design review | Later wins, no notice | Not tested | STATIC | PARTIAL |
 | Whole build | `./gradlew ci` | BUILD SUCCESSFUL, PIT ≥ 90% | BUILD SUCCESSFUL, PIT 90% | ISOLATED | PASS |
+
+Each final-review test was also checked by putting its bug back: every one failed.
 
 PIT survivors in the new code are in Kotlin-generated coroutine and inlined standard-library code
 (lines past the end of `EntryDetails.kt`; `throwOnFailure` in suspend lambdas).
@@ -94,3 +107,5 @@ PIT survivors in the new code are in Kotlin-generated coroutine and inlined stan
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-18: final review fixes (child filter, ordered writes, kept time on dose-only edits, changed
+  columns only, failed and stale writes, database timestamp format); C1 and C4 rows corrected.

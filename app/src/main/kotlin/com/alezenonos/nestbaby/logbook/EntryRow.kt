@@ -4,7 +4,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 
 /**
  * An entry as the phone's database keeps it. Times are text as the database stores them: [occurredAt]
@@ -62,4 +65,19 @@ private fun EntryRow.changedAfterCreation(): Boolean {
     return created != null && updated != null && updated.isAfter(created)
 }
 
-private fun instantOrNull(text: String?): Instant? = text?.let { runCatching { Instant.parse(it) }.getOrNull() }
+// The database may hand back a moment written with a space between date and time, and an offset such
+// as `+00` or `+00:00`, as Postgres writes it.
+private fun instantOrNull(text: String?): Instant? =
+    text?.let { runCatching { OffsetDateTime.parse(it.replace(' ', 'T'), MOMENT).toInstant() }.getOrNull() }
+
+private val MOMENT: DateTimeFormatter =
+    DateTimeFormatterBuilder()
+        .append(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+        .appendPattern("[XXX][X]")
+        .toFormatter()
+
+/** Whether two details texts hold the same fields and values, whatever their order or spacing. */
+internal fun sameJson(
+    a: String,
+    b: String,
+): Boolean = runCatching { Json.parseToJsonElement(a) == Json.parseToJsonElement(b) }.getOrDefault(false)

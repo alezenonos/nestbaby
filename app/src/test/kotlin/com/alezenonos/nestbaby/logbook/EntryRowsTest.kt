@@ -122,6 +122,13 @@ class EntryRowsTest {
     }
 
     @Test
+    fun `a moment written with a space instead of T is read`() {
+        // Postgres writes timestamps as text with a space; the sync service may pass them on that way.
+        val row = row("vaccine", """{"name":"MMR"}""").copy(occurredAt = "2026-12-18 12:00:00.123+00")
+        assertEquals(LocalDateTime.of(2026, 12, 18, 14, 0, 0, 123_000_000), row.toEntry(me, nicosia)!!.at)
+    }
+
+    @Test
     fun `summer time is followed`() {
         // 12:00 UTC on 1 July: London is on summer time (UTC+1), so 13:00.
         val row = row("vaccine", """{"name":"MMR"}""").copy(occurredAt = "2026-07-01T12:00:00Z")

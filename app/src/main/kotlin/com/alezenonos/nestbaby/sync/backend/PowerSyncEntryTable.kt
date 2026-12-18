@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.sync.backend
 
+import com.alezenonos.nestbaby.logbook.EntryEdit
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.EntryTable
 import com.powersync.PowerSyncDatabase
@@ -11,11 +12,15 @@ import kotlinx.coroutines.flow.Flow
 class PowerSyncEntryTable(
     private val database: PowerSyncDatabase,
 ) : EntryTable {
-    override fun rows(familyId: String): Flow<List<EntryRow>> =
+    override fun rows(
+        familyId: String,
+        childId: String,
+    ): Flow<List<EntryRow>> =
         database.watch(
             "SELECT id, family_id, child_id, type, occurred_at, time_zone, details, author_id, " +
-                "updated_by, created_at, updated_at FROM entry WHERE family_id = ? ORDER BY occurred_at DESC",
-            listOf(familyId),
+                "updated_by, created_at, updated_at FROM entry " +
+                "WHERE family_id = ? AND child_id = ? ORDER BY occurred_at DESC",
+            listOf(familyId, childId),
         ) { cursor ->
             EntryRow(
                 id = cursor.getString("id"),
@@ -40,11 +45,20 @@ class PowerSyncEntryTable(
         )
     }
 
-    override suspend fun update(row: EntryRow) {
+    // Only the columns that changed are written, so the upload carries only those.
+    override suspend fun update(edit: EntryEdit) {
+        val columns =
+            listOf(
+                "type" to edit.type,
+                "occurred_at" to edit.occurredAt,
+                "time_zone" to edit.timeZone,
+                "details" to edit.details,
+                "updated_by" to edit.updatedBy,
+                "updated_at" to edit.updatedAt,
+            ).filter { it.second != null }
         database.execute(
-            "UPDATE entry SET type = ?, occurred_at = ?, time_zone = ?, details = ?, updated_by = ?, updated_at = ? " +
-                "WHERE id = ?",
-            listOf(row.type, row.occurredAt, row.timeZone, row.details, row.updatedBy, row.updatedAt, row.id),
+            "UPDATE entry SET ${columns.joinToString { "${it.first} = ?" }} WHERE id = ?",
+            columns.map { it.second } + edit.id,
         )
     }
 

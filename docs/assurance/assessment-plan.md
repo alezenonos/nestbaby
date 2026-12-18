@@ -31,10 +31,10 @@ rely on, so each blocks a release unless it is PASS (or the owner signs off a ga
 
 | ID | Claim | Control | Status |
 |----|-------|---------|--------|
-| C1 | An entry is saved to, and shown for, the right child of the right family only | L2-ID-01 | NOT_ASSESSED |
+| C1 | An entry is saved to, and shown for, the right child of the right family only | L2-ID-01 | PARTIAL (ISOLATED): the phone asks only for the signed-in family's child, never changes an entry's family, child or author, and drops a change still waiting when the parent signs out (unit tests, report 2026-12-18 logging database); the query's child filter on the real database is not run here |
 | C2 | A parent can never read or change another family's data | L1-SEC-03, L5-SEC-03 | NOT_ASSESSED |
 | C3 | A medicine entry shows the dose, unit and time that were entered, in the parent's time zone | L2-NUM-03, L0-SEM-01 | PARTIAL (ISOLATED): dose and unit as typed, the time picked, and saving and reading back on each phone's own clock are unit tested (reports 2026-12-18 logging forms, logging database); two-phone device run BLOCKED until the updated_by migration is live |
-| C4 | Sync never loses an entry or silently overwrites one when both parents edit | L2-STATE-04 | PARTIAL (STATIC): edits send only changed columns, deletes win; two edits to the same entry's details keep the later one without telling anyone (owner's answer pending, report 2026-12-18 logging database) |
+| C4 | Sync never loses an entry or silently overwrites one when both parents edit | L2-STATE-04 | PARTIAL (ISOLATED): an edit writes only the columns that changed (time, details), unit tested; changes are saved in the order made; deletes win (sync design); two edits to the same entry's details keep the later one without telling anyone (owner's answer pending); not run across two phones (report 2026-12-18 logging database) |
 | C5 | An import writes only into the importing parent's family, whatever ids the file holds | L2-ID-01 | NOT_ASSESSED |
 | C6 | Family data can be restored after loss of the hosted backend | L5-REC-04 | NOT_ASSESSED |
 | C7 | Removing a parent or signing out removes the family's data from that phone | L1-SEC-03 | NOT_ASSESSED |
