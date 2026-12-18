@@ -44,6 +44,11 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+kotlin {
+    // Build with JDK 21 whatever JDK runs Gradle, so local builds match CI.
+    jvmToolchain(21)
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
