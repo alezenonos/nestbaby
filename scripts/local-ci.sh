@@ -103,12 +103,26 @@ if [ "$post" = true ]; then
   if [ -z "$pr" ] || [ "$pr" = "null" ]; then
     echo "No open pull request for this branch: not posted." >&2
   else
-    comment="$(gh api "repos/{owner}/{repo}/issues/$pr/comments?per_page=100" \
-      -q "[.[] | select(.body | startswith(\"$marker\"))][0].id")"
-    if [ -n "$comment" ] && [ "$comment" != "null" ]; then
-      gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$comment" -f body="$body" -q .html_url
-    else
-      gh api "repos/{owner}/{repo}/issues/$pr/comments" -f body="$body" -q .html_url
+    # Look through every page of comments, so a long PR still gets its one comment updated.
+    comment=""
+    read_ok=true
+    page=1
+    while [ -z "$comment" ]; do
+      found="$(gh api "repos/{owner}/{repo}/issues/$pr/comments?per_page=100&page=$page" \
+        -q "(length | tostring) + \" \" + ([.[] | select(.body | startswith(\"$marker\"))][0].id | tostring)")" \
+        || { echo "Could not read the pull request's comments: not posted." >&2; read_ok=false; failed=1; break; }
+      count="${found%% *}"
+      id="${found#* }"
+      [ "$id" != "null" ] && comment="$id"
+      [ "$count" -lt 100 ] && break
+      page=$((page + 1))
+    done
+    if [ -n "$comment" ]; then
+      gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$comment" -f body="$body" -q .html_url \
+        || { echo "Could not update the results comment." >&2; failed=1; }
+    elif [ "$read_ok" = true ]; then
+      gh api "repos/{owner}/{repo}/issues/$pr/comments" -f body="$body" -q .html_url \
+        || { echo "Could not post the results comment." >&2; failed=1; }
     fi
   fi
 fi
