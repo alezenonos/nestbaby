@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -29,6 +30,19 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    testOptions {
+        // Renders @PreviewTest composables in src/screenshotTest and compares them with the
+        // committed reference images, so an unintended visual change fails CI.
+        screenshotTests.create("screenshotTest") {
+            engineVersion = libs.versions.screenshot.get()
+            targetVariants.add("debug")
+            dependencies {
+                implementation(libs.compose.ui.tooling)
+                implementation(libs.screenshot.validation.api)
+            }
+        }
     }
 
     lint {
@@ -72,4 +86,19 @@ detekt {
     // detekt's default rules, plus the overrides in config/detekt/detekt.yml.
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+}
+
+kover {
+    reports {
+        filters.excludes {
+            // UI is covered by screenshot tests, not line coverage.
+            annotatedBy("androidx.compose.runtime.Composable")
+            classes("*.MainActivity", "*.ComposableSingletons*")
+            packages("com.alezenonos.nestbaby.ui.theme")
+        }
+        verify.rule {
+            // Fails koverVerifyDebug when unit tests cover less than this share of non-UI lines.
+            minBound(80)
+        }
+    }
 }

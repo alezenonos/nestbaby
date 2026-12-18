@@ -31,8 +31,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Shows the placeholder greeting centred on the screen. */
 @Composable
-private fun Greeting(
+internal fun Greeting(
     name: String,
     modifier: Modifier = Modifier,
 ) {
