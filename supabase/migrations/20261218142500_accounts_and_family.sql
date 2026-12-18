@@ -97,7 +97,7 @@ begin
   end if;
 
   -- One at a time per family, so two calls at once cannot each leave a working code.
-  perform 1 from public.family f where f.id = target_family for update;
+  perform 1 from public.family f where f.id = target_family for no key update;
 
   update public.invitation i
      set revoked_at = now()
