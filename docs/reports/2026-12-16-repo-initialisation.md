@@ -145,3 +145,5 @@ All of this was run locally on 2026-12-16. GitHub Actions has not run, because n
 
 - 2026-12-16: created.
 - 2026-12-16: review fixes (backup defaults, ktlint pin) and the users stated as mothers and fathers.
+- 2026-12-18: the reference app's name removed at the human's request (repository docs name no
+  reference app).
