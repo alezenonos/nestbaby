@@ -39,6 +39,7 @@ Open the project in Android Studio and run the `app` configuration, or use the c
 | `./gradlew :app:lintDebug` | Android Lint; any warning fails the build |
 | `./gradlew :app:testDebugUnitTest` | Unit tests (JUnit 5) |
 | `./gradlew :app:koverVerifyDebug` | Fails if unit tests cover under 80% of non-UI lines (`:app:koverHtmlReportDebug` shows the gaps) |
+| `./gradlew :app:pitestDebug` | Mutation testing: makes small changes to non-UI code and fails if the unit tests catch under 90% of them (report in `app/build/reports/pitest/debug/`) |
 | `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` | Screenshot regression tests: renders each `@PreviewTest` in `app/src/screenshotTest/` and compares it with the committed reference image |
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |

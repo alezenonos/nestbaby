@@ -5,6 +5,9 @@ ktlintPlugin = "15.0.1"
 ktlint = "1.5.0"
 detekt = "2.0.0-alpha.8"
 kover = "0.9.11"
+pitestPlugin = "0.3.0"
+pitest = "1.22.1"
+pitestJunit5 = "1.2.3"
 screenshot = "0.0.1-alpha18"
 composeBom = "2026.12.00"
 coreKtx = "1.20.0"
@@ -37,3 +40,4 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+pitest = { id = "pl.droidsonroids.pitest", version.ref = "pitestPlugin" }

@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
+    alias(libs.plugins.pitest)
 }
 
 android {
@@ -124,4 +125,29 @@ kover {
             minBound(80)
         }
     }
+}
+
+// Mutation testing: PIT makes small changes to the code (flips a condition, swaps a return
+// value) and reruns the unit tests. A change no test notices is logic the tests run but do not
+// check. Kover measures which lines run; this measures whether the tests would catch them being
+// wrong. Report: app/build/reports/pitest/debug/index.html
+pitest {
+    pitestVersion = libs.versions.pitest.get()
+    junit5PluginVersion = libs.versions.pitestJunit5.get()
+    targetClasses.set(listOf("com.alezenonos.nestbaby.*"))
+    // The same UI exclusions as Kover: screenshot tests cover these, not unit tests.
+    excludedClasses.set(
+        listOf(
+            "com.alezenonos.nestbaby.MainActivity*",
+            "com.alezenonos.nestbaby.ComposableSingletons*",
+            "com.alezenonos.nestbaby.ui.theme.*",
+        ),
+    )
+    // Kotlin's generated null checks: removing one changes no behaviour a test could see.
+    avoidCallsTo.set(listOf("kotlin.jvm.internal"))
+    // Fails pitestDebug when tests catch under this share of the changes made to lines they run.
+    // Lines no test runs are Kover's job, so they do not count here.
+    testStrengthThreshold.set(90)
+    outputFormats.set(listOf("HTML", "XML"))
+    timestampedReports = false
 }
