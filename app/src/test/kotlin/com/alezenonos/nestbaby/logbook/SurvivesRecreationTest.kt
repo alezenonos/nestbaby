@@ -29,4 +29,12 @@ class SurvivesRecreationTest {
         val feed = RunningFeed(now, Side.LEFT).switchTo(Side.RIGHT, now.plusMinutes(10))
         assertEquals(feed, roundTrip(feed))
     }
+
+    @Test
+    fun `a changed entry keeps its id and who changed it`() {
+        val entry = Entry.Nappy(now, "Sam", NappyKind.WET, rash = false).changed(by = "You")
+        val back = roundTrip(entry)
+        assertEquals(entry.id, back.id)
+        assertEquals("You", back.changedBy)
+    }
 }

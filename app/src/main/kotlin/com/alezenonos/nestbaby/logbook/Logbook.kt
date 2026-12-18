@@ -34,6 +34,15 @@ class Logbook(
     /** A new logbook with [entry] added in its place by time. */
     fun add(entry: Entry): Logbook = Logbook(entries + entry)
 
+    /** The entry with [id], or null. */
+    fun find(id: String): Entry? = entries.firstOrNull { it.id == id }
+
+    /** A new logbook with the entry of the same id swapped for [entry]; an unknown id changes nothing. */
+    fun replace(entry: Entry): Logbook = Logbook(entries.map { if (it.id == entry.id) entry else it })
+
+    /** A new logbook without the entry with [id]. */
+    fun remove(id: String): Logbook = Logbook(entries.filterNot { it.id == id })
+
     /** Entries grouped by day, newest day first. */
     fun byDay(): List<Day> = entries.groupBy { it.at.toLocalDate() }.map { (date, list) -> Day(date, list) }
 

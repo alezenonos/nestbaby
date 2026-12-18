@@ -1,0 +1,44 @@
+package com.alezenonos.nestbaby.logbook
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * Where logged entries are kept. Screens read [book] and change entries only through this, so the
+ * phone's database can take the place of the in-memory store without the screens changing.
+ */
+interface EntryStore {
+    /** Every entry, newest first, updated after each change. */
+    val book: StateFlow<Logbook>
+
+    /** Saves a new [entry]. */
+    fun add(entry: Entry)
+
+    /** Saves [entry] over the one with the same id, recording [by] as who changed it. */
+    fun update(
+        entry: Entry,
+        by: String,
+    )
+
+    /** Deletes the entry with [id]. */
+    fun delete(id: String)
+}
+
+/** An [EntryStore] held in memory only: nothing survives closing the app. */
+class InMemoryEntryStore(
+    initial: Logbook,
+) : EntryStore {
+    private val state = MutableStateFlow(initial)
+    override val book: StateFlow<Logbook> = state.asStateFlow()
+
+    override fun add(entry: Entry) = state.update { it.add(entry) }
+
+    override fun update(
+        entry: Entry,
+        by: String,
+    ) = state.update { it.replace(entry.changed(by)) }
+
+    override fun delete(id: String) = state.update { it.remove(id) }
+}
