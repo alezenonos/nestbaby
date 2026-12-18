@@ -112,11 +112,9 @@ also be timed live.
 
 ## Open questions
 
-- Which backend and sync approach meet principles 1 to 5 and 11. To be decided in its own design,
-  comparing options against the shared-family access model.
 - Sign-in methods.
-- Whether a live feed timer keeps running when the app is closed, and whether the other parent sees
-  it running.
+
+Backend, sync and the live timer's behaviour are settled in `2026-12-18-sync-design.md`.
 
 ## Change log
 
@@ -124,3 +122,4 @@ also be timed live.
 - 2026-12-18: scope confirmed: health covers medicine, temperature and vaccines; milestones are
   free-form memories; one baby and no carers at first; live timer and manual entry for feeds;
   English only; metric units and European conventions; EU data location.
+- 2026-12-18: backend, sync and live-timer questions moved to the sync design.
