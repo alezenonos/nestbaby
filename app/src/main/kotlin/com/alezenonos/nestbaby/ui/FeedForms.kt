@@ -17,8 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.feeding.FoodCatalogue
-import com.alezenonos.nestbaby.feeding.search
+import com.alezenonos.nestbaby.feeding.brandsUsed
+import com.alezenonos.nestbaby.feeding.foldForSearch
+import com.alezenonos.nestbaby.feeding.foodsUsed
+import com.alezenonos.nestbaby.feeding.suggest
+import com.alezenonos.nestbaby.feeding.variationsUsed
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.START_GRAMS
 import com.alezenonos.nestbaby.logbook.START_MINUTES
 import com.alezenonos.nestbaby.logbook.Side
@@ -27,7 +32,7 @@ import com.alezenonos.nestbaby.logbook.stepGrams
 import com.alezenonos.nestbaby.logbook.stepMinutes
 import java.time.LocalDateTime
 
-private const val FOOD_SUGGESTIONS = 6
+private const val SUGGESTIONS = 8
 private val allSolids = FoodCatalogue.solids.values.flatten()
 
 /** Logs a breastfeed afterwards, by hand: side, minutes and when it started. With [initial] it edits it. */
@@ -59,11 +64,15 @@ internal fun BreastfeedScreen(
     }
 }
 
-/** Logs solids: a food (from the pick-list or typed) and grams. With [initial] it edits it. */
+/**
+ * Logs solids: a food (from the pick-list or typed) and grams. Foods logged before, in [book], are offered
+ * first. With [initial] it edits it.
+ */
 @Composable
 internal fun SolidsScreen(
     initial: Entry.Solids?,
     now: LocalDateTime,
+    book: Logbook,
     onBack: () -> Unit,
     onSave: (Entry.Solids) -> Unit,
 ) {
@@ -81,27 +90,67 @@ internal fun SolidsScreen(
         },
     ) {
         SectionLabel("Food")
-        OutlinedTextField(
-            value = food,
-            onValueChange = { food = it },
-            label = { Text("Search or type a food") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            allSolids.search(food).take(FOOD_SUGGESTIONS).forEach { option ->
-                FilterChip(
-                    selected = option.name == food,
-                    onClick = { food = option.name },
-                    label = { Text(option.name) },
-                )
-            }
-        }
+        PickField("Search or type a food", food, suggest(food, book.foodsUsed(), allSolids, SUGGESTIONS)) { food = it }
         SectionLabel("Amount")
         Stepper("$grams g") { up -> grams = stepGrams(grams, up) }
         WhenRow(at, now, onChange = { at = it })
     }
 }
+
+/**
+ * A text field with chips under it that fill it in: [suggestions] for what is typed so far. Typing calls
+ * [onValue]; a tapped chip calls [onPick], which is [onValue] unless told apart.
+ */
+@Composable
+internal fun PickField(
+    label: String,
+    value: String,
+    suggestions: List<String>,
+    onPick: ((String) -> Unit)? = null,
+    onValue: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValue,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        suggestions.forEach { name ->
+            FilterChip(selected = name == value, onClick = { (onPick ?: onValue)(name) }, label = { Text(name) })
+        }
+    }
+}
+
+/**
+ * The brand and variation part of the bottle form, shown for formula. Brands and variations logged
+ * before, in [book], come first. Tapping another brand's chip clears the variation; typing does not, so
+ * correcting a letter keeps it.
+ */
+@Composable
+internal fun FormulaPicker(
+    brand: String,
+    variation: String,
+    book: Logbook,
+    onChange: (brand: String, variation: String) -> Unit,
+) {
+    SectionLabel("Brand")
+    val brands = suggest(brand, book.brandsUsed(), allBrands, SUGGESTIONS)
+    val pick = { picked: String ->
+        val sameBrand = picked.foldForSearch() == brand.foldForSearch()
+        onChange(picked, if (sameBrand) variation else "")
+    }
+    PickField("Search or type a brand", brand, brands, onPick = pick) { typed -> onChange(typed, variation) }
+    if (brand.isNotBlank()) {
+        SectionLabel("Variation")
+        val listed = FoodCatalogue.variationsOf(brand)
+        val variations = suggest(variation, book.variationsUsed(brand), listed, SUGGESTIONS)
+        PickField("Search or type a variation", variation, variations) { onChange(brand, it) }
+    }
+}
+
+private val allBrands = FoodCatalogue.formulaBrands.map { it.option }

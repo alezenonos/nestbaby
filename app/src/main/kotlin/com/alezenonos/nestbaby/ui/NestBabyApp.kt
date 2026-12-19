@@ -198,9 +198,9 @@ private fun EditForm(
 ) {
     val (now, book) = shown
     when (entry) {
-        is Entry.Bottle -> BottleScreen(entry, now, onBack, onSave)
+        is Entry.Bottle -> BottleScreen(entry, now, book, onBack, onSave)
         is Entry.Breastfeed -> BreastfeedScreen(entry, now, onBack, onSave)
-        is Entry.Solids -> SolidsScreen(entry, now, onBack, onSave)
+        is Entry.Solids -> SolidsScreen(entry, now, book, onBack, onSave)
         is Entry.Nappy -> NappyScreen(entry, now, onBack, onSave)
         is Entry.Medicine -> MedicineScreen(entry, now, book.medicineNames(), onBack, onSave)
         is Entry.Temperature -> TemperatureScreen(entry, now, onBack, onSave)
@@ -219,10 +219,10 @@ private fun FormHost(
     val onClose = { onDone(emptyList()) }
     FullScreen {
         when (open) {
-            LogChoice.BOTTLE -> BottleScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.BOTTLE -> BottleScreen(null, now, book, onClose) { onDone(listOf(it)) }
             LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
-            LogChoice.SOLIDS -> SolidsScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.SOLIDS -> SolidsScreen(null, now, book, onClose) { onDone(listOf(it)) }
             LogChoice.MEDICINE -> MedicineScreen(null, now, book.medicineNames(), onClose) { onDone(listOf(it)) }
             LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.VACCINE -> VaccineScreen(null, now, book.vaccineNames(), onClose) { onDone(listOf(it)) }
