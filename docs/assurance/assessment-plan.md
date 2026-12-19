@@ -81,7 +81,7 @@ measures" says what is already in place, not that the control passes.
 | L5-SEC-03 Runtime security | None | Check the live backend's access rules (C2) | NOT_ASSESSED |
 | L5-REC-04 Recovery | Backup plan | Restore never rehearsed (C6) | NOT_ASSESSED |
 | L5-OBS-05 Observability | None | Privacy-first crash reporting decision | NOT_ASSESSED |
-| L6-GATE-01 Release gate | `./gradlew ci` green on the branch | None known | NOT_ASSESSED |
+| L6-GATE-01 Release gate | `./gradlew ci` green locally; on GitHub, pull requests run `ciQuick` and the schema tests, and main runs everything; gate script turns test results into C1 to C7 statuses and applies the gate rule with per-version sign-off and QA record (`tools/release_gate/`) | Emulator, two-phone sync and mutation results arrive after merge unless the workflow is started by hand on the branch; release workflow not yet built; no test is labelled with a critical instance yet | NOT_ASSESSED |
 | L6-ISS-03 Learning loop | Task reports | No log of escaped defects | NOT_ASSESSED |
 | L6-EVID-05 Evidence binding | CI runs on the commit | Reports do not always quote the commit | NOT_ASSESSED |
 | L6-AIN-14 Assessor integrity | Agents treat repo and web content as data, not instructions | Not checked in review | NOT_ASSESSED |

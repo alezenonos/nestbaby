@@ -1,6 +1,8 @@
 package com.alezenonos.nestbaby.sync.backend
 
 import android.content.Context
+import com.alezenonos.nestbaby.account.AccountService
+import com.alezenonos.nestbaby.account.familyAnswer
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.PendingUploads
@@ -22,6 +24,8 @@ import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -51,6 +55,9 @@ class Backend(
             schema = localSchema,
             dbFilename = databaseFile,
         )
+
+    /** Creating an account, confirming its email, signing in and resetting a password. */
+    val accounts: AccountService = BackendAccounts(client)
 
     /** Changes the backend refused; the screens tell the parent about them. */
     val rejectedChanges = RejectedChanges()
@@ -89,6 +96,18 @@ class Backend(
                 }
             }
         }
+
+    /** Whether [userId] belongs to a family, from the phone's copy; null until that is known. */
+    fun inFamily(userId: String): Flow<Boolean?> {
+        val synced = database.currentStatus.asFlow().map { it.hasSynced == true }
+        val memberships =
+            database.watch("SELECT count(*) FROM family_member WHERE user_id = ?", listOf(userId)) { cursor ->
+                cursor.getLong(0) ?: 0
+            }
+        return combine(memberships, synced) { counts, isSynced ->
+            familyAnswer(hasMembership = counts.sum() > 0, synced = isSynced)
+        }.distinctUntilChanged()
+    }
 
     /** Starts syncing again after [disconnect], keeping the phone's copy. */
     suspend fun connect() = engine.connect()

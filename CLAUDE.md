@@ -8,13 +8,15 @@ nestbaby is an Android app (Kotlin, Jetpack Compose) for mothers and fathers to 
 baby's food, nappies and medicine. It is a clickable draft: the designed tabs, a form for every kind
 of entry and an Entry screen (edit, delete) over in-memory sample data behind `EntryStore`
 (`logbook/` holds the logic, `ui/` the screens). `DatabaseEntryStore` keeps entries in the synced
-database (`sync/`); the app uses it once sign-in provides a family. No sign-in screens yet.
+database (`sync/`); the app uses it once sign-in provides a family. With backend settings the app
+opens on the account screens (`account/` holds their logic, `ui/account/` the screens,
+`sync/backend/` the adapters over the backend libraries).
 
 Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
 `src/screenshotTest` screenshot tests, `src/androidTest` integration tests),
 `gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
 `settings.gradle.kts` (modules, repositories), `config/detekt/` (detekt overrides),
-`.github/` (CI workflow, PR template, Dependabot),
+`.github/` (CI workflow, PR and issue templates, CODEOWNERS, Dependabot),
 `docs/reports/` (one report per task), `docs/superpowers/` (designs and plans).
 
 ## How to work here
@@ -71,7 +73,7 @@ then **R3**; the reason, the planned controls and their status are in
 - Kover fails CI below 80% line coverage of non-UI code; composables are covered by screenshot
   tests instead. A new screen gets a `@PreviewTest` in `app/src/screenshotTest/`; record its
   reference with `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` and commit the PNG.
-- PIT mutation testing (`:app:pitestDebug`, part of `ci`) fails below 90% test strength: of the
+- PIT mutation testing (`:app:pitestDebug`, part of `ci` but not `ciQuick`) fails below 90% test strength: of the
   small code changes it makes on lines the tests run, at least 90% must make a test fail. A survivor
   in the report is usually logic no test checks: add an assertion rather than lower the bar. Some
   survivors sit in Kotlin's inlined standard-library code (line numbers past the end of the file)
@@ -79,6 +81,13 @@ then **R3**; the reason, the planned controls and their status are in
 - A bug fix starts with a regression test that reproduces the bug.
 - Integration tests (`app/src/androidTest`, JUnit 4 because the Android runner needs it) run on
   an emulator in a separate CI job: `./gradlew :app:pixel6Api36DebugAndroidTest`.
+- To keep pull-request checks fast, pull requests on GitHub run only `ciQuick` and the schema
+  tests; mutation, emulator and two-phone sync tests run on pushes to `main`. Before every push,
+  run `scripts/local-ci.sh`: it runs each suite, including `ci`'s, and posts a table on the
+  branch's pull request (🟢 passed, 🔴 failed, 🟠 skipped, with why), updating one comment each
+  run. Before the PR exists it only prints; run it again once the PR is open. When a change
+  touches the app's screens or behaviour on a device, start the CI workflow by hand on the branch
+  so the emulator tests run before the owner merges.
 
 ## Working principles (after Andrej Karpathy)
 

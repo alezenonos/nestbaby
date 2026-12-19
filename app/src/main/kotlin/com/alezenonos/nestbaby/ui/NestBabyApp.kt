@@ -141,7 +141,7 @@ private val storeSaver = Saver<InMemoryEntryStore, Logbook>(save = { it.book.val
 
 /** A screen over the whole app, kept clear of the status bar, navigation bar and keyboard (edge to edge). */
 @Composable
-private fun FullScreen(content: @Composable () -> Unit) {
+internal fun FullScreen(content: @Composable () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) { content() }
     }

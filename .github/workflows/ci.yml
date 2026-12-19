@@ -1,9 +1,14 @@
 name: CI
 
+# Pull requests get the quick checks and the backend schema tests, so feedback stays fast. Pushes
+# to main also run the slow checks: mutation testing, the emulator tests and the two-phone sync
+# test against the live services. To run those on a pull request's branch before merging, start this workflow by
+# hand: Actions > CI > Run workflow, and pick the branch.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,8 +35,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+      # Pull requests: ciQuick. Main and hand-started runs: ci, which adds mutation testing.
       - name: Run the CI checks
-        run: ./gradlew ci
+        run: ./gradlew ${{ github.event_name == 'pull_request' && 'ciQuick' || 'ci' }}
       # On failure, keep the reports (Lint, detekt, coverage, screenshot diffs) for download.
       - name: Upload reports
         if: failure()
@@ -43,6 +49,8 @@ jobs:
 
   integration:
     name: Integration tests (emulator)
+    # Booting an emulator is the costliest job: main and hand-started runs only.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -101,6 +109,8 @@ jobs:
 
   sync-e2e:
     name: Two-phone sync (real backend)
+    # Boots an emulator and uses the live services: main and hand-started runs only.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -161,3 +171,13 @@ jobs:
         run: |
           find app/build/outputs/androidTest-results -name '*.xml' -print0 \
             | xargs -0 -r grep -h -A 12 '<failure' | head -n 200
+
+  release-gate:
+    name: Release gate script tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner image's own Python 3; the script uses only the standard library.
+      - name: Run the release gate tests
+        run: python3 -m unittest discover -s tools/release_gate -v
