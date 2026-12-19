@@ -7,6 +7,7 @@ import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.ui.FamilyScreen
 import com.alezenonos.nestbaby.ui.FamilyTab
+import com.alezenonos.nestbaby.ui.LiveInvite
 import com.alezenonos.nestbaby.ui.account.FormStatus
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
@@ -86,3 +87,22 @@ fun FamilyTabOwnerScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("al
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("sam"), {}, {})) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabLiveInviteScreenshot() =
+    NestBabyTheme {
+        val invite = LiveInvite("Invite code active · ends in 2 days", message = null, onCancel = {})
+        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite))
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabCancelFailedScreenshot() =
+    NestBabyTheme {
+        val message = "You need a connection for this. Check it and try again."
+        val invite = LiveInvite("Invite code active · ends in under an hour", message, onCancel = {})
+        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite))
+    }

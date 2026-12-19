@@ -1,0 +1,139 @@
+package com.alezenonos.nestbaby.family
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class InviteStatusTest {
+    private class FakeService : FamilyService {
+        var status = FamilyAnswer(FamilyResult.DONE)
+        var cancel = FamilyResult.DONE
+        val calls = mutableListOf<String>()
+
+        override suspend fun createFamily(
+            childName: String,
+            birthDate: LocalDate,
+        ) = error("not used")
+
+        override suspend fun createInvitation(familyId: String) = error("not used")
+
+        override suspend fun join(code: String) = error("not used")
+
+        override suspend fun inviteStatus(familyId: String): FamilyAnswer {
+            calls += "inviteStatus $familyId"
+            return status
+        }
+
+        override suspend fun cancelInvite(familyId: String): FamilyResult {
+            calls += "cancelInvite $familyId"
+            return cancel
+        }
+    }
+
+    private val service = FakeService()
+    private val invite = InviteStatus(service, CoroutineScope(UnconfinedTestDispatcher()))
+    private val state get() = invite.state.value
+    private val ends = Instant.parse("2026-12-22T10:00:00Z")
+
+    @Test
+    fun `nothing is known before the server is asked`() {
+        assertEquals(InviteState(), state)
+    }
+
+    @Test
+    fun `a live invite shows when it ends, as the server writes the time`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        invite.check("fam")
+        assertEquals(listOf("inviteStatus fam"), service.calls)
+        assertEquals(InviteState(endsAt = ends), state)
+    }
+
+    @Test
+    fun `no live invite shows nothing`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        invite.check("fam")
+        service.status = FamilyAnswer(FamilyResult.DONE, null)
+        invite.check("fam")
+        assertEquals(InviteState(), state)
+    }
+
+    @Test
+    fun `offline, the last known invite stays and nothing is said`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        invite.check("fam")
+        service.status = FamilyAnswer(FamilyResult.OFFLINE)
+        invite.check("fam")
+        assertEquals(InviteState(endsAt = ends), state)
+    }
+
+    @Test
+    fun `a time the phone cannot read shows nothing`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "soon")
+        invite.check("fam")
+        assertEquals(InviteState(), state)
+    }
+
+    @Test
+    fun `cancelling withdraws the invite`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        invite.check("fam")
+        invite.cancel("fam")
+        assertEquals(listOf("inviteStatus fam", "cancelInvite fam"), service.calls)
+        assertEquals(InviteState(), state)
+    }
+
+    @Test
+    fun `a cancel that does not get through keeps the invite and says why`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        invite.check("fam")
+        service.cancel = FamilyResult.OFFLINE
+        invite.cancel("fam")
+        assertEquals(
+            InviteState(endsAt = ends, message = "You need a connection for this. Check it and try again."),
+            state,
+        )
+    }
+
+    @Test
+    fun `the message goes once the invite is checked again`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        service.cancel = FamilyResult.FAILED
+        invite.cancel("fam")
+        assertEquals("Something went wrong. Please try again.", state.message)
+        invite.check("fam")
+        assertNull(state.message)
+    }
+
+    @Test
+    fun `signing out forgets the invite`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        invite.check("fam")
+        invite.forget()
+        assertEquals(InviteState(), state)
+    }
+
+    @Test
+    fun `the line says how long the invite still works, rounded down`() {
+        fun line(left: Duration) = inviteLine(ends, ends.minus(left))
+        assertEquals("Invite code active · ends in 2 days", line(Duration.ofHours(71).plusMinutes(59)))
+        assertEquals("Invite code active · ends in 2 days", line(Duration.ofHours(48)))
+        assertEquals("Invite code active · ends in 1 day", line(Duration.ofHours(47).plusMinutes(59)))
+        assertEquals("Invite code active · ends in 1 day", line(Duration.ofHours(24)))
+        assertEquals("Invite code active · ends in 23 hours", line(Duration.ofHours(23).plusMinutes(59)))
+        assertEquals("Invite code active · ends in 1 hour", line(Duration.ofHours(1)))
+        assertEquals("Invite code active · ends in under an hour", line(Duration.ofMinutes(59)))
+    }
+
+    @Test
+    fun `an invite that has ended has no line`() {
+        assertNull(inviteLine(ends, ends))
+        assertNull(inviteLine(ends, ends.plusSeconds(1)))
+    }
+}

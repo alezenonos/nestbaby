@@ -20,6 +20,9 @@ import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.family.JoinNotices
+import com.alezenonos.nestbaby.family.inviteLine
+import com.alezenonos.nestbaby.family.joinNotice
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.SignOutResult
@@ -31,6 +34,7 @@ import com.alezenonos.nestbaby.ui.family.FamilyHost
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 /**
  * The app behind a real account: the welcome and sign-in screens for a signed-out parent, the
@@ -60,7 +64,12 @@ fun AppRoot(
     LaunchedEffect(landing, family.busy) {
         when (landing) {
             Landing.TODAY -> flows.family.tabsShowing()
-            Landing.WELCOME -> flows.family.show(FamilyStep.Choice)
+            // Signed out: nothing about the last parent's family stays for the next one.
+            Landing.WELCOME -> {
+                flows.family.show(FamilyStep.Choice)
+                flows.invite.forget()
+                flows.joins.forget()
+            }
             else -> Unit
         }
     }
@@ -96,12 +105,46 @@ private fun Tabs(
     flows: Flows,
     signOut: () -> Unit,
 ) {
+    val invite by flows.invite.state.collectAsState()
+    val familyState by flows.family.state.collectAsState()
+    val owned = view?.takeIf { it.isOwner }
+    if (owned != null) {
+        // Asked again when a code is made or someone joins, either of which changes the answer.
+        val code = (familyState.step as? FamilyStep.Invite)?.code
+        LaunchedEffect(owned.familyId, owned.members.size, code) { flows.invite.check(owned.familyId) }
+    }
     val tab =
         view?.let {
-            val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
-            FamilyTab(it, onInvite = { flows.family.show(invite) }, onSignOut = signOut)
+            val screen = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
+            val live =
+                invite.endsAt?.let { ends -> inviteLine(ends, Instant.now()) }?.let { line ->
+                    LiveInvite(line, invite.message) { flows.invite.cancel(it.familyId) }
+                }
+            FamilyTab(it, onInvite = { flows.family.show(screen) }, onSignOut = signOut, invite = live)
         }
     NestBabyApp(family = tab, logging = flows.logging)
+    view?.let { JoinedNotice(it, flows.joins) }
+}
+
+/** Tells the parent, until they tap OK, that someone new is in the family. */
+@Composable
+private fun JoinedNotice(
+    view: FamilyView,
+    joins: JoinNotices,
+) {
+    var names by remember { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(view) { names = joins.joined(view) }
+    val notice = joinNotice(names, view.childName) ?: return
+    val read = {
+        joins.acknowledge(view)
+        names = emptyList()
+    }
+    AlertDialog(
+        onDismissRequest = read,
+        title = { Text(notice.title) },
+        text = { Text(notice.text) },
+        confirmButton = { TextButton(onClick = read) { Text("OK") } },
+    )
 }
 
 /**

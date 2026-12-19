@@ -1,0 +1,81 @@
+package com.alezenonos.nestbaby.family
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
+
+/** The family's live invite as the owner's phone last heard: when it ends, and a line if a cancel failed. */
+data class InviteState(
+    val endsAt: Instant? = null,
+    val message: String? = null,
+)
+
+/**
+ * Whether the family has a live invite code, for its owner's Family tab, and withdrawing it. The
+ * code itself is never read back: it was shown once when it was made.
+ *
+ * @param scope where the server is asked; it outlives a screen rotation.
+ */
+class InviteStatus(
+    private val service: FamilyService,
+    private val scope: CoroutineScope,
+) {
+    private val states = MutableStateFlow(InviteState())
+    val state: StateFlow<InviteState> = states
+
+    /** Asks the server about [familyId]'s invite. Without an answer the last known state stays. */
+    fun check(familyId: String) {
+        scope.launch {
+            val answer = service.inviteStatus(familyId)
+            if (answer.result == FamilyResult.DONE) states.value = InviteState(endOf(answer.value))
+        }
+    }
+
+    /** Withdraws [familyId]'s invite, so its code stops working. */
+    fun cancel(familyId: String) {
+        scope.launch {
+            val result = service.cancelInvite(familyId)
+            states.update { if (result == FamilyResult.DONE) InviteState() else it.copy(message = messageFor(result)) }
+        }
+    }
+
+    /** Forgets what was heard, for the next parent to sign in on this phone. */
+    fun forget() {
+        states.value = InviteState()
+    }
+
+    private fun endOf(text: String?): Instant? =
+        try {
+            text?.let { OffsetDateTime.parse(it).toInstant() }
+        } catch (_: DateTimeParseException) {
+            null
+        }
+}
+
+private const val HOURS_IN_DAY = 24L
+
+/** The line on the owner's Family tab while an invite works; null once it has ended. */
+fun inviteLine(
+    endsAt: Instant,
+    now: Instant,
+): String? {
+    val left = Duration.between(now, endsAt)
+    val hours = left.toHours()
+    val days = hours / HOURS_IN_DAY
+    val time =
+        when {
+            left <= Duration.ZERO -> return null
+            days > 1 -> "$days days"
+            days == 1L -> "1 day"
+            hours > 1 -> "$hours hours"
+            hours == 1L -> "1 hour"
+            else -> "under an hour"
+        }
+    return "Invite code active · ends in $time"
+}

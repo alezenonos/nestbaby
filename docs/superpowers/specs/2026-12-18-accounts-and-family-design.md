@@ -101,6 +101,11 @@ This is step 2 of the blueprint's build order and the first step with screens.
 - "Share code" opens the phone's share sheet with the code and a one-line explanation.
 - Family shows whether a code is active. Creating a new code while one is active withdraws the old
   one first.
+- For the owner, Family says how long the active code still works and has a button to withdraw it.
+  The code itself is not shown again: it is shown once, when made, and only its hash is kept.
+- When someone new is in the family, each parent's phone says so the next time the app is open
+  ("Sam joined your family"), until they tap OK. The phone works this out from the family it
+  syncs; the server sends nothing. A phone seeing the family for the first time announces nobody.
 
 ### Join with a code
 
@@ -135,6 +140,7 @@ This is step 2 of the blueprint's build order and the first step with screens.
 |---|---|
 | A display name on each family membership, set when the family is created or an invitation is accepted, readable by the family's members, changeable by its own parent | Entries show who logged them. Today the membership holds no name |
 | Creating a new invitation withdraws the owner's unused ones | One active code at a time |
+| The owner can ask when the family's active invitation ends, and withdraw it without its code | Family shows whether a code is active and lets the owner cancel it; a phone cannot read invitations and does not keep the code |
 | A limit on wrong invitation attempts per account | Listed as outstanding in the sync-proof report |
 | The sign-in service is set to require a confirmed email, to confirm by a 6-digit code instead of a link, and to send password-reset codes the same way | The rules above. These are settings and email templates of the service, not code in this repository; the task report records them |
 
@@ -159,6 +165,8 @@ Every change comes with tests of the access rules, as the existing ones do.
 
 ## Decided by the human partner
 
+- The invite status with a cancel button, and the notice that someone joined (2026-12-19, after a
+  review of invites and sign-in against established guidance).
 - A parent confirms their email with a 6-digit code before first use. (Their first choice was to
   confirm later; they changed it when the takeover flaw was found.)
 - The design under "What a parent sees", as proposed in conversation.
@@ -188,3 +196,4 @@ Every change comes with tests of the access rules, as the existing ones do.
 - 2026-12-18: created.
 - 2026-12-18: confirm-later replaced by confirm-first with a 6-digit code, after checking what the
   sign-in service can do.
+- 2026-12-19: invite status with cancel for the owner, and the notice that someone joined.

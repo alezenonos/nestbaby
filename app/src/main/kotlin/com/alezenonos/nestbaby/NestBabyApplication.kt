@@ -3,6 +3,9 @@ package com.alezenonos.nestbaby
 import android.app.Application
 import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.family.FamilyFlow
+import com.alezenonos.nestbaby.family.InviteStatus
+import com.alezenonos.nestbaby.family.JoinNotices
+import com.alezenonos.nestbaby.family.PhoneSeenMembers
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.refusalMessage
@@ -59,9 +62,10 @@ class NestBabyApplication : Application() {
 
     /** What the signed-in app's screens work over; null without a [backend]. */
     val flows: Flows? by lazy {
-        val account = accountFlow
-        val family = familyFlow
-        val entries = logging
-        if (account != null && family != null && entries != null) Flows(account, family, entries) else null
+        val service = backend?.family ?: return@lazy null
+        val account = accountFlow ?: return@lazy null
+        val family = familyFlow ?: return@lazy null
+        val entries = logging ?: return@lazy null
+        Flows(account, family, entries, InviteStatus(service, scope), JoinNotices(PhoneSeenMembers(this)))
     }
 }
