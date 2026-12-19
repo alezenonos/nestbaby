@@ -125,6 +125,7 @@ the commit and says it is a local run, not GitHub CI. `--no-post` only prints th
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
 | `supabase/tests/run.sh` | Backend schema tests: applies the migrations to a throwaway database on a local Postgres and checks the access rules. Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools and a server you can create databases and roles on |
+| `python3 -m unittest discover -s tools/release_gate` | Tests of the release gate script (`tools/release_gate/gate.py`), which decides from a release run's test results whether a version may ship. Not part of `ci`: CI runs it as a separate job. Needs Python 3 |
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux). Skips the two-phone sync test |
 | `./gradlew :app:pixel6Api36DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none` plus the test-account arguments | Two-phone sync test against the real backend and sync service. Needs the backend settings above and two confirmed test accounts, passed as `-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=...` (and `syncTestPasswordA`, `syncTestEmailB`, `syncTestPasswordB`). CI runs it as the `sync-e2e` job on pushes to `main` and hand-started runs when the repository secrets are set, and skips it with a warning when they are not |
 
@@ -147,6 +148,8 @@ supabase/migrations/       Backend database schema, applied in file-name order
 supabase/tests/            Backend schema tests (run.sh)
 scripts/local-ci.sh        Runs every suite locally and posts the results on the pull request
 powersync/sync-config.yaml Which rows each signed-in phone downloads
+tools/release_gate/        Release gate script and its tests
+docs/releases/             Per-version sign-offs and QA records the release gate reads
 docs/superpowers/          Design documents and plans
 docs/assurance/            How the work is assured: risk tier, controls and their status
 docs/reports/              One report per task

@@ -171,3 +171,13 @@ jobs:
         run: |
           find app/build/outputs/androidTest-results -name '*.xml' -print0 \
             | xargs -0 -r grep -h -A 12 '<failure' | head -n 200
+
+  release-gate:
+    name: Release gate script tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner image's own Python 3; the script uses only the standard library.
+      - name: Run the release gate tests
+        run: python3 -m unittest discover -s tools/release_gate -v
