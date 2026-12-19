@@ -87,7 +87,7 @@ One converter, unit tested per entry kind with expected values written from this
 
 | Kind | `type` | `details` |
 |---|---|---|
-| Bottle | bottle | `{"ml": 120, "milk": "formula"}` (+ `"note"` when not blank) |
+| Bottle | bottle | `{"ml": 120, "milk": "formula"}` (+ `"note"` when not blank, + `"brand"` and `"variation"` when given; see the 2026-12-19 formula brands design) |
 | Breastfeed | breastfeed | `{"side": "left", "minutes": 12}` |
 | Solids | solids | `{"food": "Banana", "grams": 20}` |
 | Nappy | nappy | `{"kind": "wet", "rash": false}` (+ `"note"`) |
