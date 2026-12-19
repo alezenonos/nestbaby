@@ -101,3 +101,8 @@ reproduced with a failing test first).
 
 - 2026-12-19: created. Local check green on the second run; the first failed on code-smell findings
   (long lines, two misplaced classes, one long parameter list), fixed by restructuring.
+- 2026-12-19: two findings from the automated review on the pull request, both reproduced with a
+  failing test first and fixed: when the phone received the new family before the server's answer
+  to creating it, the invite screen was skipped (the reset to the choice now waits for a pending
+  request); and a keyboard with digits only could not type the birth date's hyphens (eight digits,
+  05112026, are now read too). ISOLATED, PASS; on a device NOT_ASSESSED.

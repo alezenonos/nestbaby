@@ -79,6 +79,16 @@ class FamilyFlow(
         states.value = FamilyState(step)
     }
 
+    /**
+     * Called when the tabs are showing: the screens go back to the choice, ready for the next
+     * parent without a family. An open invite screen stays, and so does a request still waiting
+     * for its answer, which may yet lead to the invite screen.
+     */
+    fun tabsShowing() {
+        val now = states.value
+        if (!now.busy && now.step !is FamilyStep.Invite) show(FamilyStep.Choice)
+    }
+
     fun saveProfile(
         name: String,
         birthDate: String,

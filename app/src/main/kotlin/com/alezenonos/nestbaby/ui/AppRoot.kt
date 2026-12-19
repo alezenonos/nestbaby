@@ -54,11 +54,14 @@ fun AppRoot(
     // Once signed in, start from the welcome screen the next time this phone is signed out. Not
     // while loading: a rotation passes through loading and must keep the screen being filled in.
     LaunchedEffect(userId) { if (userId != null) flows.account.show(AccountScreen.Welcome) }
-    // Likewise the family screens start from the choice for the next parent without a family, but
-    // an invite screen opened over the tabs stays.
-    LaunchedEffect(landing) {
-        val inTabs = landing == Landing.TODAY && family.step !is FamilyStep.Invite
-        if (inTabs || landing == Landing.WELCOME) flows.family.show(FamilyStep.Choice)
+    // Likewise the family screens start from the choice for the next parent without a family. Run
+    // again when a request finishes: the tabs can appear before the answer that opens the invite screen.
+    LaunchedEffect(landing, family.busy) {
+        when (landing) {
+            Landing.TODAY -> flows.family.tabsShowing()
+            Landing.WELCOME -> flows.family.show(FamilyStep.Choice)
+            else -> Unit
+        }
     }
     // Over the tabs, done goes back to them; before them, it waits for the family's log.
     val inviteDone = { if (landing == Landing.TODAY) flows.family.show(FamilyStep.Choice) else flows.family.finish() }

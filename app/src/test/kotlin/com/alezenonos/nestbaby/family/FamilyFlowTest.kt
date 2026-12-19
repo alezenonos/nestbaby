@@ -227,4 +227,32 @@ class FamilyFlowTest {
         second.complete(Unit)
         assertEquals(FamilyState(invite.copy(code = "BBBBBBBBBB")), state)
     }
+
+    @Test
+    fun `the tabs appearing puts the screens back to the choice for next time`() {
+        flow.show(FamilyStep.Settling)
+        flow.tabsShowing()
+        assertEquals(FamilyState(FamilyStep.Choice), state)
+    }
+
+    @Test
+    fun `the tabs appearing leaves an open invite screen alone`() {
+        val invite = FamilyStep.Invite("fam-1", code = "ABCDEFGHJK", firstTime = false)
+        flow.show(invite)
+        flow.tabsShowing()
+        assertEquals(FamilyState(invite), state)
+    }
+
+    @Test
+    fun `the tabs appearing before the profile's answer still leads to the invite screen`() {
+        val hold = CompletableDeferred<Unit>()
+        service.hold = hold
+        service.next = FamilyAnswer(FamilyResult.DONE, "fam-1")
+        flow.show(FamilyStep.Profile)
+        flow.saveProfile("Mia", "05-11-2026")
+        // The phone can receive the new family before the server's answer to creating it.
+        flow.tabsShowing()
+        hold.complete(Unit)
+        assertEquals(FamilyState(FamilyStep.Invite("fam-1", code = null, firstTime = true)), state)
+    }
 }

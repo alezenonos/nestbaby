@@ -26,6 +26,16 @@ class FamilyFormsTest {
     }
 
     @Test
+    fun `a birth date can be typed as eight digits, for keyboards with no hyphen`() {
+        assertEquals(LocalDate.of(2026, 11, 5), parseBirthDate("05112026", today))
+        assertEquals(today, parseBirthDate("19122026", today))
+        assertNull(parseBirthDate("20122026", today))
+        assertNull(parseBirthDate("31022026", today))
+        assertNull(parseBirthDate("5112026", today))
+        assertNull(parseBirthDate("051120261", today))
+    }
+
+    @Test
     fun `a birth date can be today but not later`() {
         assertEquals(today, parseBirthDate("19-12-2026", today))
         assertNull(parseBirthDate("20-12-2026", today))

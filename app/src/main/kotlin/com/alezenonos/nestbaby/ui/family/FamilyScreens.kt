@@ -82,7 +82,7 @@ internal fun BabyProfileScreen(
             value = born,
             onValueChange = { born = it },
             label = { Text("Birth date") },
-            supportingText = { Text("Day-month-year, like 05-11-2026") },
+            supportingText = { Text("Day-month-year, like 05-11-2026 or 05112026") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
