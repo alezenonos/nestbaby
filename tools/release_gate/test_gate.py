@@ -261,7 +261,8 @@ class Qa(unittest.TestCase):
 class Decide(unittest.TestCase):
     def decide(self, statuses, signoff=None, qa=QA_OK, any_failed=False):
         results = {k: gate.ClaimResult(s, [], []) for k, s in statuses.items()}
-        return gate.decide(results, signoff or {}, gate.read_qa(qa), any_failed)
+        failed = ["unit: T.some test"] if any_failed else []
+        return gate.decide(results, signoff or {}, gate.read_qa(qa), failed)
 
     def test_all_pass_with_qa_is_allowed(self):
         self.assertTrue(self.decide({"C1": "PASS", "C2": "PASS"}).allowed)
@@ -284,6 +285,12 @@ class Decide(unittest.TestCase):
     def test_any_failed_test_blocks_release(self):
         d = self.decide({"C1": "PASS"}, any_failed=True)
         self.assertFalse(d.allowed)
+
+    def test_a_suite_that_ran_nothing_blocks(self):
+        d = gate.decide({"C1": gate.ClaimResult("PASS", [], [])}, {}, gate.read_qa(QA_OK), [],
+                        ["sync"])
+        self.assertFalse(d.allowed)
+        self.assertEqual(d.reasons, ["suite sync ran no tests"])
 
     def test_missing_qa_blocks_even_when_every_claim_passes(self):
         self.assertFalse(self.decide({"C1": "PASS"}, qa=None).allowed)
@@ -315,6 +322,15 @@ class Main(unittest.TestCase):
         self.assertIn("Release blocked", report)
         self.assertIn("NOT_ASSESSED", report)
         self.assertIn("QA", report)
+
+    def test_report_names_failed_tests_and_suites_that_ran_nothing(self):
+        self.ws.release_file("v0.1.0-qa.md", QA_OK)
+        unit = self.ws.suite("unit", ("C1 a", "passed"), ("lint step", "failed"))
+        code, report = self.ws.run(f"unit:ISOLATED={unit}",
+                                   f"sync:DEPLOYED={self.ws.root / 'never-uploaded'}")
+        self.assertEqual(code, 1)
+        self.assertIn("test failed: unit: com.example.SomeTest.lint step", report)
+        self.assertIn("suite sync ran no tests", report)
 
     def test_signoff_reason_appears_in_the_report(self):
         self.ws.release_file("v0.1.0-qa.md", QA_OK)
