@@ -30,7 +30,8 @@ The first release covers, in priority order:
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Importing history from another baby app, and photos come next. The full
+Memories are on screen but not yet saved: the Memories tab still shows sample memories. Saving
+them, importing history from another baby app, and photos come next. The full
 scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
@@ -47,7 +48,8 @@ creates the baby's profile or joins with an invite code, and the Family tab show
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
 signs out. A parent is told when someone new joins the family. What a parent in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
-on its own clock.
+on its own clock. Two gaps remain: the Memories tab shows sample memories for everyone, and a
+breastfeed being timed shows only on the phone that started it until it is stopped and logged.
 
 Underneath the screens:
 
