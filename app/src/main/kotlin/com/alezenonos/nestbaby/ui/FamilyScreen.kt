@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,41 +9,63 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.family.memberLine
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.theme.Muted
 
-/** Family and settings. In the draft every row is a preview: nothing here acts yet. */
+/**
+ * Family and settings. With [family] the parents, the baby, the invite row and sign out are real;
+ * without it (the draft over sample data) every row is a preview. The other rows do not act yet.
+ */
 @Composable
-internal fun FamilyScreen() {
+internal fun FamilyScreen(family: FamilyTab? = null) {
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Group("Parents") {
-            Setting("Alex (you)", "Owner · joined 16-10-2026", trailing = "You")
-            Setting("Sam", "Parent · joined 17-10-2026")
-            Setting("Invite code", "None active")
+            if (family == null) {
+                Setting("Alex (you)", "Owner · joined 16-10-2026", trailing = "You")
+                Setting("Sam", "Parent · joined 17-10-2026")
+                Setting("Invite code", "None active")
+            } else {
+                family.view.members.forEach { member ->
+                    val you = member.userId == family.view.userId
+                    Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you })
+                }
+                if (family.view.isOwner) {
+                    Setting("Invite the other parent", "Make a code for them to join", onClick = family.onInvite)
+                }
+            }
         }
         Group("Baby") {
-            Setting(SampleBaby.NAME, "Born ${dateText(SampleBaby.born)}")
+            val name = family?.view?.childName ?: SampleBaby.NAME
+            Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
             Setting("Bring in your history", "Import records from another baby app")
         }
         Group("This phone") {
             Setting("Reminders", "Feed after 3 h · nudge after 6 h · quiet at night")
-            Setting("Sync", "Not connected in this draft: entries stay on this phone until you close the app")
+            if (family == null) {
+                Setting("Sync", "Not connected in this draft: entries stay on this phone until you close the app")
+            }
         }
         Group("Privacy") {
             Setting("Usage and crash reports", "Off until you opt in")
             Setting("Data is stored in the EU", "")
         }
-        Text("Draft build with sample data. Sign-in, sync and settings come next.", color = Muted, fontSize = 13.sp)
+        if (family == null) {
+            Text("Draft build with sample data. Sign-in, sync and settings come next.", color = Muted, fontSize = 13.sp)
+        } else {
+            TextButton(onClick = family.onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+        }
     }
 }
 
@@ -62,9 +85,11 @@ private fun Setting(
     title: String,
     detail: String,
     trailing: String? = null,
+    onClick: (() -> Unit)? = null,
 ) {
+    val tap = onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().then(tap).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

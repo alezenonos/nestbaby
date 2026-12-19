@@ -9,7 +9,8 @@ baby's food, nappies and medicine. It is a clickable draft: the designed tabs, a
 of entry and an Entry screen (edit, delete) over in-memory sample data behind `EntryStore`
 (`logbook/` holds the logic, `ui/` the screens); what is logged is not stored or synced yet. With
 backend settings the app opens on the account screens (`account/` holds their logic, `ui/account/`
-the screens, `sync/backend/` the adapters over the backend libraries).
+the screens, `sync/backend/` the adapters over the backend libraries), then the baby profile,
+invite and join screens (`family/`, `ui/family/`).
 
 Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
 `src/screenshotTest` screenshot tests, `src/androidTest` integration tests),

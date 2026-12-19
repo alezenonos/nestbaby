@@ -1,0 +1,92 @@
+package com.alezenonos.nestbaby.family
+
+import com.alezenonos.nestbaby.logbook.dateText
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+
+private const val ACTIVE = "active"
+private const val OWNER = "owner"
+private const val DATE_LENGTH = 10
+
+/** A family membership as the phone's copy holds it, every value as text. */
+data class MemberRow(
+    val familyId: String,
+    val userId: String,
+    val role: String,
+    val status: String,
+    val joinedAt: String,
+    val displayName: String,
+)
+
+/** A baby's profile as the phone's copy holds it, every value as text. */
+data class ChildRow(
+    val id: String,
+    val familyId: String,
+    val name: String,
+    val birthDate: String,
+)
+
+/** A parent in the family. [joinedOn] is null when the phone could not read the date. */
+data class FamilyMember(
+    val userId: String,
+    val displayName: String,
+    val role: String,
+    val joinedOn: LocalDate?,
+)
+
+/** The signed-in parent's family: who they are in it, the baby, and the parents (owner first). */
+data class FamilyView(
+    val userId: String,
+    val familyId: String,
+    val childId: String,
+    val childName: String,
+    val birthDate: LocalDate,
+    val isOwner: Boolean,
+    val members: List<FamilyMember>,
+) {
+    /** The display name of the parent with [userId]; "Someone" for a parent no longer in the family. */
+    fun nameOf(userId: String): String = members.firstOrNull { it.userId == userId }?.displayName ?: "Someone"
+}
+
+/**
+ * Builds the view for [userId] from the phone's copy; null until their active membership and the
+ * family's baby are both there.
+ */
+fun familyView(
+    userId: String,
+    members: List<MemberRow>,
+    children: List<ChildRow>,
+): FamilyView? {
+    val active = members.filter { it.status == ACTIVE }
+    val mine = active.firstOrNull { it.userId == userId }
+    val child = children.firstOrNull { it.familyId == mine?.familyId }
+    val born = child?.let { dateOf(it.birthDate) }
+    if (mine == null || child == null || born == null) return null
+    return FamilyView(
+        userId = userId,
+        familyId = mine.familyId,
+        childId = child.id,
+        childName = child.name,
+        birthDate = born,
+        isOwner = mine.role == OWNER,
+        members =
+            active
+                .filter { it.familyId == mine.familyId }
+                .sortedWith(compareBy({ it.role != OWNER }, { it.joinedAt }))
+                .map { FamilyMember(it.userId, it.displayName, it.role, dateOf(it.joinedAt)) },
+    )
+}
+
+/** The date at the start of a date or timestamp as the phone's copy holds it ("2026-10-16…"). */
+private fun dateOf(text: String): LocalDate? =
+    try {
+        LocalDate.parse(text.take(DATE_LENGTH))
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
+/** The line under a parent's name: "Owner · joined 16-10-2026". */
+fun memberLine(member: FamilyMember): String {
+    val role = if (member.role == OWNER) "Owner" else "Parent"
+    return member.joinedOn?.let { "$role · joined ${dateText(it)}" } ?: role
+}

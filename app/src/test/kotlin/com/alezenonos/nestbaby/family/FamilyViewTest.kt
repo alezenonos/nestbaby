@@ -1,0 +1,85 @@
+package com.alezenonos.nestbaby.family
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+
+class FamilyViewTest {
+    private val alex = MemberRow("fam", "alex", "owner", "active", "2026-10-16T08:00:00.000000Z", "Alex")
+    private val sam = MemberRow("fam", "sam", "parent", "active", "2026-10-17T09:30:00Z", "Sam")
+    private val child = ChildRow("child", "fam", "Mia", "2026-10-16")
+
+    @Test
+    fun `the view holds the family, the baby and both parents, owner first`() {
+        val view = familyView("sam", listOf(sam, alex), listOf(child))
+        assertEquals(
+            FamilyView(
+                userId = "sam",
+                familyId = "fam",
+                childId = "child",
+                childName = "Mia",
+                birthDate = LocalDate.of(2026, 10, 16),
+                isOwner = false,
+                members =
+                    listOf(
+                        FamilyMember("alex", "Alex", "owner", LocalDate.of(2026, 10, 16)),
+                        FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17)),
+                    ),
+            ),
+            view,
+        )
+    }
+
+    @Test
+    fun `the parent who created the family is its owner`() {
+        assertEquals(true, familyView("alex", listOf(alex, sam), listOf(child))?.isOwner)
+    }
+
+    @Test
+    fun `there is no view until the parent's membership and the baby are both on the phone`() {
+        assertNull(familyView("alex", emptyList(), listOf(child)))
+        assertNull(familyView("alex", listOf(alex), emptyList()))
+        assertNull(familyView("someone-else", listOf(alex, sam), listOf(child)))
+    }
+
+    @Test
+    fun `a removed parent has no view and is not listed`() {
+        val removed = sam.copy(status = "removed")
+        assertNull(familyView("sam", listOf(alex, removed), listOf(child)))
+        val view = familyView("alex", listOf(alex, removed), listOf(child))
+        assertEquals(listOf("alex"), view?.members?.map { it.userId })
+    }
+
+    @Test
+    fun `only the parent's own family and its baby are used`() {
+        val other = MemberRow("other", "zoe", "owner", "active", "2026-01-01T00:00:00Z", "Zoe")
+        val otherChild = ChildRow("other-child", "other", "Leo", "2026-01-01")
+        val view = familyView("alex", listOf(other, alex), listOf(otherChild, child))
+        assertEquals("child", view?.childId)
+        assertEquals(listOf("alex"), view?.members?.map { it.userId })
+    }
+
+    @Test
+    fun `a date the phone cannot read leaves the join date empty and the baby without a view`() {
+        val odd = alex.copy(joinedAt = "not a time")
+        assertNull(familyView("alex", listOf(odd), listOf(child))?.members?.single()?.joinedOn)
+        assertNull(familyView("alex", listOf(alex), listOf(child.copy(birthDate = "soon"))))
+    }
+
+    @Test
+    fun `a parent's line says their role and when they joined`() {
+        val owner = FamilyMember("alex", "Alex", "owner", LocalDate.of(2026, 10, 16))
+        val parent = FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17))
+        assertEquals("Owner · joined 16-10-2026", memberLine(owner))
+        assertEquals("Parent · joined 17-10-2026", memberLine(parent))
+        assertEquals("Parent", memberLine(FamilyMember("sam", "Sam", "parent", null)))
+    }
+
+    @Test
+    fun `a name is found by user id, and anyone unknown is Someone`() {
+        val view = familyView("alex", listOf(alex, sam), listOf(child))!!
+        assertEquals("Sam", view.nameOf("sam"))
+        assertEquals("Someone", view.nameOf("gone"))
+    }
+}

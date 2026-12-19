@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
@@ -58,18 +59,20 @@ import java.time.LocalDateTime
 
 private const val TICK_MILLIS = 1_000L
 
-/** What the tabs show: the time, the log and any feed being timed. */
+/** What the tabs show: the time, the log, any feed being timed and the signed-in parent's family. */
 internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val feed: RunningFeed?,
+    val family: FamilyTab? = null,
 )
 
 /**
  * The draft app: tabs, the + sheet and the logging forms, over sample data held in memory.
  *
  * [clock] gives the current time; screenshot tests pass a fixed one. [ticking] refreshes it every
- * second so timers move; tests turn it off.
+ * second so timers move; tests turn it off. [family] is the signed-in parent's real family; without
+ * it the header and the Family tab show the sample.
  */
 @Composable
 fun NestBabyApp(
@@ -77,6 +80,7 @@ fun NestBabyApp(
     ticking: Boolean = true,
     startTab: Tab = Tab.TODAY,
     startFeed: RunningFeed? = null,
+    family: FamilyTab? = null,
 ) {
     var now by remember { mutableStateOf(clock()) }
     if (ticking) {
@@ -95,7 +99,7 @@ fun NestBabyApp(
     var feed by rememberSaveable { mutableStateOf(startFeed) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val shown = Shown(now, book, feed)
+    val shown = Shown(now, book, feed, family)
     val open = form
     val entry = opened?.let(book::find)
     when {
@@ -214,7 +218,7 @@ private fun MainScreen(
     val (now, book) = shown
     var picking by remember { mutableStateOf(false) }
     Scaffold(
-        topBar = { Header(tab, now) },
+        topBar = { Header(tab, now, shown.family?.view) },
         bottomBar = { BottomBar(tab, onTab) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { picking = true } },
     ) { padding ->
@@ -226,7 +230,7 @@ private fun MainScreen(
                 }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES -> MemoriesScreen(sampleMemories)
-                Tab.FAMILY -> FamilyScreen()
+                Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }
     }
@@ -277,15 +281,18 @@ private fun AddButton(onClick: () -> Unit) {
 private fun Header(
     tab: Tab,
     now: LocalDateTime,
+    family: FamilyView?,
 ) {
     val today = now.toLocalDate()
+    val babyName = family?.childName ?: SampleBaby.NAME
+    val born = family?.birthDate ?: SampleBaby.born
     Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 8.dp)) {
         Row(
             modifier = Modifier.height(40.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val title = if (tab == Tab.TODAY) SampleBaby.NAME else tab.label
+            val title = if (tab == Tab.TODAY) babyName else tab.label
             Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             if (tab == Tab.TODAY) {
                 Icon(
@@ -302,7 +309,7 @@ private fun Header(
                 today.dayOfWeek.name
                     .lowercase()
                     .replaceFirstChar { it.uppercase() }
-            Text("${ageText(SampleBaby.born, today)} · $day ${dateText(today)}", fontSize = 14.sp, color = Muted)
+            Text("${ageText(born, today)} · $day ${dateText(today)}", fontSize = 14.sp, color = Muted)
         }
     }
 }

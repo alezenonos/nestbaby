@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -182,25 +181,6 @@ internal fun ResetPasswordScreen(
         CodeField(code) { code = it }
         PasswordField("New password", password) { password = it }
         Message(status.message)
-    }
-}
-
-/** Signed in without a family. The two ways forward arrive with the family screens. */
-@Composable
-internal fun ChoiceScreen(onSignOut: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Spacer(Modifier.weight(1f))
-        Text("You're in", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Start your baby's log, or join the one the other parent started.", fontSize = 16.sp, color = Muted)
-        Spacer(Modifier.height(8.dp))
-        SaveButton("Create your baby's profile", enabled = false) {}
-        SecondaryButton("I have an invite code", enabled = false) {}
-        Text("These two steps are being built and arrive in the next update.", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
     }
 }
 

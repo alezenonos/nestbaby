@@ -42,7 +42,8 @@ medicine, temperature and vaccines. Tapping an entry opens it to see who logged 
 changed it, and to edit or delete it. It runs over sample data held in memory: nothing is saved
 between runs yet, and the logging screens are not yet connected to sync. A build with backend
 settings opens on a welcome screen instead: create an account, confirm the email, sign in or reset
-a password.
+a password. A signed-in parent then creates the baby's profile or joins with an invite code, and
+the Family tab shows the real parents and baby, makes invite codes and signs out.
 
 Underneath the screens:
 

@@ -1,0 +1,88 @@
+package com.alezenonos.nestbaby.ui.family
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import com.alezenonos.nestbaby.family.FamilyMember
+import com.alezenonos.nestbaby.family.FamilyStep
+import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.ui.FamilyScreen
+import com.alezenonos.nestbaby.ui.FamilyTab
+import com.alezenonos.nestbaby.ui.account.FormStatus
+import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
+import com.android.tools.screenshot.PreviewTest
+import java.time.LocalDate
+
+private val quiet = FormStatus()
+private val noActions = InviteActions({}, {}, {})
+
+private fun view(userId: String) =
+    FamilyView(
+        userId = userId,
+        familyId = "family",
+        childId = "child",
+        childName = "Mia",
+        birthDate = LocalDate.of(2026, 10, 16),
+        isOwner = userId == "alex",
+        members =
+            listOf(
+                FamilyMember("alex", "Alex", "owner", LocalDate.of(2026, 10, 16)),
+                FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17)),
+            ),
+    )
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun ChoiceScreenshot() = NestBabyTheme { ChoiceScreen({}, {}, {}) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BabyProfileScreenshot() = NestBabyTheme { BabyProfileScreen(quiet, {}) { _, _ -> } }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BabyProfileBadDateScreenshot() =
+    NestBabyTheme {
+        val message = "Enter the birth date as day-month-year, like 05-11-2026. It can't be in the future."
+        BabyProfileScreen(FormStatus(message), {}) { _, _ -> }
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun JoinScreenshot() = NestBabyTheme { JoinScreen(quiet, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun JoinWrongCodeScreenshot() =
+    NestBabyTheme { JoinScreen(FormStatus("This code doesn't work. Ask for a new one."), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun InviteFirstTimeScreenshot() =
+    NestBabyTheme { InviteScreen(FamilyStep.Invite("family", code = null, firstTime = true), quiet, noActions) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun InviteWithCodeScreenshot() =
+    NestBabyTheme { InviteScreen(FamilyStep.Invite("family", code = "ABCDEFGHJK", firstTime = true), quiet, noActions) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun SettlingScreenshot() = NestBabyTheme { SettlingScreen {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabOwnerScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("alex"), {}, {})) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("sam"), {}, {})) }

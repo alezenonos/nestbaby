@@ -31,3 +31,11 @@ class SignOutGuard(
         return SignOutResult.SignedOut
     }
 }
+
+/** What the parent reads before signing out with [count] changes still waiting to upload. */
+fun lostChangesWarning(count: Int): String =
+    if (count == 1) {
+        "1 change has not uploaded yet and would be lost."
+    } else {
+        "$count changes have not uploaded yet and would be lost."
+    }

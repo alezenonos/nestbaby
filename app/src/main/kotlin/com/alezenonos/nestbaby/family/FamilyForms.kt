@@ -1,0 +1,44 @@
+package com.alezenonos.nestbaby.family
+
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
+
+private const val MAX_BABY_NAME = 100
+private const val CODE_LENGTH = 10
+private const val CODE_GROUP = 5
+
+// The server's alphabet for invite codes: no 0, O, 1, I or L.
+private const val CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+// Strict, so 31-02 is refused instead of rolled over; "uuuu" is the year in strict mode.
+private val BIRTH_DATE = DateTimeFormatter.ofPattern("d-M-uuuu").withResolverStyle(ResolverStyle.STRICT)
+
+/** The baby's name as saved: trimmed, 1 to 100 characters; null when it is not. */
+fun cleanBabyName(text: String): String? = text.trim().takeIf { it.length in 1..MAX_BABY_NAME }
+
+/** The birth date typed as day-month-year ("05-11-2026"); null when it is not a date or is after [today]. */
+fun parseBirthDate(
+    text: String,
+    today: LocalDate,
+): LocalDate? =
+    try {
+        LocalDate.parse(text.trim(), BIRTH_DATE).takeIf { !it.isAfter(today) }
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
+/** The invite code as the server expects it: no spaces, in capitals; null when it cannot be a code. */
+fun cleanInviteCode(text: String): String? =
+    text
+        .filterNot(Char::isWhitespace)
+        .uppercase()
+        .takeIf { code -> code.length == CODE_LENGTH && code.all { it in CODE_ALPHABET } }
+
+/** A code as shown to the parent, in two groups of five: "ABCDE FGHJK". */
+fun groupedCode(code: String): String = code.chunked(CODE_GROUP).joinToString(" ")
+
+/** What the share sheet sends to the other parent with [code]. */
+fun shareText(code: String): String =
+    "Join our baby's log on NestBaby with this invite code: ${groupedCode(code)}. It works once and lasts 72 hours."
