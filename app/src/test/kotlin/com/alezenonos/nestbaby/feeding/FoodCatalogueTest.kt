@@ -118,6 +118,20 @@ class FoodCatalogueTest {
         assertEquals(options, options.search("αυγολεμονο"))
     }
 
+    // Greek writes sigma as ς at the end of a word and σ elsewhere, so the two must match.
+    @Test
+    fun `search matches a half-typed capital Greek word ending in sigma`() {
+        // "ΚΟΤΟΣ" is how "κοτόσουπα" (chicken soup) starts; lowercasing turns its last Σ into ς.
+        val foods = FoodCatalogue.solids.values.flatten()
+        assertEquals(listOf("chicken_soup"), foods.search("ΚΟΤΟΣ").map { it.id })
+    }
+
+    @Test
+    fun `search matches a word typed with a middle sigma where Greek writes a final one`() {
+        val foods = FoodCatalogue.solids.values.flatten()
+        assertEquals(listOf("fakes"), foods.search("φακεσ").map { it.id })
+    }
+
     @Test
     fun `search returns nothing when nothing matches`() {
         assertTrue(
