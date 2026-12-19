@@ -6,7 +6,7 @@
 | Last edited | 2026-12-19 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress |
+| Status | Complete |
 | Related | third pull request of the accounts and family build plan; follows PR 30 and PR 34; branch `claude/project-thread-m1ab4b` |
 
 ## Task
@@ -46,8 +46,8 @@ context. The two test accounts are already in one family.
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | The new tests compile and pass style, code smells and Android Lint | `scripts/local-ci.sh` | pass | passed | STATIC | PASS |
-| The family functions answer the app as designed | the `sync-e2e` job, started by hand on the branch | owner: code of 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`; non-owner: refused; already in a family: refused | see the change log | DEPLOYED | NOT_ASSESSED until the run |
-| Both parents see one family and each other's entries (C1) | the same job | same family and baby on both phones, owner first; the entry on the other phone under "Parent A" | see the change log | DEPLOYED | NOT_ASSESSED until the run |
+| The family functions answer the app as designed | the `sync-e2e` job, started by hand on the branch | owner: code of 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`; non-owner: refused; already in a family: refused | the job passed on commit a42f884 (run 50482380746) | DEPLOYED | PASS |
+| Both parents see one family and each other's entries (C1) | the same job | same family and baby on both phones, owner first; the entry on the other phone under "Parent A" | the job passed on commit a42f884 (run 50482380746) | DEPLOYED | PASS |
 | A first-time join through the app (create, invite, join) | none | second parent joins with the code | not run | DEPLOYED | NOT_ASSESSED |
 | The screens themselves on a device (typing the code, the share sheet) | none | | not run | DEPLOYED | NOT_ASSESSED |
 
@@ -66,3 +66,6 @@ context. The two test accounts are already in one family.
 ## Change log
 
 - 2026-12-19: created.
+- 2026-12-19: the `sync-e2e` job passed on commit a42f884 (hand-started run 50482380746). The job
+  log does not name each test; a failing test fails the job, and both new tests are in the package
+  it runs. `docs/assurance/assessment-plan.md` C1 updated with this evidence.
