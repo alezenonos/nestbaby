@@ -70,10 +70,14 @@ class ReminderPrefs(
 
     /** The reminder an alarm is set for, or null if none is. */
     fun next(): Reminder? {
-        val kind = store.get(NEXT_KIND) ?: return null
-        val since = store.get(NEXT_SINCE) ?: return null
-        val at = store.get(NEXT_AT) ?: return null
-        return Reminder(ReminderKind.valueOf(kind), LocalDateTime.parse(since), LocalDateTime.parse(at))
+        val kind = store.get(NEXT_KIND)
+        val since = store.get(NEXT_SINCE)
+        val at = store.get(NEXT_AT)
+        return if (kind == null || since == null || at == null) {
+            null
+        } else {
+            Reminder(ReminderKind.valueOf(kind), LocalDateTime.parse(since), LocalDateTime.parse(at))
+        }
     }
 
     /** Keeps [reminder] as the one an alarm is set for; null forgets it. */
