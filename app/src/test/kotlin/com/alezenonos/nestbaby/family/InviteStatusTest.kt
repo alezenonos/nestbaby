@@ -57,7 +57,7 @@ class InviteStatusTest {
         service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
         invite.check("fam")
         assertEquals(listOf("inviteStatus fam"), service.calls)
-        assertEquals(InviteState(endsAt = ends), state)
+        assertEquals(InviteState(endsAt = ends, heard = true), state)
     }
 
     @Test
@@ -66,7 +66,7 @@ class InviteStatusTest {
         invite.check("fam")
         service.status = FamilyAnswer(FamilyResult.DONE, null)
         invite.check("fam")
-        assertEquals(InviteState(), state)
+        assertEquals(InviteState(heard = true), state)
     }
 
     @Test
@@ -75,14 +75,21 @@ class InviteStatusTest {
         invite.check("fam")
         service.status = FamilyAnswer(FamilyResult.OFFLINE)
         invite.check("fam")
-        assertEquals(InviteState(endsAt = ends), state)
+        assertEquals(InviteState(endsAt = ends, heard = true), state)
+    }
+
+    @Test
+    fun `offline from the start, the phone has not heard, so the screen knows to ask again`() {
+        service.status = FamilyAnswer(FamilyResult.OFFLINE)
+        invite.check("fam")
+        assertEquals(InviteState(heard = false), state)
     }
 
     @Test
     fun `a time the phone cannot read shows nothing`() {
         service.status = FamilyAnswer(FamilyResult.DONE, "soon")
         invite.check("fam")
-        assertEquals(InviteState(), state)
+        assertEquals(InviteState(heard = true), state)
     }
 
     @Test
@@ -91,7 +98,7 @@ class InviteStatusTest {
         invite.check("fam")
         invite.cancel("fam")
         assertEquals(listOf("inviteStatus fam", "cancelInvite fam"), service.calls)
-        assertEquals(InviteState(), state)
+        assertEquals(InviteState(heard = true), state)
     }
 
     @Test
@@ -101,7 +108,7 @@ class InviteStatusTest {
         service.cancel = FamilyResult.OFFLINE
         invite.cancel("fam")
         assertEquals(
-            InviteState(endsAt = ends, message = "You need a connection for this. Check it and try again."),
+            InviteState(ends, "You need a connection for this. Check it and try again.", heard = true),
             state,
         )
     }
@@ -132,7 +139,7 @@ class InviteStatusTest {
         invite.check("fam")
         invite.cancel("fam")
         slow.complete(Unit)
-        assertEquals(InviteState(), state)
+        assertEquals(InviteState(heard = true), state)
 
         val slower = CompletableDeferred<Unit>()
         service.hold = slower

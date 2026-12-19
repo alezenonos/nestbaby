@@ -48,6 +48,9 @@ which the owner's phone no longer has. The list of parents already syncs to ever
 - `ui/FamilyScreen.kt`, `ui/FamilyTab.kt`, `ui/AppRoot.kt`, `ui/Flows.kt`, `NestBabyApplication.kt`:
   the row with "Cancel code" on the owner's Family tab, the dialog, and forgetting both on sign out.
 - Design, README brought in step.
+- The automatic review on the pull request raised two points, both fixed: a phone that was offline
+  when it first asked now asks again every minute until the server answers (test first), and the
+  line is recomputed every minute so it counts down and goes when the invite ends.
 - Code review found one important issue (a late answer restored a cancelled invite); fixed with a
   test first. Nothing else found.
 
@@ -56,13 +59,14 @@ which the owner's phone no longer has. The list of parents already syncs to ever
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | Only the owner can ask about or withdraw the invitation; a live one answers with its end 72 hours after it was made; used, expired and withdrawn ones are not live; withdrawing leaves no working code and does not touch a used one | `supabase/tests/run.sh` on a local database (tests seen failing first) | as stated | all checks passed | INTEGRATED | PASS |
-| The phone's rules: status kept when offline, cancel failure said, line rounded down, nothing after the end | `InviteStatusTest` (12 tests, seen failing first) | "ends in 2 days / 1 day / 23 hours / 1 hour / under an hour" | passed | ISOLATED | PASS |
+| The phone's rules: status kept when offline, cancel failure said, line rounded down, nothing after the end | `InviteStatusTest` (13 tests, seen failing first) | "ends in 2 days / 1 day / 23 hours / 1 hour / under an hour" | passed | ISOLATED | PASS |
 | Who is announced, when, and the words | `JoinNoticesTest` (6 tests, seen failing first) | nobody the first time; a later joiner by name until OK; forgotten on sign out | passed | ISOLATED | PASS |
 | The Family tab row | two new screenshot tests, references inspected | row with "Cancel code"; failure line under it | as expected | ISOLATED | PASS |
 | An answer that arrives after a cancel or a sign-out does not bring the invite back (code review finding) | new `InviteStatusTest` case, seen failing first | the row stays gone | passed | ISOLATED | PASS |
 | Mutation testing stays at the bar | `:app:pitestDebug` | test strength at least 90% | 90% (741 of 824 detected); four assertions added for gaps it showed: a non-owner is not the owner, a nappy without rash reads back, blank lines and empty fields are left out of an import | ISOLATED | PASS |
 | The two calls against the real server | none | | not run: the migration is not on the hosted project | DEPLOYED | NOT_ASSESSED |
 | The dialog and the row on a device | none | | not run | DEPLOYED | NOT_ASSESSED |
+| The screen asks again each minute until heard, and the line follows the clock | none: screen wiring in `ui/AppRoot.kt`, read only | | not run | STATIC | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
@@ -81,3 +85,4 @@ which the owner's phone no longer has. The list of parents already syncs to ever
 ## Change log
 
 - 2026-12-19: created.
+- 2026-12-19: two review points fixed (ask again after being offline; the line follows the clock).

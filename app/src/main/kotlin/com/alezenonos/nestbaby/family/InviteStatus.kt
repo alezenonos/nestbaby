@@ -11,10 +11,14 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import java.util.concurrent.atomic.AtomicInteger
 
-/** The family's live invite as the owner's phone last heard: when it ends, and a line if a cancel failed. */
+/**
+ * The family's live invite as the owner's phone last heard: when it ends, a line if a cancel failed,
+ * and whether the server has answered at all since the parent signed in.
+ */
 data class InviteState(
     val endsAt: Instant? = null,
     val message: String? = null,
+    val heard: Boolean = false,
 )
 
 /**
@@ -39,7 +43,7 @@ class InviteStatus(
         scope.launch {
             val answer = service.inviteStatus(familyId)
             val heard = answer.result == FamilyResult.DONE && turn.get() == mine
-            if (heard) states.value = InviteState(endOf(answer.value))
+            if (heard) states.value = InviteState(endOf(answer.value), heard = true)
         }
     }
 
@@ -49,7 +53,8 @@ class InviteStatus(
         scope.launch {
             val result = service.cancelInvite(familyId)
             if (turn.get() != mine) return@launch
-            states.update { if (result == FamilyResult.DONE) InviteState() else it.copy(message = messageFor(result)) }
+            val withdrawn = result == FamilyResult.DONE
+            states.update { if (withdrawn) InviteState(heard = true) else it.copy(message = messageFor(result)) }
         }
     }
 

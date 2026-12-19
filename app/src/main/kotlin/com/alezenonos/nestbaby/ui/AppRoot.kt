@@ -31,6 +31,7 @@ import com.alezenonos.nestbaby.sync.lostChangesWarning
 import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.family.FamilyHost
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
@@ -98,6 +99,8 @@ fun AppRoot(
     }
 }
 
+private const val INVITE_TICK_MILLIS = 60_000L
+
 /** The tabs over the signed-in family's entries, with [view] behind the header and the Family tab. */
 @Composable
 private fun Tabs(
@@ -108,16 +111,26 @@ private fun Tabs(
     val invite by flows.invite.state.collectAsState()
     val familyState by flows.family.state.collectAsState()
     val owned = view?.takeIf { it.isOwner }
+    // Refreshed every minute, so the invite's line counts down and goes when the invite ends.
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(INVITE_TICK_MILLIS)
+            now = Instant.now()
+        }
+    }
     if (owned != null) {
-        // Asked again when a code is made or someone joins, either of which changes the answer.
+        // Asked again when a code is made or someone joins, either of which changes the answer, and
+        // every minute until the server has answered, for a phone that was offline when it first asked.
         val code = (familyState.step as? FamilyStep.Invite)?.code
-        LaunchedEffect(owned.familyId, owned.members.size, code) { flows.invite.check(owned.familyId) }
+        val again = now.takeUnless { invite.heard }
+        LaunchedEffect(owned.familyId, owned.members.size, code, again) { flows.invite.check(owned.familyId) }
     }
     val tab =
         view?.let {
             val screen = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
             val live =
-                invite.endsAt?.let { ends -> inviteLine(ends, Instant.now()) }?.let { line ->
+                invite.endsAt?.let { ends -> inviteLine(ends, now) }?.let { line ->
                     LiveInvite(line, invite.message) { flows.invite.cancel(it.familyId) }
                 }
             FamilyTab(it, onInvite = { flows.family.show(screen) }, onSignOut = signOut, invite = live)
