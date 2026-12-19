@@ -8,6 +8,7 @@ import com.alezenonos.nestbaby.family.FamilyService
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.family.MemberRow
 import com.alezenonos.nestbaby.family.familyView
+import com.alezenonos.nestbaby.reminders.phoneTime
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.PendingUploads
@@ -33,6 +34,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * One phone's connection to the backend and the sync service: sign-in, the on-device database,
@@ -104,6 +107,13 @@ class Backend(
                 }
             }
         }
+
+    /** When this phone last finished a sync, on its own clock; null until the first one. */
+    val lastSyncedAt: Flow<LocalDateTime?> =
+        database.currentStatus
+            .asFlow()
+            .map { status -> status.lastSyncedAt?.let { phoneTime(it.toEpochMilliseconds(), ZoneId.systemDefault()) } }
+            .distinctUntilChanged()
 
     /** Whether [userId] belongs to a family, from the phone's copy; null until that is known. */
     fun inFamily(userId: String): Flow<Boolean?> {
