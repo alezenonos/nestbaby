@@ -43,8 +43,10 @@ changed it, and to edit or delete it. Without backend settings it runs over samp
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
 instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
 creates the baby's profile or joins with an invite code, and the Family tab shows the real parents
-and baby, makes invite codes and signs out. What a parent in a family logs is saved in the phone's
-synced database and reaches the other parent's phone; each phone shows times on its own clock.
+and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
+signs out. A parent is told when someone new joins the family. What a parent in a family logs is
+saved in the phone's synced database and reaches the other parent's phone; each phone shows times
+on its own clock.
 
 Underneath the screens:
 

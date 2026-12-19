@@ -54,4 +54,13 @@ interface FamilyService {
     suspend fun createInvitation(familyId: String): FamilyAnswer
 
     suspend fun join(code: String): FamilyResult
+
+    /**
+     * When [familyId]'s live invite ends, as the server writes the time, or no value when there is
+     * none. Owner only.
+     */
+    suspend fun inviteStatus(familyId: String): FamilyAnswer
+
+    /** Withdraws [familyId]'s unused invite. Owner only. */
+    suspend fun cancelInvite(familyId: String): FamilyResult
 }

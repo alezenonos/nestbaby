@@ -68,6 +68,21 @@ internal class BackendFamily(
             FamilyAnswer(resultForJoinRefusal(answer.text("refusal")))
         }.result
 
+    override suspend fun inviteStatus(familyId: String): FamilyAnswer =
+        attempt {
+            val ends =
+                client.postgrest
+                    .rpc("invitation_status", buildJsonObject { put("target_family", familyId) })
+                    .decodeAs<String?>()
+            FamilyAnswer(FamilyResult.DONE, ends)
+        }
+
+    override suspend fun cancelInvite(familyId: String): FamilyResult =
+        attempt {
+            client.postgrest.rpc("cancel_invitation", buildJsonObject { put("target_family", familyId) })
+            FamilyAnswer(FamilyResult.DONE)
+        }.result
+
     /** The name given at sign-up; an account from before names were asked for gets a placeholder. */
     private fun displayName(): String =
         client.auth

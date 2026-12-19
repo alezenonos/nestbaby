@@ -137,7 +137,7 @@ class NaraExportTest {
                 row(
                     "Type" to "Solid Feed",
                     "Note" to "Ate a little",
-                    "[Solid Feed] Food" to "Bread\nLentils",
+                    "[Solid Feed] Food" to "Bread\n\n Lentils",
                     "[Solid Feed] Meal" to "LUNCH",
                 ),
             ).entries.single()
@@ -293,6 +293,7 @@ class NaraExportTest {
         assertEquals(listOf("t-g", "t-s"), result.setAside.map { it.sourceId })
         assertEquals("Growth", result.setAside[0].type)
         assertEquals("5.2", result.setAside[0].fields["[Growth] Weight"])
+        assertEquals(false, result.setAside[0].fields.containsKey("[Growth] Height"))
     }
 
     @Test
