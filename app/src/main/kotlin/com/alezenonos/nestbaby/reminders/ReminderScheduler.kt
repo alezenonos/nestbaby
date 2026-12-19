@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.reminders
 
 import com.alezenonos.nestbaby.logbook.Logbook
+import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDateTime
 
 /** The phone's alarm for the next reminder: at most one is set at a time. */
@@ -28,6 +29,12 @@ class ReminderScheduler(
     private val alarms: Alarms,
     private val clock: () -> LocalDateTime,
 ) {
+    /** This phone's reminder settings; [update] should run again when they change. */
+    val settings: StateFlow<ReminderSettings> get() = prefs.settings
+
+    /** Keeps the parent's new [settings]. */
+    fun save(settings: ReminderSettings) = prefs.save(settings)
+
     /** Works out the reminders due from [book] and sets the alarm for the soonest. */
     fun update(
         book: Logbook,

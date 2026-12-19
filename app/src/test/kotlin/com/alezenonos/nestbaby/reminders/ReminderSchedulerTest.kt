@@ -156,4 +156,12 @@ class ReminderSchedulerTest {
     }
 
     private val night = QuietHours(LocalTime.of(22, 0), LocalTime.of(7, 0))
+
+    @Test
+    fun `settings saved through the scheduler are kept and shown to its watchers`() {
+        val settings = ReminderSettings(nappyAfter = Duration.ofHours(2))
+        scheduler.save(settings)
+        assertEquals(settings, scheduler.settings.value)
+        assertEquals(settings, ReminderPrefs(store).settings.value)
+    }
 }

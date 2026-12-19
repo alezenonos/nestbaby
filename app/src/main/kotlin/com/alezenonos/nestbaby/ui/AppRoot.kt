@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.alezenonos.nestbaby.account.AccountScreen
@@ -20,6 +22,8 @@ import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.reminders.ReminderTap
+import com.alezenonos.nestbaby.reminders.reminderSummary
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.SignOutResult
@@ -28,6 +32,7 @@ import com.alezenonos.nestbaby.sync.lostChangesWarning
 import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.family.FamilyHost
+import com.alezenonos.nestbaby.ui.reminders.RemindersHost
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
@@ -41,6 +46,7 @@ import kotlinx.coroutines.launch
 fun AppRoot(
     backend: Backend,
     flows: Flows,
+    opens: ReminderTap? = null,
 ) {
     // Not the raw state: offline, a failed session refresh must not take a signed-in parent off Today.
     val known = remember { backend.authState.runningFold(AuthState.Unknown, ::lastKnown) }
@@ -74,7 +80,7 @@ fun AppRoot(
             // The tabs stay underneath the invite screen, so what they hold (the open tab, a
             // running feed) is still there when the parent comes back.
             Box(modifier = Modifier.fillMaxSize()) {
-                Tabs(view, flows, signOut)
+                Tabs(view, flows, signOut, opens)
                 if (family.step is FamilyStep.Invite) familyHost()
             }
         Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
@@ -89,19 +95,31 @@ fun AppRoot(
     }
 }
 
-/** The tabs over the signed-in family's entries, with [view] behind the header and the Family tab. */
+/**
+ * The tabs over the signed-in family's entries, with [view] behind the header and the Family tab, opening
+ * the form a tapped reminder asks for ([opens]). The Reminders screen opens over them.
+ */
 @Composable
 private fun Tabs(
     view: FamilyView?,
     flows: Flows,
     signOut: () -> Unit,
+    opens: ReminderTap?,
 ) {
+    val scheduler = flows.logging.reminders
+    val settings = scheduler?.settings?.collectAsState()?.value
+    var reminders by rememberSaveable { mutableStateOf(false) }
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
-            FamilyTab(it, onInvite = { flows.family.show(invite) }, onSignOut = signOut)
+            val summary = settings?.let(::reminderSummary) ?: "Off"
+            FamilyTab(it, { flows.family.show(invite) }, signOut, summary, onReminders = { reminders = true })
         }
-    NestBabyApp(family = tab, logging = flows.logging)
+    NestBabyApp(start = Start(opens = opens), family = tab, logging = flows.logging)
+    if (reminders && scheduler != null) {
+        BackHandler { reminders = false }
+        FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
+    }
 }
 
 /**

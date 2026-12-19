@@ -57,6 +57,8 @@ import com.alezenonos.nestbaby.logbook.medicineNames
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.vaccineNames
+import com.alezenonos.nestbaby.reminders.ReminderScheduler
+import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -73,19 +75,25 @@ internal data class Shown(
     val family: FamilyTab? = null,
 )
 
-/** What the app opens on: the [tab], and a [feed] already being timed. Tests and previews set these. */
+/**
+ * What the app opens on: the [tab], and a [feed] already being timed; tests and previews set these. [opens]
+ * is the form a tapped reminder asks for: the + sheet's feed choices, or the nappy form.
+ */
 class Start(
     val tab: Tab = Tab.TODAY,
     val feed: RunningFeed? = null,
+    val opens: ReminderTap? = null,
 )
 
 /**
  * Where the app keeps entries: the [store], and messages about changes the server refused ([refusals]),
- * shown briefly at the bottom of the screen.
+ * shown briefly at the bottom of the screen. [reminders], when there are any, is told of every change to
+ * the entries or a running feed.
  */
 class Logging(
     val store: EntryStore,
     val refusals: Flow<String> = emptyFlow(),
+    val reminders: ReminderScheduler? = null,
 )
 
 /**
@@ -120,9 +128,13 @@ fun NestBabyApp(
     val refusals = logging?.refusals ?: emptyFlow()
     val book by active.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(start.tab) }
-    var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
+    var form by rememberSaveable { mutableStateOf(LogChoice.NAPPY.takeIf { start.opens == ReminderTap.NAPPY }) }
+    var picking by rememberSaveable { mutableStateOf(start.opens == ReminderTap.FEED) }
     var feed by rememberSaveable { mutableStateOf(start.feed) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val scheduler = logging?.reminders
+    val settings = scheduler?.settings?.collectAsState()?.value
+    LaunchedEffect(scheduler, book, feed != null, settings) { scheduler?.update(book, feedRunning = feed != null) }
 
     val shown = Shown(now, book, feed, family)
     val open = form
@@ -140,7 +152,10 @@ fun NestBabyApp(
                 }
             }
             entry != null -> EntryHost(entry, shown, active) { opened = null }
-            else -> MainScreen(tab, shown, onTab = { tab = it }, onForm = { form = it }, onOpen = { opened = it.id })
+            else -> {
+                val actions = MainActions({ tab = it }, { form = it }, { opened = it.id }, { picking = it })
+                MainScreen(tab, shown, picking, actions)
+            }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
@@ -242,21 +257,29 @@ private fun FormHost(
     }
 }
 
+/** What the main screen's taps do: change tab, open a form or an entry, or show or hide the + sheet. */
+private class MainActions(
+    val onTab: (Tab) -> Unit,
+    val onForm: (LogChoice) -> Unit,
+    val onOpen: (Entry) -> Unit,
+    val onPicking: (Boolean) -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreen(
     tab: Tab,
     shown: Shown,
-    onTab: (Tab) -> Unit,
-    onForm: (LogChoice) -> Unit,
-    onOpen: (Entry) -> Unit,
+    picking: Boolean,
+    actions: MainActions,
 ) {
     val (now, book) = shown
-    var picking by remember { mutableStateOf(false) }
+    val onForm = actions.onForm
+    val onOpen = actions.onOpen
     Scaffold(
         topBar = { Header(tab, now, shown.family?.view) },
-        bottomBar = { BottomBar(tab, onTab) },
-        floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { picking = true } },
+        bottomBar = { BottomBar(tab, actions.onTab) },
+        floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { actions.onPicking(true) } },
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (tab) {
@@ -272,11 +295,11 @@ private fun MainScreen(
     }
     if (picking) {
         ModalBottomSheet(
-            onDismissRequest = { picking = false },
+            onDismissRequest = { actions.onPicking(false) },
             containerColor = MaterialTheme.colorScheme.background,
         ) {
             LogSheetContent { choice ->
-                picking = false
+                actions.onPicking(false)
                 onForm(choice)
             }
         }
