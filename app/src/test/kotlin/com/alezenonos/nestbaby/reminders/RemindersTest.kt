@@ -172,8 +172,9 @@ class RemindersTest {
     @Test
     fun `quiet hours move a reminder to when they end`() {
         val settings = ReminderSettings(feedAfter = hours(3), quiet = night)
-        assertEquals(listOf(Reminder(FEED, at(21, 30), at(7, day = tomorrow))), due(bottle(at(21, 30)), settings = settings))
-        assertEquals(listOf(Reminder(FEED, at(19, 30), at(7, day = tomorrow))), due(bottle(at(19, 30)), settings = settings))
+        val morning = at(7, day = tomorrow)
+        assertEquals(listOf(Reminder(FEED, at(21, 30), morning)), due(bottle(at(21, 30)), settings = settings))
+        assertEquals(listOf(Reminder(FEED, at(19, 30), morning)), due(bottle(at(19, 30)), settings = settings))
     }
 
     @Test
@@ -184,10 +185,10 @@ class RemindersTest {
 
     @Test
     fun `quiet hours across midnight leave reminders outside them alone`() {
-        assertEquals(night.ringTime(at(7)), at(7))
-        assertEquals(night.ringTime(at(21, 59)), at(21, 59))
-        assertEquals(night.ringTime(at(22)), at(7, day = tomorrow))
-        assertEquals(night.ringTime(at(6, 59)), at(7))
+        assertEquals(at(7), night.ringTime(at(7)))
+        assertEquals(at(21, 59), night.ringTime(at(21, 59)))
+        assertEquals(at(7, day = tomorrow), night.ringTime(at(22)))
+        assertEquals(at(7), night.ringTime(at(6, 59)))
     }
 
     @Test
