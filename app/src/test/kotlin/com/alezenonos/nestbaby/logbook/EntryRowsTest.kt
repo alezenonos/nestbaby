@@ -121,6 +121,7 @@ class EntryRowsTest {
                 Entry.Breastfeed(twoPm, YOU, Side.RIGHT, 7),
                 Entry.Solids(twoPm, YOU, "Avocado", 35),
                 Entry.Nappy(twoPm, YOU, NappyKind.DIRTY, rash = true),
+                Entry.Nappy(twoPm, YOU, NappyKind.WET, rash = false),
                 Entry.Medicine(twoPm, YOU, "Nurofen", "0.75", DoseUnit.DROPS),
                 Entry.Temperature(twoPm, YOU, 412),
                 Entry.Vaccine(twoPm, YOU, "6-in-1"),

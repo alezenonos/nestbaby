@@ -75,109 +75,120 @@ object FoodCatalogue {
 
     /**
      * Formula brands and their variations as sold in Cyprus, Greece and the UK, from a survey of
-     * pharmacy and supermarket listings in December 2026. Anything else is typed in.
+     * pharmacy and supermarket listings in December 2026. Anything else is typed in. Built on each
+     * read (a few dozen small objects), so the code that builds it is checked by the mutation tests too.
      */
-    val formulaBrands: List<FormulaBrand> =
-        listOf(
-            brand(
-                "brand_almiron",
-                "Almiron",
-                plain("Standard", "Pronutra", "Profutura") +
-                    listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, PEPTI, "Prosyneo HA" to HA, "Nutriprem" to PREMATURE),
-            ),
-            brand(
-                "brand_aptamil",
-                "Aptamil",
-                plain("Standard", "Advanced", "Profutura") +
-                    listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, PEPTI, "Hungry" to HUNGRY),
-                aliases = listOf("Milupa"),
-            ),
-            brand("brand_bonya", "Bonya", plain("Standard")),
-            brand("brand_buona", "Buona", plain("BBmilk")),
-            brand("brand_capricare", "Capricare", listOf("Goat" to GOAT)),
-            brand(
-                "brand_cow_and_gate",
-                "Cow & Gate",
-                plain("Standard") + listOf(COMFORT, ANTI_REFLUX, "Hungrier babies" to HUNGRY),
-            ),
-            brand(
-                "brand_frezylac",
-                "Frezylac",
-                plain("Silver") +
-                    listOf("Gold" to ORGANIC, "Platinum" to ORGANIC + GOAT, "AR" to REFLUX, "AC Plus" to COLIC),
-            ),
-            brand(
-                "brand_frisolac",
-                "Frisolac",
-                plain("Standard") +
-                    listOf(
-                        COMFORT,
-                        "AR" to REFLUX,
-                        "AC" to COLIC + HA,
-                        "HA" to HA,
-                        LACTOSE_FREE,
-                        "Post Discharge" to PREMATURE,
-                        "Premature" to PREMATURE,
-                    ),
-                aliases = listOf("NouNou", "Νουνού", "Frisomel", "Frisogrow"),
-            ),
-            brand("brand_hipp", "HiPP", listOf("Bio Combiotic" to ORGANIC, "HA Combiotic" to HA, COMFORT, ANTI_REFLUX)),
-            brand("brand_holle", "Holle", emptyList()),
-            brand("brand_humana", "Humana", plain("Standard", "Optimum", "Platinum") + listOf("AR Expert" to REFLUX)),
-            brand("brand_kabrita", "Kabrita", emptyList()),
-            brand(
-                "brand_kendamil",
-                "Kendamil",
-                plain("Classic") + listOf("Organic" to ORGANIC, "Goat" to GOAT, COMFORT),
-            ),
-            brand("brand_korres", "Korres", listOf("Bio" to ORGANIC)),
-            brand("brand_lupilu", "Lupilu", plain("Standard"), aliases = listOf("Lidl")),
-            brand("brand_mamia", "Mamia", plain("Standard"), aliases = listOf("Aldi")),
-            brand("brand_nactalia", "Nactalia", plain("Gold")),
-            brand(
-                "brand_nan",
-                "NAN",
-                plain("Optipro", "Supreme Pro") +
-                    listOf(
-                        "Expert Pro HA" to HA,
-                        "Expert Pro Sensitive" to NONE,
-                        "Expert Pro Lactose Free" to NO_LACTOSE,
-                        "Expert Pro Comfort" to COLIC,
-                        "AR" to REFLUX,
-                        "CR" to CONSTIPATION,
-                        "Bio+" to ORGANIC,
-                    ),
-                aliases = listOf("Nestlé"),
-            ),
-            brand("brand_nannycare", "NANNYcare", listOf("Goat" to GOAT)),
-            brand(
-                "brand_novalac",
-                "Novalac",
-                plain("Standard", "Premium") +
-                    listOf(
-                        "AC" to COLIC,
-                        "AR" to REFLUX,
-                        "AR Digest" to REFLUX,
-                        "IT" to CONSTIPATION,
-                        "AD" to NONE,
-                        "Allernova AR+" to HA + REFLUX,
-                    ),
-            ),
-            brand("brand_rontamil", "Rontamil", emptyList()),
-            brand("brand_s26", "S-26", plain("Gold", "Progress Gold"), aliases = listOf("Wyeth")),
-            brand(
-                "brand_sanilac",
-                "Sanilac",
-                plain("Standard") + listOf("AC" to COLIC, "AR" to REFLUX, "HA" to HA),
-            ),
-            brand("brand_similac", "Similac", emptyList()),
-            brand(
-                "brand_sma",
-                "SMA",
-                plain("Standard", "Little Steps", "Advanced", "Pro") +
-                    listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, "Extra Hungry" to HUNGRY),
-            ),
-        )
+    val formulaBrands: List<FormulaBrand>
+        get() =
+            listOf(
+                brand(
+                    "brand_almiron",
+                    "Almiron",
+                    plain("Standard", "Pronutra", "Profutura") +
+                        listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, PEPTI) +
+                        listOf("Prosyneo HA" to HA, "Nutriprem" to PREMATURE),
+                ),
+                brand(
+                    "brand_aptamil",
+                    "Aptamil",
+                    plain("Standard", "Advanced", "Profutura") +
+                        listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, PEPTI, "Hungry" to HUNGRY),
+                    aliases = listOf("Milupa"),
+                ),
+                brand("brand_bonya", "Bonya", plain("Standard")),
+                brand("brand_buona", "Buona", plain("BBmilk")),
+                brand("brand_capricare", "Capricare", listOf("Goat" to GOAT)),
+                brand(
+                    "brand_cow_and_gate",
+                    "Cow & Gate",
+                    plain("Standard") + listOf(COMFORT, ANTI_REFLUX, "Hungrier babies" to HUNGRY),
+                ),
+                brand(
+                    "brand_frezylac",
+                    "Frezylac",
+                    plain("Silver") +
+                        listOf("Gold" to ORGANIC, "Platinum" to ORGANIC + GOAT, "AR" to REFLUX, "AC Plus" to COLIC),
+                ),
+                brand(
+                    "brand_frisolac",
+                    "Frisolac",
+                    plain("Standard") +
+                        listOf(
+                            COMFORT,
+                            "AR" to REFLUX,
+                            "AC" to COLIC + HA,
+                            "HA" to HA,
+                            LACTOSE_FREE,
+                            "Post Discharge" to PREMATURE,
+                            "Premature" to PREMATURE,
+                        ),
+                    aliases = listOf("NouNou", "Νουνού", "Frisomel", "Frisogrow"),
+                ),
+                brand(
+                    "brand_hipp",
+                    "HiPP",
+                    listOf("Bio Combiotic" to ORGANIC, "HA Combiotic" to HA, COMFORT, ANTI_REFLUX),
+                ),
+                brand("brand_holle", "Holle", emptyList()),
+                brand(
+                    "brand_humana",
+                    "Humana",
+                    plain("Standard", "Optimum", "Platinum") + listOf("AR Expert" to REFLUX),
+                ),
+                brand("brand_kabrita", "Kabrita", emptyList()),
+                brand(
+                    "brand_kendamil",
+                    "Kendamil",
+                    plain("Classic") + listOf("Organic" to ORGANIC, "Goat" to GOAT, COMFORT),
+                ),
+                brand("brand_korres", "Korres", listOf("Bio" to ORGANIC)),
+                brand("brand_lupilu", "Lupilu", plain("Standard"), aliases = listOf("Lidl")),
+                brand("brand_mamia", "Mamia", plain("Standard"), aliases = listOf("Aldi")),
+                brand("brand_nactalia", "Nactalia", plain("Gold")),
+                brand(
+                    "brand_nan",
+                    "NAN",
+                    plain("Optipro", "Supreme Pro") +
+                        listOf(
+                            "Expert Pro HA" to HA,
+                            "Expert Pro Sensitive" to NONE,
+                            "Expert Pro Lactose Free" to NO_LACTOSE,
+                            "Expert Pro Comfort" to COLIC,
+                            "AR" to REFLUX,
+                            "CR" to CONSTIPATION,
+                            "Bio+" to ORGANIC,
+                        ),
+                    aliases = listOf("Nestlé"),
+                ),
+                brand("brand_nannycare", "NANNYcare", listOf("Goat" to GOAT)),
+                brand(
+                    "brand_novalac",
+                    "Novalac",
+                    plain("Standard", "Premium") +
+                        listOf(
+                            "AC" to COLIC,
+                            "AR" to REFLUX,
+                            "AR Digest" to REFLUX,
+                            "IT" to CONSTIPATION,
+                            "AD" to NONE,
+                            "Allernova AR+" to HA + REFLUX,
+                        ),
+                ),
+                brand("brand_rontamil", "Rontamil", emptyList()),
+                brand("brand_s26", "S-26", plain("Gold", "Progress Gold"), aliases = listOf("Wyeth")),
+                brand(
+                    "brand_sanilac",
+                    "Sanilac",
+                    plain("Standard") + listOf("AC" to COLIC, "AR" to REFLUX, "HA" to HA),
+                ),
+                brand("brand_similac", "Similac", emptyList()),
+                brand(
+                    "brand_sma",
+                    "SMA",
+                    plain("Standard", "Little Steps", "Advanced", "Pro") +
+                        listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, "Extra Hungry" to HUNGRY),
+                ),
+            )
 
     /** The listed variations of the brand called [brand], ignoring case and accents; empty when it has none. */
     fun variationsOf(brand: String): List<FoodOption> {

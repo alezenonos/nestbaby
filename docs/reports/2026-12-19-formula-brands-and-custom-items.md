@@ -40,7 +40,7 @@ built-in foods; a typed food was saved on its entry but not offered again.
 
 ## What was done
 
-- `feeding/FoodCatalogue.kt`: `FormulaBrand` (brand plus variations); `FoodOption.kinds`; 25 brands; four
+- `feeding/FoodCatalogue.kt`: `FormulaBrand` (brand plus variations, built on each read); `FoodOption.kinds`; 25 brands; four
   new formula types (organic, hungry baby, constipation relief, premature); `variationsOf(brand)`.
   Released brand ids are unchanged.
 - `feeding/Remembered.kt`: `foodsUsed`, `brandsUsed`, `variationsUsed`, `lastFormula` over the
@@ -68,9 +68,11 @@ built-in foods; a typed food was saved on its entry but not offered again.
 | Both phones see the same remembered items | Two-phone sync test | Pass | Not run (live services; runs on main) | DEPLOYED | NOT_ASSESSED |
 | Brand list matches real shelves | Owner's check in shops | Complete | Cyprus coverage thin (titles only) | EXTERNAL | PARTIAL |
 
-Mutation survivors in the new catalogue code sit in its static initialisation (the brand list is built
-once per test run, before mutants apply), so PIT cannot kill them; the unit tests above would fail on
-those changes.
+After merging main, mutation testing first scored 89%. Survivors in the new catalogue code sat in its
+one-time initialisation, which PIT's mutants never re-run. The brand list is now built on each read, so
+those mutants run and are killed; one more assertion (a nappy without a rash reads back as such) kills a
+survivor that was already on main. The two survivors left in the new files are on lines past the end of
+the file, in inlined standard-library code.
 
 ## Outstanding / next steps
 
