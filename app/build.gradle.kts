@@ -140,7 +140,7 @@ kover {
         filters.excludes {
             // UI is covered by screenshot tests, not line coverage.
             annotatedBy("androidx.compose.runtime.Composable")
-            classes("*.MainActivity", "*.ComposableSingletons*", "*.BuildConfig")
+            classes("*.MainActivity", "*.NestBabyApplication", "*.ComposableSingletons*", "*.BuildConfig")
             packages("com.alezenonos.nestbaby.ui.theme")
             // Thin adapters over the backend and sync libraries; the end-to-end sync test on an
             // emulator covers them, against the real services.
@@ -165,6 +165,7 @@ pitest {
     excludedClasses.set(
         listOf(
             "com.alezenonos.nestbaby.MainActivity*",
+            "com.alezenonos.nestbaby.NestBabyApplication*",
             "com.alezenonos.nestbaby.ComposableSingletons*",
             "com.alezenonos.nestbaby.ui.theme.*",
             "com.alezenonos.nestbaby.BuildConfig",
