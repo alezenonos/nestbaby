@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.reminders
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,9 +33,15 @@ class PreferenceKeyValues(
     override fun put(
         key: String,
         value: String?,
-    ) = prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
+    ) {
+        prefs.edit {
+            if (value == null) remove(key) else putString(key, value)
+        }
+    }
 
-    override fun clear() = prefs.edit().clear().apply()
+    override fun clear() {
+        prefs.edit { clear() }
+    }
 }
 
 /**
