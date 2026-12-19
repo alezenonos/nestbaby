@@ -1,7 +1,10 @@
 package com.alezenonos.nestbaby.reminders
 
 import com.alezenonos.nestbaby.logbook.Logbook
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import java.time.LocalDateTime
 
 /** The phone's alarm for the next reminder: at most one is set at a time. */
@@ -29,11 +32,28 @@ class ReminderScheduler(
     private val alarms: Alarms,
     private val clock: () -> LocalDateTime,
 ) {
+    private val feed = MutableStateFlow(false)
+
     /** This phone's reminder settings; [update] should run again when they change. */
     val settings: StateFlow<ReminderSettings> get() = prefs.settings
 
     /** Keeps the parent's new [settings]. */
     fun save(settings: ReminderSettings) = prefs.save(settings)
+
+    /** Records whether a feed is being timed on this phone, for [follow]. */
+    fun feedRunning(running: Boolean) {
+        feed.value = running
+    }
+
+    /**
+     * Runs [update] for every change to [books], the settings or a running feed, for as long as it is
+     * collected. It runs while the app is open, in the background too, so a feed the other parent logs
+     * and this phone syncs moves the alarm.
+     */
+    suspend fun follow(books: Flow<Logbook>) {
+        combine(books, prefs.settings, feed) { book, _, running -> book to running }
+            .collect { (book, running) -> update(book, running) }
+    }
 
     /** Works out the reminders due from [book] and sets the alarm for the soonest. */
     fun update(
@@ -44,8 +64,13 @@ class ReminderScheduler(
         arm()
     }
 
-    /** Records that the phone finished a sync at [at], for the offline line. */
-    fun synced(at: LocalDateTime?) = prefs.saveLastSynced(at)
+    /**
+     * Records that the phone finished a sync at [at], for the offline line. Null (the sync engine starting
+     * up, before it knows) keeps the time already recorded.
+     */
+    fun synced(at: LocalDateTime?) {
+        if (at != null) prefs.saveLastSynced(at)
+    }
 
     /**
      * Shows the reminder whose time has come, if any: marks it (and any it stands for) as shown, sets the

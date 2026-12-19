@@ -33,6 +33,8 @@ import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
@@ -46,7 +48,7 @@ import kotlinx.coroutines.launch
 fun AppRoot(
     backend: Backend,
     flows: Flows,
-    opens: ReminderTap? = null,
+    taps: Flow<ReminderTap> = emptyFlow(),
 ) {
     // Not the raw state: offline, a failed session refresh must not take a signed-in parent off Today.
     val known = remember { backend.authState.runningFold(AuthState.Unknown, ::lastKnown) }
@@ -80,7 +82,7 @@ fun AppRoot(
             // The tabs stay underneath the invite screen, so what they hold (the open tab, a
             // running feed) is still there when the parent comes back.
             Box(modifier = Modifier.fillMaxSize()) {
-                Tabs(view, flows, signOut, opens)
+                Tabs(view, flows, signOut, taps)
                 if (family.step is FamilyStep.Invite) familyHost()
             }
         Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
@@ -97,14 +99,14 @@ fun AppRoot(
 
 /**
  * The tabs over the signed-in family's entries, with [view] behind the header and the Family tab, opening
- * the form a tapped reminder asks for ([opens]). The Reminders screen opens over them.
+ * the form each tapped reminder asks for ([taps]). The Reminders screen opens over them.
  */
 @Composable
 private fun Tabs(
     view: FamilyView?,
     flows: Flows,
     signOut: () -> Unit,
-    opens: ReminderTap?,
+    taps: Flow<ReminderTap>,
 ) {
     val scheduler = flows.logging.reminders
     val settings = scheduler?.settings?.collectAsState()?.value
@@ -115,7 +117,7 @@ private fun Tabs(
             val summary = settings?.let(::reminderSummary) ?: "Off"
             FamilyTab(it, { flows.family.show(invite) }, signOut, summary, onReminders = { reminders = true })
         }
-    NestBabyApp(start = Start(opens = opens), family = tab, logging = flows.logging)
+    NestBabyApp(start = Start(taps = taps), family = tab, logging = flows.logging)
     if (reminders && scheduler != null) {
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }

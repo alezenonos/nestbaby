@@ -87,7 +87,7 @@ class ReminderNotifier(
         val open =
             Intent(context, MainActivity::class.java)
                 .putExtra(ReminderTap.EXTRA, tap.name)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .addFlags(OPEN_FLAGS)
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL)
@@ -117,6 +117,10 @@ class ReminderNotifier(
 
     private companion object {
         const val CHANNEL = "reminders"
+
+        // Single top: an open app gets the tap in onNewIntent and keeps what it was doing, a timed feed too.
+        const val OPEN_FLAGS =
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
 }
 
@@ -126,12 +130,14 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        // With notifications refused the reminder stays pending, to ring once they are allowed and the app opens.
+        if (!notificationsAllowed(context)) return
         val app = context.applicationContext as NestBabyApplication
         app.reminders.fired()?.let(ReminderNotifier(context)::show)
     }
 }
 
-/** Sets the alarm again after the phone restarts or its clock or time zone changes. */
+/** Sets the alarm again after the phone restarts, the app is updated, or the clock or time zone changes. */
 class ReminderRestartReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
@@ -142,6 +148,13 @@ class ReminderRestartReceiver : BroadcastReceiver() {
     }
 
     private companion object {
-        val RESTARTS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)
+        val RESTARTS =
+            setOf(
+                Intent.ACTION_BOOT_COMPLETED,
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED,
+                // An update or a force stop removes the app's alarms.
+                Intent.ACTION_MY_PACKAGE_REPLACED,
+            )
     }
 }

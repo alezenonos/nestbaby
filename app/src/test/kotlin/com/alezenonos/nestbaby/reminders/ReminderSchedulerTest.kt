@@ -7,6 +7,11 @@ import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.reminders.ReminderKind.FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.FORGOT_FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.NAPPY
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -164,4 +169,33 @@ class ReminderSchedulerTest {
         assertEquals(settings, scheduler.settings.value)
         assertEquals(settings, ReminderPrefs(store).settings.value)
     }
+
+    @Test
+    fun `an unknown sync time keeps the last one recorded`() {
+        // The sync engine reports no time while it starts up offline; the 10:00 sync still happened.
+        scheduler.synced(at(10))
+        scheduler.synced(null)
+        assertEquals(at(10), prefs.lastSynced())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `following the entries keeps the alarm in step with entries, settings and a running feed`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val books = MutableStateFlow(book(bottle(at(9))))
+            backgroundScope.launch { scheduler.follow(books) }
+            assertNull(alarms.alarm)
+
+            scheduler.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
+            assertEquals(at(12), alarms.alarm)
+
+            books.value = book(bottle(at(9)), bottle(at(10)))
+            assertEquals(at(13), alarms.alarm)
+
+            // While a feed is being timed no feed reminder is given.
+            scheduler.feedRunning(true)
+            assertNull(alarms.alarm)
+            scheduler.feedRunning(false)
+            assertEquals(at(13), alarms.alarm)
+        }
 }

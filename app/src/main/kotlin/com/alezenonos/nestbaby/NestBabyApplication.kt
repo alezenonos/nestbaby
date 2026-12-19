@@ -18,6 +18,7 @@ import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Logging
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
@@ -60,8 +61,11 @@ class NestBabyApplication : Application() {
      * is closed must not start the backend.
      */
     private fun followForReminders(backend: Backend) {
-        scope.launch { backend.lastSyncedAt.collect { reminders.synced(it) } }
-        scope.launch { backend.authState.filter { it == AuthState.SignedOut }.collect { reminders.clear() } }
+        // On the main thread, like the alarm and the screens, so a sign-out cannot interleave with an update.
+        scope.launch(Dispatchers.Main) { backend.lastSyncedAt.collect { reminders.synced(it) } }
+        scope.launch(Dispatchers.Main) {
+            backend.authState.filter { it == AuthState.SignedOut }.collect { reminders.clear() }
+        }
     }
 
     /** The signed-out screens' state; null without a [backend]. */
@@ -80,8 +84,11 @@ class NestBabyApplication : Application() {
      */
     private val logging: Logging? by lazy {
         backend?.let {
+            val contexts = logContexts(it.authState, it::familyView)
+            val store = DatabaseEntryStore(PowerSyncEntryTable(it.database), contexts, scope)
+            scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
             Logging(
-                DatabaseEntryStore(PowerSyncEntryTable(it.database), logContexts(it.authState, it::familyView), scope),
+                store,
                 // Once each: the backend replays its recent refusals to every new listener.
                 it.rejectedChanges.events
                     .mapNotNull(::refusalMessage)

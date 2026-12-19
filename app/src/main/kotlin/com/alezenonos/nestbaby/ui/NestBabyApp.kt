@@ -76,19 +76,19 @@ internal data class Shown(
 )
 
 /**
- * What the app opens on: the [tab], and a [feed] already being timed; tests and previews set these. [opens]
- * is the form a tapped reminder asks for: the + sheet's feed choices, or the nappy form.
+ * What the app opens on: the [tab], and a [feed] already being timed; tests and previews set these. [taps]
+ * are reminders the parent tapped: each opens the + sheet's feed choices or the nappy form.
  */
 class Start(
     val tab: Tab = Tab.TODAY,
     val feed: RunningFeed? = null,
-    val opens: ReminderTap? = null,
+    val taps: Flow<ReminderTap> = emptyFlow(),
 )
 
 /**
  * Where the app keeps entries: the [store], and messages about changes the server refused ([refusals]),
- * shown briefly at the bottom of the screen. [reminders], when there are any, is told of every change to
- * the entries or a running feed.
+ * shown briefly at the bottom of the screen. [reminders], when there are any, is told when a feed is being
+ * timed; it follows the entries itself.
  */
 class Logging(
     val store: EntryStore,
@@ -128,13 +128,20 @@ fun NestBabyApp(
     val refusals = logging?.refusals ?: emptyFlow()
     val book by active.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(start.tab) }
-    var form by rememberSaveable { mutableStateOf(LogChoice.NAPPY.takeIf { start.opens == ReminderTap.NAPPY }) }
-    var picking by rememberSaveable { mutableStateOf(start.opens == ReminderTap.FEED) }
+    var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     var feed by rememberSaveable { mutableStateOf(start.feed) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val scheduler = logging?.reminders
-    val settings = scheduler?.settings?.collectAsState()?.value
-    LaunchedEffect(scheduler, book, feed != null, settings) { scheduler?.update(book, feedRunning = feed != null) }
+    LaunchedEffect(scheduler, feed != null) { scheduler?.feedRunning(feed != null) }
+    // A tapped reminder opens its form over whatever was open; a feed being timed carries on.
+    LaunchedEffect(start.taps) {
+        start.taps.collect { tap ->
+            opened = null
+            form = LogChoice.NAPPY.takeIf { tap == ReminderTap.NAPPY }
+            picking = tap == ReminderTap.FEED
+        }
+    }
 
     val shown = Shown(now, book, feed, family)
     val open = form
