@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Created | 2026-12-18 |
-| Last edited | 2026-12-18 |
+| Last edited | 2026-12-19 |
 | Status | Approved by the human partner on 2026-12-18 |
 | Builds on | `2026-12-18-product-scope.md`, `2026-12-18-sync-design.md`, `2026-12-18-food-catalogue-design.md` |
 
@@ -76,8 +76,9 @@ The finer ordering inside that is the author's call.
 | 4. Memories | Free-form memories as text | J7 |
 | 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 |
 | 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 |
+| 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 |
 | 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 |
-| 8. Leaving | Remove a parent, delete an account, export the family's data | J11 (the rest) |
+| 8. Leaving | Remove a parent, delete an account | J11 (the rest) |
 
 Step 5 before step 6 is the author's call: reminders are small and depend only on logging. Step 8
 is last because one family does not need it yet; it must be done before any other family uses the
@@ -100,6 +101,7 @@ Parent A is the first to sign up; Parent B joins by invitation.
 | J9 | Bring in history | A parent picks the other app's export file and, optionally, a folder of saved photos; checks a summary of what will come in, what is left out and which photos are missing; confirms; both parents then see the history | Family, Import, Import summary, Timeline |
 | J10 | Photos (step 7) | A parent adds a photo to a memory; the other parent sees it. Photos from the folder chosen during import attach to their memories without importing again | Memories, New memory, Import |
 | J11 | Leave | A parent signs out (the phone's copy is cleared); the owner removes the other parent; a parent deletes their account | Family |
+| J12 | Keep a copy (step 6b) | Either parent taps "Save a copy", is told the file is readable by anyone who has it, and picks where it goes (a cloud drive, the phone, an email); later they can open it in a spreadsheet, take it to another app, or import it back | Family, the phone's save screen, Import |
 
 ## Screen map
 
@@ -280,6 +282,9 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - Sign-in: email and password first. Signing in with an account from two outside providers (the
   phone platform's own account and a social network account) is added later.
 - A dark theme comes later, after the first logging screens.
+- Exporting the family's data ("Save a copy") is built straight after import, as step 6b, through the
+  phone's own save screen. An automatic regular copy to the parent's cloud drive is designed later,
+  after step 8. A cloud service that the phone platform cannot write to waits for another platform.
 
 ## The author's calls, for the human partner to check
 
@@ -291,13 +296,16 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - A memory can be opened, edited and deleted on its own screen.
 - Re-importing never overwrites edits or revives single deleted rows; undoing an import hides its
   rows rather than deleting them.
-- Leaving (remove, delete account, export) is built last.
+- Leaving (remove a parent, delete an account) is built last.
+- Either parent can save a copy; photos travel in the same file; the file uses nestbaby's own column
+  names, and the importer reads both its own file and the other app's.
 
 ## Left to the builder and to later designs
 
 - The reminders design: exact defaults, how the phone is woken to reschedule, notification wording.
 - The import design: the row mapping for the first supported export format, time zones in the file,
   how a failed import is reported.
+- The export design: the file's columns, how a copy is restored without duplicating rows.
 - The photo design: the family key, file sizes and formats, storage limits.
 - Screen-level details not shown in the screen drafts: empty states, error messages, loading.
 
@@ -315,3 +323,5 @@ To be folded into the sync design when each step is built. Named now so step 1's
   theme later.
 - 2026-12-18: undo no longer uses a family-wide import round, which would have duplicated rows of
   other imports; an undone import's rows are hidden instead (review finding on the pull request).
+- 2026-12-19: "Save a copy" export added as step 6b (moved out of step 8) with journey J12; an
+  automatic cloud copy is left for a later design.
