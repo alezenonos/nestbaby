@@ -36,13 +36,13 @@ Labels added (test name starts with the ID):
 |-------|-------|----------------|-----------------|
 | C1 | Schema: an entry must use a child of its own family; an entry cannot be moved to another family | INTEGRATED | PARTIAL: phone side not yet |
 | C2 | Schema: non-members, removed members and signed-out users see and change nothing; an entry cannot be moved to another family | INTEGRATED | PARTIAL: live backend not checked |
-| C3 | Unit: a dose kept as typed, a medicine summary with its dose, four time-picking rules; device: a logged medicine shows what was typed | ISOLATED, INTEGRATED | PARTIAL: time zone not yet |
-| C4 | Schema: three "a delete wins" checks; two-phone: offline entry arrives, delete wins over an offline edit, refused change undone and reported | INTEGRATED, DEPLOYED | PARTIAL: both parents editing one entry at once not yet |
+| C3 | Unit: a dose kept as typed, a medicine summary with its dose, four time-picking rules; device: a logged medicine shows what was typed; two-phone: a medicine logged on one phone shows on the other with its dose | ISOLATED, INTEGRATED, DEPLOYED | PARTIAL: phones in different time zones not yet |
+| C4 | Schema: three "a delete wins" checks; two-phone: offline entry arrives, delete wins over an offline edit, refused change undone and reported | INTEGRATED, DEPLOYED | PARTIAL: two edits to one entry's details keep the later one silently (accepted by the owner for now) |
 | C7 | Two-phone: signing out clears the phone's copy | DEPLOYED | PARTIAL: removing a parent not yet |
 
 ## What was done
 
-- Renamed 7 unit tests, 1 emulator test, 4 two-phone tests and 11 schema check descriptions.
+- Renamed 7 unit tests, 1 emulator test, 5 two-phone tests and 11 schema check descriptions.
 - `gate.py`: `partial_in_plan` and `cap_by_plan`; PARTIAL needs a sign-off like NOT_ASSESSED.
 - `results.py`: `--from-psql-log` turns each schema check into a result; the release workflow's
   schema job keeps its log (`tee`, with pipefail so a failure still fails the step).
@@ -60,7 +60,7 @@ Labels added (test name starts with the ID):
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | Gate and summariser rules | `python3 -m unittest discover -s tools/release_gate -v` | All pass | 72 passed | ISOLATED | PASS |
-| Schema log becomes one result per check | `supabase/tests/run.sh` on a local Postgres 16, then `results.py --from-psql-log` | 61 checks, each a result, labelled ones keep their ID | 61 results plus the step | ISOLATED | PASS |
+| Schema log becomes one result per check | `supabase/tests/run.sh` on a local Postgres 16, then `results.py --from-psql-log` | Each check a result, labelled ones keep their ID | 64 results (16 labelled) plus the step, after merging main | ISOLATED | PASS |
 | Renamed Kotlin tests pass ktlint | ktlint 1.5.0 CLI on `app/src/**/*.kt` | No finding in changed files | None in changed files (two pre-existing findings in `DraftScreenshotTest.kt`) | STATIC | PASS |
 | Unit-test result names keep the label | `./gradlew :app:testDebugUnitTest --tests '*HealthTest' --tests '*EntryTest' --tests '*FormatTest'`, then the gate's `read_suite` and `statuses` on the XML | Each labelled test's `name` starts with its ID; C3 found | 46 tests, 0 failures; 10 names start with `C3 `; gate gives C3 PARTIAL from 10 tests | ISOLATED | PASS |
 | Workflow file valid | `actionlint` 1.7.7 | No findings | No findings | STATIC | PASS |

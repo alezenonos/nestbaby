@@ -35,6 +35,17 @@ class MainActivityTest {
     }
 
     @Test
+    fun aHalfFilledMedicineFormSurvivesRotation() {
+        composeRule.onNodeWithContentDescription("Log something").performClick()
+        composeRule.onNodeWithText("Medicine").performClick()
+        composeRule.onNodeWithText("Name").performTextInput("Calpol test")
+        composeRule.onNodeWithText("Amount").performTextInput("2,5")
+        composeRule.activityRule.scenario.recreate()
+        composeRule.onNodeWithText("Calpol test").assertIsDisplayed()
+        composeRule.onNodeWithText("2,5").assertIsDisplayed()
+    }
+
+    @Test
     fun `C3_aLoggedMedicineShowsWhatWasTypedAndCanBeDeleted`() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
         composeRule.onNodeWithText("Medicine").performClick()

@@ -1,0 +1,372 @@
+package com.alezenonos.nestbaby.logbook
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DatabaseEntryStoreTest {
+    private val nicosia = ZoneId.of("Asia/Nicosia")
+    private val at = LocalDateTime.of(2026, 12, 18, 14, 0)
+    private val halfPastTwelve = Instant.parse("2026-12-18T12:30:00Z")
+
+    private class Context(
+        override val authorId: String,
+    ) : LogContext {
+        override val familyId = "family-1"
+        override val childId = "child-1"
+
+        override fun nameOf(userId: String) = if (userId == "user-sam") "Sam" else "Someone"
+    }
+
+    private val me = Context("user-me")
+
+    private fun CoroutineScope.store(
+        table: EntryTable,
+        context: Flow<LogContext?>,
+    ) = DatabaseEntryStore(table, context, this, now = { halfPastTwelve }, zone = { nicosia })
+
+    /** Stands in for the phone's database table: rows by family and child, recording each write. */
+    private open class FakeEntryTable : EntryTable {
+        val stored = MutableStateFlow(emptyList<EntryRow>())
+        val writes = mutableListOf<String>()
+        val edits = mutableListOf<EntryEdit>()
+
+        override fun rows(
+            familyId: String,
+            childId: String,
+        ): Flow<List<EntryRow>> {
+            val ofChild = { rows: List<EntryRow> -> rows.filter { it.familyId == familyId && it.childId == childId } }
+            return stored.map(ofChild)
+        }
+
+        override suspend fun insert(row: EntryRow) {
+            writes += "insert ${row.id}"
+            stored.value += row
+        }
+
+        override suspend fun update(edit: EntryEdit) {
+            writes += "update ${edit.id}"
+            edits += edit
+            stored.value =
+                stored.value.map { old ->
+                    if (old.id != edit.id) {
+                        old
+                    } else {
+                        old.copy(
+                            type = edit.type,
+                            occurredAt = edit.occurredAt ?: old.occurredAt,
+                            timeZone = edit.timeZone ?: old.timeZone,
+                            details = edit.details ?: old.details,
+                            updatedBy = edit.updatedBy,
+                            updatedAt = edit.updatedAt,
+                        )
+                    }
+                }
+        }
+
+        override suspend fun delete(id: String) {
+            writes += "delete $id"
+            stored.value = stored.value.filterNot { it.id == id }
+        }
+    }
+
+    @Test
+    fun `an added entry appears in the book`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val bottle = Entry.Bottle(at, YOU, 120, Milk.FORMULA)
+            store.add(bottle)
+            assertEquals(listOf(bottle), store.book.value.entries)
+            assertEquals(
+                "family-1",
+                table.stored.value
+                    .single()
+                    .familyId,
+            )
+        }
+
+    @Test
+    fun `an edit keeps family child and author`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val samsDose =
+                EntryRow(
+                    "e1",
+                    "family-1",
+                    "child-1",
+                    "medicine",
+                    "2026-12-18T12:00:00Z",
+                    "Asia/Nicosia",
+                    """{"name":"Calpol","amount":"2.5","unit":"ml"}""",
+                    "user-sam",
+                    null,
+                    "2026-12-18T12:00:01Z",
+                    "2026-12-18T12:00:01Z",
+                )
+            table.stored.value = listOf(samsDose)
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val dose = store.book.value.find("e1") as Entry.Medicine
+            store.update(dose.copy(amount = "5"), by = YOU)
+            val saved = table.stored.value.single()
+            assertEquals(listOf("update e1"), table.writes)
+            assertEquals("user-sam", saved.authorId)
+            assertEquals("family-1", saved.familyId)
+            assertEquals("child-1", saved.childId)
+            val shown = store.book.value.find("e1") as Entry.Medicine
+            assertEquals("5", shown.amount)
+            assertEquals("Sam", shown.by)
+            assertEquals(YOU, shown.changedBy)
+        }
+
+    @Test
+    fun `a delete removes it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val vaccine = Entry.Vaccine(at, YOU, "MMR")
+            store.add(vaccine)
+            store.delete(vaccine.id)
+            assertEquals(emptyList<Entry>(), store.book.value.entries)
+            assertEquals(listOf("insert ${vaccine.id}", "delete ${vaccine.id}"), table.writes)
+        }
+
+    @Test
+    fun `the book is newest first`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = backgroundScope.store(FakeEntryTable(), MutableStateFlow(me))
+            val early = Entry.Vaccine(at, YOU, "MMR")
+            val late = Entry.Vaccine(at.plusHours(1), YOU, "6-in-1")
+            store.add(early)
+            store.add(late)
+            assertEquals(listOf(late, early), store.book.value.entries)
+        }
+
+    @Test
+    fun `signing out empties the book`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val context = MutableStateFlow<LogContext?>(me)
+            val store = backgroundScope.store(table, context)
+            store.add(Entry.Vaccine(at, YOU, "MMR"))
+            context.value = null
+            assertEquals(emptyList<Entry>(), store.book.value.entries)
+            store.add(Entry.Vaccine(at, YOU, "BCG"))
+            assertEquals(1, table.writes.size)
+        }
+
+    @Test
+    fun `another family's entries are not shown`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            table.stored.value =
+                listOf(
+                    EntryRow("x", "family-2", "child-2", "vaccine", NOON, "UTC", """{"name":"MMR"}""", "user-x"),
+                )
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            assertNull(store.book.value.find("x"))
+        }
+
+    @Test
+    fun `entries from the other parent show their name`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val samsPhone = backgroundScope.store(table, MutableStateFlow(Context("user-sam")))
+            val myPhone = backgroundScope.store(table, MutableStateFlow(me))
+            val nappy = Entry.Nappy(at, YOU, NappyKind.WET, rash = false)
+            samsPhone.add(nappy)
+            assertEquals(
+                "Sam",
+                myPhone.book.value
+                    .find(nappy.id)!!
+                    .by,
+            )
+        }
+
+    @Test
+    fun `another child's entries are not shown`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            table.stored.value =
+                listOf(
+                    EntryRow("y", "family-1", "child-2", "vaccine", NOON, "UTC", """{"name":"MMR"}""", "user-me"),
+                )
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            assertNull(store.book.value.find("y"))
+        }
+
+    @Test
+    fun `writes are saved in the order they were made`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val firstWriteHeld = CompletableDeferred<Unit>()
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun insert(row: EntryRow) {
+                        if (writes.isEmpty()) firstWriteHeld.await()
+                        super.insert(row)
+                    }
+                }
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val vaccine = Entry.Vaccine(at, YOU, "MMR")
+            store.add(vaccine)
+            store.delete(vaccine.id)
+            firstWriteHeld.complete(Unit)
+            assertEquals(listOf("insert ${vaccine.id}", "delete ${vaccine.id}"), table.writes)
+            assertEquals(emptyList<Entry>(), store.book.value.entries)
+        }
+
+    @Test
+    fun `changing only the dose keeps the stored time and details sent are the new ones`() =
+        runTest(UnconfinedTestDispatcher()) {
+            // 01:30 GMT on 25 October 2026 is the second 01:30 in London that night (clocks went back at 02:00 BST).
+            // Turning the shown 01:30 back into a moment would pick the first one, an hour earlier.
+            val table = FakeEntryTable()
+            table.stored.value =
+                listOf(
+                    EntryRow(
+                        "e1",
+                        "family-1",
+                        "child-1",
+                        "medicine",
+                        "2026-10-25T01:30:00Z",
+                        "Europe/London",
+                        """{"name":"Calpol","amount":"2.5","unit":"ml"}""",
+                        "user-me",
+                    ),
+                )
+            val london = ZoneId.of("Europe/London")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, zone = { london })
+            val dose = store.book.value.find("e1") as Entry.Medicine
+            store.update(dose.copy(amount = "5"), by = YOU)
+            val edit = table.edits.single()
+            assertNull(edit.occurredAt)
+            assertNull(edit.timeZone)
+            assertEquals(
+                Json.parseToJsonElement("""{"name":"Calpol","amount":"5","unit":"ml"}"""),
+                Json.parseToJsonElement(edit.details!!),
+            )
+            assertEquals(
+                "2026-10-25T01:30:00Z",
+                table.stored.value
+                    .single()
+                    .occurredAt,
+            )
+        }
+
+    @Test
+    fun `changing only the time does not resend the details`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val vaccine = Entry.Vaccine(at, YOU, "MMR")
+            store.add(vaccine)
+            store.update(vaccine.copy(at = at.plusMinutes(5)), by = YOU)
+            val edit = table.edits.single()
+            assertNull(edit.details)
+            assertEquals("2026-12-18T12:05:00Z", edit.occurredAt)
+            assertEquals("Asia/Nicosia", edit.timeZone)
+        }
+
+    @Test
+    fun `a change still waiting when the parent signs out is not saved`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val firstWriteHeld = CompletableDeferred<Unit>()
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun insert(row: EntryRow) {
+                        if (writes.isEmpty()) firstWriteHeld.await()
+                        super.insert(row)
+                    }
+                }
+            val signedIn = MutableStateFlow<LogContext?>(me)
+            val store = backgroundScope.store(table, signedIn)
+            store.add(Entry.Vaccine(at, YOU, "MMR"))
+            val waiting = Entry.Vaccine(at, YOU, "BCG")
+            store.add(waiting)
+            signedIn.value = null
+            firstWriteHeld.complete(Unit)
+            assertNull(table.stored.value.find { it.id == waiting.id })
+        }
+
+    @Test
+    fun `a time-only edit keeps the other parent's dose correction made while the form was open`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            table.stored.value =
+                listOf(
+                    EntryRow(
+                        "e1",
+                        "family-1",
+                        "child-1",
+                        "medicine",
+                        NOON,
+                        "Asia/Nicosia",
+                        """{"name":"Calpol","amount":"2.5","unit":"ml"}""",
+                        "user-me",
+                    ),
+                )
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val opened = store.book.value.find("e1") as Entry.Medicine
+            // The other parent corrects the dose while this parent's form is open.
+            table.stored.value =
+                table.stored.value.map { it.copy(details = """{"name":"Calpol","amount":"5","unit":"ml"}""") }
+            store.update(opened.copy(at = opened.at.plusMinutes(5)), by = YOU, original = opened)
+            assertNull(table.edits.single().details)
+            assertEquals(
+                """{"name":"Calpol","amount":"5","unit":"ml"}""",
+                table.stored.value
+                    .single()
+                    .details,
+            )
+        }
+
+    @Test
+    fun `a change made before the store has run is saved when the signed-in family is already known`() =
+        runTest {
+            val table = FakeEntryTable()
+            // A standard test dispatcher runs nothing until the test yields, like a busy main thread.
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val vaccine = Entry.Vaccine(at, YOU, "MMR")
+            store.add(vaccine)
+            runCurrent()
+            assertEquals(listOf("insert ${vaccine.id}"), table.writes)
+        }
+
+    @Test
+    fun `a failed write does not stop later ones`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun insert(row: EntryRow) {
+                        if (writes.isEmpty()) {
+                            writes += "failed"
+                            error("disk full")
+                        }
+                        super.insert(row)
+                    }
+                }
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            store.add(Entry.Vaccine(at, YOU, "MMR"))
+            val second = Entry.Vaccine(at, YOU, "BCG")
+            store.add(second)
+            assertEquals(listOf(second), store.book.value.entries)
+        }
+
+    private companion object {
+        const val NOON = "2026-12-18T12:00:00Z"
+    }
+}

@@ -142,6 +142,20 @@ select tests.check(
      from public.entry where id = '22222222-2222-4222-8222-222222222222'),
   'the server sets created_at and updated_at, ignoring the phone''s values');
 
+-- Who last changed an entry is set by the server, whatever the phone sends.
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
+                          author_id, updated_by)
+values ('66666666-6666-4666-8666-666666666666',
+        (select value::uuid from tests.vars where name = 'family'),
+        (select value::uuid from tests.vars where name = 'child'),
+        'vaccine', now(), 'Europe/Nicosia', '{"name": "MMR"}', :'alice', :'bob');
+
+select tests.check(
+  (select updated_by = :'alice' from public.entry
+    where id = '66666666-6666-4666-8666-666666666666'),
+  'a new entry records its sender as the last to change it, ignoring the phone''s value');
+delete from public.entry where id = '66666666-6666-4666-8666-666666666666';
+
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
                           author_id)
 values ('55555555-5555-4555-8555-555555555555',
@@ -366,6 +380,18 @@ select tests.check(
           and details = '{"amount_ml": 150}'
      from public.entry where id = '22222222-2222-4222-8222-222222222222'),
   'an edit keeps the original author and creation time');
+
+select tests.check(
+  (select updated_by = :'bob' and author_id = :'alice' from public.entry
+    where id = '22222222-2222-4222-8222-222222222222'),
+  'an edit records who made it as the last to change it');
+
+update public.entry set updated_by = :'alice', details = '{"amount_ml": 155}'
+ where id = '22222222-2222-4222-8222-222222222222';
+select tests.check(
+  (select updated_by = :'bob' from public.entry
+    where id = '22222222-2222-4222-8222-222222222222'),
+  'a phone cannot name someone else as the last to change an entry');
 
 -- The same edit sent as an upsert of the whole row, as a phone may send it.
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
