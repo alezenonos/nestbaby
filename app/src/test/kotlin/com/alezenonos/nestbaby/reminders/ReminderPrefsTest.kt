@@ -32,7 +32,8 @@ class ReminderPrefsTest {
         val prefs = ReminderPrefs(store)
         assertEquals(ReminderSettings(), prefs.settings.value)
         assertEquals(emptySet<Pair<ReminderKind, java.time.LocalDateTime>>(), prefs.shown())
-        assertNull(prefs.next())
+        assertEquals(emptyList<Reminder>(), prefs.pending())
+        assertNull(prefs.lastSynced())
     }
 
     @Test
@@ -66,26 +67,37 @@ class ReminderPrefsTest {
     }
 
     @Test
-    fun `the next reminder is kept until replaced or cleared`() {
+    fun `pending reminders are kept in order until replaced`() {
         val prefs = ReminderPrefs(store)
-        val next = Reminder(FORGOT_NAPPY, at(8, 30), at(14, 30))
-        prefs.saveNext(next)
-        assertEquals(next, ReminderPrefs(store).next())
-        prefs.saveNext(null)
-        assertNull(ReminderPrefs(store).next())
+        val pending = listOf(Reminder(NAPPY, at(8, 30), at(11, 30)), Reminder(FORGOT_NAPPY, at(8, 30), at(14, 30)))
+        prefs.savePending(pending)
+        assertEquals(pending, ReminderPrefs(store).pending())
+        prefs.savePending(emptyList())
+        assertEquals(emptyList<Reminder>(), ReminderPrefs(store).pending())
     }
 
     @Test
-    fun `clearing forgets settings, shown reminders and the next one`() {
+    fun `the last sync time is kept`() {
+        val prefs = ReminderPrefs(store)
+        prefs.saveLastSynced(at(14, 2))
+        assertEquals(at(14, 2), ReminderPrefs(store).lastSynced())
+        prefs.saveLastSynced(null)
+        assertNull(ReminderPrefs(store).lastSynced())
+    }
+
+    @Test
+    fun `clearing forgets settings, shown and pending reminders and the sync time`() {
         val prefs = ReminderPrefs(store)
         prefs.save(everything)
         prefs.markShown(Reminder(FEED, at(9), at(12)))
-        prefs.saveNext(Reminder(NAPPY, at(9), at(12)))
+        prefs.savePending(listOf(Reminder(NAPPY, at(9), at(12))))
+        prefs.saveLastSynced(at(9))
         prefs.clear()
         assertEquals(ReminderSettings(), prefs.settings.value)
         val reopened = ReminderPrefs(store)
         assertEquals(ReminderSettings(), reopened.settings.value)
         assertEquals(emptySet<Pair<ReminderKind, java.time.LocalDateTime>>(), reopened.shown())
-        assertNull(reopened.next())
+        assertEquals(emptyList<Reminder>(), reopened.pending())
+        assertNull(reopened.lastSynced())
     }
 }

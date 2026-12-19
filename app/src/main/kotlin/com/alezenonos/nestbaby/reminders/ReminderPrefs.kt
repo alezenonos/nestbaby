@@ -38,8 +38,8 @@ class PreferenceKeyValues(
 }
 
 /**
- * This phone's reminder settings, the gaps it has already reminded about, and the next reminder it has
- * set an alarm for. None of it is synced.
+ * This phone's reminder settings, the gaps it has already reminded about, the reminders still to show and
+ * when it last synced. None of it is synced to the server.
  */
 class ReminderPrefs(
     private val store: KeyValues,
@@ -68,24 +68,31 @@ class ReminderPrefs(
     /** Records that [reminder] was shown, replacing the earlier gap of its kind. */
     fun markShown(reminder: Reminder) = store.put(SHOWN + reminder.kind.name, reminder.since.toString())
 
-    /** The reminder an alarm is set for, or null if none is. */
-    fun next(): Reminder? {
-        val kind = store.get(NEXT_KIND)
-        val since = store.get(NEXT_SINCE)
-        val at = store.get(NEXT_AT)
-        return if (kind == null || since == null || at == null) {
-            null
-        } else {
-            Reminder(ReminderKind.valueOf(kind), LocalDateTime.parse(since), LocalDateTime.parse(at))
-        }
-    }
+    /** The reminders worked out from the latest entries and not shown yet, soonest first. */
+    fun pending(): List<Reminder> =
+        store
+            .get(PENDING)
+            ?.lines()
+            ?.filter { it.isNotEmpty() }
+            ?.map { line ->
+                val (kind, since, at) = line.split(SEPARATOR)
+                Reminder(ReminderKind.valueOf(kind), LocalDateTime.parse(since), LocalDateTime.parse(at))
+            }.orEmpty()
 
-    /** Keeps [reminder] as the one an alarm is set for; null forgets it. */
-    fun saveNext(reminder: Reminder?) {
-        store.put(NEXT_KIND, reminder?.kind?.name)
-        store.put(NEXT_SINCE, reminder?.since?.toString())
-        store.put(NEXT_AT, reminder?.at?.toString())
-    }
+    /** Keeps [reminders] as the pending ones, so an alarm can show them while the app is closed. */
+    fun savePending(reminders: List<Reminder>) =
+        store.put(
+            PENDING,
+            reminders
+                .joinToString("\n") { listOf(it.kind.name, it.since, it.at).joinToString(SEPARATOR) }
+                .ifEmpty { null },
+        )
+
+    /** When this phone last finished a sync, or null if it never has. */
+    fun lastSynced(): LocalDateTime? = store.get(LAST_SYNCED)?.let(LocalDateTime::parse)
+
+    /** Records when this phone last finished a sync. */
+    fun saveLastSynced(at: LocalDateTime?) = store.put(LAST_SYNCED, at?.toString())
 
     /** Forgets everything, as when the parent signs out. */
     fun clear() {
@@ -112,8 +119,8 @@ class ReminderPrefs(
         const val QUIET_FROM = "quiet_from"
         const val QUIET_TO = "quiet_to"
         const val SHOWN = "shown_"
-        const val NEXT_KIND = "next_kind"
-        const val NEXT_SINCE = "next_since"
-        const val NEXT_AT = "next_at"
+        const val PENDING = "pending"
+        const val LAST_SYNCED = "last_synced"
+        const val SEPARATOR = "|"
     }
 }
