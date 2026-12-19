@@ -57,7 +57,11 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             Setting("Bring in your history", "Import records from another baby app")
         }
         Group("This phone") {
-            Setting("Reminders", "Feed after 3 h · nudge after 6 h · quiet at night")
+            if (family == null) {
+                Setting("Reminders", "Feed after 3 h · nudge after 6 h · quiet at night")
+            } else {
+                Setting("Reminders", family.reminders, onClick = family.onReminders)
+            }
             if (family == null) {
                 Setting("Sync", "Not connected in this draft: entries stay on this phone until you close the app")
             }

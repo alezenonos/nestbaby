@@ -94,7 +94,7 @@ fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("s
 fun FamilyTabLiveInviteScreenshot() =
     NestBabyTheme {
         val invite = LiveInvite("Invite code active · ends in 2 days", message = null, onCancel = {})
-        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite))
+        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite = invite))
     }
 
 @PreviewTest
@@ -104,5 +104,5 @@ fun FamilyTabCancelFailedScreenshot() =
     NestBabyTheme {
         val message = "You need a connection for this. Check it and try again."
         val invite = LiveInvite("Invite code active · ends in under an hour", message, onCancel = {})
-        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite))
+        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite = invite))
     }
