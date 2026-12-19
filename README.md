@@ -105,6 +105,11 @@ and the full `ci`, the schema tests, the emulator tests and the two-phone sync t
 to `main`. To run the full set on a branch
 before merging, start the CI workflow by hand (Actions > CI > Run workflow).
 
+`scripts/local-ci.sh` runs the same suites one by one on your machine, skips with a reason any it
+cannot run there (no Postgres, no KVM, live services), and posts the results as one comment on the
+branch's pull request: 🟢 passed, 🔴 failed, 🟠 skipped. Each run updates that comment, which names
+the commit and says it is a local run, not GitHub CI. `--no-post` only prints the table.
+
 | Command | What it checks |
 |---|---|
 | `./gradlew ci` | Every Gradle check below. GitHub Actions runs it on every push to `main` |
@@ -140,6 +145,7 @@ settings.gradle.kts        Modules and repositories
 .github/                   CI workflow, Dependabot, code owners, issue and pull request templates
 supabase/migrations/       Backend database schema, applied in file-name order
 supabase/tests/            Backend schema tests (run.sh)
+scripts/local-ci.sh        Runs every suite locally and posts the results on the pull request
 powersync/sync-config.yaml Which rows each signed-in phone downloads
 docs/superpowers/          Design documents and plans
 docs/assurance/            How the work is assured: risk tier, controls and their status

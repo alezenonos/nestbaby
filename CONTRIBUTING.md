@@ -21,9 +21,9 @@ These live in one place each; read them, don't expect this file to restate them:
 
 1. **One branch = one focused change.** No bundling unrelated changes. Name it `feat/…`, `fix/…`,
    `chore/…`, `docs/…` or `test/…`.
-2. **Green locally** (reproduce CI):
+2. **Green locally** (reproduce CI and post the results on the pull request):
    ```bash
-   ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew ci
+   ANDROID_HOME="$HOME/Library/Android/sdk" scripts/local-ci.sh
    ```
 3. **Run `code-review-skill` over the diff** and resolve blocking and important findings.
 4. **Leave a task report** under [`docs/reports/`](docs/reports/) (from `_TEMPLATE.md`): decisions,
