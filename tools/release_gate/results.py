@@ -33,9 +33,10 @@ def summarise(source, out_file, step):
     cases = []
     if source:
         cases = gate.read_suite("results", "STATIC", source).cases
-        # A wrong path, or a test filter that matched nothing, must not look like a suite that ran.
-        if not cases:
-            cases.append(gate.Case("no test results found", "job step", "failed"))
+        # A wrong path, a test filter that matched nothing, or tests that were all skipped must
+        # not look like a suite that ran once the step's own result is added.
+        if all(case.outcome == "skipped" for case in cases):
+            cases.append(gate.Case("no test ran", "job step", "failed"))
     if step:
         name, outcome = step
         if outcome not in STEP_OUTCOMES:

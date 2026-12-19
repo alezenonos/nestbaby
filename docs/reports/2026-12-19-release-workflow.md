@@ -26,7 +26,7 @@ must not pass on a skip.
 |----------|---------|--------|-----|------------|
 | Trigger | Every push to main; version tags; by hand | Version tags (`v*`) and by hand with a version | Saves Actions minutes; a hand-started run checks a branch before tagging | Design, approved 2026-12-18 |
 | Reuse ci.yml or a new workflow | Add release conditions to ci.yml; separate `release.yml` | Separate workflow | CI's skip-on-missing-secret and pull-request rules must not leak into the gate | Agent |
-| What a job hands the gate | Raw result folders; a summary | A summary per job (`results.py`): test name, class, outcome, plus the job step's own outcome; an empty results folder becomes a failed test | The sync test's raw results can hold the test accounts' passwords; Lint, detekt or mutation failures write no test results, so the step outcome carries them | Agent |
+| What a job hands the gate | Raw result folders; a summary | A summary per job (`results.py`): test name, class, outcome, plus the job step's own outcome; results with no test that ran become a failed test | The sync test's raw results can hold the test accounts' passwords; Lint, detekt or mutation failures write no test results, so the step outcome carries them | Agent |
 | Missing secret in the release | Skip with a warning; fail | Fail | A release needs the two-phone test to have run | Design |
 | Schema suite granularity | Per test; one result for the run | One result for the run for now | The schema runner writes no per-test results; per-test output comes with the labelling PR | Agent |
 | Gate job when a suite fails | Skip; run anyway | Run anyway (`if: always()`) | The report then says what blocked the release | Agent |
@@ -45,7 +45,7 @@ must not pass on a skip.
 
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
-| Summariser and gate rules | `python3 -m unittest discover -s tools/release_gate -v` | All pass | 59 passed | ISOLATED | PASS |
+| Summariser and gate rules | `python3 -m unittest discover -s tools/release_gate -v` | All pass | 60 passed | ISOLATED | PASS |
 | Summary drops secrets | `test_keeps_only_names_classnames_and_outcomes` (a result file holding a password) | Password absent from the summary | Absent | ISOLATED | PASS |
 | Workflow files are valid | `actionlint` 1.7.7 on `release.yml` and `ci.yml` | No findings | No findings | STATIC | PASS |
 | Job-to-gate hand-off | Local run: summaries for checks and emulator, a failed schema step, no sync folder, then `gate.py` with the workflow's arguments | Exit 1; sync and schema named; claims BLOCKED | As expected | ISOLATED | PASS |

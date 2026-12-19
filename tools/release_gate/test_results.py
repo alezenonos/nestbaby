@@ -51,8 +51,20 @@ class Summarise(unittest.TestCase):
         # A wrong path or a filter matching nothing must not pass as a suite that ran.
         results.summarise(self.root / "nothing-here", self.out, ("sync test", "success"))
         self.assertEqual(self.cases(), [
-            ("no test results found", "job step", "failed"),
+            ("no test ran", "job step", "failed"),
             ("sync test", "job step", "passed"),
+        ])
+
+    def test_results_where_every_test_was_skipped_are_a_failed_test(self):
+        source = self.root / "raw"
+        source.mkdir()
+        (source / "r.xml").write_text(
+            '<testsuite><testcase name="a" classname="T"><skipped/></testcase></testsuite>')
+        results.summarise(source, self.out, ("emulator tests", "success"))
+        self.assertEqual(self.cases(), [
+            ("a", "T", "skipped"),
+            ("no test ran", "job step", "failed"),
+            ("emulator tests", "job step", "passed"),
         ])
 
     def test_a_successful_step_is_a_passed_test(self):
