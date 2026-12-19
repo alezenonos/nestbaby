@@ -33,6 +33,10 @@ class FamilyFlowTest {
         override suspend fun createInvitation(familyId: String) = answer("createInvitation $familyId")
 
         override suspend fun join(code: String) = answer("join $code").result
+
+        override suspend fun inviteStatus(familyId: String) = answer("inviteStatus $familyId")
+
+        override suspend fun cancelInvite(familyId: String) = answer("cancelInvite $familyId").result
     }
 
     private val service = FakeService()

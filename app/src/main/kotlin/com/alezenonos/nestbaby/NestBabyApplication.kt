@@ -3,9 +3,17 @@ package com.alezenonos.nestbaby
 import android.app.Application
 import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.family.FamilyFlow
+import com.alezenonos.nestbaby.family.InviteStatus
+import com.alezenonos.nestbaby.family.JoinNotices
+import com.alezenonos.nestbaby.family.PhoneSeenMembers
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.refusalMessage
+import com.alezenonos.nestbaby.reminders.AndroidAlarms
+import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
+import com.alezenonos.nestbaby.reminders.ReminderPrefs
+import com.alezenonos.nestbaby.reminders.ReminderScheduler
+import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
@@ -13,9 +21,13 @@ import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Logging
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * Holds what must outlive a screen rotation: the backend connection, the account and family screens'
@@ -28,7 +40,35 @@ class NestBabyApplication : Application() {
     val backend: Backend? by lazy {
         BackendConfig
             .from(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, BuildConfig.POWERSYNC_URL)
-            ?.let { config -> Backend(this, config).also { it.start(scope) } }
+            ?.let { config ->
+                Backend(this, config).also {
+                    it.start(scope)
+                    followForReminders(it)
+                }
+            }
+    }
+
+    /** This phone's reminder settings and what it has shown, kept apart from the family's data. */
+    private val reminderPrefs: ReminderPrefs by lazy {
+        ReminderPrefs(PreferenceKeyValues(getSharedPreferences("reminders", MODE_PRIVATE)))
+    }
+
+    /** This phone's reminder alarm, kept in step with its entries, its settings and its last sync. */
+    val reminders: ReminderScheduler by lazy {
+        ReminderScheduler(reminderPrefs, AndroidAlarms(this), LocalDateTime::now)
+    }
+
+    /**
+     * Keeps the reminders told of each finished sync, for the offline line, and forgets this phone's
+     * reminders when the parent signs out. Not in [reminders] itself: an alarm that rings while the app
+     * is closed must not start the backend.
+     */
+    private fun followForReminders(backend: Backend) {
+        // On the main thread, like the alarm and the screens, so a sign-out cannot interleave with an update.
+        scope.launch(Dispatchers.Main) { backend.lastSyncedAt.collect { reminders.synced(it) } }
+        scope.launch(Dispatchers.Main) {
+            backend.authState.filter { it == AuthState.SignedOut }.collect { reminders.clear() }
+        }
     }
 
     /** The signed-out screens' state; null without a [backend]. */
@@ -47,21 +87,26 @@ class NestBabyApplication : Application() {
      */
     private val logging: Logging? by lazy {
         backend?.let {
+            val contexts = logContexts(it.authState, it::familyView)
+            val store = DatabaseEntryStore(PowerSyncEntryTable(it.database), contexts, scope)
+            scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
             Logging(
-                DatabaseEntryStore(PowerSyncEntryTable(it.database), logContexts(it.authState, it::familyView), scope),
+                store,
                 // Once each: the backend replays its recent refusals to every new listener.
                 it.rejectedChanges.events
                     .mapNotNull(::refusalMessage)
                     .deliveredOnce(scope),
+                reminders,
             )
         }
     }
 
     /** What the signed-in app's screens work over; null without a [backend]. */
     val flows: Flows? by lazy {
-        val account = accountFlow
-        val family = familyFlow
-        val entries = logging
-        if (account != null && family != null && entries != null) Flows(account, family, entries) else null
+        val service = backend?.family ?: return@lazy null
+        val account = accountFlow ?: return@lazy null
+        val family = familyFlow ?: return@lazy null
+        val entries = logging ?: return@lazy null
+        Flows(account, family, entries, InviteStatus(service, scope), JoinNotices(PhoneSeenMembers(this)))
     }
 }

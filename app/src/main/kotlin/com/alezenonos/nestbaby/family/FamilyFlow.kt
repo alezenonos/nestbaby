@@ -14,7 +14,7 @@ private const val BAD_CODE = "This code doesn't work. Ask for a new one."
 private const val IN_FAMILY = "You are already in a family."
 
 /** What the parent reads after [result]; null when there is nothing to say. */
-private fun messageFor(result: FamilyResult): String? =
+internal fun messageFor(result: FamilyResult): String? =
     when (result) {
         FamilyResult.DONE -> null
         FamilyResult.BAD_CODE -> BAD_CODE

@@ -28,8 +28,9 @@ The first release covers, in priority order:
 | Memories | Free-form moments: a first smile, a first word, any family moment |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
+| Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Feed and nappy reminders, importing history from another baby app, and photos come next. The full
+Importing history from another baby app, and photos come next. The full
 scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
@@ -43,8 +44,10 @@ changed it, and to edit or delete it. Without backend settings it runs over samp
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
 instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
 creates the baby's profile or joins with an invite code, and the Family tab shows the real parents
-and baby, makes invite codes and signs out. What a parent in a family logs is saved in the phone's
-synced database and reaches the other parent's phone; each phone shows times on its own clock.
+and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
+signs out. A parent is told when someone new joins the family. What a parent in a family logs is
+saved in the phone's synced database and reaches the other parent's phone; each phone shows times
+on its own clock.
 
 Underneath the screens:
 
