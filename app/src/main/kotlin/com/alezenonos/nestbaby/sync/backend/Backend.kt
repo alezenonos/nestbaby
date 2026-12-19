@@ -3,6 +3,11 @@ package com.alezenonos.nestbaby.sync.backend
 import android.content.Context
 import com.alezenonos.nestbaby.account.AccountService
 import com.alezenonos.nestbaby.account.familyAnswer
+import com.alezenonos.nestbaby.family.ChildRow
+import com.alezenonos.nestbaby.family.FamilyService
+import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.family.MemberRow
+import com.alezenonos.nestbaby.family.familyView
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.PendingUploads
@@ -59,6 +64,9 @@ class Backend(
     /** Creating an account, confirming its email, signing in and resetting a password. */
     val accounts: AccountService = BackendAccounts(client)
 
+    /** Creating a family, inviting the other parent and joining with a code. */
+    val family: FamilyService = BackendFamily(client)
+
     /** Changes the backend refused; the screens tell the parent about them. */
     val rejectedChanges = RejectedChanges()
 
@@ -107,6 +115,33 @@ class Backend(
         return combine(memberships, synced) { counts, isSynced ->
             familyAnswer(hasMembership = counts.sum() > 0, synced = isSynced)
         }.distinctUntilChanged()
+    }
+
+    /** [userId]'s family, its baby and its parents, from the phone's copy; null until they are there. */
+    fun familyView(userId: String): Flow<FamilyView?> {
+        val members =
+            database.watch(
+                "SELECT family_id, user_id, role, status, joined_at, display_name FROM family_member",
+            ) { row ->
+                MemberRow(
+                    familyId = row.getString(0).orEmpty(),
+                    userId = row.getString(1).orEmpty(),
+                    role = row.getString(2).orEmpty(),
+                    status = row.getString(3).orEmpty(),
+                    joinedAt = row.getString(4).orEmpty(),
+                    displayName = row.getString(5).orEmpty(),
+                )
+            }
+        val children =
+            database.watch("SELECT id, family_id, name, birth_date FROM child") { row ->
+                ChildRow(
+                    id = row.getString(0).orEmpty(),
+                    familyId = row.getString(1).orEmpty(),
+                    name = row.getString(2).orEmpty(),
+                    birthDate = row.getString(3).orEmpty(),
+                )
+            }
+        return combine(members, children) { m, c -> familyView(userId, m, c) }.distinctUntilChanged()
     }
 
     /** Starts syncing again after [disconnect], keeping the phone's copy. */

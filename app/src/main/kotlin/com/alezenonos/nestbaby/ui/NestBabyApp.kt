@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
@@ -64,11 +65,18 @@ import java.time.LocalDateTime
 
 private const val TICK_MILLIS = 1_000L
 
-/** What the tabs show: the time, the log and any feed being timed. */
+/** What the tabs show: the time, the log, any feed being timed and the signed-in parent's family. */
 internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val feed: RunningFeed?,
+    val family: FamilyTab? = null,
+)
+
+/** What the app opens on: the [tab], and a [feed] already being timed. Tests and previews set these. */
+class Start(
+    val tab: Tab = Tab.TODAY,
+    val feed: RunningFeed? = null,
 )
 
 /**
@@ -85,14 +93,15 @@ class Logging(
  * sample entries held in memory when there is none.
  *
  * [clock] gives the current time; screenshot tests pass a fixed one. [ticking] refreshes it every
- * second so timers move; tests turn it off.
+ * second so timers move; tests turn it off. [family] is the signed-in parent's real family; without
+ * it the header and the Family tab show the sample.
  */
 @Composable
 fun NestBabyApp(
     clock: () -> LocalDateTime = LocalDateTime::now,
     ticking: Boolean = true,
-    startTab: Tab = Tab.TODAY,
-    startFeed: RunningFeed? = null,
+    start: Start = Start(),
+    family: FamilyTab? = null,
     logging: Logging? = null,
 ) {
     var now by remember { mutableStateOf(clock()) }
@@ -110,12 +119,12 @@ fun NestBabyApp(
     val active = logging?.store ?: sample
     val refusals = logging?.refusals ?: emptyFlow()
     val book by active.book.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(startTab) }
+    var tab by rememberSaveable { mutableStateOf(start.tab) }
     var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
-    var feed by rememberSaveable { mutableStateOf(startFeed) }
+    var feed by rememberSaveable { mutableStateOf(start.feed) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val shown = Shown(now, book, feed)
+    val shown = Shown(now, book, feed, family)
     val open = form
     val entry = opened?.let(book::find)
     val snackbar = remember { SnackbarHostState() }
@@ -245,7 +254,7 @@ private fun MainScreen(
     val (now, book) = shown
     var picking by remember { mutableStateOf(false) }
     Scaffold(
-        topBar = { Header(tab, now) },
+        topBar = { Header(tab, now, shown.family?.view) },
         bottomBar = { BottomBar(tab, onTab) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { picking = true } },
     ) { padding ->
@@ -257,7 +266,7 @@ private fun MainScreen(
                 }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES -> MemoriesScreen(sampleMemories)
-                Tab.FAMILY -> FamilyScreen()
+                Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }
     }
@@ -308,15 +317,18 @@ private fun AddButton(onClick: () -> Unit) {
 private fun Header(
     tab: Tab,
     now: LocalDateTime,
+    family: FamilyView?,
 ) {
     val today = now.toLocalDate()
+    val babyName = family?.childName ?: SampleBaby.NAME
+    val born = family?.birthDate ?: SampleBaby.born
     Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 8.dp)) {
         Row(
             modifier = Modifier.height(40.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val title = if (tab == Tab.TODAY) SampleBaby.NAME else tab.label
+            val title = if (tab == Tab.TODAY) babyName else tab.label
             Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             if (tab == Tab.TODAY) {
                 Icon(
@@ -333,7 +345,7 @@ private fun Header(
                 today.dayOfWeek.name
                     .lowercase()
                     .replaceFirstChar { it.uppercase() }
-            Text("${ageText(SampleBaby.born, today)} · $day ${dateText(today)}", fontSize = 14.sp, color = Muted)
+            Text("${ageText(born, today)} · $day ${dateText(today)}", fontSize = 14.sp, color = Muted)
         }
     }
 }

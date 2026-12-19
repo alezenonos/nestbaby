@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.alezenonos.nestbaby.ui.AppRoot
+import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.NestBabyApp
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 
@@ -18,10 +19,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as NestBabyApplication
         val backend = app.backend
-        val flow = app.accountFlow
+        val account = app.accountFlow
+        val family = app.familyFlow
         setContent {
             NestBabyTheme {
-                if (backend != null && flow != null) AppRoot(backend, flow) else NestBabyApp()
+                if (backend != null && account != null && family != null) {
+                    AppRoot(backend, Flows(account, family))
+                } else {
+                    NestBabyApp()
+                }
             }
         }
     }

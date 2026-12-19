@@ -19,7 +19,7 @@ private fun App(
     tab: Tab,
     feed: RunningFeed? = null,
 ) {
-    NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, startTab = tab, startFeed = feed) }
+    NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, start = Start(tab, feed)) }
 }
 
 @PreviewTest

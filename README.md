@@ -43,7 +43,8 @@ changed it, and to edit or delete it. It runs over sample data held in memory: n
 between runs yet. Saving entries in the phone's synced database is built (each phone shows times
 on its own clock) and is switched on once family setup lands. A build with backend
 settings opens on a welcome screen instead: create an account, confirm the email, sign in or reset
-a password.
+a password. A signed-in parent then creates the baby's profile or joins with an invite code, and
+the Family tab shows the real parents and baby, makes invite codes and signs out.
 
 Underneath the screens:
 

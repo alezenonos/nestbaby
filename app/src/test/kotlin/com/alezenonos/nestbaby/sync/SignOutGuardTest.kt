@@ -43,4 +43,10 @@ class SignOutGuardTest {
             assertEquals(SignOutResult.SignedOut, SignOutGuard(fakes, fakes).signOut(discardPending = true))
             assertTrue(fakes.signedOut)
         }
+
+    @Test
+    fun `the warning says how many changes would be lost`() {
+        assertEquals("1 change has not uploaded yet and would be lost.", lostChangesWarning(1))
+        assertEquals("3 changes have not uploaded yet and would be lost.", lostChangesWarning(3))
+    }
 }

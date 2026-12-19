@@ -10,7 +10,8 @@ of entry and an Entry screen (edit, delete) over in-memory sample data behind `E
 (`logbook/` holds the logic, `ui/` the screens). `DatabaseEntryStore` keeps entries in the synced
 database (`sync/`); the app uses it once sign-in provides a family. With backend settings the app
 opens on the account screens (`account/` holds their logic, `ui/account/` the screens,
-`sync/backend/` the adapters over the backend libraries).
+`sync/backend/` the adapters over the backend libraries), then the baby profile, invite and join
+screens (`family/`, `ui/family/`).
 
 Layout: `app/` (the application module; `src/main` sources, `src/test` unit tests,
 `src/screenshotTest` screenshot tests, `src/androidTest` integration tests),

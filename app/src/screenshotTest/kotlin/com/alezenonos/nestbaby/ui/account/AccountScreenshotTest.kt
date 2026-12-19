@@ -67,9 +67,4 @@ fun ResetPasswordScreenshot() =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun ChoiceScreenshot() = NestBabyTheme { ChoiceScreen {} }
-
-@PreviewTest
-@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
-@Composable
 fun LoadingScreenshot() = NestBabyTheme { LoadingScreen {} }

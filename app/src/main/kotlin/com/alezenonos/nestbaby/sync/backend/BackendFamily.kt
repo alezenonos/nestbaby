@@ -1,0 +1,91 @@
+package com.alezenonos.nestbaby.sync.backend
+
+import com.alezenonos.nestbaby.family.FamilyAnswer
+import com.alezenonos.nestbaby.family.FamilyResult
+import com.alezenonos.nestbaby.family.FamilyService
+import com.alezenonos.nestbaby.family.resultForError
+import com.alezenonos.nestbaby.family.resultForJoinRefusal
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.exceptions.RestException
+import io.github.jan.supabase.postgrest.postgrest
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.time.LocalDate
+import java.util.UUID
+
+/** [FamilyService] over the backend's family functions. */
+internal class BackendFamily(
+    private val client: SupabaseClient,
+) : FamilyService {
+    override suspend fun createFamily(
+        childName: String,
+        birthDate: LocalDate,
+    ): FamilyAnswer =
+        attempt {
+            val created =
+                client.postgrest
+                    .rpc(
+                        "create_family",
+                        buildJsonObject {
+                            // The phone chooses the baby's id, as it does for every synced row.
+                            put("child_id", UUID.randomUUID().toString())
+                            put("child_name", childName)
+                            put("birth_date", birthDate.toString())
+                            put("display_name", displayName())
+                        },
+                    ).decodeList<JsonObject>()
+                    .single()
+            FamilyAnswer(FamilyResult.DONE, created.text("family_id"))
+        }
+
+    override suspend fun createInvitation(familyId: String): FamilyAnswer =
+        attempt {
+            val code =
+                client.postgrest
+                    .rpc("create_invitation", buildJsonObject { put("target_family", familyId) })
+                    .decodeAs<String>()
+            FamilyAnswer(FamilyResult.DONE, code)
+        }
+
+    override suspend fun join(code: String): FamilyResult =
+        attempt {
+            val answer =
+                client.postgrest
+                    .rpc(
+                        "accept_invitation",
+                        buildJsonObject {
+                            put("code", code)
+                            put("display_name", displayName())
+                        },
+                    ).decodeList<JsonObject>()
+                    .single()
+            FamilyAnswer(resultForJoinRefusal(answer.text("refusal")))
+        }.result
+
+    /** The name given at sign-up; an account from before names were asked for gets a placeholder. */
+    private fun displayName(): String =
+        client.auth
+            .currentUserOrNull()
+            ?.userMetadata
+            ?.text(DISPLAY_NAME_KEY)
+            ?.takeIf { it.isNotBlank() } ?: "Parent"
+
+    private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
+    private suspend fun attempt(call: suspend () -> FamilyAnswer): FamilyAnswer =
+        try {
+            call()
+        } catch (refused: RestException) {
+            FamilyAnswer(resultForError(refused.error))
+        } catch (_: HttpRequestException) {
+            FamilyAnswer(FamilyResult.OFFLINE)
+        } catch (_: HttpRequestTimeoutException) {
+            FamilyAnswer(FamilyResult.OFFLINE)
+        }
+}

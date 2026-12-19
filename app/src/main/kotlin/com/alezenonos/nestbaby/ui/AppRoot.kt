@@ -1,50 +1,120 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import com.alezenonos.nestbaby.account.AccountFlow
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.alezenonos.nestbaby.account.AccountScreen
 import com.alezenonos.nestbaby.account.Landing
 import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
+import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.sync.AuthState
+import com.alezenonos.nestbaby.sync.SignOutGuard
+import com.alezenonos.nestbaby.sync.SignOutResult
 import com.alezenonos.nestbaby.sync.backend.Backend
+import com.alezenonos.nestbaby.sync.lostChangesWarning
 import com.alezenonos.nestbaby.ui.account.AccountHost
-import com.alezenonos.nestbaby.ui.account.ChoiceScreen
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
+import com.alezenonos.nestbaby.ui.family.FamilyHost
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 
 /**
- * The app behind a real account: the welcome and sign-in screens for a signed-out parent, and the
- * tabs once they are in a family. [flow] holds the signed-out screens' state.
+ * The app behind a real account: the welcome and sign-in screens for a signed-out parent, the
+ * baby profile, invite and join screens for a parent without a family, and the tabs once they are
+ * in one.
  */
 @Composable
 fun AppRoot(
     backend: Backend,
-    flow: AccountFlow,
+    flows: Flows,
 ) {
     // Not the raw state: offline, a failed session refresh must not take a signed-in parent off Today.
     val known = remember { backend.authState.runningFold(AuthState.Unknown, ::lastKnown) }
     val auth by known.collectAsState(AuthState.Unknown)
     val userId = (auth as? AuthState.SignedIn)?.userId
     val inFamily by remember(userId) { userId?.let(backend::inFamily) ?: flowOf(null) }.collectAsState(null)
-    val scope = rememberCoroutineScope()
-    val signOut: () -> Unit = { scope.launch { backend.endSession() } }
+    val view by remember(userId) { userId?.let(backend::familyView) ?: flowOf(null) }.collectAsState(null)
+    val family by flows.family.state.collectAsState()
+    val signOut = signOutWithWarning(backend)
 
     val landing = landing(auth, inFamily)
     // Once signed in, start from the welcome screen the next time this phone is signed out. Not
     // while loading: a rotation passes through loading and must keep the screen being filled in.
-    LaunchedEffect(userId) { if (userId != null) flow.show(AccountScreen.Welcome) }
+    LaunchedEffect(userId) { if (userId != null) flows.account.show(AccountScreen.Welcome) }
+    // Likewise the family screens start from the choice for the next parent without a family. Run
+    // again when a request finishes: the tabs can appear before the answer that opens the invite screen.
+    LaunchedEffect(landing, family.busy) {
+        when (landing) {
+            Landing.TODAY -> flows.family.tabsShowing()
+            Landing.WELCOME -> flows.family.show(FamilyStep.Choice)
+            else -> Unit
+        }
+    }
+    // Over the tabs, done goes back to them; before them, it waits for the family's log.
+    val inviteDone = { if (landing == Landing.TODAY) flows.family.show(FamilyStep.Choice) else flows.family.finish() }
+    val familyHost: @Composable () -> Unit = {
+        FullScreen { FamilyHost(flows.family, onInviteDone = inviteDone, onSignOut = signOut) }
+    }
     when (landing) {
-        Landing.TODAY -> NestBabyApp()
-        Landing.WELCOME -> FullScreen { AccountHost(flow, System::currentTimeMillis) }
-        Landing.CHOICE -> FullScreen { ChoiceScreen(onSignOut = signOut) }
+        Landing.TODAY -> {
+            val tab =
+                view?.let {
+                    val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
+                    FamilyTab(it, onInvite = { flows.family.show(invite) }, onSignOut = signOut)
+                }
+            // The tabs stay underneath the invite screen, so what they hold (the open tab, a
+            // running feed) is still there when the parent comes back.
+            Box(modifier = Modifier.fillMaxSize()) {
+                NestBabyApp(family = tab)
+                if (family.step is FamilyStep.Invite) familyHost()
+            }
+        }
+        Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
+        Landing.CHOICE -> familyHost()
         Landing.LOADING -> FullScreen { LoadingScreen(onSignOut = signOut.takeIf { userId != null }) }
+    }
+}
+
+/**
+ * Signs the parent out, asking first when changes that have not uploaded would be lost (sync
+ * design, "On the phone").
+ */
+@Composable
+private fun signOutWithWarning(backend: Backend): () -> Unit {
+    val scope = rememberCoroutineScope()
+    val guard = remember(backend) { SignOutGuard(backend, backend) }
+    var waiting by remember { mutableStateOf<Int?>(null) }
+    waiting?.let { count ->
+        AlertDialog(
+            onDismissRequest = { waiting = null },
+            title = { Text("Sign out?") },
+            text = { Text(lostChangesWarning(count)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    waiting = null
+                    scope.launch { guard.signOut(discardPending = true) }
+                }) { Text("Sign out anyway") }
+            },
+            dismissButton = { TextButton(onClick = { waiting = null }) { Text("Cancel") } },
+        )
+    }
+    return {
+        scope.launch {
+            val result = guard.signOut(discardPending = false)
+            if (result is SignOutResult.WouldLose) waiting = result.count
+        }
     }
 }
