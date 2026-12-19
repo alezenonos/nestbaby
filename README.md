@@ -1,15 +1,76 @@
 # nestbaby
 
 [![CI](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alezenonos/nestbaby/actions/workflows/ci.yml)
+![Platform: Android 8.0+](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84)
+![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
-nestbaby is an Android app for mothers and fathers to keep track of a baby's food, nappies and
-medicine. It is a clickable draft: Today, Timeline, Memories and Family tabs, a breastfeed timer,
-and forms for breastfeeds, bottles, solids, nappies, medicine, temperature and vaccines. Tapping
-an entry opens it to see who logged it and who last changed it, and to edit or delete it. It runs
-over sample data held in memory: nothing is saved between runs yet, and there is no sign-in or
-sync.
+A baby log for both parents. Each parent records feeds, nappies, medicine and the family's
+memories on their own phone, and both see the same baby's timeline, online or offline.
 
-## Requirements
+- [What it does](#what-it-does)
+- [Status](#status)
+- [Privacy](#privacy)
+- [Getting started](#getting-started)
+- [Checks](#checks)
+- [Project layout](#project-layout)
+- [Contributing](#contributing)
+- [Licence](#licence)
+
+## What it does
+
+The first release covers, in priority order:
+
+| Area | What a parent can log |
+|---|---|
+| Feeding | Bottle (amount, formula or expressed milk), breastfeeding (side and duration) and solids, timed live or entered afterwards |
+| Nappies | Wet, dirty, both or dry, with a rash flag and a note |
+| Health | Medicine and dose, temperature and vaccines |
+| Memories | Free-form moments: a first smile, a first word, any family moment |
+| Family | One account per parent, one shared baby, and a timeline that shows who logged what |
+| Offline use | Every entry is saved on the phone first and syncs when there is a connection |
+
+Feed and nappy reminders, importing history from another baby app, and photos come next. The full
+scope, including what nestbaby will not do, is in
+[the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
+[the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
+
+## Status
+
+Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
+Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
+medicine, temperature and vaccines. Tapping an entry opens it to see who logged it and who last
+changed it, and to edit or delete it. It runs over sample data held in memory: nothing is saved
+between runs yet, and the screens are not yet connected to sign-in or sync.
+
+Underneath the screens:
+
+- The sign-in and sync layer (`sync/`) is in place and proved by a two-phone test against the real
+  backend.
+- The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
+  `powersync/`).
+- The reader that turns another baby app's export file into nestbaby entries (`importing/`) and the
+  food and formula pick-lists (`feeding/`) are ready for the screens that will use them.
+
+Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
+assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in
+[`docs/reports/`](docs/reports/).
+
+## Privacy
+
+nestbaby holds a family's private records, so the defaults are strict:
+
+- Android backups and device-to-device transfers are off (`android:allowBackup="false"` and the
+  rule files in `app/src/main/res/xml/`).
+- The backend runs in the EU, and its access rules let each parent read only their own family's
+  records.
+- Real family data, exports and keys are never committed. Tests use made-up data, and the backend
+  settings stay outside the repository (see [Build and run](#build-and-run)).
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Getting started
+
+### Requirements
 
 - JDK 21. The build declares a Java 21 toolchain, so Gradle uses an installed JDK 21 even when
   another JDK runs Gradle itself.
@@ -19,7 +80,7 @@ sync.
   `sdk.dir=/path/to/Android/sdk` (Android Studio writes this file when it opens the project).
   Without it the build fails with `SDK location not found`.
 
-## Getting started
+### Build and run
 
 Open the project in Android Studio and run the `app` configuration, or use the command line:
 
@@ -34,6 +95,8 @@ service's address. Put them in `~/.gradle/gradle.properties` (never in the repo)
 environment variables `NESTBABY_SUPABASE_URL`, `NESTBABY_SUPABASE_PUBLISHABLE_KEY` and
 `NESTBABY_POWERSYNC_URL`. Without them the app builds but cannot connect.
 
+The app needs Android 8.0 (API 26) or later.
+
 ## Checks
 
 `./gradlew ci` runs every Gradle check below in one go; run it before every push. To keep
@@ -41,6 +104,11 @@ pull-request checks fast, GitHub runs the lighter `ciQuick` and the schema tests
 and the full `ci`, the schema tests, the emulator tests and the two-phone sync test on every push
 to `main`. To run the full set on a branch
 before merging, start the CI workflow by hand (Actions > CI > Run workflow).
+
+`scripts/local-ci.sh` runs the same suites one by one on your machine, skips with a reason any it
+cannot run there (no Postgres, no KVM, live services), and posts the results as one comment on the
+branch's pull request: 🟢 passed, 🔴 failed, 🟠 skipped. Each run updates that comment, which names
+the commit and says it is a local run, not GitHub CI. `--no-post` only prints the table.
 
 | Command | What it checks |
 |---|---|
@@ -72,25 +140,31 @@ app/                       The Android application module
   src/screenshotTestDefaultDebug/reference/  Reference images for them
 config/detekt/             detekt rule overrides
 gradle/libs.versions.toml  Every dependency and plugin version
-build.gradle.kts           Root build file; defines the ci task
+build.gradle.kts           Root build file; defines the ci and ciQuick tasks
 settings.gradle.kts        Modules and repositories
 .editorconfig              ktlint settings
-.github/workflows/ci.yml   CI: runs ./gradlew ci
+.github/                   CI workflow, Dependabot, code owners, issue and pull request templates
 supabase/migrations/       Backend database schema, applied in file-name order
 supabase/tests/            Backend schema tests (run.sh)
+scripts/local-ci.sh        Runs every suite locally and posts the results on the pull request
 powersync/sync-config.yaml Which rows each signed-in phone downloads
 tools/release_gate/        Release gate script and its tests
 docs/releases/             Per-version sign-offs and QA records the release gate reads
+docs/superpowers/          Design documents and plans
+docs/assurance/            How the work is assured: risk tier, controls and their status
 docs/reports/              One report per task
 CLAUDE.md                  Conventions for coding agents
 CONTRIBUTING.md            How to contribute
+SECURITY.md                How to report a security problem
 ```
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md): one branch per focused change, `./gradlew ci` green, a task
-report, and the pull request template filled in.
+report, and the pull request template filled in. Bugs and ideas go in
+[issues](https://github.com/alezenonos/nestbaby/issues/new/choose).
 
 ## Licence
 
-No licence has been chosen yet.
+No licence has been chosen yet, so all rights are reserved by the author: the code is public to
+read, but not to copy, change or redistribute without permission.

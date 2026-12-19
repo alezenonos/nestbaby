@@ -13,7 +13,7 @@ Layout: `app/` (the application module; `src/main` sources, `src/test` unit test
 `src/screenshotTest` screenshot tests, `src/androidTest` integration tests),
 `gradle/libs.versions.toml` (all versions), `build.gradle.kts` (root build, the `ci` task),
 `settings.gradle.kts` (modules, repositories), `config/detekt/` (detekt overrides),
-`.github/` (CI workflow, PR template, Dependabot),
+`.github/` (CI workflow, PR and issue templates, CODEOWNERS, Dependabot),
 `docs/reports/` (one report per task), `docs/superpowers/` (designs and plans).
 
 ## How to work here
@@ -79,9 +79,12 @@ then **R3**; the reason, the planned controls and their status are in
 - Integration tests (`app/src/androidTest`, JUnit 4 because the Android runner needs it) run on
   an emulator in a separate CI job: `./gradlew :app:pixel6Api36DebugAndroidTest`.
 - To keep pull-request checks fast, pull requests on GitHub run only `ciQuick` and the schema
-  tests; mutation, emulator and two-phone sync tests run on pushes to `main`. Run the full `./gradlew ci` locally before
-  every push. When a change touches the app's screens or behaviour on a device, start the CI
-  workflow by hand on the branch so the emulator tests run before the owner merges.
+  tests; mutation, emulator and two-phone sync tests run on pushes to `main`. Before every push,
+  run `scripts/local-ci.sh`: it runs each suite, including `ci`'s, and posts a table on the
+  branch's pull request (🟢 passed, 🔴 failed, 🟠 skipped, with why), updating one comment each
+  run. Before the PR exists it only prints; run it again once the PR is open. When a change
+  touches the app's screens or behaviour on a device, start the CI workflow by hand on the branch
+  so the emulator tests run before the owner merges.
 
 ## Working principles (after Andrej Karpathy)
 

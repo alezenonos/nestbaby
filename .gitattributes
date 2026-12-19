@@ -1,0 +1,10 @@
+# Normalise line endings in the repository; check out text files with LF.
+* text=auto eol=lf
+
+# The Windows wrapper script keeps its CRLF line endings as committed.
+*.bat -text
+
+# Binary files: never diff or convert them.
+*.png binary
+*.jpg binary
+*.jar binary
