@@ -183,16 +183,19 @@ def read_qa(text):
     return QaResult(True, f"QA done on {candidate}, no blocking findings", candidate)
 
 
-def decide(results, signoff, qa, any_failed):
-    """The R2 gate rule: what blocks the release, if anything."""
-    reasons = []
+def decide(results, signoff, qa, failed_tests, missing_suites=()):
+    """The R2 gate rule: what blocks the release, if anything.
+
+    failed_tests and missing_suites name every failed test and every suite that ran no test, so
+    the report says what to look at; any of either blocks.
+    """
+    reasons = [f"suite {name} ran no tests" for name in missing_suites]
     for claim_id, result in results.items():
         if result.status in BLOCKING_ALWAYS:
             reasons.append(f"{claim_id} is {result.status}")
         elif result.status in NEEDS_SIGNOFF and claim_id not in signoff:
             reasons.append(f"{claim_id} is {result.status} and has no sign-off for this version")
-    if any_failed:
-        reasons.append("at least one test failed")
+    reasons += [f"test failed: {test}" for test in failed_tests]
     if not qa.ok:
         reasons.append(f"QA: {qa.reason}")
     return Decision(not reasons, reasons)
@@ -270,8 +273,11 @@ def main(argv):
     except (GateInputError, OSError) as error:
         print(f"release gate: input error: {error}", file=sys.stderr)
         return 2
-    any_failed = any(case.outcome == "failed" for suite in suites for case in suite.cases)
-    decision = decide(results, signoff, qa, any_failed)
+    failed_tests = [f"{suite.name}: {case.classname}.{case.name}"
+                    for suite in suites for case in suite.cases if case.outcome == "failed"]
+    missing_suites = [suite.name for suite in suites
+                      if all(case.outcome == "skipped" for case in suite.cases)]
+    decision = decide(results, signoff, qa, failed_tests, missing_suites)
     report = render_report(args.version, args.commit, claims, results, signoff, qa, decision)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(report)

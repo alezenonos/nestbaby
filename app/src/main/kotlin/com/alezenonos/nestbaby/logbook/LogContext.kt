@@ -1,0 +1,15 @@
+package com.alezenonos.nestbaby.logbook
+
+/** How the signed-in parent's own entries name them. */
+const val YOU = "You"
+
+/** Who is logging and where entries go: the signed-in parent, their family and its child. */
+interface LogContext {
+    /** The signed-in parent's user id. */
+    val authorId: String
+    val familyId: String
+    val childId: String
+
+    /** A family member's display name; an id the family does not know gives "Someone". */
+    fun nameOf(userId: String): String
+}

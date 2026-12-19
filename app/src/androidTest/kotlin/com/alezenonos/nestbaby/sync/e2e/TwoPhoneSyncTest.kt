@@ -3,10 +3,16 @@ package com.alezenonos.nestbaby.sync.e2e
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alezenonos.nestbaby.BuildConfig
+import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
+import com.alezenonos.nestbaby.logbook.DoseUnit
+import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.backend.Backend
+import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -15,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -31,6 +38,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -146,6 +154,51 @@ class TwoPhoneSyncTest {
         }
 
     @Test
+    fun aMedicineLoggedOnOnePhoneShowsOnTheOtherWithItsDose() =
+        runBlocking<Unit> {
+            val dose = Entry.Medicine(LocalDateTime.now().withNano(0), YOU, "Calpol test", "2.5", DoseUnit.ML)
+            phoneA.entryStore().add(dose)
+            val onB =
+                waitFor("phone B to show the dose") {
+                    phoneB
+                        .entryStore()
+                        .book.value
+                        .find(dose.id)
+                }
+            assertEquals("2.5 ml", onB.detail)
+            assertEquals("Medicine · Calpol test", onB.title)
+            assertEquals("Parent A", onB.by)
+            assertEquals(dose.at, onB.at)
+            phoneA.entryStore().delete(dose.id)
+        }
+
+    @Test
+    fun anEditShowsLastChangedByOnTheOtherPhone() =
+        runBlocking<Unit> {
+            val vaccine = Entry.Vaccine(LocalDateTime.now().withNano(0), YOU, "Test vaccine")
+            phoneA.entryStore().add(vaccine)
+            val onB =
+                waitFor("phone B to show the entry") {
+                    phoneB
+                        .entryStore()
+                        .book.value
+                        .find(vaccine.id)
+                }
+            phoneB.entryStore().update((onB as Entry.Vaccine).copy(name = "Test vaccine 2"), by = YOU)
+            val edited =
+                waitFor("phone A to show B's edit") {
+                    phoneA
+                        .entryStore()
+                        .book.value
+                        .find(vaccine.id)
+                        ?.takeIf { it.changedBy == "Parent B" }
+                }
+            assertEquals("Test vaccine 2", edited.detail)
+            assertEquals(YOU, edited.by)
+            phoneA.entryStore().delete(vaccine.id)
+        }
+
+    @Test
     fun signingOutClearsThePhonesCopy() =
         runBlocking<Unit> {
             assertTrue(phoneA.childCount() > 0)
@@ -159,6 +212,29 @@ class TwoPhoneSyncTest {
                 "VALUES (?, ?, ?, 'bottle', ?, 'Europe/Nicosia', ?, ?)",
             listOf(id, familyId, childId, Instant.now().toString(), """{"amount_ml":120}""", userId()),
         )
+    }
+
+    private val stores = mutableMapOf<Backend, DatabaseEntryStore>()
+
+    /** This phone's entries as the app would show them, for the test family. */
+    private suspend fun Backend.entryStore(): DatabaseEntryStore {
+        stores[this]?.let { return it }
+        val names =
+            database
+                .getAll("SELECT user_id, display_name FROM family_member WHERE family_id = ?", listOf(familyId)) {
+                    it.getString(0)!! to it.getString(1).orEmpty()
+                }.toMap()
+        val context =
+            object : LogContext {
+                override val authorId = userId()
+                override val familyId = this@TwoPhoneSyncTest.familyId
+                override val childId = this@TwoPhoneSyncTest.childId
+
+                override fun nameOf(userId: String) = names[userId] ?: "Someone"
+            }
+        // A context already known, so the store uses it before the test's first write.
+        val known = MutableStateFlow<LogContext?>(context)
+        return DatabaseEntryStore(PowerSyncEntryTable(database), known, scope).also { stores[this] = it }
     }
 
     private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id

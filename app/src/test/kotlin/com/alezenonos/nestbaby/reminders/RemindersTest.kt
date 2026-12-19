@@ -1,0 +1,210 @@
+package com.alezenonos.nestbaby.reminders
+
+import com.alezenonos.nestbaby.logbook.DoseUnit
+import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.Milk
+import com.alezenonos.nestbaby.logbook.NappyKind
+import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.reminders.ReminderKind.FEED
+import com.alezenonos.nestbaby.reminders.ReminderKind.FORGOT_FEED
+import com.alezenonos.nestbaby.reminders.ReminderKind.FORGOT_NAPPY
+import com.alezenonos.nestbaby.reminders.ReminderKind.NAPPY
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+class RemindersTest {
+    private val today = LocalDate.of(2026, 12, 19)
+    private val tomorrow = today.plusDays(1)
+
+    private fun at(
+        hour: Int,
+        minute: Int = 0,
+        day: LocalDate = today,
+    ): LocalDateTime = day.atTime(hour, minute)
+
+    private fun hours(h: Long) = Duration.ofHours(h)
+
+    private fun bottle(at: LocalDateTime) = Entry.Bottle(at, "Alex", 120, Milk.FORMULA)
+
+    private fun breastfeed(at: LocalDateTime) = Entry.Breastfeed(at, "Sam", Side.LEFT, 15)
+
+    private fun solids(at: LocalDateTime) = Entry.Solids(at, "Alex", "Carrot", 30)
+
+    private fun nappy(at: LocalDateTime) = Entry.Nappy(at, "Sam", NappyKind.WET, rash = false)
+
+    private val night = QuietHours(LocalTime.of(22, 0), LocalTime.of(7, 0))
+
+    private fun due(
+        vararg entries: Entry,
+        settings: ReminderSettings,
+        feedRunning: Boolean = false,
+        shown: Set<Pair<ReminderKind, LocalDateTime>> = emptySet(),
+    ) = dueReminders(Logbook(entries.toList()), feedRunning, settings, shown)
+
+    @Test
+    fun `a feed reminder rings the set hours after the latest feed started`() {
+        assertEquals(
+            listOf(Reminder(FEED, at(9, 15), at(12, 15))),
+            due(bottle(at(9, 15)), settings = ReminderSettings(feedAfter = hours(3))),
+        )
+    }
+
+    @Test
+    fun `breastfeeds and solids count as feeds and the latest one wins`() {
+        val settings = ReminderSettings(feedAfter = hours(3))
+        assertEquals(listOf(Reminder(FEED, at(8), at(11))), due(breastfeed(at(8)), settings = settings))
+        assertEquals(listOf(Reminder(FEED, at(8), at(11))), due(solids(at(8)), settings = settings))
+        assertEquals(
+            listOf(Reminder(FEED, at(10), at(13))),
+            due(bottle(at(7)), solids(at(10)), breastfeed(at(8)), settings = settings),
+        )
+    }
+
+    @Test
+    fun `a nappy reminder rings the set hours after the latest nappy`() {
+        assertEquals(
+            listOf(Reminder(NAPPY, at(8, 30), at(11, 30))),
+            due(nappy(at(6)), nappy(at(8, 30)), bottle(at(9)), settings = ReminderSettings(nappyAfter = hours(3))),
+        )
+    }
+
+    @Test
+    fun `forgot to log asks about feeds and nappies separately`() {
+        assertEquals(
+            listOf(Reminder(FORGOT_NAPPY, at(8, 30), at(14, 30)), Reminder(FORGOT_FEED, at(9, 15), at(15, 15))),
+            due(bottle(at(9, 15)), nappy(at(8, 30)), settings = ReminderSettings(forgotAfter = hours(6))),
+        )
+    }
+
+    @Test
+    fun `health entries never count`() {
+        val settings = ReminderSettings(feedAfter = hours(3), nappyAfter = hours(3), forgotAfter = hours(6))
+        val book =
+            due(
+                bottle(at(9)),
+                nappy(at(9)),
+                Entry.Temperature(at(11), "Alex", 378),
+                Entry.Medicine(at(12), "Sam", "Paracetamol", "2.5", DoseUnit.ML),
+                settings = settings,
+            )
+        assertEquals(
+            listOf(
+                Reminder(FEED, at(9), at(12)),
+                Reminder(NAPPY, at(9), at(12)),
+                Reminder(FORGOT_FEED, at(9), at(15)),
+                Reminder(FORGOT_NAPPY, at(9), at(15)),
+            ),
+            book,
+        )
+    }
+
+    @Test
+    fun `nothing is due when every reminder is off`() {
+        assertEquals(emptyList<Reminder>(), due(bottle(at(9)), nappy(at(9)), settings = ReminderSettings()))
+    }
+
+    @Test
+    fun `a reminder needs an entry of its kind to count from`() {
+        val settings = ReminderSettings(feedAfter = hours(3), nappyAfter = hours(3), forgotAfter = hours(6))
+        assertEquals(emptyList<Reminder>(), due(settings = settings))
+        assertEquals(
+            listOf(Reminder(NAPPY, at(9), at(12)), Reminder(FORGOT_NAPPY, at(9), at(15))),
+            due(nappy(at(9)), settings = settings),
+        )
+    }
+
+    @Test
+    fun `a running feed timer holds back feed reminders but not nappy ones`() {
+        val settings = ReminderSettings(feedAfter = hours(3), nappyAfter = hours(3), forgotAfter = hours(6))
+        assertEquals(
+            listOf(Reminder(NAPPY, at(9), at(12)), Reminder(FORGOT_NAPPY, at(9), at(15))),
+            due(bottle(at(8)), nappy(at(9)), settings = settings, feedRunning = true),
+        )
+    }
+
+    @Test
+    fun `a reminder already shown is not due again until a newer entry`() {
+        val settings = ReminderSettings(feedAfter = hours(3))
+        val shown = setOf(FEED to at(9, 15))
+        assertEquals(emptyList<Reminder>(), due(bottle(at(9, 15)), settings = settings, shown = shown))
+        assertEquals(
+            listOf(Reminder(FEED, at(11), at(14))),
+            due(bottle(at(9, 15)), bottle(at(11)), settings = settings, shown = shown),
+        )
+    }
+
+    @Test
+    fun `a shown reminder of one kind does not hide another kind from the same entry`() {
+        val settings = ReminderSettings(feedAfter = hours(3), forgotAfter = hours(6))
+        assertEquals(
+            listOf(Reminder(FORGOT_FEED, at(9), at(15))),
+            due(bottle(at(9)), settings = settings, shown = setOf(FEED to at(9))),
+        )
+    }
+
+    @Test
+    fun `a reminder whose time has passed is still due`() {
+        val yesterday = today.minusDays(1)
+        assertEquals(
+            listOf(Reminder(FEED, at(9, day = yesterday), at(12, day = yesterday))),
+            due(bottle(at(9, day = yesterday)), settings = ReminderSettings(feedAfter = hours(3))),
+        )
+    }
+
+    @Test
+    fun `reminders come soonest first`() {
+        val settings = ReminderSettings(feedAfter = hours(5), nappyAfter = hours(1))
+        assertEquals(
+            listOf(FEED, NAPPY),
+            due(bottle(at(6)), nappy(at(12)), settings = settings).map { it.kind },
+        )
+        assertEquals(
+            listOf(NAPPY, FEED),
+            due(bottle(at(9)), nappy(at(9)), settings = settings).map { it.kind },
+        )
+    }
+
+    @Test
+    fun `quiet hours move a reminder to when they end`() {
+        val settings = ReminderSettings(feedAfter = hours(3), quiet = night)
+        val morning = at(7, day = tomorrow)
+        assertEquals(listOf(Reminder(FEED, at(21, 30), morning)), due(bottle(at(21, 30)), settings = settings))
+        assertEquals(listOf(Reminder(FEED, at(19, 30), morning)), due(bottle(at(19, 30)), settings = settings))
+    }
+
+    @Test
+    fun `a reminder after midnight inside quiet hours waits until the same morning`() {
+        val settings = ReminderSettings(feedAfter = hours(1), quiet = night)
+        assertEquals(listOf(Reminder(FEED, at(3), at(7))), due(bottle(at(3)), settings = settings))
+    }
+
+    @Test
+    fun `quiet hours across midnight leave reminders outside them alone`() {
+        assertEquals(at(7), night.ringTime(at(7)))
+        assertEquals(at(21, 59), night.ringTime(at(21, 59)))
+        assertEquals(at(7, day = tomorrow), night.ringTime(at(22)))
+        assertEquals(at(7), night.ringTime(at(6, 59)))
+    }
+
+    @Test
+    fun `daytime quiet hours hold back only what falls inside them`() {
+        val nap = QuietHours(LocalTime.of(13, 0), LocalTime.of(15, 0))
+        assertEquals(at(15), nap.ringTime(at(14)))
+        assertEquals(at(15), nap.ringTime(at(13)))
+        assertEquals(at(12, 59), nap.ringTime(at(12, 59)))
+        assertEquals(at(15), nap.ringTime(at(15)))
+        assertEquals(at(16), nap.ringTime(at(16)))
+    }
+
+    @Test
+    fun `quiet hours that start and end at the same time hold nothing back`() {
+        val none = QuietHours(LocalTime.of(22, 0), LocalTime.of(22, 0))
+        assertEquals(at(22), none.ringTime(at(22)))
+        assertEquals(at(3), none.ringTime(at(3)))
+    }
+}

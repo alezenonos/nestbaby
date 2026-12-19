@@ -16,10 +16,15 @@ interface EntryStore {
     /** Saves a new [entry]. */
     fun add(entry: Entry)
 
-    /** Saves [entry] over the one with the same id, recording [by] as who changed it. */
+    /**
+     * Saves [entry] over the one with the same id, recording [by] as who changed it. [original] is the
+     * entry as the edit began, when known: a store that keeps fields apart saves only those that differ
+     * from it, so a change the other parent made meanwhile to another field is kept.
+     */
     fun update(
         entry: Entry,
         by: String,
+        original: Entry? = null,
     )
 
     /** Deletes the entry with [id]. */
@@ -38,6 +43,7 @@ class InMemoryEntryStore(
     override fun update(
         entry: Entry,
         by: String,
+        original: Entry?,
     ) = state.update { it.replace(entry.changed(by)) }
 
     override fun delete(id: String) = state.update { it.remove(id) }
