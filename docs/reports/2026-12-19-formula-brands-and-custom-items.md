@@ -79,7 +79,7 @@ the file, in inlined standard-library code.
 - Seven brands are brand only: their variations are typed until added.
 - Removing or renaming a remembered item means editing the entries that used it.
 - Formula kinds are not yet used in summaries.
-- Still open from PR 8: search does not fold the Greek final sigma.
+- Still open from PR 8: search does not fold the Greek final sigma (fixed later, see `2026-12-19-greek-final-sigma-search.md`).
 
 ## References
 

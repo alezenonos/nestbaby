@@ -320,7 +320,9 @@ private fun String.toSnake(): String =
 
 private val combiningMarks = Regex("\\p{Mn}+")
 
+/** Folds case and accents, and Greek final sigma (ς) to σ, so a search matches however it was typed. */
 internal fun String.foldForSearch(): String =
     Normalizer
         .normalize(trim().lowercase(), Normalizer.Form.NFD)
         .replace(combiningMarks, "")
+        .replace('ς', 'σ')
