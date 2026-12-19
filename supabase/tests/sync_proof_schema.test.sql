@@ -367,6 +367,40 @@ select tests.check(
   (select refusal = 'invitation is not valid' from public.accept_invitation('WRONG7', 'Carol')),
   'attempts older than an hour no longer count');
 
+-- The owner can see whether an invitation is live and withdraw it, without knowing its code.
+select tests.fails_with(
+  format('select public.invitation_status(%L)', (select value from tests.vars where name = 'family')),
+  'P0001', 'someone outside the family cannot ask whether an invitation is live');
+select set_config('request.jwt.claims', json_build_object('sub', :'bob')::text, false);
+select tests.fails_with(
+  format('select public.invitation_status(%L)', (select value from tests.vars where name = 'family')),
+  'P0001', 'only the owner can ask whether an invitation is live');
+select tests.fails_with(
+  format('select public.cancel_invitation(%L)', (select value from tests.vars where name = 'family')),
+  'P0001', 'only the owner can withdraw the invitation');
+select set_config('request.jwt.claims', json_build_object('sub', :'alice')::text, false);
+select tests.check(
+  public.invitation_status((select value::uuid from tests.vars where name = 'family')) is null,
+  'a used or expired invitation is not live');
+select public.create_invitation((select value::uuid from tests.vars where name = 'family'));
+select tests.check(
+  public.invitation_status((select value::uuid from tests.vars where name = 'family'))
+    between now() + interval '71 hours 59 minutes' and now() + interval '72 hours',
+  'a live invitation answers with when it ends, 72 hours after it was made');
+select public.cancel_invitation((select value::uuid from tests.vars where name = 'family'));
+select tests.check(
+  public.invitation_status((select value::uuid from tests.vars where name = 'family')) is null,
+  'a withdrawn invitation is not live');
+reset role;
+select tests.check(
+  (select count(*) = 0 from public.invitation
+    where used_at is null and revoked_at is null and expires_at > now()),
+  'withdrawing leaves no working code');
+select tests.check(
+  (select count(*) = 1 from public.invitation where used_at is not null and revoked_at is null),
+  'withdrawing does not touch the invitation that was used');
+set role authenticated;
+
 -- Edits, attribution and deletes ------------------------------------------------------------
 
 select set_config('request.jwt.claims', json_build_object('sub', :'bob')::text, false);

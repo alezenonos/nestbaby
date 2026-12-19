@@ -22,6 +22,9 @@ import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.family.JoinNotices
+import com.alezenonos.nestbaby.family.inviteLine
+import com.alezenonos.nestbaby.family.joinNotice
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
 import com.alezenonos.nestbaby.sync.AuthState
@@ -33,12 +36,14 @@ import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 /**
  * The app behind a real account: the welcome and sign-in screens for a signed-out parent, the
@@ -69,7 +74,12 @@ fun AppRoot(
     LaunchedEffect(landing, family.busy) {
         when (landing) {
             Landing.TODAY -> flows.family.tabsShowing()
-            Landing.WELCOME -> flows.family.show(FamilyStep.Choice)
+            // Signed out: nothing about the last parent's family stays for the next one.
+            Landing.WELCOME -> {
+                flows.family.show(FamilyStep.Choice)
+                flows.invite.forget()
+                flows.joins.forget()
+            }
             else -> Unit
         }
     }
@@ -98,6 +108,8 @@ fun AppRoot(
     }
 }
 
+private const val INVITE_TICK_MILLIS = 60_000L
+
 /**
  * The tabs over the signed-in family's entries, with [view] behind the header and the Family tab, opening
  * the form each tapped reminder asks for ([taps]). The Reminders screen opens over them.
@@ -112,11 +124,13 @@ private fun Tabs(
     val scheduler = flows.logging.reminders
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
+    val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
             val summary = settings?.let(::reminderSummary) ?: "Off"
-            FamilyTab(it, { flows.family.show(invite) }, signOut, summary, onReminders = { reminders = true })
+            val show = { flows.family.show(invite) }
+            FamilyTab(it, show, signOut, summary, onReminders = { reminders = true }, invite = live)
         }
     // A tapped reminder's form shows at once, not under the Reminders screen.
     val routed = remember(taps) { taps.onEach { reminders = false } }
@@ -125,6 +139,54 @@ private fun Tabs(
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
     }
+    view?.let { JoinedNotice(it, flows.joins) }
+}
+
+/** The family's working invite code for its owner ([owned]), asked of the server and kept current. */
+@Composable
+private fun liveInvite(
+    owned: FamilyView,
+    flows: Flows,
+): LiveInvite? {
+    val invite by flows.invite.state.collectAsState()
+    val familyState by flows.family.state.collectAsState()
+    // Refreshed every minute, so the invite's line counts down and goes when the invite ends.
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(INVITE_TICK_MILLIS)
+            now = Instant.now()
+        }
+    }
+    // Asked again when a code is made or someone joins, either of which changes the answer, and
+    // every minute until the server has answered, for a phone that was offline when it first asked.
+    val code = (familyState.step as? FamilyStep.Invite)?.code
+    val again = now.takeUnless { invite.heard }
+    LaunchedEffect(owned.familyId, owned.members.size, code, again) { flows.invite.check(owned.familyId) }
+    return invite.endsAt?.let { ends -> inviteLine(ends, now) }?.let { line ->
+        LiveInvite(line, invite.message) { flows.invite.cancel(owned.familyId) }
+    }
+}
+
+/** Tells the parent, until they tap OK, that someone new is in the family. */
+@Composable
+private fun JoinedNotice(
+    view: FamilyView,
+    joins: JoinNotices,
+) {
+    var names by remember { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(view) { names = joins.joined(view) }
+    val notice = joinNotice(names, view.childName) ?: return
+    val read = {
+        joins.acknowledge(view)
+        names = emptyList()
+    }
+    AlertDialog(
+        onDismissRequest = read,
+        title = { Text(notice.title) },
+        text = { Text(notice.text) },
+        confirmButton = { TextButton(onClick = read) { Text("OK") } },
+    )
 }
 
 /**
