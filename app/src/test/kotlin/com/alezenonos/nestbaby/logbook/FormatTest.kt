@@ -58,27 +58,27 @@ class FormatTest {
     }
 
     @Test
-    fun `a time picked after midnight for a dose before midnight lands on the day before`() {
+    fun `C3 a time picked after midnight for a dose before midnight lands on the day before`() {
         val now = LocalDate.of(2026, 12, 19).atTime(0, 10)
         assertEquals(LocalDate.of(2026, 12, 18).atTime(23, 50), timeOnDay(now.toLocalDate(), 23, 50, now))
     }
 
     @Test
-    fun `a time picked a little ahead stays today`() {
+    fun `C3 a time picked a little ahead stays today`() {
         val now = LocalDate.of(2026, 12, 18).atTime(14, 5)
         assertEquals(LocalDate.of(2026, 12, 18).atTime(14, 10), timeOnDay(now.toLocalDate(), 14, 10, now))
         assertEquals(LocalDate.of(2026, 12, 18).atTime(15, 5), timeOnDay(now.toLocalDate(), 15, 5, now))
     }
 
     @Test
-    fun `a time picked on an earlier day keeps that day`() {
+    fun `C3 a time picked on an earlier day keeps that day`() {
         val now = LocalDate.of(2026, 12, 18).atTime(14, 5)
         val old = LocalDate.of(2026, 12, 15).atTime(9, 0)
         assertEquals(LocalDate.of(2026, 12, 15).atTime(22, 30), timeOnDay(old.toLocalDate(), 22, 30, now))
     }
 
     @Test
-    fun `correcting a time that was taken as last night can bring it back to today`() {
+    fun `C3 correcting a time that was taken as last night can bring it back to today`() {
         // Codex review on PR 22: at 00:10, 23:50 goes to the day before; correcting it to 00:05 must
         // come back to today, because the form's day stays the day it opened on.
         val now = LocalDate.of(2026, 12, 19).atTime(0, 10)

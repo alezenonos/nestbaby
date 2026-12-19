@@ -211,7 +211,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'bob')::text, 
 select tests.check(
   tests.rows_in('family') + tests.rows_in('family_member') + tests.rows_in('child')
   + tests.rows_in('entry') + tests.rows_in('memory') = 0,
-  'a non-member sees no family data');
+  'C2 a non-member sees no family data');
 
 select tests.fails_with(
   format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
@@ -219,7 +219,7 @@ select tests.fails_with(
             'Europe/Nicosia', '{}', %L)$$,
          (select value from tests.vars where name = 'family'),
          (select value from tests.vars where name = 'child'), :'bob'),
-  '42501', 'a non-member cannot log into the family');
+  '42501', 'C2 a non-member cannot log into the family');
 
 update public.entry set details = '{"amount_ml": 1}'
   where id = '22222222-2222-4222-8222-222222222222';
@@ -229,7 +229,7 @@ reset role;
 select tests.check(
   (select details = '{"amount_ml": 120}' from public.entry
     where id = '22222222-2222-4222-8222-222222222222'),
-  'a non-member cannot change or delete an entry');
+  'C2 a non-member cannot change or delete an entry');
 set role authenticated;
 
 select tests.fails_with(
@@ -408,7 +408,7 @@ select tests.check(
 select tests.fails_with(
   format($$update public.entry set family_id = gen_random_uuid() where id = %L$$,
          '22222222-2222-4222-8222-222222222222'),
-  '42501', 'an entry cannot be moved to another family');
+  '42501', 'C1 C2 an entry cannot be moved to another family');
 
 select set_config('request.jwt.claims', json_build_object('sub', :'alice')::text, false);
 delete from public.entry where id = '22222222-2222-4222-8222-222222222222';
@@ -417,7 +417,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'bob')::text, 
 update public.entry set details = '{"amount_ml": 90}'
   where id = '22222222-2222-4222-8222-222222222222';
 select tests.check(tests.rows_in('entry') = 0,
-  'a delete wins: a later edit from the other phone does not bring the entry back');
+  'C4 a delete wins: a later edit from the other phone does not bring the entry back');
 
 -- The same late edit sent as an upsert of the whole row, as a phone may send it.
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
@@ -428,7 +428,7 @@ values ('22222222-2222-4222-8222-222222222222',
         'bottle', '2026-12-18 06:00+02', 'Europe/Nicosia', '{"amount_ml": 90}', :'bob')
 on conflict (id) do update set details = excluded.details;
 select tests.check(tests.rows_in('entry') = 0,
-  'a delete wins: a later upsert from the other phone does not bring the entry back');
+  'C4 a delete wins: a later upsert from the other phone does not bring the entry back');
 
 delete from public.memory where id = '33333333-3333-4333-8333-333333333333';
 insert into public.memory (id, family_id, child_id, title, occurred_on, author_id)
@@ -438,7 +438,7 @@ values ('33333333-3333-4333-8333-333333333333',
         'First smile, edited', '2026-11-20', :'bob')
 on conflict (id) do update set title = excluded.title;
 select tests.check(tests.rows_in('memory') = 0,
-  'a delete wins for memories too');
+  'C4 a delete wins for memories too');
 
 select tests.fails_with('select * from public.deleted_record', '42501',
   'deletion markers cannot be read directly');
@@ -460,7 +460,7 @@ select tests.fails_with(
             'Europe/Nicosia', '{}', %L)$$,
          (select value from tests.vars where name = 'other_family'),
          '11111111-1111-4111-8111-111111111111', :'dave'),
-  '23503', 'an entry must use a child of its own family');
+  '23503', 'C1 an entry must use a child of its own family');
 
 -- Removed members and signed-out users ------------------------------------------------------
 
@@ -472,21 +472,21 @@ select set_config('request.jwt.claims', json_build_object('sub', :'bob')::text, 
 select tests.check(
   tests.rows_in('family') + tests.rows_in('family_member') + tests.rows_in('child')
   + tests.rows_in('entry') + tests.rows_in('memory') = 0,
-  'a removed member sees nothing');
+  'C2 a removed member sees nothing');
 
 select tests.fails_with(
   format($$insert into public.memory (id, family_id, child_id, title, occurred_on, author_id)
             values (gen_random_uuid(), %L, %L, 'x', '2026-12-01', %L)$$,
          (select value from tests.vars where name = 'family'),
          (select value from tests.vars where name = 'child'), :'bob'),
-  '42501', 'a removed member cannot write');
+  '42501', 'C2 a removed member cannot write');
 
 reset role;
 set role anon;
 select set_config('request.jwt.claims', '', false);
 
 select tests.fails_with(format('select count(*) from public.%I', t), '42501',
-         format('a signed-out user cannot read %s', t))
+         format('C2 a signed-out user cannot read %s', t))
   from unnest(array['family', 'family_member', 'child', 'entry', 'memory', 'invitation']) t;
 select tests.fails_with(
   $$select public.create_family(gen_random_uuid(), 'x', '2026-01-01', 'x')$$, '42501',

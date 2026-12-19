@@ -102,7 +102,7 @@ class TwoPhoneSyncTest {
         }
 
     @Test
-    fun anEntryLoggedOfflineReachesTheOtherPhone() =
+    fun `C4_anEntryLoggedOfflineReachesTheOtherPhone`() =
         runBlocking<Unit> {
             val id = UUID.randomUUID().toString()
             phoneA.disconnect()
@@ -118,7 +118,7 @@ class TwoPhoneSyncTest {
         }
 
     @Test
-    fun aDeleteWinsOverAnEditMadeOffline() =
+    fun `C4_aDeleteWinsOverAnEditMadeOffline`() =
         runBlocking<Unit> {
             val id = UUID.randomUUID().toString()
             phoneA.logBottle(id)
@@ -137,7 +137,7 @@ class TwoPhoneSyncTest {
         }
 
     @Test
-    fun aChangeTheServerRefusesIsUndoneAndReported() =
+    fun `C4_aChangeTheServerRefusesIsUndoneAndReported`() =
         runBlocking<Unit> {
             val id = UUID.randomUUID().toString()
             // The server only accepts the first release's entry types.
@@ -154,7 +154,7 @@ class TwoPhoneSyncTest {
         }
 
     @Test
-    fun aMedicineLoggedOnOnePhoneShowsOnTheOtherWithItsDose() =
+    fun `C3_aMedicineLoggedOnOnePhoneShowsOnTheOtherWithItsDose`() =
         runBlocking<Unit> {
             val dose = Entry.Medicine(LocalDateTime.now().withNano(0), YOU, "Calpol test", "2.5", DoseUnit.ML)
             phoneA.entryStore().add(dose)
@@ -199,7 +199,7 @@ class TwoPhoneSyncTest {
         }
 
     @Test
-    fun signingOutClearsThePhonesCopy() =
+    fun `C7_signingOutClearsThePhonesCopy`() =
         runBlocking<Unit> {
             assertTrue(phoneA.childCount() > 0)
             SignOutGuard(phoneA, phoneA).signOut(discardPending = true)

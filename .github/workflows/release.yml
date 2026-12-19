@@ -124,14 +124,16 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Each check prints "ok: <what>" or fails with "FAILED: <what>"; the log keeps them for the gate.
       - name: Apply the migrations and run the schema tests
         id: run
-        run: supabase/tests/run.sh
-      # The schema runner writes no per-test results yet, so the gate sees one test for the run.
+        # An explicit bash shell adds pipefail, so a failing check still fails the step.
+        shell: bash
+        run: supabase/tests/run.sh 2>&1 | tee schema.log
       - name: Summarise the results for the gate
         if: always()
         run: >-
-          python3 tools/release_gate/results.py
+          python3 tools/release_gate/results.py --from-psql-log schema.log
           --step-name "schema tests" --step-outcome "${{ steps.run.outcome }}"
           --out results/results.xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

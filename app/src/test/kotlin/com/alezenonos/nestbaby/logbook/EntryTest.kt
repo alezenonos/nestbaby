@@ -77,7 +77,7 @@ class EntryTest {
     }
 
     @Test
-    fun `a medicine's one-line summary names the medicine with its dose`() {
+    fun `C3 a medicine's one-line summary names the medicine with its dose`() {
         assertEquals("Paracetamol 2.5 ml", Entry.Medicine(at, "You", "Paracetamol", "2.5", DoseUnit.ML).brief)
         assertEquals("37.9 °C", Entry.Temperature(at, "You", 379).brief)
     }

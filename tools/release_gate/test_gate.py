@@ -98,6 +98,31 @@ class ReadClaims(unittest.TestCase):
             gate.read_claims("# Nothing here\n")
 
 
+class PlanPartial(unittest.TestCase):
+    plan = PLAN.replace("| L2-NUM-03 | NOT_ASSESSED |",
+                        "| L2-NUM-03 | PARTIAL (ISOLATED): time zone not yet |")
+
+    def test_reads_claims_the_plan_marks_partial(self):
+        self.assertEqual(gate.partial_in_plan(self.plan), {"C3"})
+
+    def test_a_plan_without_partial_claims(self):
+        self.assertEqual(gate.partial_in_plan(PLAN), set())
+
+    def test_passing_tests_for_a_partial_claim_give_partial(self):
+        results = {"C1": gate.ClaimResult("PASS", ["t"], ["ISOLATED"]),
+                   "C3": gate.ClaimResult("PASS", ["t"], ["ISOLATED"])}
+        gate.cap_by_plan(results, {"C3"})
+        self.assertEqual(results["C1"].status, "PASS")
+        self.assertEqual(results["C3"].status, "PARTIAL")
+
+    def test_the_plan_never_raises_a_status(self):
+        for status in ("FAIL", "BLOCKED", "NOT_ASSESSED"):
+            with self.subTest(status=status):
+                results = {"C3": gate.ClaimResult(status, [], [])}
+                gate.cap_by_plan(results, {"C3"})
+                self.assertEqual(results["C3"].status, status)
+
+
 class Labels(unittest.TestCase):
     def test_one_id_leading_a_spaced_name(self):
         self.assertEqual(gate.labels("C3 a dose is shown as it was entered"), ["C3"])
@@ -166,6 +191,27 @@ class Statuses(unittest.TestCase):
         ]
         r = results_for(suites=suites)
         self.assertEqual(r["C1"].status, "BLOCKED")
+
+    def test_a_suite_whose_job_step_failed_counts_as_cut_short(self):
+        # The database checks stop at the first failure, so the checks after it never report.
+        suites = [
+            gate.Suite("unit", "ISOLATED", [gate.Case("C1 ok", "T", "passed")]),
+            gate.Suite("schema", "INTEGRATED", [gate.Case("C2 bad", "schema", "failed"),
+                                                gate.Case("schema tests", "job step", "failed")]),
+        ]
+        r = results_for(suites=suites)
+        self.assertEqual(r["C1"].status, "BLOCKED")
+        self.assertEqual(r["C2"].status, "FAIL")
+        self.assertEqual(r["C3"].status, "BLOCKED")
+
+    def test_a_failed_test_in_a_step_that_passed_does_not_block_other_claims(self):
+        suites = [
+            gate.Suite("unit", "ISOLATED", [gate.Case("C1 ok", "T", "passed"),
+                                            gate.Case("plain", "T", "failed"),
+                                            gate.Case("checks", "job step", "passed")]),
+        ]
+        r = results_for(suites=suites)
+        self.assertEqual(r["C1"].status, "PASS")
 
     def test_evidence_classes_come_from_the_suites_that_hold_the_tests(self):
         suites = [
@@ -276,6 +322,12 @@ class Decide(unittest.TestCase):
         self.assertTrue(self.decide({"C1": "PASS", "C2": "NOT_ASSESSED"},
                                     signoff={"C2": "accepted for the family release"}).allowed)
 
+    def test_partial_without_signoff_blocks(self):
+        self.assertFalse(self.decide({"C1": "PARTIAL"}).allowed)
+
+    def test_partial_with_signoff_is_allowed(self):
+        self.assertTrue(self.decide({"C1": "PARTIAL"}, signoff={"C1": "rest later"}).allowed)
+
     def test_signoff_cannot_clear_fail_or_blocked(self):
         for status in ("FAIL", "BLOCKED"):
             with self.subTest(status=status):
@@ -339,6 +391,14 @@ class Main(unittest.TestCase):
         code, report = self.ws.run(f"unit:ISOLATED={unit}")
         self.assertEqual(code, 0)
         self.assertIn("no other family exists yet", report)
+
+    def test_a_claim_the_plan_marks_partial_needs_signoff_even_when_tests_pass(self):
+        self.ws.plan.write_text(PLAN.replace("| L2-NUM-03 | NOT_ASSESSED |",
+                                             "| L2-NUM-03 | PARTIAL (ISOLATED): time zone not yet |"))
+        self.ws.release_file("v0.1.0-qa.md", QA_OK)
+        code, report = self.ws.run(self.all_claims_pass())
+        self.assertEqual(code, 1)
+        self.assertIn("C3 is PARTIAL and has no sign-off", report)
 
     def test_signoff_for_another_version_does_not_count(self):
         self.ws.release_file("v0.1.0-qa.md", QA_OK)

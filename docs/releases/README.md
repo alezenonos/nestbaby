@@ -25,7 +25,7 @@ Candidate: 1a2b3c4
 
 ## `<version>-signoff.md`: accepted gaps (only when needed)
 
-A critical instance in `docs/assurance/assessment-plan.md` that is NOT_ASSESSED blocks the release
+A critical instance in `docs/assurance/assessment-plan.md` that is NOT_ASSESSED or PARTIAL blocks the release
 unless the owner accepts the gap for this version, one line per instance with a reason:
 
 ```markdown
