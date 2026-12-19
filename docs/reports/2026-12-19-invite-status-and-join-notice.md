@@ -6,7 +6,7 @@
 | Last edited | 2026-12-19 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress |
+| Status | Complete |
 | Related | follows the family screens (PR 30) and the review of invites and sign-in; branch `claude/project-thread-m1ab4b` |
 
 ## Task
@@ -48,15 +48,19 @@ which the owner's phone no longer has. The list of parents already syncs to ever
 - `ui/FamilyScreen.kt`, `ui/FamilyTab.kt`, `ui/AppRoot.kt`, `ui/Flows.kt`, `NestBabyApplication.kt`:
   the row with "Cancel code" on the owner's Family tab, the dialog, and forgetting both on sign out.
 - Design, README brought in step.
+- Code review found one important issue (a late answer restored a cancelled invite); fixed with a
+  test first. Nothing else found.
 
 ## Verification / evidence
 
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | Only the owner can ask about or withdraw the invitation; a live one answers with its end 72 hours after it was made; used, expired and withdrawn ones are not live; withdrawing leaves no working code and does not touch a used one | `supabase/tests/run.sh` on a local database (tests seen failing first) | as stated | all checks passed | INTEGRATED | PASS |
-| The phone's rules: status kept when offline, cancel failure said, line rounded down, nothing after the end | `InviteStatusTest` (11 tests, seen failing first) | "ends in 2 days / 1 day / 23 hours / 1 hour / under an hour" | passed | ISOLATED | PASS |
+| The phone's rules: status kept when offline, cancel failure said, line rounded down, nothing after the end | `InviteStatusTest` (12 tests, seen failing first) | "ends in 2 days / 1 day / 23 hours / 1 hour / under an hour" | passed | ISOLATED | PASS |
 | Who is announced, when, and the words | `JoinNoticesTest` (6 tests, seen failing first) | nobody the first time; a later joiner by name until OK; forgotten on sign out | passed | ISOLATED | PASS |
 | The Family tab row | two new screenshot tests, references inspected | row with "Cancel code"; failure line under it | as expected | ISOLATED | PASS |
+| An answer that arrives after a cancel or a sign-out does not bring the invite back (code review finding) | new `InviteStatusTest` case, seen failing first | the row stays gone | passed | ISOLATED | PASS |
+| Mutation testing stays at the bar | `:app:pitestDebug` | test strength at least 90% | 90% (741 of 824 detected); four assertions added for gaps it showed: a non-owner is not the owner, a nappy without rash reads back, blank lines and empty fields are left out of an import | ISOLATED | PASS |
 | The two calls against the real server | none | | not run: the migration is not on the hosted project | DEPLOYED | NOT_ASSESSED |
 | The dialog and the row on a device | none | | not run | DEPLOYED | NOT_ASSESSED |
 

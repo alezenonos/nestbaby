@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,9 +27,13 @@ class InviteStatusTest {
 
         override suspend fun join(code: String) = error("not used")
 
+        var hold: CompletableDeferred<Unit>? = null
+
         override suspend fun inviteStatus(familyId: String): FamilyAnswer {
             calls += "inviteStatus $familyId"
-            return status
+            val mine = status
+            hold?.await()
+            return mine
         }
 
         override suspend fun cancelInvite(familyId: String): FamilyResult {
@@ -116,6 +121,24 @@ class InviteStatusTest {
         service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
         invite.check("fam")
         invite.forget()
+        assertEquals(InviteState(), state)
+    }
+
+    @Test
+    fun `an answer that arrives after a cancel or a sign-out does not bring the invite back`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        val slow = CompletableDeferred<Unit>()
+        service.hold = slow
+        invite.check("fam")
+        invite.cancel("fam")
+        slow.complete(Unit)
+        assertEquals(InviteState(), state)
+
+        val slower = CompletableDeferred<Unit>()
+        service.hold = slower
+        invite.check("fam")
+        invite.forget()
+        slower.complete(Unit)
         assertEquals(InviteState(), state)
     }
 

@@ -36,11 +36,11 @@ class JoinNotices(
      * family it announces nobody and remembers who is there.
      */
     fun joined(view: FamilyView): List<String> {
-        val seen = store.seen(view.userId, view.familyId)
-        if (seen == null) {
-            acknowledge(view)
-            return emptyList()
-        }
+        val seen =
+            store.seen(view.userId, view.familyId) ?: view.members
+                .map { it.userId }
+                .toSet()
+                .also { acknowledge(view) }
         return view.members.filter { it.userId !in seen }.map { it.displayName }
     }
 

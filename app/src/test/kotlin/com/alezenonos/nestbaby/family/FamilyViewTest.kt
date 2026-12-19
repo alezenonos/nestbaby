@@ -34,6 +34,7 @@ class FamilyViewTest {
     @Test
     fun `the parent who created the family is its owner`() {
         assertEquals(true, familyView("alex", listOf(alex, sam), listOf(child))?.isOwner)
+        assertEquals(false, familyView("sam", listOf(alex, sam), listOf(child))?.isOwner)
     }
 
     @Test
