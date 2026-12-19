@@ -32,7 +32,7 @@ until they land, the app has no family to log into.
 | Own entries' name | "You"; display name | "You" | Keeps today's screens | Agent (agreed by Alexandros) |
 | Old rows' `updated_by` | Backfill a guess; leave empty | Leave empty, show no "Last changed by" | Never show a name we don't know | Agent (agreed) |
 | Wait for sign-in | Wait; build store now | Build now, wire once sign-in lands | No dependency stall | Agent (agreed) |
-| Both parents edit one entry offline | Later edit wins; notify | Later edit wins for now | Matches approved sync rule; rare | Pending Alexandros (card open) |
+| Both parents edit one entry offline | Later edit wins; notify | Later edit wins for now | Matches approved sync rule; rare | Alexandros, 2026-12-19 |
 | How the accounts work plugs in | Their `FamilyView`; our interface | Our `LogContext`, they adapt | Neither thread waits | Agreed with accounts thread |
 | `NestBabyApp` parameter | `store` + `refusals`; one object | `logging: Logging?` | detekt parameter limit | Agent |
 | Final review: dose-only edit on the night clocks go back | Re-derive the moment; keep the stored one | Keep the stored time and zone when the shown time is unchanged | Re-deriving moved such an entry an hour | Agent |
@@ -94,7 +94,7 @@ PIT survivors in the new code are in Kotlin-generated coroutine and inlined stan
 - Applied live 2026-12-19 04:15 UTC (Alexandros ran it in the SQL editor). Checked live: `updated_by`
   (uuid) on entry and memory; `set_record_times` stamps it; anon and authenticated cannot run the
   function. Recorded in `supabase_migrations.schema_migrations` as 20261218210000.
-- Alexandros's answer on concurrent edits (C4).
+- A notice when one parent's edit replaces the other's (C4 stays PARTIAL; later edit wins for now, decided 2026-12-19).
 - The accounts thread wires `Logging(DatabaseEntryStore(...), refusals)` into the app.
 - Device tests run in CI's emulator and sync-e2e jobs after the PR is opened.
 
