@@ -18,11 +18,13 @@ enum class Landing {
 
 /**
  * Picks the first screen. [inFamily] is whether the signed-in parent belongs to a family, or null
- * until the first sync has answered.
+ * until the first sync has answered. [familyReady] is whether that family and its baby are on the
+ * phone: the tabs wait for them, because an entry logged before then would have nowhere to go.
  */
 fun landing(
     auth: AuthState,
     inFamily: Boolean?,
+    familyReady: Boolean = true,
 ): Landing =
     when (auth) {
         AuthState.Unknown -> Landing.LOADING
@@ -30,7 +32,7 @@ fun landing(
         is AuthState.SignedIn ->
             when (inFamily) {
                 null -> Landing.LOADING
-                true -> Landing.TODAY
+                true -> if (familyReady) Landing.TODAY else Landing.LOADING
                 false -> Landing.CHOICE
             }
     }

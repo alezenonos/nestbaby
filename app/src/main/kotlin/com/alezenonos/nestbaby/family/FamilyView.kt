@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.dateText
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -34,18 +35,23 @@ data class FamilyMember(
     val joinedOn: LocalDate?,
 )
 
-/** The signed-in parent's family: who they are in it, the baby, and the parents (owner first). */
+/**
+ * The signed-in parent's family: who they are in it, the baby, and the parents (owner first). It is
+ * also where their entries go: logged by them, into this family and its baby.
+ */
 data class FamilyView(
     val userId: String,
-    val familyId: String,
-    val childId: String,
+    override val familyId: String,
+    override val childId: String,
     val childName: String,
     val birthDate: LocalDate,
     val isOwner: Boolean,
     val members: List<FamilyMember>,
-) {
+) : LogContext {
+    override val authorId get() = userId
+
     /** The display name of the parent with [userId]; "Someone" for a parent no longer in the family. */
-    fun nameOf(userId: String): String = members.firstOrNull { it.userId == userId }?.displayName ?: "Someone"
+    override fun nameOf(userId: String): String = members.firstOrNull { it.userId == userId }?.displayName ?: "Someone"
 }
 
 /**

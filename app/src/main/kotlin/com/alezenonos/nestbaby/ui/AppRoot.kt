@@ -19,6 +19,7 @@ import com.alezenonos.nestbaby.account.Landing
 import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
 import com.alezenonos.nestbaby.family.FamilyStep
+import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.SignOutResult
@@ -50,7 +51,7 @@ fun AppRoot(
     val family by flows.family.state.collectAsState()
     val signOut = signOutWithWarning(backend)
 
-    val landing = landing(auth, inFamily)
+    val landing = landing(auth, inFamily, familyReady = view != null)
     // Once signed in, start from the welcome screen the next time this phone is signed out. Not
     // while loading: a rotation passes through loading and must keep the screen being filled in.
     LaunchedEffect(userId) { if (userId != null) flows.account.show(AccountScreen.Welcome) }
@@ -69,23 +70,38 @@ fun AppRoot(
         FullScreen { FamilyHost(flows.family, onInviteDone = inviteDone, onSignOut = signOut) }
     }
     when (landing) {
-        Landing.TODAY -> {
-            val tab =
-                view?.let {
-                    val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
-                    FamilyTab(it, onInvite = { flows.family.show(invite) }, onSignOut = signOut)
-                }
+        Landing.TODAY ->
             // The tabs stay underneath the invite screen, so what they hold (the open tab, a
             // running feed) is still there when the parent comes back.
             Box(modifier = Modifier.fillMaxSize()) {
-                NestBabyApp(family = tab)
+                Tabs(view, flows, signOut)
                 if (family.step is FamilyStep.Invite) familyHost()
             }
-        }
         Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
         Landing.CHOICE -> familyHost()
-        Landing.LOADING -> FullScreen { LoadingScreen(onSignOut = signOut.takeIf { userId != null }) }
+        // A parent who has just created the family keeps its invite screen while the family arrives.
+        Landing.LOADING ->
+            if (family.step is FamilyStep.Invite) {
+                familyHost()
+            } else {
+                FullScreen { LoadingScreen(onSignOut = signOut.takeIf { userId != null }) }
+            }
     }
+}
+
+/** The tabs over the signed-in family's entries, with [view] behind the header and the Family tab. */
+@Composable
+private fun Tabs(
+    view: FamilyView?,
+    flows: Flows,
+    signOut: () -> Unit,
+) {
+    val tab =
+        view?.let {
+            val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
+            FamilyTab(it, onInvite = { flows.family.show(invite) }, onSignOut = signOut)
+        }
+    NestBabyApp(family = tab, logging = flows.logging)
 }
 
 /**

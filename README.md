@@ -39,12 +39,12 @@ scope, including what nestbaby will not do, is in
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
 medicine, temperature and vaccines. Tapping an entry opens it to see who logged it and who last
-changed it, and to edit or delete it. It runs over sample data held in memory: nothing is saved
-between runs yet. Saving entries in the phone's synced database is built (each phone shows times
-on its own clock) and is switched on once family setup lands. A build with backend
-settings opens on a welcome screen instead: create an account, confirm the email, sign in or reset
-a password. A signed-in parent then creates the baby's profile or joins with an invite code, and
-the Family tab shows the real parents and baby, makes invite codes and signs out.
+changed it, and to edit or delete it. Without backend settings it runs over sample data held in
+memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
+instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
+creates the baby's profile or joins with an invite code, and the Family tab shows the real parents
+and baby, makes invite codes and signs out. What a parent in a family logs is saved in the phone's
+synced database and reaches the other parent's phone; each phone shows times on its own clock.
 
 Underneath the screens:
 
