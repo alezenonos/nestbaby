@@ -35,6 +35,13 @@ class LandingTest {
     }
 
     @Test
+    fun `the tabs wait until the family and its baby are on the phone, so nothing is logged into nowhere`() {
+        assertEquals(Landing.LOADING, landing(signedIn, inFamily = true, familyReady = false))
+        assertEquals(Landing.TODAY, landing(signedIn, inFamily = true, familyReady = true))
+        assertEquals(Landing.CHOICE, landing(signedIn, inFamily = false, familyReady = false))
+    }
+
+    @Test
     fun `family membership is unknown until the phone has it or a sync has finished without it`() {
         assertEquals(true, familyAnswer(hasMembership = true, synced = false))
         assertEquals(true, familyAnswer(hasMembership = true, synced = true))
