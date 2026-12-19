@@ -198,4 +198,17 @@ class ReminderSchedulerTest {
             scheduler.feedRunning(false)
             assertEquals(at(13), alarms.alarm)
         }
+
+    @Test
+    fun `a reminder already overdue when quiet hours start waits until they end`() {
+        // Design: quiet hours hold a reminder until they end. Switched on at 23:00, a feed at 18:00
+        // was due at 21:00, before the quiet hours, yet must not ring at 23:00.
+        now = at(23)
+        prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3), quiet = night))
+        scheduler.update(book(bottle(at(18))), feedRunning = false)
+        assertEquals(at(7, on = day.plusDays(1)), alarms.alarm)
+        assertNull(scheduler.fired())
+        now = at(7, on = day.plusDays(1))
+        assertEquals(FEED, scheduler.fired()?.reminder?.kind)
+    }
 }

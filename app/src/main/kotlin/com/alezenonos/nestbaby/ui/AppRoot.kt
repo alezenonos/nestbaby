@@ -36,6 +36,7 @@ import com.alezenonos.nestbaby.ui.reminders.RemindersHost
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 
@@ -117,7 +118,9 @@ private fun Tabs(
             val summary = settings?.let(::reminderSummary) ?: "Off"
             FamilyTab(it, { flows.family.show(invite) }, signOut, summary, onReminders = { reminders = true })
         }
-    NestBabyApp(start = Start(taps = taps), family = tab, logging = flows.logging)
+    // A tapped reminder's form shows at once, not under the Reminders screen.
+    val routed = remember(taps) { taps.onEach { reminders = false } }
+    NestBabyApp(start = Start(taps = routed), family = tab, logging = flows.logging)
     if (reminders && scheduler != null) {
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
