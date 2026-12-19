@@ -12,4 +12,13 @@ class FamilyTab(
     val onSignOut: () -> Unit,
     val reminders: String = "Off",
     val onReminders: () -> Unit = {},
+    /** The owner's invite code that still works, when there is one. */
+    val invite: LiveInvite? = null,
+)
+
+/** A working invite code: its [line] ("… ends in 2 days"), a [message] when cancelling failed. */
+class LiveInvite(
+    val line: String,
+    val message: String?,
+    val onCancel: () -> Unit,
 )

@@ -71,7 +71,7 @@ The finer ordering inside that is the author's call.
 | Step | What it delivers | Journeys | Status on 2026-12-19 |
 |---|---|---|---|
 | 1. Sync proof | The spike described in the sync design: two phones, one family, one entry made offline and seen on the other | none yet | Built |
-| 2. Accounts and family | Create an account and sign in with email and password, create the baby's profile, invite and join, sign out | J1, J2, J11 (sign out) | Built; invite status and the "joined" notice under review |
+| 2. Accounts and family | Create an account and sign in with email and password, create the baby's profile, invite and join, sign out | J1, J2, J11 (sign out) | Built, including invite status and the "joined" notice |
 | 3. Logging | Feeds (live timer and by hand), nappies, health; Today and Timeline; an entry's detail with edit and delete; offline and sync status | J3, J4, J5, J6 | Built, except that a running feed timer shows only on the phone that started it (J3) |
 | 4. Memories | Free-form memories as text | J7 | Not started: the server table exists, the Memories tab still shows sample memories |
 | 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 | Built |

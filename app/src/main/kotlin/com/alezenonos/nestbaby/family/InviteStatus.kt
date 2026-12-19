@@ -1,0 +1,95 @@
+package com.alezenonos.nestbaby.family
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * The family's live invite as the owner's phone last heard: when it ends, a line if a cancel failed,
+ * and whether the server has answered at all since the parent signed in.
+ */
+data class InviteState(
+    val endsAt: Instant? = null,
+    val message: String? = null,
+    val heard: Boolean = false,
+)
+
+/**
+ * Whether the family has a live invite code, for its owner's Family tab, and withdrawing it. The
+ * code itself is never read back: it was shown once when it was made.
+ *
+ * @param scope where the server is asked; it outlives a screen rotation.
+ */
+class InviteStatus(
+    private val service: FamilyService,
+    private val scope: CoroutineScope,
+) {
+    private val states = MutableStateFlow(InviteState())
+    val state: StateFlow<InviteState> = states
+
+    // Counts cancels and sign-outs, so an answer asked for before one is not written after it.
+    private val turn = AtomicInteger()
+
+    /** Asks the server about [familyId]'s invite. Without an answer the last known state stays. */
+    fun check(familyId: String) {
+        val mine = turn.get()
+        scope.launch {
+            val answer = service.inviteStatus(familyId)
+            val heard = answer.result == FamilyResult.DONE && turn.get() == mine
+            if (heard) states.value = InviteState(endOf(answer.value), heard = true)
+        }
+    }
+
+    /** Withdraws [familyId]'s invite, so its code stops working. */
+    fun cancel(familyId: String) {
+        val mine = turn.incrementAndGet()
+        scope.launch {
+            val result = service.cancelInvite(familyId)
+            if (turn.get() != mine) return@launch
+            val withdrawn = result == FamilyResult.DONE
+            states.update { if (withdrawn) InviteState(heard = true) else it.copy(message = messageFor(result)) }
+        }
+    }
+
+    /** Forgets what was heard, for the next parent to sign in on this phone. */
+    fun forget() {
+        turn.incrementAndGet()
+        states.value = InviteState()
+    }
+
+    private fun endOf(text: String?): Instant? =
+        try {
+            text?.let { OffsetDateTime.parse(it).toInstant() }
+        } catch (_: DateTimeParseException) {
+            null
+        }
+}
+
+private const val HOURS_IN_DAY = 24L
+
+/** The line on the owner's Family tab while an invite works; null once it has ended. */
+fun inviteLine(
+    endsAt: Instant,
+    now: Instant,
+): String? {
+    val left = Duration.between(now, endsAt)
+    val hours = left.toHours()
+    val days = hours / HOURS_IN_DAY
+    val time =
+        when {
+            left <= Duration.ZERO -> return null
+            days > 1 -> "$days days"
+            days == 1L -> "1 day"
+            hours > 1 -> "$hours hours"
+            hours == 1L -> "1 hour"
+            else -> "under an hour"
+        }
+    return "Invite code active · ends in $time"
+}

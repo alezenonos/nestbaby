@@ -18,8 +18,8 @@ up to date.
 
 ## Context
 
-Steps 1 (sync proof), 2 (accounts and family), 3 (logging) and 5 (reminders) of the blueprint are
-merged. The Memories tab still shows the draft's sample memories, also for a signed-in parent; the
+Steps 1 (sync proof), 2 (accounts and family, with invite status merged in PR 36), 3 (logging) and
+5 (reminders) of the blueprint are merged. The Memories tab still shows the draft's sample memories, also for a signed-in parent; the
 server's memory table and its access rules exist and sync. A breastfeed timer runs, but its state
 lives on the phone that started it, so the other parent does not see a feed in progress (journey J3
 and the sync design describe a shared one). The backup plan chose a paid hosted plan plus our own

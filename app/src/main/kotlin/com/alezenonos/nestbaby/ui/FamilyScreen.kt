@@ -21,6 +21,8 @@ import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.theme.Muted
 
+private const val NEW_CODE_DETAIL = "Make a new code; the current one stops working"
+
 /**
  * Family and settings. With [family] the parents, the baby, the invite row and sign out are real;
  * without it (the draft over sample data) every row is a preview. The other rows do not act yet.
@@ -42,7 +44,10 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
                     Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you })
                 }
                 if (family.view.isOwner) {
-                    Setting("Invite the other parent", "Make a code for them to join", onClick = family.onInvite)
+                    val live = family.invite
+                    val detail = if (live == null) "Make a code for them to join" else NEW_CODE_DETAIL
+                    Setting("Invite the other parent", detail, onClick = family.onInvite)
+                    live?.let { InviteRow(it) }
                 }
             }
         }
@@ -101,5 +106,20 @@ private fun Setting(
             if (detail.isNotEmpty()) Text(detail, fontSize = 13.sp, color = Muted)
         }
         trailing?.let { ByBadge(it) }
+    }
+}
+
+/** The owner's working invite code: how long it lasts, and a button to withdraw it. */
+@Composable
+private fun InviteRow(invite: LiveInvite) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(invite.line, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            invite.message?.let { Text(it, fontSize = 13.sp, color = Muted) }
+        }
+        TextButton(onClick = invite.onCancel) { Text("Cancel code") }
     }
 }
