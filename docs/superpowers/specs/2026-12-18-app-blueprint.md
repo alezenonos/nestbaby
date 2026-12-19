@@ -68,17 +68,17 @@ which already has months of records in another app; the build order follows what
 Decided by the human partner: logging and sync first, then import, then photos, for one family.
 The finer ordering inside that is the author's call.
 
-| Step | What it delivers | Journeys |
-|---|---|---|
-| 1. Sync proof | The spike described in the sync design: two phones, one family, one entry made offline and seen on the other | none yet |
-| 2. Accounts and family | Create an account and sign in with email and password, create the baby's profile, invite and join, sign out | J1, J2, J11 (sign out) |
-| 3. Logging | Feeds (live timer and by hand), nappies, health; Today and Timeline; an entry's detail with edit and delete; offline and sync status | J3, J4, J5, J6 |
-| 4. Memories | Free-form memories as text | J7 |
-| 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 |
-| 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 |
-| 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 |
-| 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 |
-| 8. Leaving | Remove a parent, delete an account | J11 (the rest) |
+| Step | What it delivers | Journeys | Status on 2026-12-19 |
+|---|---|---|---|
+| 1. Sync proof | The spike described in the sync design: two phones, one family, one entry made offline and seen on the other | none yet | Built |
+| 2. Accounts and family | Create an account and sign in with email and password, create the baby's profile, invite and join, sign out | J1, J2, J11 (sign out) | Built; invite status and the "joined" notice under review |
+| 3. Logging | Feeds (live timer and by hand), nappies, health; Today and Timeline; an entry's detail with edit and delete; offline and sync status | J3, J4, J5, J6 | Built, except that a running feed timer shows only on the phone that started it (J3) |
+| 4. Memories | Free-form memories as text | J7 | Not started: the server table exists, the Memories tab still shows sample memories |
+| 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 | Built |
+| 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Reader built; saving and screens not started |
+| 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 | Not started |
+| 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Not started |
+| 8. Leaving | Remove a parent, delete an account | J11 (the rest) | Sign out built; the rest not started |
 
 Step 5 before step 6 is the author's call: reminders are small and depend only on logging. Step 8
 is last because one family does not need it yet; it must be done before any other family uses the
@@ -272,6 +272,10 @@ To be folded into the sync design when each step is built. Named now so step 1's
 
 ## Decided by the human partner
 
+- 2026-12-19: the hosted backend stays on its free plan, which makes no automatic backups, and the
+  family's data is kept safe by our own nightly encrypted copy with a tested restore. A paid plan
+  waits until another family joins, photos near the free storage limit, or the backend is paused.
+
 - This blueprint approach (one short page; detailed designs later).
 - The first user is their own family; no public release line for now.
 - Order: logging and sync, then import, then photos.
@@ -311,6 +315,7 @@ To be folded into the sync design when each step is built. Named now so step 1's
 
 ## Open questions
 
+- Showing a running feed timer on both phones, as J3 and the sync design describe.
 - What the parent sees when the server rejects a change (the sync design says they are told; no
   screen shows it yet).
 - What happens to the family when its owner deletes their account (carried over from the sync
@@ -325,3 +330,5 @@ To be folded into the sync design when each step is built. Named now so step 1's
   other imports; an undone import's rows are hidden instead (review finding on the pull request).
 - 2026-12-19: "Save a copy" export added as step 6b (moved out of step 8) with journey J12; an
   automatic cloud copy is left for a later design.
+- 2026-12-19: status column added to the build order; free-plan backups decided; open question on
+  the shared feed timer added.
