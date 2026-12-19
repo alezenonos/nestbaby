@@ -86,3 +86,22 @@ fun dueReminders(
             }
         }.sortedWith(compareBy({ it.at }, { it.kind }))
 }
+
+/** The reminder to [show] next, and the reminders it [standsFor], which count as shown with it. */
+data class Notification(
+    val show: Reminder,
+    val standsFor: List<Reminder>,
+)
+
+/**
+ * What to show next from [due] (soonest first, as [dueReminders] gives it): the soonest reminder. When
+ * a feed or nappy reminder and the "forgot to log?" question about the same kind fall at the same time,
+ * only the question is shown, because it says more.
+ */
+fun nextNotification(due: List<Reminder>): Notification? {
+    val first = due.firstOrNull() ?: return null
+    val forgotFor =
+        mapOf(ReminderKind.FEED to ReminderKind.FORGOT_FEED, ReminderKind.NAPPY to ReminderKind.FORGOT_NAPPY)
+    val question = due.firstOrNull { it.kind == forgotFor[first.kind] && it.at == first.at }
+    return if (question != null) Notification(question, listOf(first)) else Notification(first, emptyList())
+}
