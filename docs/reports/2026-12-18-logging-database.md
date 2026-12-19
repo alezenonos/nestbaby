@@ -75,9 +75,10 @@ until they land, the app has no family to log into.
 | An edit writes only changed columns (C4) | `DatabaseEntryStoreTest` | Dose edit: no time; time edit: no details | Same | ISOLATED | PASS |
 | A database moment with a space is read | `EntryRowsTest` | `2026-12-18 12:00:00.123+00` → 14:00:00.123 Nicosia | Same | ISOLATED | PASS |
 | Server stamps `updated_by`, phone can't fake it | `supabase/tests/run.sh` (local Postgres 16) | Sender recorded; phone value ignored | All checks passed | ISOLATED | PASS |
+| Live database has the change | Live catalogue queries 2026-12-19 | Column on entry and memory; trigger stamps it; no anon/authenticated execute | Same | DEPLOYED | PASS |
 | Old rows keep `updated_by` empty | Read of the migration | No update statement | None | STATIC | PASS |
 | Medicine from phone A shows on B with dose and name | `TwoPhoneSyncTest.aMedicineLogged…` | "2.5 ml", "Parent A" | Not run (no emulator here) | INTEGRATED | NOT_ASSESSED |
-| B's edit shows "Last changed by" on A | `TwoPhoneSyncTest.anEditShows…` | "Parent B" | Needs migration live | INTEGRATED | BLOCKED |
+| B's edit shows "Last changed by" on A | `TwoPhoneSyncTest.anEditShows…` | "Parent B" | Not run (migration now live; runs in CI sync-e2e) | INTEGRATED | NOT_ASSESSED |
 | Half-filled form survives rotation | `MainActivityTest.aHalfFilledMedicineFormSurvivesRotation` | Fields kept | Not run here | INTEGRATED | NOT_ASSESSED |
 | Refusal message only for entries | `RefusalsTest` | Message for entry, none for memory | Same | ISOLATED | PASS |
 | Two edits to one entry offline (C4) | Design review | Later wins, no notice | Not tested | STATIC | PARTIAL |
@@ -90,9 +91,9 @@ PIT survivors in the new code are in Kotlin-generated coroutine and inlined stan
 
 ## Outstanding / next steps
 
-- Alexandros to apply `20261218210000_entry_updated_by.sql` live (card open). Until then an
-  uploaded edit carrying `updated_by` would be refused, so the app must not be wired to the
-  database store before it is live.
+- Applied live 2026-12-19 04:15 UTC (Alexandros ran it in the SQL editor). Checked live: `updated_by`
+  (uuid) on entry and memory; `set_record_times` stamps it; anon and authenticated cannot run the
+  function. Recorded in `supabase_migrations.schema_migrations` as 20261218210000.
 - Alexandros's answer on concurrent edits (C4).
 - The accounts thread wires `Logging(DatabaseEntryStore(...), refusals)` into the app.
 - Device tests run in CI's emulator and sync-e2e jobs after the PR is opened.
