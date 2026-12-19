@@ -39,6 +39,7 @@ import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.stepAmount
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
@@ -49,7 +50,6 @@ import java.time.LocalDateTime
 private const val DEFAULT_BOTTLE_ML = 70
 
 /** Who "you" are until sign-in exists: the parent holding this phone. */
-internal const val YOU = "You"
 private val quickAmounts = listOf(60, 90, 120)
 
 /** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */

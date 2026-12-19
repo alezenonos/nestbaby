@@ -40,7 +40,8 @@ Early development; there is no release yet. The app is a clickable draft: Today,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
 medicine, temperature and vaccines. Tapping an entry opens it to see who logged it and who last
 changed it, and to edit or delete it. It runs over sample data held in memory: nothing is saved
-between runs yet, and the logging screens are not yet connected to sync. A build with backend
+between runs yet. Saving entries in the phone's synced database is built (each phone shows times
+on its own clock) and is switched on once family setup lands. A build with backend
 settings opens on a welcome screen instead: create an account, confirm the email, sign in or reset
 a password.
 

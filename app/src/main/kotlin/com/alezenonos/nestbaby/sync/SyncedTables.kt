@@ -33,6 +33,7 @@ object SyncedTables {
                     "author_id",
                     "created_at",
                     "updated_at",
+                    "updated_by",
                 ),
                 jsonColumns = setOf("details"),
             ),
@@ -47,6 +48,7 @@ object SyncedTables {
                     "author_id",
                     "created_at",
                     "updated_at",
+                    "updated_by",
                 ),
             ),
         )

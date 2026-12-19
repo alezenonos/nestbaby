@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +49,7 @@ import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.SampleBaby
+import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.ageText
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.medicineNames
@@ -54,6 +58,8 @@ import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.vaccineNames
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import java.time.LocalDateTime
 
 private const val TICK_MILLIS = 1_000L
@@ -66,7 +72,17 @@ internal data class Shown(
 )
 
 /**
- * The draft app: tabs, the + sheet and the logging forms, over sample data held in memory.
+ * Where the app keeps entries: the [store], and messages about changes the server refused ([refusals]),
+ * shown briefly at the bottom of the screen.
+ */
+class Logging(
+    val store: EntryStore,
+    val refusals: Flow<String> = emptyFlow(),
+)
+
+/**
+ * The app: tabs, the + sheet, the logging forms and the Entry screen, over [logging]'s entries, or over
+ * sample entries held in memory when there is none.
  *
  * [clock] gives the current time; screenshot tests pass a fixed one. [ticking] refreshes it every
  * second so timers move; tests turn it off.
@@ -77,6 +93,7 @@ fun NestBabyApp(
     ticking: Boolean = true,
     startTab: Tab = Tab.TODAY,
     startFeed: RunningFeed? = null,
+    logging: Logging? = null,
 ) {
     var now by remember { mutableStateOf(clock()) }
     if (ticking) {
@@ -87,9 +104,12 @@ fun NestBabyApp(
             }
         }
     }
-    // Saveable so the log, an open form or entry and a running feed survive rotation; nothing persists past closing.
-    val store = rememberSaveable(saver = storeSaver) { InMemoryEntryStore(sampleLogbook(clock())) }
-    val book by store.book.collectAsState()
+    // Without a [store] the app shows sample entries, saveable so they survive rotation but not closing the app.
+    // An open form or entry and a running feed are saveable either way.
+    val sample = rememberSaveable(saver = storeSaver) { InMemoryEntryStore(sampleLogbook(clock())) }
+    val active = logging?.store ?: sample
+    val refusals = logging?.refusals ?: emptyFlow()
+    val book by active.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
     var feed by rememberSaveable { mutableStateOf(startFeed) }
@@ -98,17 +118,22 @@ fun NestBabyApp(
     val shown = Shown(now, book, feed)
     val open = form
     val entry = opened?.let(book::find)
-    when {
-        open != null -> {
-            BackHandler { form = null }
-            FormHost(open, shown, onFeed = { feed = it }) { saved ->
-                saved.forEach(store::add)
-                if (saved.isNotEmpty()) tab = Tab.TODAY
-                form = null
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(refusals) { refusals.collect { snackbar.showSnackbar(it) } }
+    Box(Modifier.fillMaxSize()) {
+        when {
+            open != null -> {
+                BackHandler { form = null }
+                FormHost(open, shown, onFeed = { feed = it }) { saved ->
+                    saved.forEach(active::add)
+                    if (saved.isNotEmpty()) tab = Tab.TODAY
+                    form = null
+                }
             }
+            entry != null -> EntryHost(entry, shown, active) { opened = null }
+            else -> MainScreen(tab, shown, onTab = { tab = it }, onForm = { form = it }, onOpen = { opened = it.id })
         }
-        entry != null -> EntryHost(entry, shown, store) { opened = null }
-        else -> MainScreen(tab, shown, onTab = { tab = it }, onForm = { form = it }, onOpen = { opened = it.id })
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 }
 
@@ -131,16 +156,22 @@ private fun EntryHost(
     onClose: () -> Unit,
 ) {
     var editing by rememberSaveable(entry.id) { mutableStateOf(false) }
+    // The entry as the edit began, so only what this parent changed is saved. Lost on rotation, when the
+    // store compares with the entry on show instead.
+    var original by remember(entry.id) { mutableStateOf<Entry?>(null) }
     FullScreen {
         if (editing) {
             BackHandler { editing = false }
-            EditForm(entry, shown, onBack = { editing = false }) { edited ->
-                store.update(edited, by = YOU)
+            EditForm(original ?: entry, shown, onBack = { editing = false }) { edited ->
+                store.update(edited, by = YOU, original = original)
                 editing = false
             }
         } else {
             BackHandler(onBack = onClose)
-            EntryScreen(entry, onBack = onClose, onEdit = { editing = true }, onDelete = {
+            EntryScreen(entry, onBack = onClose, onEdit = {
+                original = entry
+                editing = true
+            }, onDelete = {
                 store.delete(entry.id)
                 onClose()
             })
