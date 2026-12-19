@@ -3,6 +3,8 @@ package com.alezenonos.nestbaby.sync.e2e
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alezenonos.nestbaby.BuildConfig
+import com.alezenonos.nestbaby.family.FamilyResult
+import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
@@ -22,7 +24,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -38,6 +43,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.time.Duration
@@ -50,7 +56,9 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Needs the backend settings (see app/build.gradle.kts) and two confirmed test accounts, passed as
  * instrumentation arguments syncTestEmailA, syncTestPasswordA, syncTestEmailB, syncTestPasswordB.
- * Account A owns the test family; B is added to it the first time the test runs.
+ * Account A owns the test family; B is added to it the first time the test runs. Because an
+ * account can be in one family only and nothing removes a parent yet, a first-time join cannot be
+ * repeated on every run: the family tests check the answers the app gets once both are in it.
  */
 @RunWith(AndroidJUnit4::class)
 class TwoPhoneSyncTest {
@@ -199,6 +207,51 @@ class TwoPhoneSyncTest {
         }
 
     @Test
+    fun theFamilyFunctionsAnswerTheAppAsTheDesignSays() =
+        runBlocking<Unit> {
+            val invite = phoneA.family.createInvitation(familyId)
+            assertEquals(FamilyResult.DONE, invite.result)
+            val code = requireNotNull(invite.value)
+            try {
+                assertTrue("an invite code is ten characters without look-alikes", INVITE_CODE.matches(code))
+                assertEquals(FamilyResult.NOT_OWNER, phoneB.family.createInvitation(familyId).result)
+                // B is in the family already: the code must be refused, not spent.
+                assertEquals(FamilyResult.ALREADY_IN_FAMILY, phoneB.family.join(code))
+                val second = phoneA.family.createFamily("Second baby", LocalDate.of(2026, 1, 1))
+                assertEquals(FamilyResult.ALREADY_IN_FAMILY, second.result)
+            } finally {
+                phoneA.client.postgrest.rpc("revoke_invitation", buildJsonObject { put("code", code) })
+            }
+        }
+
+    @Test
+    fun `C1_bothParentsSeeTheSameFamilyAndLogIntoIt`() =
+        runBlocking<Unit> {
+            val onA = waitFor("phone A to show the family") { phoneA.familyView(phoneA.userId()).first() }
+            val onB =
+                waitFor("phone B to show both parents") {
+                    phoneB.familyView(phoneB.userId()).first()?.takeIf { it.members.size == 2 }
+                }
+            assertEquals(listOf(familyId, childId, "Test baby"), listOf(onB.familyId, onB.childId, onB.childName))
+            assertEquals(listOf(true, false), listOf(onA.isOwner, onB.isOwner))
+            assertEquals(listOf(phoneA.userId(), phoneB.userId()), onB.members.map { it.userId })
+            assertEquals(listOf("Parent A", "Parent B"), onB.members.map { it.displayName })
+
+            // The app's own rule for where entries go, following each phone's sign-in and family.
+            val logA = phoneA.log()
+            val logB = phoneB.log()
+            waitFor("both phones' logs to open") { logA.value?.let { logB.value } }
+            val storeA = DatabaseEntryStore(PowerSyncEntryTable(phoneA.database), logA, scope)
+            val storeB = DatabaseEntryStore(PowerSyncEntryTable(phoneB.database), logB, scope)
+            val entry = Entry.Vaccine(LocalDateTime.now().withNano(0), YOU, "Join journey test")
+            storeA.add(entry)
+            val seen = waitFor("phone B to show A's entry") { storeB.book.value.find(entry.id) }
+            assertEquals("Parent A", seen.by)
+            assertEquals(familyId, phoneB.familyOfEntry(entry.id))
+            storeA.delete(entry.id)
+        }
+
+    @Test
     fun `C7_signingOutClearsThePhonesCopy`() =
         runBlocking<Unit> {
             assertTrue(phoneA.childCount() > 0)
@@ -236,6 +289,15 @@ class TwoPhoneSyncTest {
         val known = MutableStateFlow<LogContext?>(context)
         return DatabaseEntryStore(PowerSyncEntryTable(database), known, scope).also { stores[this] = it }
     }
+
+    /** Where this phone's entries go, as the app works it out. */
+    private fun Backend.log(): StateFlow<LogContext?> {
+        val contexts = logContexts(authState, ::familyView)
+        return contexts.stateIn(scope, SharingStarted.Eagerly, null)
+    }
+
+    private suspend fun Backend.familyOfEntry(id: String): String? =
+        database.getOptional("SELECT family_id FROM entry WHERE id = ?", listOf(id)) { it.getString(0)!! }
 
     private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id
 
@@ -333,5 +395,6 @@ class TwoPhoneSyncTest {
         val SYNC_WAIT = 60.seconds
         val OFFLINE_PAUSE = 3.seconds
         const val POLL = 500L
+        val INVITE_CODE = Regex("[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}")
     }
 }
