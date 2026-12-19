@@ -27,7 +27,9 @@ from pathlib import Path
 
 EVIDENCE_CLASSES = ("STATIC", "ISOLATED", "INTEGRATED", "DEPLOYED", "EXTERNAL")
 BLOCKING_ALWAYS = ("FAIL", "BLOCKED")
-NEEDS_SIGNOFF = ("NOT_ASSESSED",)
+NEEDS_SIGNOFF = ("PARTIAL", "NOT_ASSESSED")
+# The classname of the case that carries a CI job step's own outcome (see results.py).
+JOB_STEP = "job step"
 
 _CLAIM_ROW = re.compile(r"^\|\s*(C\d+)\s*\|\s*(.+?)\s*\|")
 _LABEL_PREFIX = re.compile(r"^(?:C\d+(?:[ _]+|$))+")
@@ -85,6 +87,27 @@ def read_claims(plan_text):
     return claims
 
 
+def partial_in_plan(plan_text):
+    """The claims whose status in the assessment plan's table starts with PARTIAL.
+
+    Passing tests prove only the part of such a claim they cover, so the gate cannot call it PASS.
+    """
+    partial = set()
+    for line in plan_text.splitlines():
+        if _CLAIM_ROW.match(line):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if len(cells) >= 4 and cells[3].startswith("PARTIAL"):
+                partial.add(cells[0])
+    return partial
+
+
+def cap_by_plan(results, partial):
+    """Turns PASS into PARTIAL for the claims the plan marks partial; never raises a status."""
+    for claim_id in partial:
+        if claim_id in results and results[claim_id].status == "PASS":
+            results[claim_id].status = "PARTIAL"
+
+
 def labels(test_name):
     """The claim IDs leading a test name: 'C1 C5 import ...' or 'C1_C5_import' give C1, C5."""
     match = _LABEL_PREFIX.match(test_name)
@@ -126,9 +149,13 @@ def statuses(claims, suites):
                         "which is not a critical instance in the assessment plan")
                 found[claim_id].append((suite, case))
 
-    # A suite that ran no test (none at all, or every one skipped) gives no evidence.
+    # A suite that ran no test (none at all, or every one skipped) gives no evidence, and one
+    # whose job step failed may have stopped before its later tests ran (the database checks
+    # stop at the first failure), so the claims those tests would prove are not known.
     missing_suite = any(
-        all(case.outcome == "skipped" for case in suite.cases) for suite in suites)
+        all(case.outcome == "skipped" for case in suite.cases)
+        or any(c.classname == JOB_STEP and c.outcome == "failed" for c in suite.cases)
+        for suite in suites)
     results = {}
     for claim_id, pairs in found.items():
         outcomes = {case.outcome for _, case in pairs}
@@ -264,9 +291,11 @@ def main(argv):
             raise GateInputError(f"version {args.version} is not like v1.2.3")
         if not args.suite:
             raise GateInputError("no --suite given: there is nothing to decide from")
-        claims = read_claims(args.plan.read_text())
+        plan_text = args.plan.read_text()
+        claims = read_claims(plan_text)
         suites = [read_suite(*_parse_suite_arg(value)) for value in args.suite]
         results = statuses(claims, suites)
+        cap_by_plan(results, partial_in_plan(plan_text))
         signoff = read_signoff(
             _read_optional(args.releases_dir / f"{args.version}-signoff.md"), claims)
         qa = read_qa(_read_optional(args.releases_dir / f"{args.version}-qa.md"))

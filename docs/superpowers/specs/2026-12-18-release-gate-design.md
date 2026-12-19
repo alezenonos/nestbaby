@@ -73,9 +73,13 @@ softer behaviour.
 A test that is evidence for a critical instance starts its name with the claim's ID, the same
 way in every suite, so the ID reaches the JUnit-style result files without extra tooling:
 
-- unit tests: `` fun `C3 a dose is shown as it was entered`() ``;
-- emulator tests (names there cannot hold spaces): `fun C3_dose_is_shown_as_entered()`;
-- schema tests: the test's description starts with `C2 `.
+- unit tests: `` fun `C3 a dose is shown as it was entered`() ``; a parameterized test also
+  starts its case name with the ID (`@ParameterizedTest(name = "C3 {0} ...")`), because the
+  result file names each case by that, not by the function;
+- emulator tests (names there cannot hold spaces, and ktlint wants a backticked name to start
+  with a capital): ``fun `C3_doseIsShownAsEntered`()``;
+- schema tests: the check's description starts with `C2 `; the release workflow turns each
+  check's `ok:` or `FAILED:` line in the log into one result.
 
 Several IDs may lead one name (`C1 C5 ...`, `C1_C5_...`). An ID that is not in the assessment
 plan fails the run, so a typo cannot hide evidence. Every suite writes JUnit-style XML results;
@@ -87,12 +91,13 @@ Reads every result file of the run and, for each of C1 to C7:
 
 - **PASS**: at least one labelled test ran and every labelled test passed;
 - **FAIL**: any labelled test failed;
-- **BLOCKED**: a labelled test was skipped, or a required suite produced no results (then every
-  claim not already FAIL is BLOCKED, since its evidence may be missing);
+- **BLOCKED**: a labelled test was skipped, or a required suite produced no results or its job
+  step failed (then every claim not already FAIL is BLOCKED, since its evidence may be missing:
+  the database checks, for one, stop at the first failure);
 - **NOT_ASSESSED**: no labelled test exists.
 
-It also fails the run if any test failed, labelled or not. The script never sets PARTIAL or
-EXPIRED; those stay for assessments written by hand.
+A claim the assessment plan marks PARTIAL stays PARTIAL even when all its tests pass: the tests
+prove only the part the plan names. It also fails the run if any test failed, labelled or not. The script never sets EXPIRED.
 
 The script is plain Python with only the standard library (builder's call: no new build
 dependency, and it runs the same on a CI runner and on the owner's computer).

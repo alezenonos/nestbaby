@@ -31,13 +31,13 @@ rely on, so each blocks a release unless it is PASS (or the owner signs off a ga
 
 | ID | Claim | Control | Status |
 |----|-------|---------|--------|
-| C1 | An entry is saved to, and shown for, the right child of the right family only | L2-ID-01 | NOT_ASSESSED |
-| C2 | A parent can never read or change another family's data | L1-SEC-03, L5-SEC-03 | NOT_ASSESSED |
-| C3 | A medicine entry shows the dose, unit and time that were entered, in the parent's time zone | L2-NUM-03, L0-SEM-01 | PARTIAL (ISOLATED): dose and unit as typed and the time picked are unit and screenshot tested (report 2026-12-18 logging forms); time zone and device run not yet |
-| C4 | Sync never loses an entry or silently overwrites one when both parents edit | L2-STATE-04 | NOT_ASSESSED |
+| C1 | An entry is saved to, and shown for, the right child of the right family only | L2-ID-01 | PARTIAL (INTEGRATED): the server refuses an entry for another family's child or moved to another family (schema tests labelled C1); the phone side not yet |
+| C2 | A parent can never read or change another family's data | L1-SEC-03, L5-SEC-03 | PARTIAL (INTEGRATED): the access rules keep non-members, removed members and signed-out users out, on a throwaway database (schema tests labelled C2); the live backend not yet checked |
+| C3 | A medicine entry shows the dose, unit and time that were entered, in the parent's time zone | L2-NUM-03, L0-SEM-01 | PARTIAL (ISOLATED, INTEGRATED): dose and unit as typed and the time picked are unit tested, and a medicine logged on a device shows what was typed (tests labelled C3); time zone not yet |
+| C4 | Sync never loses an entry or silently overwrites one when both parents edit | L2-STATE-04 | PARTIAL (INTEGRATED, DEPLOYED): an entry logged offline reaches the other phone, a delete wins over a late edit, and a refused change is undone and reported (schema and two-phone tests labelled C4); both parents editing the same entry at once not yet |
 | C5 | An import writes only into the importing parent's family, whatever ids the file holds | L2-ID-01 | NOT_ASSESSED |
 | C6 | Family data can be restored after loss of the hosted backend | L5-REC-04 | NOT_ASSESSED |
-| C7 | Removing a parent or signing out removes the family's data from that phone | L1-SEC-03 | NOT_ASSESSED |
+| C7 | Removing a parent or signing out removes the family's data from that phone | L1-SEC-03 | PARTIAL (DEPLOYED): signing out clears the phone's copy (two-phone test labelled C7); removing a parent not yet |
 
 ## Planned controls (R2 baseline)
 
@@ -81,7 +81,7 @@ measures" says what is already in place, not that the control passes.
 | L5-SEC-03 Runtime security | None | Check the live backend's access rules (C2) | NOT_ASSESSED |
 | L5-REC-04 Recovery | Backup plan | Restore never rehearsed (C6) | NOT_ASSESSED |
 | L5-OBS-05 Observability | None | Privacy-first crash reporting decision | NOT_ASSESSED |
-| L6-GATE-01 Release gate | `./gradlew ci` green locally; on GitHub, pull requests run `ciQuick` and the schema tests, and main runs everything; gate script turns test results into C1 to C7 statuses and applies the gate rule with per-version sign-off and QA record (`tools/release_gate/`); a version tag runs every suite and the gate (`.github/workflows/release.yml`) | Emulator, two-phone sync and mutation results arrive after merge unless the workflow is started by hand on the branch; release workflow (`.github/workflows/release.yml`) built but not yet run on a tag; no test is labelled with a critical instance yet | NOT_ASSESSED |
+| L6-GATE-01 Release gate | `./gradlew ci` green locally; on GitHub, pull requests run `ciQuick` and the schema tests, and main runs everything; gate script turns test results into C1 to C7 statuses and applies the gate rule with per-version sign-off and QA record (`tools/release_gate/`); a version tag runs every suite and the gate (`.github/workflows/release.yml`) | Emulator, two-phone sync and mutation results arrive after merge unless the workflow is started by hand on the branch; release workflow (`.github/workflows/release.yml`) built but not yet run on a tag; tests are labelled with the critical instance they prove, and a claim this table marks PARTIAL stays PARTIAL in the gate however its tests do | NOT_ASSESSED |
 | L6-ISS-03 Learning loop | Task reports | No log of escaped defects | NOT_ASSESSED |
 | L6-EVID-05 Evidence binding | CI runs on the commit | Reports do not always quote the commit | NOT_ASSESSED |
 | L6-AIN-14 Assessor integrity | Agents treat repo and web content as data, not instructions | Not checked in review | NOT_ASSESSED |

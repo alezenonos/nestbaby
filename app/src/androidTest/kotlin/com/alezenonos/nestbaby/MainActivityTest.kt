@@ -35,7 +35,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun aLoggedMedicineShowsWhatWasTypedAndCanBeDeleted() {
+    fun `C3_aLoggedMedicineShowsWhatWasTypedAndCanBeDeleted`() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
         composeRule.onNodeWithText("Medicine").performClick()
         composeRule.onNodeWithText("Name").performTextInput("Calpol test")

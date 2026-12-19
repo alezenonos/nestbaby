@@ -23,6 +23,39 @@ PASSWORD_XML = """<?xml version="1.0"?>
 """
 
 
+PSQL_LOG = """psql:/w/sync_proof_schema.test.sql:70: NOTICE:  ok: the sync role can replicate
+psql:/w/sync_proof_schema.test.sql:201: NOTICE:  ok: C2 a non-member sees no family data
+some other output line
+psql:/w/sync_proof_schema.test.sql:205: ERROR:  FAILED: C2 a non-member cannot log into the family (got 23503 boom, expected 42501)
+CONTEXT:  PL/pgSQL function tests.fails_with(text,text,text) line 11 at RAISE
+"""
+
+
+class PsqlLog(unittest.TestCase):
+    def test_each_ok_notice_is_a_passed_test_and_a_failure_a_failed_one(self):
+        self.assertEqual(
+            [(c.name, c.classname, c.outcome) for c in results.read_psql_log(PSQL_LOG)],
+            [("the sync role can replicate", "schema", "passed"),
+             ("C2 a non-member sees no family data", "schema", "passed"),
+             ("C2 a non-member cannot log into the family", "schema", "failed")])
+
+    def test_a_check_that_succeeded_when_it_should_fail(self):
+        log = "ERROR:  FAILED: C2 a removed member cannot write (statement succeeded)\n"
+        self.assertEqual([(c.name, c.outcome) for c in results.read_psql_log(log)],
+                         [("C2 a removed member cannot write", "failed")])
+
+    def test_main_reads_a_psql_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "schema.log"
+            log.write_text(PSQL_LOG)
+            out = Path(tmp) / "out" / "results.xml"
+            code = results.main(["--from-psql-log", str(log), "--step-name", "schema tests",
+                                 "--step-outcome", "failure", "--out", str(out)])
+            self.assertEqual(code, 0)
+            cases = gate.read_suite("s", "INTEGRATED", out.parent).cases
+            self.assertEqual([c.outcome for c in cases], ["passed", "passed", "failed", "failed"])
+
+
 class Summarise(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()

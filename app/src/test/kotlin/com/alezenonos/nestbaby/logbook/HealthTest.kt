@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 
 /** Expected values come from the logging design: a dose is shown exactly as typed (assurance critical C3). */
 class HealthTest {
-    @ParameterizedTest
+    @ParameterizedTest(name = "C3 {0} is kept as {1}")
     @CsvSource(
         "'2.5', '2.5'",
         "'2,5', '2.5'",
@@ -18,7 +18,7 @@ class HealthTest {
         "'0.125', '0.125'",
         "'10', '10'",
     )
-    fun `an amount is kept as typed`(
+    fun `C3 an amount is kept as typed`(
         typed: String,
         shown: String,
     ) {
