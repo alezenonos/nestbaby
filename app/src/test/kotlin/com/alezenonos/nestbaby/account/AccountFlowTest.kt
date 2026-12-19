@@ -231,13 +231,14 @@ class AccountFlowTest {
     @Test
     fun `a wrong pair and a malformed email get the same message`() {
         flow.show(AccountScreen.SignIn)
+        flow.signIn("not an email", "password1")
+        val malformed = state.message
+        assertEquals(0, service.calls.size)
+        flow.show(AccountScreen.SignIn)
         service.next = AccountResult.WRONG_PAIR
         flow.signIn("alex@example.com", "wrong-password")
-        val wrongPair = state.message
-        flow.signIn("not an email", "password1")
-        assertEquals("That email and password don't match an account.", wrongPair)
-        assertEquals(wrongPair, state.message)
-        assertEquals(1, service.calls.size)
+        assertEquals("That email and password don't match an account.", malformed)
+        assertEquals(malformed, state.message)
     }
 
     @Test

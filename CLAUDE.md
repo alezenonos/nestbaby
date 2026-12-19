@@ -8,7 +8,7 @@ nestbaby is an Android app (Kotlin, Jetpack Compose) for mothers and fathers to 
 baby's food, nappies and medicine. It is a clickable draft: the designed tabs, a form for every kind
 of entry and an Entry screen (edit, delete) over in-memory sample data behind `EntryStore`
 (`logbook/` holds the logic, `ui/` the screens). `DatabaseEntryStore` keeps entries in the synced
-database (`sync/`); the app uses it once sign-in provides a family. With backend settings the app
+database (`sync/`); the app uses it for a signed-in parent in a family. With backend settings the app
 opens on the account screens (`account/` holds their logic, `ui/account/` the screens,
 `sync/backend/` the adapters over the backend libraries), then the baby profile, invite and join
 screens (`family/`, `ui/family/`).
