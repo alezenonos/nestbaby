@@ -73,6 +73,7 @@ until they land, the app has no family to log into.
 | A failed change does not stop later ones | `DatabaseEntryStoreTest` | Later one saved | Saved | ISOLATED | PASS |
 | Dose-only edit keeps the time, even on the night clocks go back (C3) | `DatabaseEntryStoreTest` | London 01:30 GMT on 25 Oct stays 01:30Z | Same | ISOLATED | PASS |
 | An edit writes only changed columns (C4) | `DatabaseEntryStoreTest` | Dose edit: no time; time edit: no details | Same | ISOLATED | PASS |
+| An edit made while the other parent changed another field keeps their change (C4, PR review) | `DatabaseEntryStoreTest` | Time-only edit sends no details; their dose stays | Same | ISOLATED | PASS |
 | A database moment with a space is read | `EntryRowsTest` | `2026-12-18 12:00:00.123+00` → 14:00:00.123 Nicosia | Same | ISOLATED | PASS |
 | Server stamps `updated_by`, phone can't fake it | `supabase/tests/run.sh` (local Postgres 16) | Sender recorded; phone value ignored | All checks passed | ISOLATED | PASS |
 | Live database has the change | Live catalogue queries 2026-12-19 | Column on entry and memory; trigger stamps it; no anon/authenticated execute | Same | DEPLOYED | PASS |
@@ -108,5 +109,7 @@ PIT survivors in the new code are in Kotlin-generated coroutine and inlined stan
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-19: PR review (Codex): edits are compared with the entry as the edit began, not the latest
+  row; the two-phone test's stores take their context before the first write.
 - 2026-12-18: final review fixes (child filter, ordered writes, kept time on dose-only edits, changed
   columns only, failed and stale writes, database timestamp format); C1 and C4 rows corrected.

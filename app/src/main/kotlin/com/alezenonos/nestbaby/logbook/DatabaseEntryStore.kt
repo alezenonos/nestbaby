@@ -59,7 +59,9 @@ class DatabaseEntryStore(
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) : EntryStore {
-    private val current: StateFlow<LogContext?> = context.stateIn(scope, SharingStarted.Eagerly, null)
+    // A context that is already known is used at once, so a change made before [scope] first runs is kept.
+    private val current: StateFlow<LogContext?> =
+        context as? StateFlow<LogContext?> ?: context.stateIn(scope, SharingStarted.Eagerly, null)
 
     // The rows on show, by id, so an edit can tell which columns changed.
     @Volatile private var shown = emptyMap<String, EntryRow>()
@@ -85,7 +87,8 @@ class DatabaseEntryStore(
     override fun update(
         entry: Entry,
         by: String,
-    ) = write { ctx -> table.update(editOf(entry, ctx)) }
+        original: Entry?,
+    ) = write { ctx -> table.update(editOf(entry, original, ctx)) }
 
     override fun delete(id: String) = write { table.delete(id) }
 
@@ -97,21 +100,25 @@ class DatabaseEntryStore(
         return Logbook(rows.mapNotNull { it.toEntry(ctx, zone()) })
     }
 
+    // Compared with the entry as the edit began, so a change the other parent made meanwhile to another
+    // field is not overwritten; without it, with the row on show now.
     private fun editOf(
         entry: Entry,
+        original: Entry?,
         ctx: LogContext,
     ): EntryEdit {
         val row = entry.toRow(ctx, zone())
-        val before = shown[entry.id]
+        val before = original ?: shown[entry.id]?.toEntry(ctx, zone())
         // Comparing the shown clock time, not the moment, keeps a dose-only edit from moving the entry on
         // the night the clocks go back, when one clock time is two moments.
-        val sameTime = before?.toEntry(ctx, zone())?.at == entry.at
+        val sameTime = before?.at == entry.at
+        val sameDetails = before != null && sameJson(before.toRow(ctx, zone()).details, row.details)
         return EntryEdit(
             id = row.id,
             type = row.type,
             occurredAt = row.occurredAt.takeUnless { sameTime },
             timeZone = row.timeZone.takeUnless { sameTime },
-            details = row.details.takeUnless { before != null && sameJson(before.details, row.details) },
+            details = row.details.takeUnless { sameDetails },
             updatedBy = ctx.authorId,
             updatedAt = now().toString(),
         )

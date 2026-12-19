@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -299,6 +300,50 @@ class DatabaseEntryStoreTest {
             signedIn.value = null
             firstWriteHeld.complete(Unit)
             assertNull(table.stored.value.find { it.id == waiting.id })
+        }
+
+    @Test
+    fun `a time-only edit keeps the other parent's dose correction made while the form was open`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            table.stored.value =
+                listOf(
+                    EntryRow(
+                        "e1",
+                        "family-1",
+                        "child-1",
+                        "medicine",
+                        NOON,
+                        "Asia/Nicosia",
+                        """{"name":"Calpol","amount":"2.5","unit":"ml"}""",
+                        "user-me",
+                    ),
+                )
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val opened = store.book.value.find("e1") as Entry.Medicine
+            // The other parent corrects the dose while this parent's form is open.
+            table.stored.value =
+                table.stored.value.map { it.copy(details = """{"name":"Calpol","amount":"5","unit":"ml"}""") }
+            store.update(opened.copy(at = opened.at.plusMinutes(5)), by = YOU, original = opened)
+            assertNull(table.edits.single().details)
+            assertEquals(
+                """{"name":"Calpol","amount":"5","unit":"ml"}""",
+                table.stored.value
+                    .single()
+                    .details,
+            )
+        }
+
+    @Test
+    fun `a change made before the store has run is saved when the signed-in family is already known`() =
+        runTest {
+            val table = FakeEntryTable()
+            // A standard test dispatcher runs nothing until the test yields, like a busy main thread.
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val vaccine = Entry.Vaccine(at, YOU, "MMR")
+            store.add(vaccine)
+            runCurrent()
+            assertEquals(listOf("insert ${vaccine.id}"), table.writes)
         }
 
     @Test

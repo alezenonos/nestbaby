@@ -156,16 +156,22 @@ private fun EntryHost(
     onClose: () -> Unit,
 ) {
     var editing by rememberSaveable(entry.id) { mutableStateOf(false) }
+    // The entry as the edit began, so only what this parent changed is saved. Lost on rotation, when the
+    // store compares with the entry on show instead.
+    var original by remember(entry.id) { mutableStateOf<Entry?>(null) }
     FullScreen {
         if (editing) {
             BackHandler { editing = false }
-            EditForm(entry, shown, onBack = { editing = false }) { edited ->
-                store.update(edited, by = YOU)
+            EditForm(original ?: entry, shown, onBack = { editing = false }) { edited ->
+                store.update(edited, by = YOU, original = original)
                 editing = false
             }
         } else {
             BackHandler(onBack = onClose)
-            EntryScreen(entry, onBack = onClose, onEdit = { editing = true }, onDelete = {
+            EntryScreen(entry, onBack = onClose, onEdit = {
+                original = entry
+                editing = true
+            }, onDelete = {
                 store.delete(entry.id)
                 onClose()
             })

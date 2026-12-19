@@ -21,8 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -232,7 +232,9 @@ class TwoPhoneSyncTest {
 
                 override fun nameOf(userId: String) = names[userId] ?: "Someone"
             }
-        return DatabaseEntryStore(PowerSyncEntryTable(database), flowOf(context), scope).also { stores[this] = it }
+        // A context already known, so the store uses it before the test's first write.
+        val known = MutableStateFlow<LogContext?>(context)
+        return DatabaseEntryStore(PowerSyncEntryTable(database), known, scope).also { stores[this] = it }
     }
 
     private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id
