@@ -1,0 +1,246 @@
+name: Release
+
+# The release gate. Pushing a version tag (v1.2.3) runs every suite on that commit: the full
+# checks (with mutation testing), the emulator tests, the backend schema tests and the two-phone
+# sync test against the live services. The gate script then gives each critical instance in
+# docs/assurance/assessment-plan.md a status and blocks the release unless the R2 rule allows it,
+# with the owner's sign-off and the QA record for that version from docs/releases/.
+# Design: docs/superpowers/specs/2026-12-18-release-gate-design.md
+#
+# Unlike CI, nothing here skips quietly: a missing secret or a suite that did not run blocks the
+# release. Building, signing and uploading the app come in a later change.
+#
+# To check a branch without tagging it: Actions > Release > Run workflow, pick the branch and
+# give the version it would be.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to check, like v0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The tag that started the run, or the version typed in for a run started by hand.
+  VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+
+jobs:
+  checks:
+    name: Lint, test, mutation and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Run every check
+        id: run
+        run: ./gradlew ci
+      # Every job hands the gate only test names and outcomes, plus its own step's outcome, so a
+      # Lint or mutation failure reaches the gate too.
+      - name: Summarise the results for the gate
+        if: always()
+        run: >-
+          python3 tools/release_gate/results.py --from app/build/test-results
+          --step-name "./gradlew ci" --step-outcome "${{ steps.run.outcome }}"
+          --out results/results.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: results-checks
+          path: results/
+          retention-days: 90
+
+  emulator:
+    name: Integration tests (emulator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      # Hosted Linux runners have KVM, but only root can use it until this rule is added.
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # SwiftShader renders on the CPU: the runner has no GPU.
+      - name: Run the instrumented tests on a managed emulator
+        id: run
+        run: >-
+          ./gradlew :app:pixel6Api36DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      - name: Summarise the results for the gate
+        if: always()
+        run: >-
+          python3 tools/release_gate/results.py --from app/build/outputs/androidTest-results
+          --step-name "emulator tests" --step-outcome "${{ steps.run.outcome }}"
+          --out results/results.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: results-emulator
+          path: results/
+          retention-days: 90
+
+  schema:
+    name: Backend schema tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        # The hosted backend's major version, pinned by digest.
+        image: postgres:17.12@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      # A throwaway password for the job's own database container, not a secret.
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the migrations and run the schema tests
+        id: run
+        run: supabase/tests/run.sh
+      # The schema runner writes no per-test results yet, so the gate sees one test for the run.
+      - name: Summarise the results for the gate
+        if: always()
+        run: >-
+          python3 tools/release_gate/results.py
+          --step-name "schema tests" --step-outcome "${{ steps.run.outcome }}"
+          --out results/results.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: results-schema
+          path: results/
+          retention-days: 90
+
+  sync:
+    name: Two-phone sync (real backend)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NESTBABY_SUPABASE_URL: ${{ secrets.NESTBABY_SUPABASE_URL }}
+      NESTBABY_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NESTBABY_SUPABASE_PUBLISHABLE_KEY }}
+      NESTBABY_POWERSYNC_URL: ${{ secrets.NESTBABY_POWERSYNC_URL }}
+      SYNC_TEST_EMAIL_A: ${{ secrets.SYNC_TEST_EMAIL_A }}
+      SYNC_TEST_PASSWORD_A: ${{ secrets.SYNC_TEST_PASSWORD_A }}
+      SYNC_TEST_EMAIL_B: ${{ secrets.SYNC_TEST_EMAIL_B }}
+      SYNC_TEST_PASSWORD_B: ${{ secrets.SYNC_TEST_PASSWORD_B }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Unlike CI, a missing secret fails the job: a release needs this test to have run.
+      - name: Check the backend secrets
+        run: |
+          for name in NESTBABY_SUPABASE_URL NESTBABY_SUPABASE_PUBLISHABLE_KEY NESTBABY_POWERSYNC_URL \
+                      SYNC_TEST_EMAIL_A SYNC_TEST_PASSWORD_A SYNC_TEST_EMAIL_B SYNC_TEST_PASSWORD_B; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Two-phone sync test cannot run: repository secret $name is not set."
+              exit 1
+            fi
+          done
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the two-phone sync test on a managed emulator
+        id: run
+        run: >-
+          ./gradlew :app:pixel6Api36DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none
+          -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=$SYNC_TEST_EMAIL_A"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordA=$SYNC_TEST_PASSWORD_A"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailB=$SYNC_TEST_EMAIL_B"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordB=$SYNC_TEST_PASSWORD_B"
+      # The raw results can hold the test accounts' passwords; the summary keeps only test names
+      # and outcomes, so only it is uploaded.
+      - name: Summarise the results for the gate
+        if: always()
+        run: >-
+          python3 tools/release_gate/results.py --from app/build/outputs/androidTest-results
+          --step-name "two-phone sync test" --step-outcome "${{ steps.run.outcome }}"
+          --out results/results.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: results-sync
+          path: results/
+          retention-days: 90
+
+  gate:
+    name: Release gate
+    needs: [checks, emulator, schema, sync]
+    # Runs even when a suite failed, so the report says what blocked the release.
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Each suite's summary lands in results/<artifact name>/. A job that never uploaded one
+      # leaves its folder missing, which the gate counts as a suite that did not run.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: results-*
+          path: results
+      - name: Decide
+        run: >-
+          python3 tools/release_gate/gate.py
+          --plan docs/assurance/assessment-plan.md
+          --version "$VERSION"
+          --commit "$GITHUB_SHA"
+          --releases-dir docs/releases
+          --report release-gate/report.md
+          --suite checks:ISOLATED=results/results-checks
+          --suite emulator:INTEGRATED=results/results-emulator
+          --suite schema:INTEGRATED=results/results-schema
+          --suite sync:DEPLOYED=results/results-sync
+      - name: Show the report on the run page
+        if: always()
+        run: |
+          if [ -f release-gate/report.md ]; then
+            cat release-gate/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The gate wrote no report: see the Decide step's log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-gate-report
+          path: release-gate/
+          retention-days: 90
+          if-no-files-found: ignore
