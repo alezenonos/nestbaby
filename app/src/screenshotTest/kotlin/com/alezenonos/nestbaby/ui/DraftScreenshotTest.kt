@@ -5,6 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.Side
@@ -50,7 +51,20 @@ fun LogSheetScreenshot() = NestBabyTheme { LogSheetContent {} }
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun BottleScreenshot() = NestBabyTheme { BottleScreen(null, now, {}) {} }
+fun BottleScreenshot() = NestBabyTheme { BottleScreen(null, now, Logbook(emptyList()), {}) {} }
+
+private val formulaBook =
+    Logbook(
+        listOf(
+            Entry.Bottle(now.minusHours(3), "Sam", 150, Milk.FORMULA, brand = "Kendamil", variation = "Goat"),
+            Entry.Bottle(now.minusDays(2), "You", 120, Milk.FORMULA, brand = "Nactalia", variation = "Gold"),
+        ),
+    )
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BottleLastFormulaScreenshot() = NestBabyTheme { BottleScreen(null, now, formulaBook, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -102,7 +116,16 @@ fun BreastfeedScreenshot() = NestBabyTheme { BreastfeedScreen(null, now, {}) {} 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, now, {}) {} }
+fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, now, Logbook(emptyList()), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun SolidsYourFoodsScreenshot() =
+    NestBabyTheme {
+        val book = Logbook(listOf(Entry.Solids(now.minusHours(2), "Sam", "Koupepia", 30)))
+        SolidsScreen(null, now, book, {}) {}
+    }
 
 private val changedDose = Entry.Medicine(now.minusMinutes(90), "Sam", "Paracetamol", "2.5", DoseUnit.ML).changed(by = "You")
 

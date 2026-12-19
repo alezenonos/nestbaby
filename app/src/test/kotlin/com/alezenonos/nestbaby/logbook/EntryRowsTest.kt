@@ -61,6 +61,20 @@ class EntryRowsTest {
         assertDetails("""{"ml":120,"milk":"formula"}""", row)
         val noted = Entry.Bottle(twoPm, YOU, 90, Milk.EXPRESSED, note = "sleepy").toRow(me, nicosia)
         assertDetails("""{"ml":90,"milk":"expressed","note":"sleepy"}""", noted)
+        val goat = Entry.Bottle(twoPm, YOU, 120, Milk.FORMULA, brand = "Kendamil", variation = "Goat")
+        val branded = goat.toRow(me, nicosia)
+        assertDetails("""{"ml":120,"milk":"formula","brand":"Kendamil","variation":"Goat"}""", branded)
+    }
+
+    @Test
+    fun `a bottle saved before brands existed reads with none`() {
+        val old = row("bottle", """{"ml":120,"milk":"formula"}""").toEntry(me, nicosia) as Entry.Bottle
+        assertEquals("", old.brand)
+        assertEquals("", old.variation)
+        val branded = row("bottle", """{"ml":120,"milk":"formula","brand":"Nactalia","variation":"Gold"}""")
+        val back = branded.toEntry(me, nicosia) as Entry.Bottle
+        assertEquals("Nactalia", back.brand)
+        assertEquals("Gold", back.variation)
     }
 
     @Test
@@ -103,6 +117,7 @@ class EntryRowsTest {
         val entries =
             listOf(
                 Entry.Bottle(twoPm, YOU, 120, Milk.FORMULA, note = "sleepy"),
+                Entry.Bottle(twoPm, YOU, 150, Milk.FORMULA, brand = "Frezylac", variation = "Platinum"),
                 Entry.Breastfeed(twoPm, YOU, Side.RIGHT, 7),
                 Entry.Solids(twoPm, YOU, "Avocado", 35),
                 Entry.Nappy(twoPm, YOU, NappyKind.DIRTY, rash = true),
@@ -167,6 +182,7 @@ class EntryRowsTest {
         assertNull(row("medicine", "not json").toEntry(me, nicosia))
         assertNull(row("bottle", """{"ml":"lots","milk":"formula"}""").toEntry(me, nicosia))
         assertNull(row("bottle", """{"ml":120,"milk":"cow"}""").toEntry(me, nicosia))
+        assertNull(row("bottle", """{"ml":120,"milk":"formula","brand":7}""").toEntry(me, nicosia))
         assertNull(row("vaccine", """{"name":5}""").toEntry(me, nicosia))
         assertNull(row("vaccine", """{"name":"MMR"}""").copy(occurredAt = "yesterday").toEntry(me, nicosia))
     }

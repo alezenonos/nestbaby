@@ -22,7 +22,7 @@ The first release covers, in priority order:
 
 | Area | What a parent can log |
 |---|---|
-| Feeding | Bottle (amount, formula or expressed milk), breastfeeding (side and duration) and solids, timed live or entered afterwards |
+| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration) and solids, timed live or entered afterwards |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note |
 | Health | Medicine and dose, temperature and vaccines |
 | Memories | Free-form moments: a first smile, a first word, any family moment |
@@ -55,8 +55,11 @@ Underneath the screens:
   backend.
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
-- The reader that turns another baby app's export file into nestbaby entries (`importing/`) and the
-  food and formula pick-lists (`feeding/`) are ready for the screens that will use them.
+- The reader that turns another baby app's export file into nestbaby entries (`importing/`) is ready
+  for the screen that will use it.
+- The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
+  their variations, and foods. Anything typed instead is remembered from the family's own entries and
+  offered first next time, on both phones; a new bottle starts on the last formula logged.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in
