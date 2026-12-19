@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Created | 2026-12-18 |
-| Last edited | 2026-12-18 |
+| Last edited | 2026-12-19 |
 | Status | Scope confirmed by the human partner on 2026-12-18; open questions listed at the end |
 
 ## Purpose
@@ -60,6 +60,8 @@ These follow the first release for the first family, in the order set out in
   own on their own phone.
 - Bringing in history from another app's export file.
 - Photos on memories, including photos saved from the other app.
+- Saving a copy of the family's data to a place the parent picks, readable in a spreadsheet and by
+  the importer.
 
 ### Later
 
@@ -68,7 +70,8 @@ These follow the first release for the first family, in the order set out in
 - Other carers, such as grandparents or a nanny, with roles.
 - Sleep, pumping and growth (weight, height, head circumference, percentiles).
 - Reminders for the next medicine dose.
-- Trends and charts, data export.
+- Trends and charts.
+- An automatic regular copy of the family's data to the parent's own cloud drive.
 - Signing in with an account from an outside provider; a dark theme.
 - Combined feeds (breast and bottle in one entry); nappy colour and consistency.
 - A paid family plan, with referrals and vouchers that can make it free (see
@@ -142,3 +145,5 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
   "Later" to "Next, in this order"; pointer to the app blueprint added.
 - 2026-12-18: sign-in settled (email and password first, outside providers later); dark theme added
   to "Later".
+- 2026-12-19: data export moved from "Later" to "Next" (after import); an automatic copy to the
+  parent's cloud drive added to "Later".
