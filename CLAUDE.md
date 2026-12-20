@@ -73,7 +73,9 @@ then **R3**; the reason, the planned controls and their status are in
 - Unit tests use JUnit 5. The configuration cache is off (see the report of 2026-12-16).
 - Kover fails CI below 80% line coverage of non-UI code; composables are covered by screenshot
   tests instead. A new screen gets a `@PreviewTest` in `app/src/screenshotTest/`; record its
-  reference with `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` and commit the PNG.
+  reference and commit the PNG. References are drawn on Linux, as CI draws them: on a Mac record with
+  `scripts/linux-screenshots.sh record` (Docker), not `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite`,
+  whose macOS text differs slightly and fails CI.
 - PIT mutation testing (`:app:pitestDebug`, part of `ci` but not `ciQuick`) fails below 90% test strength: of the
   small code changes it makes on lines the tests run, at least 90% must make a test fail. A survivor
   in the report is usually logic no test checks: add an assertion rather than lower the bar. Some
