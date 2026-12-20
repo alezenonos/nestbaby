@@ -26,7 +26,7 @@ in the repo.
 | Decision | Options | Chosen | Why | Decided by |
 |----------|---------|--------|-----|------------|
 | Where the guides live | `docs/design/`, `docs/superpowers/specs/`, root | `docs/design/` with a README index | They are standing guidance, not a one-off spec | Agent |
-| Naming the two design systems | Name and link them in these guides; keep them neutral | Name and link them (recommended, pending the owner's answer) | The guides are about those references; links keep each rule traceable to its source | Owner asked on a decision card; agent proceeded on the recommendation |
+| Naming the two design systems | Name and link them in these guides; keep them neutral | Name and link them in these guides only; all other repo docs stay vendor-neutral | The guides are about those references; links keep each rule traceable to its source | Owner (decision card, 2026-12-20) |
 | Scope | Full summaries; nestbaby-relevant rules only | nestbaby-relevant rules, with a checklist per guide | Keeps them short enough to use | Agent |
 | Product choices found along the way | Decide; mark open | Marked **open** (dynamic colour, extra-dim night mode, iPhone log button) | Ambiguity goes to the owner | Agent |
 
@@ -51,7 +51,7 @@ in the repo.
 
 ## Outstanding / next steps
 
-- Owner answers: naming in the guides; dynamic colour; extra-dim night mode; iPhone log button.
+- Owner answers: dynamic colour; extra-dim night mode; iPhone log button.
 - A design review of the current screens against the checklist (font sizes are fixed values
   rather than typography roles; some icon-only controls may lack descriptions).
 - Re-check the NOT_ASSESSED Material items at m3.material.io.
