@@ -188,6 +188,7 @@ class TwoPhoneSyncTest {
             assertEquals("Parent A", onB.by)
             assertEquals(dose.at, onB.at)
             phoneA.entryStore().delete(dose.id)
+            goneFromTheServer(dose.id)
         }
 
     // Design (2026-12-19-memories-and-shared-timer-design.md): a feed timed on one phone shows on the other,
@@ -229,6 +230,7 @@ class TwoPhoneSyncTest {
                     .none { it.id == open.id },
             )
             phoneA.entryStore().delete(open.id)
+            goneFromTheServer(open.id)
         }
 
     @Test
@@ -280,6 +282,7 @@ class TwoPhoneSyncTest {
             assertEquals("Test vaccine 2", edited.detail)
             assertEquals(YOU, edited.by)
             phoneA.entryStore().delete(vaccine.id)
+            goneFromTheServer(vaccine.id)
         }
 
     @Test
@@ -357,6 +360,7 @@ class TwoPhoneSyncTest {
             assertEquals("Parent A", seen.by)
             assertEquals(familyId, phoneB.familyOfEntry(entry.id))
             storeA.delete(entry.id)
+            goneFromTheServer(entry.id)
         }
 
     @Test
@@ -366,6 +370,12 @@ class TwoPhoneSyncTest {
             SignOutGuard(phoneA, phoneA).signOut(discardPending = true)
             waitFor<Int>("phone A's copy to be cleared") { phoneA.childCount().takeIf { it == 0 } }
         }
+
+    // A test's last delete has to reach the server before the phone is closed, or the test entry
+    // stays in the live test family: phone B dropping it shows the server has it.
+    private suspend fun goneFromTheServer(id: String) {
+        waitFor<Int>("the test entry's delete to reach phone B") { phoneB.entryCount(id).takeIf { it == 0 } }
+    }
 
     private suspend fun Backend.logBottle(id: String) {
         database.execute(
