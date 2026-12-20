@@ -197,3 +197,5 @@ Every change comes with tests of the access rules, as the existing ones do.
 - 2026-12-18: confirm-later replaced by confirm-first with a 6-digit code, after checking what the
   sign-in service can do.
 - 2026-12-19: invite status with cancel for the owner, and the notice that someone joined.
+- 2026-12-20: other carers, left out above, are designed as guests in
+  `2026-12-20-guest-accounts-design.md`, with a limit of two parents, removing and leaving.
