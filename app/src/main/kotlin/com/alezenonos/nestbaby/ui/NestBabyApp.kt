@@ -365,11 +365,13 @@ private class MainActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreen(
-    tab: Tab,
+    selected: Tab,
     shown: Shown,
     picking: Boolean,
     actions: MainActions,
 ) {
+    // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.
+    val tab = selected.takeUnless { shown.guest && it == Tab.MEMORIES } ?: Tab.TODAY
     val (now, book) = shown
     val onForm = actions.onForm
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }

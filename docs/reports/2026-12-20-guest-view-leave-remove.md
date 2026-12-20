@@ -31,6 +31,7 @@ buttons the server would refuse.
 | A feed a parent is timing, on a guest's phone | Let the guest stop it; watch only | Watch only; the guest's own timer starts a new feed | The server refuses a guest's change to it, and a half-done switch would leave two feeds running | Agent |
 | Who gets Remove and Leave | Guests only; everyone but the owner | Everyone but the owner: Remove on a parent too, Leave for a parent too | The server allows both, and it closes the "no way to remove a parent" gap from the sign-in review | Agent, from the accepted design |
 | Asking first | Act at once; ask | Ask, saying what stays | It takes a new invite to undo | Agent |
+| A guest whose phone is on the Memories tab | Leave it; show Today | Show Today | Code review: the tab is gone from the bar, so the screen must not stay | Agent |
 | A guest's Today | Keep the Memories card at zero; leave it out | Left out | A guest gets no memories | Agent |
 
 ## What was done
