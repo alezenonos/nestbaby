@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date created | 2026-12-20 |
-| Last edited | 2026-12-20 |
+| Last edited | 2026-12-20 (follow-up) |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (PR open) |
@@ -38,6 +38,10 @@ with the timeline.
 - `reminders/ReminderPrefs.kt`: pending reminders, the shown record and the last sync time are saved as
   moments and read on the phone's current clock; older saved values still read.
 - `reminders/ReminderScheduler.kt`: the ring time is kept out of quiet hours for reminders ahead too.
+- Follow-up (Codex on PR 67): `retimed` in `reminders/Reminders.kt` works saved reminders out again from
+  their entry and the current settings on the clock they are read on, so a quiet-hours hold applied on
+  the old clock is undone (feed 03:00 London, 3 h, quiet 22:00 to 07:00: in Nicosia it rings at 08:00,
+  not 09:00). Tests: `RetimedTest` and a scheduler test.
 - Tests: three new (Nicosia to London moves saved times two hours earlier; old values still read; a
   reminder moved into quiet hours waits for them to end).
 
