@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -41,8 +42,9 @@ enum class ReminderTap {
 }
 
 /**
- * [Alarms] over the phone's alarm service. The alarm is inexact (no exact-alarm permission), so a
- * reminder may ring a few minutes late; it still rings while the phone dozes.
+ * [Alarms] over the phone's alarm service. With the "Alarms & reminders" permission the alarm is exact;
+ * without it, inexact, so Android may ring it late while the phone is idle ([AlarmTiming]). Either way it
+ * rings while the phone dozes.
  */
 class AndroidAlarms(
     private val context: Context,
@@ -51,7 +53,11 @@ class AndroidAlarms(
 
     override fun set(at: LocalDateTime) {
         val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, intent())
+        if (alarmTimingOf(context) == AlarmTiming.EXACT) {
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, intent())
+        } else {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, intent())
+        }
     }
 
     override fun cancel() = manager.cancel(intent())
@@ -64,6 +70,10 @@ class AndroidAlarms(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 }
+
+/** How reminders ring on this phone now: exact once the parent allows "Alarms & reminders". */
+fun alarmTimingOf(context: Context): AlarmTiming =
+    alarmTiming(AlarmManagerCompat.canScheduleExactAlarms(context.getSystemService(AlarmManager::class.java)))
 
 /** Whether the parent allows this app's notifications; before Android 13 no permission is needed. */
 fun notificationsAllowed(context: Context): Boolean =
@@ -137,7 +147,10 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     }
 }
 
-/** Sets the alarm again after the phone restarts, the app is updated, or the clock or time zone changes. */
+/**
+ * Sets the alarm again after the phone restarts, the app is updated, the clock or time zone changes, or the
+ * parent allows exact alarms (so the next reminder rings on time).
+ */
 class ReminderRestartReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
@@ -155,6 +168,9 @@ class ReminderRestartReceiver : BroadcastReceiver() {
                 Intent.ACTION_TIMEZONE_CHANGED,
                 // An update or a force stop removes the app's alarms.
                 Intent.ACTION_MY_PACKAGE_REPLACED,
+                // AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED, spelled out: the constant is
+                // Android 12's, and the broadcast only comes on Android 12 and later anyway.
+                "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
             )
     }
 }
