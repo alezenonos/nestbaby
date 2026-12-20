@@ -319,6 +319,11 @@ select guests.fails_with(
 
 -- Removing a member -------------------------------------------------------------------------
 
+-- gina and dan joined a day ago, so that an entry can fall between their joining and their going.
+reset role;
+update public.family_member set joined_at = now() - interval '1 day' where user_id = :'gina';
+set role authenticated;
+
 select guests.sign_in(:'alice');
 select guests.fails_with(
   format('select public.remove_member(%L)', :'alice'),
@@ -362,6 +367,12 @@ select guests.fails_with(
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id)
 values (guests.v('entry_unsent')::uuid, guests.v('family')::uuid, guests.v('child')::uuid, 'nappy',
         now() - interval '1 hour', 'Europe/Nicosia', '{"wet": true}', :'gina');
+select guests.fails_with(
+  format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
+            details, author_id) values (gen_random_uuid(), %L, %L, 'nappy',
+            now() - interval '2 days', 'Europe/Nicosia', '{}', %L)$$,
+         guests.v('family'), guests.v('child'), :'gina'),
+  '42501', 'C2 a removed guest cannot send an entry timed before they joined');
 -- Sent under another member's name, it is stored under the sender's own, as for any member.
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id)
 values (guests.v('entry_named')::uuid, guests.v('family')::uuid, guests.v('child')::uuid, 'nappy',
@@ -453,6 +464,9 @@ select guests.fails_with('select public.leave_family()', 'P0001',
 select guests.sign_in(:'dan');
 select public.accept_invitation(guests.v('code_dan'), 'Dan', 'day_carer');
 select guests.check(guests.sees() = '1 1 1 4 0', 'a second guest joins: guests are not limited');
+reset role;
+update public.family_member set joined_at = now() - interval '1 day' where user_id = :'dan';
+set role authenticated;
 select public.leave_family();
 select guests.check(guests.sees() = '0 0 0 0 0', 'a guest who left sees nothing');
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id)

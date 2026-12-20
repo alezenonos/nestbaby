@@ -13,6 +13,7 @@ enum class UploadFailure {
 
     companion object {
         private const val REFUSED_BY_ACCESS_RULES = "42501"
+        private const val DUPLICATE_ROW = "23505"
 
         // Class 22: data exception. Class 23: a broken rule. 42501: refused by the access rules.
         private val permanent = Regex("""^(22...|23...|42501)$""")
@@ -30,5 +31,8 @@ enum class UploadFailure {
          * ended (guest accounts design).
          */
         fun worthPlainInsert(errorCode: String?): Boolean = errorCode == REFUSED_BY_ACCESS_RULES
+
+        /** Whether a plain insert refused with [errorCode] found the row there from an earlier try. */
+        fun alreadyStored(errorCode: String?): Boolean = errorCode == DUPLICATE_ROW
     }
 }

@@ -59,8 +59,8 @@ buttons the server would refuse.
 | A guest's timer leaves another's feed running | Same (feed timer) | Starts its own, the other still runs | As expected | ISOLATED | PASS |
 | Remove and leave ask the server and report a failure | Same (member changes) | One call each; offline and refused messages; one request at a time | As expected | ISOLATED | PASS |
 | A leave waits for this phone's uploads | Same (member changes), written first and failed first | No call with 1 or 3 waiting, the count in the message; the call once none wait | As expected | ISOLATED | PASS |
-| The server accepts a former member's own earlier entry and nothing else | Schema tests, written first and failed first (labels C2, C4) | Earlier own entry accepted, after removal and after leaving; later entry, memory, insert-or-update, a stranger's entry refused; another's name replaced by the sender's; still reads nothing | 194 checks pass | ISOLATED | PASS |
-| The phone retries a refused new row as a plain insert | Unit test of the rule; the retry itself is adapter code | Retry on an access refusal only | As expected; the retry on a device is not run | ISOLATED | PARTIAL |
+| The server accepts a former member's own earlier entry and nothing else | Schema tests, written first and failed first (labels C2, C4) | Own entry from within the membership accepted, after removal and after leaving; later entry, entry from before joining, memory, insert-or-update, a stranger's entry refused; another's name replaced by the sender's; still reads nothing | 195 checks pass | ISOLATED | PASS |
+| The phone retries a refused new row as a plain insert | Unit test of the rule; the retry itself is adapter code | Retry on an access refusal only; a duplicate on the retry counts as stored | As expected; the retry on a device is not run | ISOLATED | PARTIAL |
 | A removed member's unsent entry arrives, on phones against the live backend | Not run: needs the server change applied and a membership to end | | | DEPLOYED | NOT_ASSESSED |
 | The guest's and owner's screens look as designed | Screenshot tests, references committed | No Memories choice; read-only entry; Remove; Leave | Recorded and looked at | ISOLATED | PASS |
 | Full local suite | `scripts/local-ci.sh` | All suites pass | See the table on the pull request | ISOLATED | See the pull request |
@@ -74,9 +74,15 @@ buttons the server would refuse.
   app around them. The emulator tests do not cover a guest.
 - The server change (`supabase/migrations/20261220210000_unsent_entries_after_leaving.sql`) is not
   applied to the hosted backend. Until it is, a removed member's unsent entries are still lost.
-- A former member's unsent change to, or delete of, an entry is still refused, and an unsent memory
-  of a removed parent is lost. The time of an entry comes from the phone, so a former member could
-  add an entry of their own dated before they left; they cannot read, change or delete anything.
+- Code review, not fixed: a former member's unsent change to, or delete of, an entry is still
+  refused. So an entry they corrected offline arrives uncorrected, one they deleted offline arrives
+  anyway, and a feed they timed offline arrives still running until a parent ends it. Closing this
+  needs former members to read back the entries they sent late, which the check of the sync filter
+  against the access rules does not allow today: the owner's call.
+- An unsent memory of a removed parent is lost.
+- The time of an entry comes from the phone, so a former member could add an entry of their own
+  dated within their membership, with no limit on how long afterwards. Whether to stop accepting
+  them after some days is the owner's call.
 - A removed member's phone goes back to "Create your baby's profile or join" with no word on why.
 - After a member is removed and later joins again, the owner's phone has seen them before, so it
   shows no "joined" notice the second time.

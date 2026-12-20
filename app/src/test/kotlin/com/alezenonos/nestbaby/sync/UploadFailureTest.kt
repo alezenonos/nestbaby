@@ -41,6 +41,15 @@ class UploadFailureTest {
         assertTrue(UploadFailure.worthPlainInsert("42501"))
     }
 
+    // The plain insert is itself retried after a lost answer; the row is then already there.
+    @Test
+    fun `a plain insert refused as a duplicate was already stored`() {
+        assertTrue(UploadFailure.alreadyStored("23505"))
+        assertFalse(UploadFailure.alreadyStored("23514"))
+        assertFalse(UploadFailure.alreadyStored("42501"))
+        assertFalse(UploadFailure.alreadyStored(null))
+    }
+
     @Test
     fun `no other failure is sent again as a plain insert`() {
         assertFalse(UploadFailure.worthPlainInsert(null))

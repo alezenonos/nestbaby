@@ -36,11 +36,22 @@ class ReportingUploader(
                     table.upsert(row)
                 } catch (refused: PostgrestRestException) {
                     if (!UploadFailure.worthPlainInsert(refused.code)) throw refused
-                    table.insert(row)
+                    insertOnce(entry.table, row)
                 }
             }
             UpdateType.PATCH -> table.update(values) { filter { eq("id", entry.id) } }
             UpdateType.DELETE -> table.delete { filter { eq("id", entry.id) } }
+        }
+    }
+
+    private suspend fun insertOnce(
+        table: String,
+        row: JsonObject,
+    ) {
+        try {
+            supabaseClient.from(table).insert(row)
+        } catch (refused: PostgrestRestException) {
+            if (!UploadFailure.alreadyStored(refused.code)) throw refused
         }
     }
 

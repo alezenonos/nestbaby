@@ -3,7 +3,7 @@
 -- A phone keeps new entries until it is online. If the owner removes a member, or a member
 -- leaves, before that, the entries arrived after the membership ended and were refused, and the
 -- phone dropped them. The membership now remembers when it ended, and a former member may still
--- send entries of their own that happened before that moment. Nothing else changes for them:
+-- send entries of their own that happened while they were a member. Nothing else changes for them:
 -- they read nothing, change nothing and delete nothing.
 
 alter table public.family_member add column left_at timestamptz;
@@ -25,8 +25,7 @@ create trigger family_member_stamp_left_at
   when (old.status = 'active' and new.status = 'removed')
   execute function public.stamp_left_at();
 
--- True if the signed-in user was a member of the family until some moment at or after
--- happened_at. Security definer for the same reason as is_family_member.
+-- True if the signed-in user was a member of the family at happened_at and has since gone. Security definer for the same reason as is_family_member.
 create function public.was_family_member_at(target_family uuid, happened_at timestamptz)
 returns boolean
 language sql stable security definer
@@ -37,6 +36,7 @@ as $$
     where family_id = target_family
       and user_id = (select auth.uid())
       and status = 'removed'
+      and joined_at <= happened_at
       and left_at >= happened_at
   )
 $$;
