@@ -105,6 +105,18 @@ class LogbookTest {
         assertEquals(at(10), switched.summary(today).lastFeed)
     }
 
+    // Review of PR 55: started, switched and stopped in the same second, each side's start is the other's end,
+    // so each looks like the side before the other. The session must still count once, never zero.
+    @Test
+    fun `sides switched within one second count once`() {
+        val left = side(at(10), Side.LEFT, at(10))
+        val right = side(at(10), Side.RIGHT, at(10))
+        assertEquals(1, Logbook(listOf(right, left)).summary(today).feeds)
+        assertEquals(1, Logbook(listOf(left, right)).summary(today).feeds)
+        val stillRunning = side(at(10), Side.LEFT, null)
+        assertEquals(1, Logbook(listOf(stillRunning, right, left)).summary(today).feeds)
+    }
+
     @Test
     fun `sides that do not join stay separate feeds`() {
         val first = side(at(10), Side.LEFT, at(10, 12))

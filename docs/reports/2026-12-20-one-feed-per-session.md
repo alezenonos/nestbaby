@@ -36,6 +36,10 @@ session with a switch showed 2 feeds.
 - `logbook/Logbook.kt`: `summary` leaves out a breastfeed side that has a side before it, so a feed
   counts once and the last feed time is when its first side began.
 - `LogbookTest`: three tests, written first.
+- After review (Codex on PR 55): sides started, switched and stopped in the same second each look
+  like the side before the other, so the first version counted that session as 0 feeds. The count now
+  goes through `Logbook.startsAFeed`, which walks back from a side; in such a loop the side with the
+  smallest id counts. A fourth test, written first, covers it.
 
 ## Verification / evidence
 
@@ -45,6 +49,8 @@ session with a switch showed 2 feeds.
 | A switched feed counts once, last feed at its first side's start | `LogbookTest` | 1 feed, last feed 10:00 | As expected | ISOLATED | PASS |
 | A running feed counts once, alone and after a switch | `LogbookTest` | 1 | 1 | ISOLATED | PASS |
 | Sides that do not join stay separate: other parent back to back, same breast, a one-minute gap, sides typed by hand | `LogbookTest` | 2 each | 2 each | ISOLATED | PASS |
+| Sides switched within one second count once, in either order, and with a running side after them | `LogbookTest` | 1 | 1 (failed before the change) | ISOLATED | PASS |
+| Mutation testing | `:app:pitestDebug` | 90% or more | 91.5%; no surviving mutant in the new code | ISOLATED | PASS |
 | Timer start time unchanged | Existing `FeedTimerTest` | Pass | Pass | ISOLATED | PASS |
 | Style, Lint, all unit tests | ktlint, detekt, `testDebugUnitTest` | Pass | Pass | STATIC / ISOLATED | PASS |
 | Full local suites, mutation testing | `scripts/local-ci.sh` | Green | See the PR comment | ISOLATED | See PR |
@@ -64,3 +70,4 @@ session with a switch showed 2 feeds.
 ## Change log
 
 - 2026-12-20: created.
+- 2026-12-20: same-second loop fixed after review.

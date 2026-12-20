@@ -129,6 +129,25 @@ fun Logbook.sideBefore(
         it.id !in seen && it.ended == next.at && (it.changedBy ?: it.by) == next.by && it.side != next.side
     }
 
+/**
+ * Whether [side] is the side a feed is counted by: the one with no side before it ([sideBefore]). Sides
+ * switched within one second each look like the side before the other, a loop with no first side; then the
+ * loop's side with the smallest id counts, so the feed counts once.
+ */
+fun Logbook.startsAFeed(side: Entry.Breastfeed): Boolean {
+    val chain = mutableListOf(side.id)
+    var before = sideBefore(side)
+    while (before != null && before.id !in chain) {
+        chain += before.id
+        before = sideBefore(before)
+    }
+    return when (before?.id) {
+        null -> chain.size == 1
+        side.id -> side.id == chain.min()
+        else -> false
+    }
+}
+
 /** Whether a feed that began at [began] has run long enough at [now] to ask "Still feeding?". */
 fun askStillFeeding(
     began: LocalDateTime,
