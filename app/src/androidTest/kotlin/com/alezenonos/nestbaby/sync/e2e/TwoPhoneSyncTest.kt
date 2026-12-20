@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.sync.e2e
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alezenonos.nestbaby.BuildConfig
+import com.alezenonos.nestbaby.family.FamilyAnswer
 import com.alezenonos.nestbaby.family.FamilyResult
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
@@ -48,6 +49,8 @@ import org.junit.runner.RunWith
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -269,6 +272,36 @@ class TwoPhoneSyncTest {
         }
 
     @Test
+    fun theOwnerSeesWhenTheInviteEndsAndCanWithdrawIt() =
+        runBlocking<Unit> {
+            assertEquals(FamilyResult.DONE, phoneA.family.cancelInvite(familyId))
+            assertEquals(FamilyAnswer(FamilyResult.DONE, null), phoneA.family.inviteStatus(familyId))
+            val before = Instant.now()
+            assertEquals(FamilyResult.DONE, phoneA.family.createInvitation(familyId).result)
+            try {
+                val status = phoneA.family.inviteStatus(familyId)
+                assertEquals(FamilyResult.DONE, status.result)
+                // A code lasts 72 hours from when it is made; a minute either way allows for the clocks.
+                val ends = OffsetDateTime.parse(requireNotNull(status.value)).toInstant()
+                val expected = before.plus(INVITE_HOURS, ChronoUnit.HOURS)
+                val off = kotlin.math.abs(ChronoUnit.SECONDS.between(expected, ends))
+                assertTrue("the invite ends $ends, 72 hours after $before", off < SKEW_SECONDS)
+                assertEquals(FamilyResult.NOT_OWNER, phoneB.family.inviteStatus(familyId).result)
+                assertEquals(FamilyResult.NOT_OWNER, phoneB.family.cancelInvite(familyId))
+                assertEquals("a parent who is not the owner withdrew nothing", ends.toString(), endOfInvite())
+            } finally {
+                assertEquals(FamilyResult.DONE, phoneA.family.cancelInvite(familyId))
+            }
+            assertEquals(FamilyAnswer(FamilyResult.DONE, null), phoneA.family.inviteStatus(familyId))
+        }
+
+    private suspend fun endOfInvite(): String? =
+        phoneA.family
+            .inviteStatus(familyId)
+            .value
+            ?.let { OffsetDateTime.parse(it).toInstant().toString() }
+
+    @Test
     fun `C1_bothParentsSeeTheSameFamilyAndLogIntoIt`() =
         runBlocking<Unit> {
             val onA = waitFor("phone A to show the family") { phoneA.familyView(phoneA.userId()).first() }
@@ -440,5 +473,7 @@ class TwoPhoneSyncTest {
         val OFFLINE_PAUSE = 3.seconds
         const val POLL = 500L
         val INVITE_CODE = Regex("[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}")
+        const val INVITE_HOURS = 72L
+        const val SKEW_SECONDS = 60L
     }
 }
