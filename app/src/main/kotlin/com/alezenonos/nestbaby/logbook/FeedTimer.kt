@@ -112,15 +112,39 @@ fun Logbook.openFeeds(): List<Entry.Breastfeed> = entries.filterIsInstance<Entry
  * next side (as switching does, whichever parent switches).
  */
 fun Logbook.feedBegan(side: Entry.Breastfeed): LocalDateTime {
-    val feeds = entries.filterIsInstance<Entry.Breastfeed>()
     val seen = mutableSetOf(side.id)
     var first = side
     while (true) {
-        val next = first
-        first = feeds.firstOrNull {
-            it.id !in seen && it.ended == next.at && (it.changedBy ?: it.by) == next.by && it.side != next.side
-        } ?: return first.at
+        first = sideBefore(first, seen) ?: return first.at
         seen += first.id
+    }
+}
+
+/** The side of the same feed that came just before [next] (see [feedBegan]), ignoring [seen]; null for a first side. */
+fun Logbook.sideBefore(
+    next: Entry.Breastfeed,
+    seen: Set<String> = setOf(next.id),
+): Entry.Breastfeed? =
+    entries.filterIsInstance<Entry.Breastfeed>().firstOrNull {
+        it.id !in seen && it.ended == next.at && (it.changedBy ?: it.by) == next.by && it.side != next.side
+    }
+
+/**
+ * Whether [side] is the side a feed is counted by: the one with no side before it ([sideBefore]). Sides
+ * switched within one second each look like the side before the other, a loop with no first side; then the
+ * loop's side with the smallest id counts, so the feed counts once.
+ */
+fun Logbook.startsAFeed(side: Entry.Breastfeed): Boolean {
+    val chain = mutableListOf(side.id)
+    var before = sideBefore(side)
+    while (before != null && before.id !in chain) {
+        chain += before.id
+        before = sideBefore(before)
+    }
+    return when (before?.id) {
+        null -> chain.size == 1
+        side.id -> side.id == chain.min()
+        else -> false
     }
 }
 

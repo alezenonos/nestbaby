@@ -52,7 +52,9 @@ closes and shows on both phones, where either parent can switch side, stop or di
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
 changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
-backend settings keeps its sample memories.
+backend settings keeps its sample memories. The server also knows guests (a grandparent, a day
+carer: they log and see the log, but get no memories and no other member's name), a limit of two
+parents, removing a member and leaving; the app has no screens for these yet.
 
 Underneath the screens:
 
@@ -139,7 +141,7 @@ the commit and says it is a local run, not GitHub CI. `--no-post` only prints th
 | `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` | Screenshot regression tests: renders each `@PreviewTest` in `app/src/screenshotTest/` and compares it with the committed reference image |
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
-| `supabase/tests/run.sh` | Backend schema tests: applies the migrations to a throwaway database on a local Postgres and checks the access rules. Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools and a server you can create databases and roles on |
+| `supabase/tests/run.sh` | Backend schema tests: for each test file, applies the migrations to a fresh throwaway database on a local Postgres and checks the access rules, including that two families cannot reach each other's data and what a guest can and cannot do; then checks that the sync configuration hands each user exactly the rows the access rules let them read (`sync_parity.py`). Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools, Python 3 and a server you can create databases and roles on |
 | `python3 -m unittest discover -s tools/release_gate` | Tests of the release gate scripts (`tools/release_gate/`): `gate.py` decides from a release run's test results whether a version may ship. Not part of `ci`: CI runs it as a separate job. Needs Python 3 |
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux). Skips the two-phone sync test |
 | `./gradlew :app:pixel6Api36DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none` plus the test-account arguments | Two-phone sync test against the real backend and sync service. Needs the backend settings above and two confirmed test accounts, passed as `-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=...` (and `syncTestPasswordA`, `syncTestEmailB`, `syncTestPasswordB`). CI runs it as the `sync-e2e` job on pushes to `main` and hand-started runs when the repository secrets are set, and skips it with a warning when they are not |

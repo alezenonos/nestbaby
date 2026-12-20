@@ -26,6 +26,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -373,8 +374,10 @@ private fun MainScreen(
         }
     }
     if (picking) {
+        // Fully open: at half height the last row of choices (Vaccine) sat below the screen edge.
         ModalBottomSheet(
             onDismissRequest = { actions.onPicking(false) },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.background,
         ) {
             LogSheetContent { choice ->

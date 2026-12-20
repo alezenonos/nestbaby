@@ -55,7 +55,8 @@ class Logbook(
     /** The counts for [date]. */
     fun summary(date: LocalDate): DaySummary {
         val day = entries.filter { it.at.toLocalDate() == date }
-        val feeds = day.filter { it.category == Category.FEED }
+        // A side that continues a feed (switched breast) is part of that feed, not a feed of its own.
+        val feeds = day.filter { it.category == Category.FEED && (it !is Entry.Breastfeed || startsAFeed(it)) }
         val nappies = day.filterIsInstance<Entry.Nappy>()
         return DaySummary(
             feeds = feeds.size,

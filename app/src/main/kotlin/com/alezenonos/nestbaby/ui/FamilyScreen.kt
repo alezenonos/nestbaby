@@ -6,16 +6,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.family.memberLine
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
@@ -54,7 +58,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         Group("Baby") {
             val name = family?.view?.childName ?: SampleBaby.NAME
             Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
-            Setting("Bring in your history", "Import records from another baby app")
+            Setting("Bring in your history", "Import from another baby app: coming soon")
         }
         Group("This phone") {
             if (family == null) {
@@ -106,6 +110,15 @@ private fun Setting(
             if (detail.isNotEmpty()) Text(detail, fontSize = 13.sp, color = Muted)
         }
         trailing?.let { ByBadge(it) }
+        // Only a row that opens something gets the chevron, so information rows do not look tappable.
+        if (onClick != null) {
+            Icon(
+                painterResource(R.drawable.ic_chevron),
+                contentDescription = null,
+                tint = Muted,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 

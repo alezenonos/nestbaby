@@ -23,7 +23,10 @@ class InviteStatusTest {
             birthDate: LocalDate,
         ) = error("not used")
 
-        override suspend fun createInvitation(familyId: String) = error("not used")
+        override suspend fun createInvitation(
+            familyId: String,
+            guest: Boolean,
+        ) = error("not used")
 
         override suspend fun join(code: String) = error("not used")
 
