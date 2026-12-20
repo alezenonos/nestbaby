@@ -189,8 +189,14 @@ begin
    where i.code_hash = encode(extensions.digest(upper(btrim(code)), 'sha256'), 'hex')
    for update;
 
+  -- A parent code also stops working once the family has two parents: a code made before the
+  -- limit existed could otherwise add a third.
   if not found or invite.used_at is not null or invite.revoked_at is not null
-     or invite.expires_at <= now() then
+     or invite.expires_at <= now()
+     or (invite.role = 'parent'
+         and (select count(*) from public.family_member m
+               where m.family_id = invite.family_id and m.role in ('owner', 'parent')
+                 and m.status = 'active') >= 2) then
     insert into public.invitation_attempt (user_id) values (caller);
     return query select null::uuid, 'invitation is not valid'::text;
     return;

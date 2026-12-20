@@ -59,7 +59,7 @@ row of the family.
     owner).
 - `powersync/sync-config.yaml`: a guest's phone gets the family, the baby, the entries and the
   guest's own membership; memories and the other memberships go to parents only.
-- `supabase/tests/guest_accounts.test.sql`: 60 checks on one family with an owner, a parent, two
+- `supabase/tests/guest_accounts.test.sql`: 62 checks on one family with an owner, a parent, two
   guests, a later parent and an outsider.
 - `supabase/tests/sync_parity.py`: accepts more than one query per table (memberships now have two).
 - Two existing tests changed because the rule changed: where they invited a third parent
@@ -84,7 +84,8 @@ Expected values come from the design's table and rules, not from the code.
 | The owner removes a member; only the owner; never themselves | same | Membership marked removed, entries stay, removed member sees nothing and writes nothing | As expected | INTEGRATED | PASS |
 | Anyone but the owner can leave | same | Guest and parent leave and see nothing; owner and outsider refused | As expected | INTEGRATED | PASS |
 | A phone that sends no role and no relationship works as before | same (two-argument and one-argument calls) | The other parent joins as a parent | As expected | INTEGRATED | PASS |
-| The earlier schema and isolation tests still pass | same | All pass | All pass (180 checks in the run) | INTEGRATED | PASS |
+| A parent code made before the limit, still unused, cannot add a third parent | same; the check was added first and failed | "invitation is not valid", nobody joins | As expected | INTEGRATED | PASS |
+| The earlier schema and isolation tests still pass | same | All pass | All pass (182 checks in the run) | INTEGRATED | PASS |
 | The sync filter gives every user, guests included, exactly what the access rules allow | parity check in the same run | No difference | No difference: 6 users over 52 rows in the guest file, 5 over 56, 4 over 7 | INTEGRATED | PASS |
 | The parity check notices a filter that ignores guests | Ran with the previous sync filter and the new rules, then restored | Fails | Failed, naming the guest's extra memberships and the memory | INTEGRATED | PASS |
 | The guest checks notice a weakened rule | Seven temporary rules, one at a time, each giving every member what only parents should have | Fail | Six failed with the matching check; one did not, see below | INTEGRATED | PARTIAL |
@@ -104,6 +105,13 @@ signed-in account through a wrapped call, which the database works out once per 
 isolation test that signs in as several users inside one statement then showed one user another's
 membership. A real request has one user, so this was not reachable from a phone, but the rule now
 makes the comparison per row.
+
+The code review of the diff (the repository's review skill) raised two points. One was real and is
+fixed test-first: only making a code checked the two-parent limit, so a parent code made before
+this change and still unused could have added a third parent; accepting now checks it too. The
+other asked whether a guest could add or delete a baby or change the family record: checked, no
+client has those rights at all (the first migration grants read on the family and read and update
+on the baby, nothing more).
 
 ## Outstanding / next steps
 

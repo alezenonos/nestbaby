@@ -58,7 +58,8 @@ membership ends: the owner removes someone, or someone leaves.
 - **Role is fixed when the code is made.** The owner makes either a parent code or a guest code. One
   code works at a time, whatever its kind; making a new one withdraws the old one.
 - **Two parents.** The owner counts as one. While the family has two, a parent code is refused; a
-  guest code is not. When a parent leaves or is removed, a parent code can be made again.
+  guest code is not, and a parent code made earlier stops working. When a parent leaves or is
+  removed, a parent code can be made again.
 - **Relationship.** A guest picks one of: grandfather, grandmother, day carer, aunt, uncle,
   godfather, godmother. They pick it when they join. A guest code sent without one is answered
   "relationship needed": the code is not used up and the try does not count as a wrong attempt, so

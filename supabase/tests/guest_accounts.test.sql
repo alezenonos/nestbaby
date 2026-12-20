@@ -141,6 +141,19 @@ select guests.fails_with(
   format('select public.create_invitation(%L)', guests.v('family')),
   'P0001', 'a code without a role is a parent code, so it is refused as well');
 
+-- A parent code made before the limit existed, still unused, must not add a third parent.
+reset role;
+insert into public.invitation (family_id, code_hash, created_by, expires_at)
+values (guests.v('family')::uuid, encode(extensions.digest('OLDPARENT2', 'sha256'), 'hex'),
+        :'alice', now() + interval '1 hour');
+set role authenticated;
+select guests.sign_in(:'erin');
+select guests.check(
+  (select family_id is null and refusal = 'invitation is not valid'
+     from public.accept_invitation('OLDPARENT2', 'Eve')),
+  'an older parent code does not add a third parent');
+select guests.check(guests.sees() = '0 0 0 0 0', 'the refused third parent sees nothing');
+
 select guests.sign_in(:'bob');
 select guests.fails_with(
   format('select public.create_invitation(%L, %L)', guests.v('family'), 'guest'),
