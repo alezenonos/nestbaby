@@ -81,6 +81,55 @@ class LogbookTest {
         assertEquals(1, summary.health)
     }
 
+    // Owner, 2026-12-20: sides switched in one session are one feed, and a feed still running counts from its start.
+    private fun side(
+        start: LocalDateTime,
+        side: Side,
+        end: LocalDateTime?,
+        by: String = "You",
+    ) = Entry.Breastfeed(start, by, side, end?.let { minutesBetween(start, it) }, ended = end)
+
+    @Test
+    fun `a feed that switched sides counts once, from its first side`() {
+        val book = Logbook(listOf(side(at(10, 12), Side.RIGHT, at(10, 20)), side(at(10), Side.LEFT, at(10, 12))))
+        val summary = book.summary(today)
+        assertEquals(1, summary.feeds)
+        assertEquals(at(10), summary.lastFeed)
+    }
+
+    @Test
+    fun `a feed still running counts once, from its start, after a switch too`() {
+        assertEquals(1, Logbook(listOf(side(at(10), Side.LEFT, null))).summary(today).feeds)
+        val switched = Logbook(listOf(side(at(10, 12), Side.RIGHT, null), side(at(10), Side.LEFT, at(10, 12))))
+        assertEquals(1, switched.summary(today).feeds)
+        assertEquals(at(10), switched.summary(today).lastFeed)
+    }
+
+    // Review of PR 55: started, switched and stopped in the same second, each side's start is the other's end,
+    // so each looks like the side before the other. The session must still count once, never zero.
+    @Test
+    fun `sides switched within one second count once`() {
+        val left = side(at(10), Side.LEFT, at(10))
+        val right = side(at(10), Side.RIGHT, at(10))
+        assertEquals(1, Logbook(listOf(right, left)).summary(today).feeds)
+        assertEquals(1, Logbook(listOf(left, right)).summary(today).feeds)
+        val stillRunning = side(at(10), Side.LEFT, null)
+        assertEquals(1, Logbook(listOf(stillRunning, right, left)).summary(today).feeds)
+    }
+
+    @Test
+    fun `sides that do not join stay separate feeds`() {
+        val first = side(at(10), Side.LEFT, at(10, 12))
+        val otherParent = listOf(side(at(10, 12), Side.RIGHT, at(10, 20), by = "Sam"), first)
+        val sameBreast = listOf(side(at(10, 12), Side.LEFT, at(10, 20)), first)
+        val gap = listOf(side(at(10, 13), Side.RIGHT, at(10, 20)), first)
+        val byHand =
+            listOf(Entry.Breastfeed(at(10, 12), "You", Side.RIGHT, 8), Entry.Breastfeed(at(10), "You", Side.LEFT, 12))
+        for (entries in listOf(otherParent, sameBreast, gap, byHand)) {
+            assertEquals(2, Logbook(entries).summary(today).feeds)
+        }
+    }
+
     @Test
     fun `an empty day has no last feed`() {
         assertNull(Logbook(emptyList()).summary(today).lastFeed)
