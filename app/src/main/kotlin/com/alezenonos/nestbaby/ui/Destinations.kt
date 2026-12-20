@@ -15,4 +15,4 @@ enum class Tab(
 }
 
 /** The forms the + sheet opens. */
-internal enum class LogChoice { TIMER, BREASTFEED, BOTTLE, SOLIDS, NAPPY, MEDICINE, TEMPERATURE, VACCINE }
+internal enum class LogChoice { TIMER, BREASTFEED, BOTTLE, SOLIDS, NAPPY, MEDICINE, TEMPERATURE, VACCINE, MEMORY }

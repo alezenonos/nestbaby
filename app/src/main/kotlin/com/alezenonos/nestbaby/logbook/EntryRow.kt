@@ -56,14 +56,19 @@ fun EntryRow.toEntry(
     val fields = runCatching { Json.parseToJsonElement(details).jsonObject }.getOrNull()
     if (at == null || fields == null) return null
     val by = context.nameFor(authorId)
-    val changedBy = updatedBy?.takeIf { changedAfterCreation() }?.let(context::nameFor)
+    val changedBy = updatedBy?.takeIf { changedAfterCreation(createdAt, updatedAt) }?.let(context::nameFor)
     val ended = instantOrNull(endedAt)?.let { LocalDateTime.ofInstant(it, zone) }
     return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy, ended)) }.getOrNull()
 }
 
-private fun LogContext.nameFor(userId: String) = if (userId == authorId) YOU else nameOf(userId)
+/** "You" for the signed-in parent, otherwise the family member's name. */
+internal fun LogContext.nameFor(userId: String) = if (userId == authorId) YOU else nameOf(userId)
 
-private fun EntryRow.changedAfterCreation(): Boolean {
+/** Whether a row was changed after the server first saved it, so who changed it is worth showing. */
+internal fun changedAfterCreation(
+    createdAt: String?,
+    updatedAt: String?,
+): Boolean {
     val created = instantOrNull(createdAt)
     val updated = instantOrNull(updatedAt)
     return created != null && updated != null && updated.isAfter(created)
@@ -71,7 +76,7 @@ private fun EntryRow.changedAfterCreation(): Boolean {
 
 // The database may hand back a moment written with a space between date and time, and an offset such
 // as `+00` or `+00:00`, as Postgres writes it.
-private fun instantOrNull(text: String?): Instant? =
+internal fun instantOrNull(text: String?): Instant? =
     text?.let { runCatching { OffsetDateTime.parse(it.replace(' ', 'T'), MOMENT).toInstant() }.getOrNull() }
 
 private val MOMENT: DateTimeFormatter =

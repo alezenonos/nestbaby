@@ -30,8 +30,7 @@ The first release covers, in priority order:
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Memories are on screen but not yet saved: the Memories tab still shows sample memories. Saving
-them, importing history from another baby app, and photos come next. The full
+Importing history from another baby app and photos on memories come next. The full
 scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
@@ -52,11 +51,13 @@ the family, and for a guest who they are. What a parent in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
 on its own clock. A breastfeed being timed is saved as it starts, so it keeps running when the app
 closes and shows on both phones, where either parent can switch side, stop or discard it; after an
-hour its card asks "Still feeding?". One gap remains: the Memories tab shows sample memories for
-everyone. A guest logs and sees the log, but the server gives them no memories and no other
-member's name; a family has at most two parents. The guest's own view of the app (no Memories tab,
-"Leave this family") and the owner's Remove are not built yet, though the server has removing and
-leaving.
+hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
+and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
+changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
+backend settings keeps its sample memories. A guest logs and sees the log, but the server gives them
+no memories and no other member's name; a family has at most two parents. The guest's own view of
+the app (no Memories tab, "Leave this family") and the owner's Remove are not built yet, though the
+server has removing and leaving.
 
 Underneath the screens:
 

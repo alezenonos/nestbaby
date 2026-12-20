@@ -43,16 +43,7 @@ internal fun EntryScreen(
     FormScreen(
         entry.title,
         onBack,
-        bottom = {
-            SaveButton("Edit", onClick = onEdit)
-            OutlinedButton(
-                onClick = { asking = true },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Text("Delete", fontSize = 16.sp)
-            }
-        },
+        bottom = { EditAndDelete(onEdit, onAskDelete = { asking = true }) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(entry.icon, entry.category.tint)
@@ -72,17 +63,41 @@ internal fun EntryScreen(
         }
     }
     if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            text = { Text(DELETE_QUESTION, fontSize = 16.sp) },
-            confirmButton = {
-                TextButton(onClick = {
-                    asking = false
-                    onDelete()
-                }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } },
-        )
+        ConfirmDelete(DELETE_QUESTION, onDismiss = { asking = false }) {
+            asking = false
+            onDelete()
+        }
+    }
+}
+
+/** Asks [question] once before deleting: Delete runs [onDelete], Cancel or tapping outside [onDismiss]. */
+@Composable
+internal fun ConfirmDelete(
+    question: String,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(question, fontSize = 16.sp) },
+        confirmButton = { TextButton(onClick = onDelete) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** The Edit and Delete buttons at the bottom of an entry's or a memory's own screen. */
+@Composable
+internal fun EditAndDelete(
+    onEdit: () -> Unit,
+    onAskDelete: () -> Unit,
+) {
+    SaveButton("Edit", onClick = onEdit)
+    OutlinedButton(
+        onClick = onAskDelete,
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Text("Delete", fontSize = 16.sp)
     }
 }
 

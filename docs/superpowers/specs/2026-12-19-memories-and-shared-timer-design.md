@@ -124,3 +124,7 @@ None.
   the minutes run so far.
 - 2026-12-20: reminders count an open feed from its start instead of waiting while it runs (decided
   by the human partner).
+- 2026-12-20: while building memories: a new memory is stamped on the phone with when it was written
+  (the server replaces the stamp), so two memories written offline on one date keep their order; a
+  saved memory goes back to where the form was opened; a refused memory change shows the same message
+  as a refused entry change.

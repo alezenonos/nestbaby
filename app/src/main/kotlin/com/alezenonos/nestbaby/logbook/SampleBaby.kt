@@ -9,14 +9,6 @@ object SampleBaby {
     val born: LocalDate = LocalDate.of(2026, 10, 16)
 }
 
-/** A memory: a moment in the parents' own words. */
-data class Memory(
-    val title: String,
-    val date: LocalDate,
-    val by: String,
-    val text: String,
-)
-
 /** Sample memories for the draft. */
 val sampleMemories =
     listOf(

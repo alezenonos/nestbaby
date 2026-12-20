@@ -7,18 +7,22 @@ import com.alezenonos.nestbaby.family.FamilyAnswer
 import com.alezenonos.nestbaby.family.FamilyResult
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
+import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.openFeeds
+import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -228,6 +232,31 @@ class TwoPhoneSyncTest {
         }
 
     @Test
+    fun `C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`() =
+        runBlocking<Unit> {
+            val contextA = MutableStateFlow(phoneA.testContext())
+            val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
+            val contextB = MutableStateFlow(phoneB.testContext())
+            val storeB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
+            val memory = Memory("Memory sync test", LocalDate.now(), YOU, "Written on phone A.")
+            storeA.add(memory)
+            val onB = waitFor("phone B to show A's memory") { storeB.memories.value.withId(memory.id) }
+            assertEquals(listOf("Parent A", "Written on phone A."), listOf(onB.by, onB.note))
+            storeB.update(onB.copy(note = "Changed on phone B."), by = YOU, original = onB)
+            val changed =
+                waitFor("phone A to show B's change") {
+                    storeA.memories.value
+                        .withId(memory.id)
+                        ?.takeIf { it.changedBy == "Parent B" }
+                }
+            assertEquals(listOf("Memory sync test", "Changed on phone B."), listOf(changed.title, changed.note))
+            storeA.delete(memory.id)
+            waitFor("phone B to show the memory deleted") {
+                Unit.takeIf { storeB.memories.value.withId(memory.id) == null }
+            }
+        }
+
+    @Test
     fun anEditShowsLastChangedByOnTheOtherPhone() =
         runBlocking<Unit> {
             val vaccine = Entry.Vaccine(LocalDateTime.now().withNano(0), YOU, "Test vaccine")
@@ -348,9 +377,8 @@ class TwoPhoneSyncTest {
 
     private val stores = mutableMapOf<Backend, DatabaseEntryStore>()
 
-    /** This phone's entries as the app would show them, for the test family. */
-    private suspend fun Backend.entryStore(): DatabaseEntryStore {
-        stores[this]?.let { return it }
+    /** Where this phone's entries and memories go: the test family, its baby and its parents' names. */
+    private suspend fun Backend.testContext(): LogContext {
         val names =
             database
                 .getAll("SELECT user_id, display_name FROM family_member WHERE family_id = ?", listOf(familyId)) {
@@ -364,8 +392,14 @@ class TwoPhoneSyncTest {
 
                 override fun nameOf(userId: String) = names[userId] ?: "Someone"
             }
-        // A context already known, so the store uses it before the test's first write.
-        val known = MutableStateFlow<LogContext?>(context)
+        return context
+    }
+
+    /** This phone's entries as the app would show them, for the test family. */
+    private suspend fun Backend.entryStore(): DatabaseEntryStore {
+        stores[this]?.let { return it }
+        // Already known, so the store uses it before the test's first write.
+        val known = MutableStateFlow(testContext())
         return DatabaseEntryStore(PowerSyncEntryTable(database), known, scope).also { stores[this] = it }
     }
 

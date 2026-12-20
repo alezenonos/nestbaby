@@ -54,7 +54,7 @@ internal fun WhenRow(
     }
     when (picking) {
         Picking.DATE ->
-            DateDialog(at, today, onDismiss = { picking = null }) { date ->
+            DateDialog(at.toLocalDate(), today, onDismiss = { picking = null }) { date ->
                 onChange(date.atTime(at.toLocalTime()))
                 picking = Picking.TIME
             }
@@ -72,11 +72,13 @@ internal fun WhenRow(
     }
 }
 
+/** A date picker starting on [date] where dates after [today] cannot be picked; [confirm] names its button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateDialog(
-    at: LocalDateTime,
+internal fun DateDialog(
+    date: LocalDate,
     today: LocalDate,
+    confirm: String = "Next",
     onDismiss: () -> Unit,
     onPick: (LocalDate) -> Unit,
 ) {
@@ -84,7 +86,7 @@ private fun DateDialog(
     fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     val state =
         rememberDatePickerState(
-            initialSelectedDateMillis = at.toLocalDate().millis(),
+            initialSelectedDateMillis = date.millis(),
             selectableDates =
                 object : SelectableDates {
                     override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today.millis()
@@ -95,7 +97,7 @@ private fun DateDialog(
         confirmButton = {
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-            }) { Text("Next") }
+            }) { Text(confirm) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     ) { DatePicker(state = state) }
