@@ -4,6 +4,7 @@ import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
+import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.reminders.ReminderKind.FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.FORGOT_FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.NAPPY
@@ -58,14 +59,14 @@ class ReminderSchedulerTest {
 
     @Test
     fun `with every reminder off no alarm is set`() {
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
         assertNull(alarms.alarm)
     }
 
     @Test
     fun `an entry sets one alarm for the soonest reminder`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3), nappyAfter = Duration.ofHours(4)))
-        scheduler.update(book(bottle(at(9)), nappy(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9)), nappy(at(9))))
         assertEquals(at(12), alarms.alarm)
         assertEquals(listOf(Reminder(FEED, at(9), at(12)), Reminder(NAPPY, at(9), at(13))), prefs.pending())
     }
@@ -73,17 +74,17 @@ class ReminderSchedulerTest {
     @Test
     fun `a newer entry moves the alarm`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
-        scheduler.update(book(bottle(at(9)), bottle(at(11))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
+        scheduler.update(book(bottle(at(9)), bottle(at(11))))
         assertEquals(at(14), alarms.alarm)
     }
 
     @Test
     fun `switching reminders off cancels the alarm`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
         prefs.save(ReminderSettings())
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
         assertNull(alarms.alarm)
         assertEquals(emptyList<Reminder>(), prefs.pending())
     }
@@ -91,21 +92,21 @@ class ReminderSchedulerTest {
     @Test
     fun `when the alarm fires the reminder is shown once and the next alarm is set`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3), nappyAfter = Duration.ofHours(4)))
-        scheduler.update(book(bottle(at(9)), nappy(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9)), nappy(at(9))))
         now = at(12)
         val shown = scheduler.fired()
         assertEquals(Reminder(FEED, at(9), at(12)), shown?.reminder)
         assertEquals("Last feed 3 h ago", shown?.text?.title)
         assertEquals(at(13), alarms.alarm)
         assertEquals(setOf(FEED to at(9)), prefs.shown())
-        scheduler.update(book(bottle(at(9)), nappy(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9)), nappy(at(9))))
         assertEquals(listOf(Reminder(NAPPY, at(9), at(13))), prefs.pending())
     }
 
     @Test
     fun `the alarm still works from what was saved when the app is closed`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
         now = at(12, 5)
         val reopened = ReminderScheduler(ReminderPrefs(store), alarms) { now }
         assertEquals(Reminder(FEED, at(9), at(12)), reopened.fired()?.reminder)
@@ -114,7 +115,7 @@ class ReminderSchedulerTest {
     @Test
     fun `an alarm that fires early shows nothing and is set again`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
         now = at(11, 58)
         assertNull(scheduler.fired())
         assertEquals(at(12), alarms.alarm)
@@ -123,7 +124,7 @@ class ReminderSchedulerTest {
     @Test
     fun `a merged reminder marks both as shown`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(1), forgotAfter = Duration.ofHours(2), quiet = night))
-        scheduler.update(book(bottle(at(23, 30, day.minusDays(1)))), feedRunning = false)
+        scheduler.update(book(bottle(at(23, 30, day.minusDays(1)))))
         now = at(7)
         assertEquals(FORGOT_FEED, scheduler.fired()?.reminder?.kind)
         val lastFeed = at(23, 30, day.minusDays(1))
@@ -135,7 +136,7 @@ class ReminderSchedulerTest {
     fun `the offline line uses the last sync time that was recorded`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
         scheduler.synced(at(10))
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
         now = at(12)
         assertEquals(
             "Started at 09:00. Tap to log a feed.\n" +
@@ -153,7 +154,7 @@ class ReminderSchedulerTest {
     @Test
     fun `clearing forgets everything and cancels the alarm`() {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
-        scheduler.update(book(bottle(at(9))), feedRunning = false)
+        scheduler.update(book(bottle(at(9))))
         scheduler.clear()
         assertNull(alarms.alarm)
         assertEquals(ReminderSettings(), prefs.settings.value)
@@ -192,11 +193,10 @@ class ReminderSchedulerTest {
             books.value = book(bottle(at(9)), bottle(at(10)))
             assertEquals(at(13), alarms.alarm)
 
-            // While a feed is being timed no feed reminder is given.
-            scheduler.feedRunning(true)
-            assertNull(alarms.alarm)
-            scheduler.feedRunning(false)
-            assertEquals(at(13), alarms.alarm)
+            // A feed being timed, on either phone, counts from its start.
+            val timed = Entry.Breastfeed(at(11), "Sam", Side.LEFT, null)
+            books.value = book(bottle(at(9)), bottle(at(10)), timed)
+            assertEquals(at(14), alarms.alarm)
         }
 
     @Test
@@ -205,7 +205,7 @@ class ReminderSchedulerTest {
         // was due at 21:00, before the quiet hours, yet must not ring at 23:00.
         now = at(23)
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3), quiet = night))
-        scheduler.update(book(bottle(at(18))), feedRunning = false)
+        scheduler.update(book(bottle(at(18))))
         assertEquals(at(7, on = day.plusDays(1)), alarms.alarm)
         assertNull(scheduler.fired())
         now = at(7, on = day.plusDays(1))

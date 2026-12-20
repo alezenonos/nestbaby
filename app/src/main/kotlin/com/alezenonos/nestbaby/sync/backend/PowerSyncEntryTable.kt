@@ -18,7 +18,7 @@ class PowerSyncEntryTable(
     ): Flow<List<EntryRow>> =
         database.watch(
             "SELECT id, family_id, child_id, type, occurred_at, time_zone, details, author_id, " +
-                "updated_by, created_at, updated_at FROM entry " +
+                "updated_by, created_at, updated_at, ended_at FROM entry " +
                 "WHERE family_id = ? AND child_id = ? ORDER BY occurred_at DESC",
             listOf(familyId, childId),
         ) { cursor ->
@@ -34,14 +34,15 @@ class PowerSyncEntryTable(
                 updatedBy = cursor.getStringOptional("updated_by"),
                 createdAt = cursor.getStringOptional("created_at"),
                 updatedAt = cursor.getStringOptional("updated_at"),
+                endedAt = cursor.getStringOptional("ended_at"),
             )
         }
 
     override suspend fun insert(row: EntryRow) {
         database.execute(
-            "INSERT INTO entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            with(row) { listOf(id, familyId, childId, type, occurredAt, timeZone, details, authorId) },
+            "INSERT INTO entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id, ended_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            with(row) { listOf(id, familyId, childId, type, occurredAt, timeZone, details, authorId, endedAt) },
         )
     }
 
@@ -53,6 +54,7 @@ class PowerSyncEntryTable(
                 "occurred_at" to edit.occurredAt,
                 "time_zone" to edit.timeZone,
                 "details" to edit.details,
+                "ended_at" to edit.endedAt,
                 "updated_by" to edit.updatedBy,
                 "updated_at" to edit.updatedAt,
             ).filter { it.second != null }

@@ -70,10 +70,11 @@ call. Signing out clears them, because another parent may sign in next. Author's
 ### When a reminder is due
 
 - **Feed**: the time the latest feed of any kind (bottle, breastfeed, solids) started, plus the
-  interval. No feed reminder while a feed timer is running.
+  interval. A breastfeed still being timed counts from its start, so a timer nobody stopped still
+  gets its reminder.
 - **Nappy**: the time of the latest nappy plus the interval.
 - **Forgot to log?**: worked out for feeds and for nappies separately, from the latest entry of that
-  kind plus the interval. No feed question while a feed timer is running.
+  kind plus the interval; a breastfeed still being timed counts from its start here too.
 - No entry of that kind at all: no reminder, since there is nothing to count from.
 - Health entries never count.
 - **Quiet hours**: a reminder that falls inside them is moved to the moment they end, and only rings
@@ -133,3 +134,6 @@ parent says no, the switch goes back off and the screen says why.
 ## Change log
 
 - 2026-12-18: created.
+- 2026-12-20: a breastfeed being timed counts as a feed from its start, instead of holding feed
+  reminders back, now that the timer is shared and survives closing the app. Decided by the human
+  partner.

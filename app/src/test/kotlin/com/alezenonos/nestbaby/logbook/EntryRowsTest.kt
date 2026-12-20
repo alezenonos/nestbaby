@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.logbook
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -90,6 +91,32 @@ class EntryRowsTest {
         assertDetails("""{"kind":"wet","rash":false}""", nappy)
         val both = Entry.Nappy(twoPm, YOU, NappyKind.BOTH, rash = true, note = "red").toRow(me, nicosia)
         assertDetails("""{"kind":"both","rash":true,"note":"red"}""", both)
+    }
+
+    @Test
+    fun `a breastfeed being timed is saved with no minutes and no end`() {
+        val row = Entry.Breastfeed(twoPm, YOU, Side.LEFT, null).toRow(me, nicosia)
+        assertDetails("""{"side":"left"}""", row)
+        assertNull(row.endedAt)
+        val back = row.toEntry(me, nicosia) as Entry.Breastfeed
+        assertNull(back.minutes)
+        assertTrue(back.running)
+    }
+
+    @Test
+    fun `a timed breastfeed keeps its end as one moment in UTC`() {
+        val stopped = Entry.Breastfeed(twoPm, YOU, Side.LEFT, 13, ended = twoPm.plusSeconds(754))
+        val row = stopped.toRow(me, nicosia)
+        assertEquals("2026-12-18T12:12:34Z", row.endedAt)
+        assertEquals(stopped, row.toEntry(me, nicosia))
+        assertEquals(twoPm.minusHours(2).plusSeconds(754), (row.toEntry(me, london) as Entry.Breastfeed).ended)
+    }
+
+    @Test
+    fun `an end on any other kind of entry, or one that cannot be read, is left out`() {
+        assertNull(Entry.Bottle(twoPm, YOU, 120, Milk.FORMULA).toRow(me, nicosia).endedAt)
+        val unreadable = row("breastfeed", """{"side":"left","minutes":5}""").copy(endedAt = "soon")
+        assertNull((unreadable.toEntry(me, nicosia) as Entry.Breastfeed).ended)
     }
 
     @Test

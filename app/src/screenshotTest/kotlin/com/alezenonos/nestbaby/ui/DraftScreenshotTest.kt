@@ -4,29 +4,45 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
-import com.alezenonos.nestbaby.logbook.changed
-import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.changed
+import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
 import java.time.LocalDateTime
 
 private val now = LocalDateTime.of(2026, 12, 18, 16, 5)
 
+/** The draft on [tab], over the sample entries and any [timed] breastfeeds still running. */
 @Composable
 private fun App(
     tab: Tab,
-    feed: RunningFeed? = null,
+    vararg timed: Entry.Breastfeed,
 ) {
-    NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, start = Start(tab, feed)) }
+    val book = timed.fold(sampleLogbook(now)) { book, feed -> book.add(feed) }
+    val logging = Logging(InMemoryEntryStore(book))
+    NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, start = Start(tab), logging = logging) }
 }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun TodayScreenshot() = App(Tab.TODAY, RunningFeed(now.minusSeconds(754), Side.LEFT))
+fun TodayScreenshot() = App(Tab.TODAY, Entry.Breastfeed(now.minusSeconds(754), YOU, Side.LEFT, null))
+
+/** Design: a feed open an hour or more asks "Still feeding?"; two open feeds both show. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayStillFeedingScreenshot() =
+    App(
+        Tab.TODAY,
+        Entry.Breastfeed(now.minusMinutes(72), "Sam", Side.RIGHT, null),
+        Entry.Breastfeed(now.minusMinutes(3), YOU, Side.LEFT, null),
+    )
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -76,14 +92,15 @@ fun NappyScreenshot() = NestBabyTheme { NappyScreen(null, now, {}) {} }
 @Composable
 fun FeedTimerScreenshot() =
     NestBabyTheme {
-        FeedTimerScreen(now, RunningFeed(now.minusSeconds(754), Side.LEFT), {}, {}, {})
+        val side = Entry.Breastfeed(now.minusSeconds(754), YOU, Side.LEFT, null)
+        FeedTimerScreen(now, OpenFeed(side, side.at), {}, {}, {})
     }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun EmptyTodayScreenshot() =
-    NestBabyTheme { TodayScreen(Shown(now, Logbook(emptyList()), null), emptyList(), {}, {}) }
+    NestBabyTheme { TodayScreen(Shown(now, Logbook(emptyList())), emptyList(), FeedCardActions({}, {}, {}), {}) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

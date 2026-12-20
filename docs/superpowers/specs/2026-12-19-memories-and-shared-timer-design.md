@@ -61,7 +61,8 @@ server's database.
 ## Shared feed timer
 
 A running side of a breastfeed is an ordinary breastfeed entry with a start time and no end time
-(`ended_at` empty), as the sync design describes.
+(`ended_at` empty), as the sync design describes. Breastfeeds logged by hand have no end time either,
+so the app tells a running side by its details having no minutes yet; a stopped side has both.
 
 | Action | What is saved |
 |---|---|
@@ -79,8 +80,8 @@ A running side of a breastfeed is an ordinary breastfeed entry with a start time
 - A feed open for one hour or more shows "Still feeding?" on its card, with "Stop now" and "Set the
   end time". Decided by the human partner: one hour.
 - Timeline shows an open breastfeed as in progress in place of minutes.
-- Reminders treat an open breastfeed as a feed in progress on every phone that has it, not only the
-  phone that started it.
+- Reminders count an open breastfeed as a feed from its start, on every phone that has it, so a timer
+  nobody stopped still gets its reminder. Decided by the human partner on 2026-12-20.
 - If both phones stop the same feed while apart, the stop that reaches the server last wins (field by
   field), as for any edit.
 
@@ -88,6 +89,7 @@ A running side of a breastfeed is an ordinary breastfeed entry with a start time
 
 - Memories stay plain, with no "first" label for now.
 - A running feed asks "Still feeding?" after one hour.
+- A forgotten timer still lets feed reminders ring: an open feed counts from its start.
 
 ## The author's calls, for the human partner to check
 
@@ -95,7 +97,6 @@ A running side of a breastfeed is an ordinary breastfeed entry with a start time
 - A Memory tile in the + sheet as well as the button on the tab.
 - A memory's date cannot be later than today; delete asks once.
 - Two open feeds both show; nothing is merged.
-- Reminders wait on every phone while a feed is open.
 
 ## Build plan
 
@@ -118,3 +119,8 @@ None.
 ## Change log
 
 - 2026-12-19: created; open questions on a "first" label and a forgotten timer answered; approved.
+- 2026-12-19: while building the timer: a running side is told by its missing minutes, because
+  breastfeeds logged by hand also have no end time; "Set the end time" opens the breastfeed form with
+  the minutes run so far.
+- 2026-12-20: reminders count an open feed from its start instead of waiting while it runs (decided
+  by the human partner).

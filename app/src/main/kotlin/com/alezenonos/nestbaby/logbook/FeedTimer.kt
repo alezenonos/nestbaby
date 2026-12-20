@@ -1,0 +1,133 @@
+package com.alezenonos.nestbaby.logbook
+
+import java.time.Duration
+import java.time.LocalDateTime
+
+private const val SECONDS_PER_MINUTE = 60L
+
+/** How long a feed runs before its card asks "Still feeding?". Decided by the human partner: one hour. */
+val STILL_FEEDING_AFTER: Duration = Duration.ofHours(1)
+
+/**
+ * Times breastfeeds by saving them in [store] as they happen, so a feed being timed is on both parents'
+ * phones and survives closing the app. Each side is its own breastfeed: open (no minutes) while it runs,
+ * given its minutes and end when it stops. Times are kept to the second, so a side's end and the next
+ * side's start are the same moment on every phone.
+ */
+class FeedTimer(
+    private val store: EntryStore,
+    private val by: String = YOU,
+) {
+    // The store may show a change a moment after it is made, so a second tap must not act on the book alone:
+    // the side this timer opened last, until the book has it, and the sides it stopped.
+    private var opened: Entry.Breastfeed? = null
+    private val stopped = mutableSetOf<String>()
+
+    /** Starts a feed on [side] at [now], or, when one is open already, returns that one and starts nothing. */
+    fun start(
+        side: Side,
+        now: LocalDateTime,
+    ): Entry.Breastfeed {
+        current(store.book.value, null)?.let { return it }
+        return open(Entry.Breastfeed(now.withNano(0), by, side, null))
+    }
+
+    /**
+     * The side the timer screen shows in [book]: the side asked for ([wanted]) while it runs; else the side
+     * this timer just opened, before the book shows it; else any open feed. Null when none is open.
+     */
+    fun current(
+        book: Logbook,
+        wanted: String?,
+    ): Entry.Breastfeed? {
+        val open = book.openFeeds().filterNot { it.id in stopped }
+        return open.firstOrNull { it.id == wanted }
+            ?: opened?.takeIf { book.find(it.id) == null }
+            ?: open.firstOrNull()
+    }
+
+    private fun open(side: Entry.Breastfeed): Entry.Breastfeed {
+        opened = side
+        store.add(side)
+        return side
+    }
+
+    /** Ends [open] at [now] and opens [side] from the same moment; returns the side now open. */
+    fun switch(
+        open: Entry.Breastfeed,
+        side: Side,
+        now: LocalDateTime,
+    ): Entry.Breastfeed {
+        if (side == open.side) return open
+        val at = now.withNano(0)
+        stop(open, at)
+        return open(Entry.Breastfeed(at, by, side, null))
+    }
+
+    /**
+     * Ends [open] at [end], or at its start if this phone's clock says earlier; a side already stopped here
+     * is left as it is.
+     */
+    fun stop(
+        open: Entry.Breastfeed,
+        end: LocalDateTime,
+    ) {
+        if (!stopped.add(open.id)) return
+        val at = maxOf(end.withNano(0), open.at)
+        store.update(open.copy(minutes = minutesBetween(open.at, at), ended = at), by = by, original = open)
+    }
+
+    /** Deletes [open]; sides of the same feed that already stopped stay. */
+    fun discard(open: Entry.Breastfeed) {
+        if (stopped.add(open.id)) store.delete(open.id)
+    }
+}
+
+/**
+ * This breastfeed as the form saves it with [at], [side] and [minutes]. A timed side, or one still running,
+ * gets an end that matches its start and minutes once either changes; a side logged by hand has none.
+ */
+fun Entry.Breastfeed.edited(
+    at: LocalDateTime,
+    side: Side,
+    minutes: Int,
+): Entry.Breastfeed {
+    val moved = at != this.at || minutes != this.minutes
+    val end = if ((running || ended != null) && moved) at.plusMinutes(minutes.toLong()) else ended
+    return copy(at = at, side = side, minutes = minutes, ended = end)
+}
+
+/** The breastfeeds being timed now, newest first. */
+fun Logbook.openFeeds(): List<Entry.Breastfeed> = entries.filterIsInstance<Entry.Breastfeed>().filter { it.running }
+
+/**
+ * When the feed [side] belongs to began: the start of its first side. An earlier side belongs to the same feed
+ * when the same parent timed it on the other breast and it ended as the next side began.
+ */
+fun Logbook.feedBegan(side: Entry.Breastfeed): LocalDateTime {
+    val feeds = entries.filterIsInstance<Entry.Breastfeed>()
+    val seen = mutableSetOf(side.id)
+    var first = side
+    while (true) {
+        val next = first
+        first = feeds.firstOrNull {
+            it.id !in seen && it.ended == next.at && it.by == next.by && it.side != next.side
+        } ?: return first.at
+        seen += first.id
+    }
+}
+
+/** Whether a feed that began at [began] has run long enough at [now] to ask "Still feeding?". */
+fun askStillFeeding(
+    began: LocalDateTime,
+    now: LocalDateTime,
+): Boolean = Duration.between(began, now) >= STILL_FEEDING_AFTER
+
+/** The minutes from [start] to [end]: a part minute counts as a whole one, and there is at least one. */
+fun minutesBetween(
+    start: LocalDateTime,
+    end: LocalDateTime,
+): Int {
+    val seconds = Duration.between(start, end).seconds
+    return ((seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).coerceAtLeast(1).toInt()
+}

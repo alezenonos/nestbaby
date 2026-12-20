@@ -72,7 +72,7 @@ The finer ordering inside that is the author's call.
 |---|---|---|---|
 | 1. Sync proof | The spike described in the sync design: two phones, one family, one entry made offline and seen on the other | none yet | Built |
 | 2. Accounts and family | Create an account and sign in with email and password, create the baby's profile, invite and join, sign out | J1, J2, J11 (sign out) | Built, including invite status and the "joined" notice |
-| 3. Logging | Feeds (live timer and by hand), nappies, health; Today and Timeline; an entry's detail with edit and delete; offline and sync status | J3, J4, J5, J6 | Built, except that a running feed timer shows only on the phone that started it (J3) |
+| 3. Logging | Feeds (live timer and by hand), nappies, health; Today and Timeline; an entry's detail with edit and delete; offline and sync status | J3, J4, J5, J6 | Built; the feed timer shows on both phones (J3) |
 | 4. Memories | Free-form memories as text | J7 | Not started: the server table exists, the Memories tab still shows sample memories |
 | 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 | Built |
 | 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Reader built; saving and screens not started |
@@ -315,7 +315,6 @@ To be folded into the sync design when each step is built. Named now so step 1's
 
 ## Open questions
 
-- Showing a running feed timer on both phones, as J3 and the sync design describe.
 - What the parent sees when the server rejects a change (the sync design says they are told; no
   screen shows it yet).
 - What happens to the family when its owner deletes their account (carried over from the sync
@@ -332,3 +331,5 @@ To be folded into the sync design when each step is built. Named now so step 1's
   automatic cloud copy is left for a later design.
 - 2026-12-19: status column added to the build order; free-plan backups decided; open question on
   the shared feed timer added.
+- 2026-12-19: the shared feed timer built (design `2026-12-19-memories-and-shared-timer-design.md`);
+  its open question closed.

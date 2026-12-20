@@ -71,6 +71,7 @@ class DatabaseEntryStoreTest {
                             occurredAt = edit.occurredAt ?: old.occurredAt,
                             timeZone = edit.timeZone ?: old.timeZone,
                             details = edit.details ?: old.details,
+                            endedAt = edit.endedAt ?: old.endedAt,
                             updatedBy = edit.updatedBy,
                             updatedAt = edit.updatedAt,
                         )
@@ -279,6 +280,39 @@ class DatabaseEntryStoreTest {
             assertNull(edit.details)
             assertEquals("2026-12-18T12:05:00Z", edit.occurredAt)
             assertEquals("Asia/Nicosia", edit.timeZone)
+        }
+
+    @Test
+    fun `stopping a timed feed sends its end and minutes but not its unchanged time`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val open = Entry.Breastfeed(at, YOU, Side.LEFT, null)
+            store.add(open)
+            assertNull(
+                table.stored.value
+                    .single()
+                    .endedAt,
+            )
+            store.update(open.copy(minutes = 13, ended = at.plusSeconds(754)), by = YOU, original = open)
+            val edit = table.edits.single()
+            assertNull(edit.occurredAt)
+            assertEquals("2026-12-18T12:12:34Z", edit.endedAt)
+            val details = Json.parseToJsonElement(edit.details!!)
+            assertEquals(Json.parseToJsonElement("""{"side":"left","minutes":13}"""), details)
+            val shown = store.book.value.find(open.id) as Entry.Breastfeed
+            assertEquals(at.plusSeconds(754), shown.ended)
+        }
+
+    @Test
+    fun `an edit that leaves the end alone does not resend it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val stopped = Entry.Breastfeed(at, YOU, Side.LEFT, 13, ended = at.plusSeconds(754))
+            store.add(stopped)
+            store.update(stopped.copy(side = Side.RIGHT), by = YOU, original = stopped)
+            assertNull(table.edits.single().endedAt)
         }
 
     @Test

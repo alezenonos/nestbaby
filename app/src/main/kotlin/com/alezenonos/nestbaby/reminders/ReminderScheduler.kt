@@ -2,7 +2,6 @@ package com.alezenonos.nestbaby.reminders
 
 import com.alezenonos.nestbaby.logbook.Logbook
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import java.time.LocalDateTime
@@ -32,35 +31,24 @@ class ReminderScheduler(
     private val alarms: Alarms,
     private val clock: () -> LocalDateTime,
 ) {
-    private val feed = MutableStateFlow(false)
-
     /** This phone's reminder settings; [update] should run again when they change. */
     val settings: StateFlow<ReminderSettings> get() = prefs.settings
 
     /** Keeps the parent's new [settings]. */
     fun save(settings: ReminderSettings) = prefs.save(settings)
 
-    /** Records whether a feed is being timed on this phone, for [follow]. */
-    fun feedRunning(running: Boolean) {
-        feed.value = running
-    }
-
     /**
-     * Runs [update] for every change to [books], the settings or a running feed, for as long as it is
+     * Runs [update] for every change to [books] or the settings, for as long as it is
      * collected. It runs while the app is open, in the background too, so a feed the other parent logs
      * and this phone syncs moves the alarm.
      */
     suspend fun follow(books: Flow<Logbook>) {
-        combine(books, prefs.settings, feed) { book, _, running -> book to running }
-            .collect { (book, running) -> update(book, running) }
+        combine(books, prefs.settings) { book, _ -> book }.collect(::update)
     }
 
     /** Works out the reminders due from [book] and sets the alarm for the soonest. */
-    fun update(
-        book: Logbook,
-        feedRunning: Boolean,
-    ) {
-        prefs.savePending(dueReminders(book, feedRunning, prefs.settings.value, prefs.shown()))
+    fun update(book: Logbook) {
+        prefs.savePending(dueReminders(book, prefs.settings.value, prefs.shown()))
         arm()
     }
 

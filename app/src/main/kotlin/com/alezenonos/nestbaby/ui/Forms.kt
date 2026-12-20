@@ -39,7 +39,6 @@ import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
-import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.stepAmount
@@ -265,11 +264,21 @@ internal fun NappyScreen(
 private val NappyKind.shortLabel
     get() = if (this == NappyKind.BOTH) "Both" else label.replaceFirstChar { it.uppercase() }
 
-/** Times a breastfeed. [onSide] starts the timer or switches side; [onFinish] stops it, saving or discarding. */
+/** A breastfeed side being timed ([side]), and when the feed it belongs to [began]: its first side's start. */
+internal data class OpenFeed(
+    val side: Entry.Breastfeed,
+    val began: LocalDateTime,
+)
+
+/**
+ * Times a breastfeed: [open] is the side open now, or null before it starts; the clock counts from the start
+ * of the feed's first side. [onSide] starts the timer or switches side; [onFinish] stops it, saving or
+ * discarding the open side.
+ */
 @Composable
 internal fun FeedTimerScreen(
     now: LocalDateTime,
-    feed: RunningFeed?,
+    open: OpenFeed?,
     onBack: () -> Unit,
     onSide: (Side) -> Unit,
     onFinish: (save: Boolean) -> Unit,
@@ -278,7 +287,7 @@ internal fun FeedTimerScreen(
         "Breastfeed",
         onBack,
         bottom = {
-            if (feed == null) {
+            if (open == null) {
                 SaveButton("Start on the left") { onSide(Side.LEFT) }
                 OutlinedButton(
                     onClick = { onSide(Side.RIGHT) },
@@ -299,31 +308,33 @@ internal fun FeedTimerScreen(
             }
         },
     ) {
-        val seconds = feed?.let { Duration.between(it.began, now).seconds } ?: 0
+        val seconds = open?.let { Duration.between(it.began, now).seconds } ?: 0
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(timerText(seconds), fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                feed?.let { "Started ${timeText(it.began)} by you" } ?: "Not started",
+                open?.let { "Started ${timeText(it.began)} by ${byText(it.side.by)}" } ?: "Not started",
                 color = Muted,
                 fontSize = 15.sp,
             )
         }
-        if (feed != null) {
+        if (open != null) {
             SectionLabel("Side")
             Choices(
                 Side.entries.map { it to it.label.replaceFirstChar { c -> c.uppercase() } },
-                feed.side,
+                open.side.side,
                 onSide,
             )
         }
         Text(
-            "In this draft the timer lives in the app: closing the app stops it. " +
-                "The real one keeps running and the other parent sees it.",
+            "The timer keeps running when the app is closed, and the other parent sees it.",
             color = Muted,
             fontSize = 13.sp,
         )
     }
 }
+
+/** Who did something, as the middle of a sentence: "you" for this parent, otherwise their name. */
+internal fun byText(by: String): String = if (by == YOU) "you" else by
