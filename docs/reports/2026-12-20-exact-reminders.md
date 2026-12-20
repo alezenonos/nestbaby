@@ -33,7 +33,7 @@ approximation would still work as fallback. It should be clear though which one 
   allows exact alarms, so the next reminder rings on time.
 - `AndroidManifest.xml`: `SCHEDULE_EXACT_ALARM`, and the permission broadcast on the restart receiver.
 - `ui/reminders/RemindersScreen.kt`: the foot line says "Reminders ring on time." or "While the phone is
-  idle, a reminder may ring up to an hour late. Allow "Alarms & reminders" for NestBaby to ring them on
+  idle, a reminder may ring late. Allow "Alarms & reminders" for NestBaby to ring them on
   time." with an "Allow on-time reminders" button. Back from the phone's page, the screen reads the
   timing again and sets the alarm again. The screen's note and timing travel together (`Notes`) to keep
   the parameter list within detekt's limit.
@@ -44,7 +44,7 @@ approximation would still work as fallback. It should be clear though which one 
 | Claim | Command or check | Expected (owner's rule) | Actual | Evidence class | Status |
 |-------|------------------|-------------------------|--------|----------------|--------|
 | Tests fail first | `AlarmTimingTest` before the code | Fail | Did not compile | ISOLATED | PASS |
-| Timing follows the permission; lines say which | `AlarmTimingTest` | Exact: on time. Otherwise: up to an hour late, and how to allow it | Pass | ISOLATED | PASS |
+| Timing follows the permission; lines say which | `AlarmTimingTest` | Exact: on time. Otherwise: may ring late (no promised limit), and how to allow it | Pass | ISOLATED | PASS |
 | Without the permission | QA emulator (Android 16), this build | Approximate line and button | As expected | INTEGRATED | PASS |
 | The button opens the right page | Tap it | Android's "Alarms & reminders" page for NestBaby | "Allow setting alarms and reminders" | INTEGRATED | PASS |
 | With the permission | Allow it there, come back | "Reminders ring on time." | As expected; permission then reset to its default | INTEGRATED | PASS |
@@ -66,3 +66,4 @@ approximation would still work as fallback. It should be clear though which one 
 ## Change log
 
 - 2026-12-20: created.
+- 2026-12-20: the approximate line no longer promises "up to an hour"; Android sets no upper bound while the phone dozes (Codex review).

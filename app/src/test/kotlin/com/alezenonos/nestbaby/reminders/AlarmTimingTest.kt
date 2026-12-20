@@ -17,7 +17,9 @@ class AlarmTimingTest {
     fun `exact alarms not allowed means reminders may ring late, and says how to change that`() {
         assertEquals(AlarmTiming.APPROXIMATE, alarmTiming(exactAllowed = false))
         val note = AlarmTiming.APPROXIMATE.note
-        assertTrue("up to an hour late" in note, note)
+        assertTrue("may ring late" in note, note)
+        // Android gives no upper bound on an inexact alarm's delay while the phone dozes, so promise none.
+        assertTrue("hour" !in note, note)
         assertTrue("Alarms & reminders" in note, note)
     }
 }
