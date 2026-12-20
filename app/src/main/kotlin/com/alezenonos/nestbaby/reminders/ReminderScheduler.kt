@@ -85,15 +85,16 @@ class ReminderScheduler(
     }
 
     /**
-     * When a reminder due [at] rings, seen at [now]: a time still ahead was already moved out of quiet
-     * hours, but one already past waits for the quiet hours [now] falls in to end.
+     * When a reminder due [at] rings, seen at [now]: never inside quiet hours. One already past waits for
+     * the quiet hours [now] falls in to end; one ahead is checked again, as a time zone change can move it
+     * into them.
      */
     private fun ringTime(
         at: LocalDateTime,
         now: LocalDateTime,
     ): LocalDateTime {
-        val quiet = prefs.settings.value.quiet
-        return if (at.isAfter(now) || quiet == null) at else quiet.ringTime(now)
+        val quiet = prefs.settings.value.quiet ?: return at
+        return quiet.ringTime(if (at.isAfter(now)) at else now)
     }
 
     /** Forgets every setting and reminder and cancels the alarm, as when the parent signs out. */

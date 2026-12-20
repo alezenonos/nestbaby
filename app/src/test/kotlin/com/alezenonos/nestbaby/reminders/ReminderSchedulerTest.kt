@@ -20,6 +20,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 
 class ReminderSchedulerTest {
     private val day = LocalDate.of(2026, 12, 19)
@@ -210,5 +211,22 @@ class ReminderSchedulerTest {
         assertNull(scheduler.fired())
         now = at(7, on = day.plusDays(1))
         assertEquals(FEED, scheduler.fired()?.reminder?.kind)
+    }
+
+    @Test
+    fun `after a time zone change a reminder that now falls in quiet hours waits for them to end`() {
+        // A feed at 05:00 Nicosia time with a 3 h reminder rings at 08:00 there. In London (two hours
+        // behind in winter) that is 06:00, inside quiet hours that end at 07:00.
+        var zone = ZoneId.of("Asia/Nicosia")
+        val zoned = ReminderPrefs(MemoryKeyValues()) { zone }
+        val travelling = ReminderScheduler(zoned, alarms) { now }
+        now = at(6)
+        zoned.save(ReminderSettings(feedAfter = Duration.ofHours(3), quiet = night))
+        travelling.update(book(bottle(at(5))))
+        assertEquals(at(8), alarms.alarm)
+        zone = ZoneId.of("Europe/London")
+        now = at(4)
+        travelling.arm()
+        assertEquals(at(7), alarms.alarm)
     }
 }

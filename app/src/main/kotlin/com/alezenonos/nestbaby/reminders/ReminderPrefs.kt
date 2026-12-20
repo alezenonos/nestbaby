@@ -6,8 +6,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 
 /** A small store of text values by key; a null value removes the key. */
 interface KeyValues {
@@ -47,9 +49,13 @@ class PreferenceKeyValues(
 /**
  * This phone's reminder settings, the gaps it has already reminded about, the reminders still to show and
  * when it last synced. None of it is synced to the server.
+ *
+ * Times are kept as moments and read on the clock of [zone], like the entries, so after a time zone change
+ * a saved reminder still counts from the entry as the timeline now shows it.
  */
 class ReminderPrefs(
     private val store: KeyValues,
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
     private val state = MutableStateFlow(load())
 
@@ -69,11 +75,11 @@ class ReminderPrefs(
     /** The latest gap of each kind already reminded about, as (kind, the entry it counted from). */
     fun shown(): Set<Pair<ReminderKind, LocalDateTime>> =
         ReminderKind.entries
-            .mapNotNull { kind -> store.get(SHOWN + kind.name)?.let { kind to LocalDateTime.parse(it) } }
+            .mapNotNull { kind -> store.get(SHOWN + kind.name)?.let { kind to read(it) } }
             .toSet()
 
     /** Records that [reminder] was shown, replacing the earlier gap of its kind. */
-    fun markShown(reminder: Reminder) = store.put(SHOWN + reminder.kind.name, reminder.since.toString())
+    fun markShown(reminder: Reminder) = store.put(SHOWN + reminder.kind.name, write(reminder.since))
 
     /** The reminders worked out from the latest entries and not shown yet, soonest first. */
     fun pending(): List<Reminder> =
@@ -83,7 +89,7 @@ class ReminderPrefs(
             ?.filter { it.isNotEmpty() }
             ?.map { line ->
                 val (kind, since, at) = line.split(SEPARATOR)
-                Reminder(ReminderKind.valueOf(kind), LocalDateTime.parse(since), LocalDateTime.parse(at))
+                Reminder(ReminderKind.valueOf(kind), read(since), read(at))
             }.orEmpty()
 
     /** Keeps [reminders] as the pending ones, so an alarm can show them while the app is closed. */
@@ -91,21 +97,31 @@ class ReminderPrefs(
         store.put(
             PENDING,
             reminders
-                .joinToString("\n") { listOf(it.kind.name, it.since, it.at).joinToString(SEPARATOR) }
+                .joinToString("\n") { listOf(it.kind.name, write(it.since), write(it.at)).joinToString(SEPARATOR) }
                 .ifEmpty { null },
         )
 
     /** When this phone last finished a sync, or null if it never has. */
-    fun lastSynced(): LocalDateTime? = store.get(LAST_SYNCED)?.let(LocalDateTime::parse)
+    fun lastSynced(): LocalDateTime? = store.get(LAST_SYNCED)?.let(::read)
 
     /** Records when this phone last finished a sync. */
-    fun saveLastSynced(at: LocalDateTime?) = store.put(LAST_SYNCED, at?.toString())
+    fun saveLastSynced(at: LocalDateTime?) = store.put(LAST_SYNCED, at?.let(::write))
 
     /** Forgets everything, as when the parent signs out. */
     fun clear() {
         store.clear()
         state.value = ReminderSettings()
     }
+
+    private fun write(time: LocalDateTime): String =
+        time
+            .atZone(zone())
+            .toInstant()
+            .toString()
+
+    // A moment ends in Z; a time without one was saved before moments were kept, and is read as it was.
+    private fun read(text: String): LocalDateTime =
+        if (text.endsWith("Z")) LocalDateTime.ofInstant(Instant.parse(text), zone()) else LocalDateTime.parse(text)
 
     private fun load(): ReminderSettings {
         fun minutes(key: String) = store.get(key)?.let { Duration.ofMinutes(it.toLong()) }

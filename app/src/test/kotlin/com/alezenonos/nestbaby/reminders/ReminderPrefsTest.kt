@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 class ReminderPrefsTest {
     private val day = LocalDate.of(2026, 12, 19)
@@ -99,5 +100,29 @@ class ReminderPrefsTest {
         assertEquals(emptySet<Pair<ReminderKind, java.time.LocalDateTime>>(), reopened.shown())
         assertEquals(emptyList<Reminder>(), reopened.pending())
         assertNull(reopened.lastSynced())
+    }
+
+    @Test
+    fun `saved times follow the phone into a new time zone, as the entries do`() {
+        // Entries are kept as moments and shown on the phone's current clock. 12:00 in Nicosia (UTC+2 in
+        // winter) is 10:00 in London (UTC+0), so what was saved in Nicosia reads two hours earlier there.
+        var zone = ZoneId.of("Asia/Nicosia")
+        val prefs = ReminderPrefs(store) { zone }
+        prefs.savePending(listOf(Reminder(FEED, at(9), at(12))))
+        prefs.markShown(Reminder(NAPPY, at(8), at(11)))
+        prefs.saveLastSynced(at(14))
+        zone = ZoneId.of("Europe/London")
+        assertEquals(listOf(Reminder(FEED, at(7), at(10))), prefs.pending())
+        assertEquals(setOf(NAPPY to at(6)), prefs.shown())
+        assertEquals(at(12), prefs.lastSynced())
+    }
+
+    @Test
+    fun `times saved before moments were kept still read as they were`() {
+        store.put("pending", "FEED|2026-12-19T09:00|2026-12-19T12:00")
+        store.put("last_synced", "2026-12-19T14:00")
+        val prefs = ReminderPrefs(store) { ZoneId.of("Europe/London") }
+        assertEquals(listOf(Reminder(FEED, at(9), at(12))), prefs.pending())
+        assertEquals(at(14), prefs.lastSynced())
     }
 }
