@@ -12,19 +12,25 @@ import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
+import com.alezenonos.nestbaby.sync.SyncLabel
 import com.android.tools.screenshot.PreviewTest
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDateTime
 
 private val now = LocalDateTime.of(2026, 12, 18, 16, 5)
 
-/** The draft on [tab], over the sample entries and any [timed] breastfeeds still running. */
+/**
+ * The draft on [tab], over the sample entries and any [timed] breastfeeds still running; with [sync], as a
+ * phone that syncs would show it.
+ */
 @Composable
 private fun App(
     tab: Tab,
     vararg timed: Entry.Breastfeed,
+    sync: SyncLabel? = null,
 ) {
     val book = timed.fold(sampleLogbook(now)) { book, feed -> book.add(feed) }
-    val logging = Logging(InMemoryEntryStore(book))
+    val logging = Logging(InMemoryEntryStore(book), sync = sync?.let { MutableStateFlow(it) })
     NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, start = Start(tab), logging = logging) }
 }
 
@@ -32,6 +38,12 @@ private fun App(
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun TodayScreenshot() = App(Tab.TODAY, Entry.Breastfeed(now.minusSeconds(754), YOU, Side.LEFT, null))
+
+/** Issue #47: a phone that syncs says how; the longest label must fit beside the baby's name. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayOfflineScreenshot() = App(Tab.TODAY, sync = SyncLabel.OFFLINE)
 
 /** Design: a feed open an hour or more asks "Still feeding?"; two open feeds both show. */
 @PreviewTest

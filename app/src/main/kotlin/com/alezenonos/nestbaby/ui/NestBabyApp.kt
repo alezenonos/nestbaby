@@ -61,9 +61,11 @@ import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.vaccineNames
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
+import com.alezenonos.nestbaby.sync.SyncLabel
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import java.time.LocalDateTime
 
@@ -74,6 +76,7 @@ internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val family: FamilyTab? = null,
+    val sync: SyncLabel? = null,
 )
 
 /**
@@ -86,13 +89,15 @@ class Start(
 )
 
 /**
- * Where the app keeps entries: the [store], and messages about changes the server refused ([refusals]),
+ * Where the app keeps entries: the [store], what the header says about sync ([sync]), and messages about
+ * changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
  */
 class Logging(
     val store: EntryStore,
     val refusals: Flow<String> = emptyFlow(),
     val reminders: ReminderScheduler? = null,
+    val sync: StateFlow<SyncLabel?>? = null,
 )
 
 /**
@@ -134,7 +139,8 @@ fun NestBabyApp(
         }
     }
 
-    val shown = Shown(now, book, family)
+    val sync = logging?.sync?.collectAsState()?.value
+    val shown = Shown(now, book, family, sync)
     val open = form
     val entry = opened?.let(book::find)
     val snackbar = remember { SnackbarHostState() }
@@ -330,7 +336,7 @@ private fun MainScreen(
     val onForm = actions.onForm
     val onOpen = actions.onOpen
     Scaffold(
-        topBar = { Header(tab, now, shown.family?.view) },
+        topBar = { Header(tab, now, shown.family?.view, shown.sync) },
         bottomBar = { BottomBar(tab, actions.onTab) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { actions.onPicking(true) } },
     ) { padding ->
@@ -393,6 +399,7 @@ private fun Header(
     tab: Tab,
     now: LocalDateTime,
     family: FamilyView?,
+    sync: SyncLabel?,
 ) {
     val today = now.toLocalDate()
     val babyName = family?.childName ?: SampleBaby.NAME
@@ -405,14 +412,15 @@ private fun Header(
         ) {
             val title = if (tab == Tab.TODAY) babyName else tab.label
             Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            if (tab == Tab.TODAY) {
+            // Only a phone that syncs says how its sync is going; the draft over sample data says nothing.
+            if (tab == Tab.TODAY && sync != null) {
                 Icon(
                     painterResource(R.drawable.ic_cloud),
                     contentDescription = null,
                     tint = Muted,
                     modifier = Modifier.size(18.dp),
                 )
-                Text("On this phone", fontSize = 13.sp, color = Muted)
+                Text(sync.text, fontSize = 13.sp, color = Muted)
             }
         }
         if (tab == Tab.TODAY) {

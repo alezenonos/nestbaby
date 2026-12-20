@@ -15,7 +15,9 @@ import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.alezenonos.nestbaby.sync.SessionEnder
 import com.alezenonos.nestbaby.sync.SyncEngine
+import com.alezenonos.nestbaby.sync.SyncLabel
 import com.alezenonos.nestbaby.sync.SyncLifecycle
+import com.alezenonos.nestbaby.sync.syncLabel
 import com.powersync.DatabaseDriverFactory
 import com.powersync.PowerSyncDatabase
 import com.powersync.connector.supabase.SupabaseAuthenticator
@@ -114,6 +116,20 @@ class Backend(
             .asFlow()
             .map { status -> status.lastSyncedAt?.let { phoneTime(it.toEpochMilliseconds(), ZoneId.systemDefault()) } }
             .distinctUntilChanged()
+
+    /** What the Today header says about sync: the service's status and the changes still on this phone. */
+    val syncLabel: Flow<SyncLabel> =
+        combine(
+            database.currentStatus.asFlow(),
+            database.watch("SELECT count(*) FROM ps_crud") { cursor -> cursor.getLong(0) ?: 0 },
+        ) { status, waiting ->
+            syncLabel(
+                connected = status.connected,
+                busy = status.uploading || status.downloading,
+                hasSynced = status.hasSynced == true,
+                waitingChanges = waiting.sum().toInt(),
+            )
+        }.distinctUntilChanged()
 
     /** Whether [userId] belongs to a family, from the phone's copy; null until that is known. */
     fun inFamily(userId: String): Flow<Boolean?> {
