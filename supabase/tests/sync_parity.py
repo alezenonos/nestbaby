@@ -9,8 +9,8 @@ access rules hide, or hides a row the access rules show.
 Usage: python3 sync_parity.py path/to/sync-config.yaml | psql -d <test database>
 
 The configuration is read as text, not with a YAML library, so the check needs only python3. It
-accepts exactly the shape the file has today (one stream, one `with` subquery, one
-`SELECT * FROM <table> WHERE <column> IN <subquery>` per table) and stops with an error on
+accepts exactly the shape the file has today (one stream, named `with` subqueries, and
+`SELECT * FROM <table> WHERE <column> IN <subquery>` lines, one or more per table) and stops with an error on
 anything else, so a change to the file's shape cannot silently skip the check.
 """
 
@@ -61,7 +61,7 @@ def owner_sql(subquery):
 
 def main():
     subqueries, queries = read_config(sys.argv[1])
-    tables = sorted(table for table, _, _ in queries)
+    tables = sorted({table for table, _, _ in queries})
     out = [
         "\\set ON_ERROR_STOP 1",
         "\\set QUIET 1",
@@ -88,7 +88,7 @@ def main():
     # What the access rules let each user read, run as that user.
     out.append("select set_config('parity.users', coalesce(string_agg(id::text, ' '), ''), false)"
                " from auth.users \\g /dev/null")
-    for table, _, _ in queries:
+    for table in tables:
         out.append(
             "do $$ declare u text; begin "
             "foreach u in array string_to_array(current_setting('parity.users'), ' ') loop "

@@ -382,7 +382,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'alice')::text
 select tests.check(
   public.invitation_status((select value::uuid from tests.vars where name = 'family')) is null,
   'a used or expired invitation is not live');
-select public.create_invitation((select value::uuid from tests.vars where name = 'family'));
+select public.create_invitation((select value::uuid from tests.vars where name = 'family'), 'guest');
 select tests.check(
   public.invitation_status((select value::uuid from tests.vars where name = 'family'))
     between now() + interval '71 hours 59 minutes' and now() + interval '72 hours',

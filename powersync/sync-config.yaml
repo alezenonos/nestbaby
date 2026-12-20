@@ -1,8 +1,10 @@
 # Sync service configuration: what each signed-in user's phone downloads.
 # Paste into the sync service dashboard (Sync Streams editor) and deploy.
 #
-# Must stay in step with the backend's row-level security in supabase/migrations: a user gets
-# every row of the families they are an active member of, and nothing else.
+# Must stay in step with the backend's row-level security in supabase/migrations: a parent gets
+# every row of the family they are an active member of; a guest gets the family, the baby, the
+# entries and their own membership, so no memories and no other member's name; nobody gets
+# anything else.
 
 config:
   edition: 3
@@ -12,9 +14,12 @@ streams:
     auto_subscribe: true
     with:
       my_families: SELECT family_id FROM family_member WHERE user_id = auth.user_id() AND status = 'active'
+      my_parent_families: SELECT family_id FROM family_member WHERE user_id = auth.user_id() AND status = 'active' AND (role = 'owner' OR role = 'parent')
+      my_memberships: SELECT id FROM family_member WHERE user_id = auth.user_id() AND status = 'active'
     queries:
       - SELECT * FROM family WHERE id IN my_families
-      - SELECT * FROM family_member WHERE family_id IN my_families
+      - SELECT * FROM family_member WHERE family_id IN my_parent_families
+      - SELECT * FROM family_member WHERE id IN my_memberships
       - SELECT * FROM child WHERE family_id IN my_families
       - SELECT * FROM entry WHERE family_id IN my_families
-      - SELECT * FROM memory WHERE family_id IN my_families
+      - SELECT * FROM memory WHERE family_id IN my_parent_families

@@ -3,7 +3,7 @@
 -- data, directly and through the functions. Run with supabase/tests/run.sh; any failed check
 -- stops the run. run.sh then checks the sync filter against the access rules on this data.
 --
--- Family A: alice (owner) and bob (parent); erin joined A and was removed.
+-- Family A: alice (owner) and bob (parent); erin joined A as a guest and was removed.
 -- Family B: carol (owner).
 -- dave has an account but no family.
 
@@ -112,10 +112,11 @@ select isolation.check(
   'bob joins family A');
 
 select isolation.sign_in(:'alice');
-insert into isolation.vars values ('code_erin', public.create_invitation(isolation.v('family_a')::uuid));
+insert into isolation.vars
+values ('code_erin', public.create_invitation(isolation.v('family_a')::uuid, 'guest'));
 select isolation.sign_in(:'erin');
 select isolation.check(
-  (select refusal is null from public.accept_invitation(isolation.v('code_erin'), 'Erin')),
+  (select refusal is null from public.accept_invitation(isolation.v('code_erin'), 'Erin', 'aunt')),
   'erin joins family A');
 
 select isolation.sign_in(:'carol');
@@ -132,7 +133,8 @@ insert into isolation.vars values ('code_b', public.create_invitation(isolation.
 
 -- A live invitation for family A that no one has used.
 select isolation.sign_in(:'alice');
-insert into isolation.vars values ('code_a', public.create_invitation(isolation.v('family_a')::uuid));
+insert into isolation.vars
+values ('code_a', public.create_invitation(isolation.v('family_a')::uuid, 'guest'));
 
 -- Erin is removed from family A, as the owner's removal will do.
 reset role;
