@@ -15,6 +15,9 @@ enum class FamilyResult {
 
     /** Only the family's owner can create an invite code. */
     NOT_OWNER,
+
+    /** The family has two parents already, so only a guest can be invited. */
+    TWO_PARENTS,
     OFFLINE,
     FAILED,
 }
@@ -39,6 +42,7 @@ fun resultForError(message: String?): FamilyResult =
     when (message) {
         "already in a family" -> FamilyResult.ALREADY_IN_FAMILY
         "only the family owner can invite" -> FamilyResult.NOT_OWNER
+        "the family already has two parents" -> FamilyResult.TWO_PARENTS
         else -> FamilyResult.FAILED
     }
 
@@ -50,8 +54,14 @@ interface FamilyService {
         birthDate: LocalDate,
     ): FamilyAnswer
 
-    /** Creates an invite code for [familyId], withdrawing any earlier one; answers the code. */
-    suspend fun createInvitation(familyId: String): FamilyAnswer
+    /**
+     * Creates an invite code for [familyId], withdrawing any earlier one; answers the code. The code
+     * makes a parent, or a guest when [guest] is set. A family with two parents gets only guest codes.
+     */
+    suspend fun createInvitation(
+        familyId: String,
+        guest: Boolean = false,
+    ): FamilyAnswer
 
     suspend fun join(code: String): FamilyResult
 

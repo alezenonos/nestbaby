@@ -30,7 +30,10 @@ class FamilyFlowTest {
             birthDate: LocalDate,
         ) = answer("createFamily $childName $birthDate")
 
-        override suspend fun createInvitation(familyId: String) = answer("createInvitation $familyId")
+        override suspend fun createInvitation(
+            familyId: String,
+            guest: Boolean,
+        ) = answer("createInvitation $familyId")
 
         override suspend fun join(code: String) = answer("join $code").result
 
@@ -98,6 +101,15 @@ class FamilyFlowTest {
         flow.createCode()
         assertEquals(listOf("createInvitation fam-1"), service.calls)
         assertEquals(FamilyState(FamilyStep.Invite("fam-1", code = "ABCDEFGHJK", firstTime = false)), state)
+    }
+
+    @Test
+    fun `a family with two parents is told why it gets no parent code`() {
+        service.next = FamilyAnswer(FamilyResult.TWO_PARENTS)
+        val invite = FamilyStep.Invite("fam-1", code = null, firstTime = false)
+        flow.show(invite)
+        flow.createCode()
+        assertEquals(FamilyState(invite, "This family already has two parents."), state)
     }
 
     @Test
@@ -207,6 +219,7 @@ class FamilyFlowTest {
         assertEquals(FamilyResult.FAILED, resultForJoinRefusal("something new"))
         assertEquals(FamilyResult.ALREADY_IN_FAMILY, resultForError("already in a family"))
         assertEquals(FamilyResult.NOT_OWNER, resultForError("only the family owner can invite"))
+        assertEquals(FamilyResult.TWO_PARENTS, resultForError("the family already has two parents"))
         assertEquals(FamilyResult.FAILED, resultForError("not signed in"))
         assertEquals(FamilyResult.FAILED, resultForError(null))
     }

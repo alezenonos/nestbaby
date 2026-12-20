@@ -6,8 +6,8 @@
 | Last edited | 2026-12-20 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (awaiting CI, review, and the go-ahead for the live backend) |
-| Related | Branch `claude/project-thread-m1ab4b`; design `docs/superpowers/specs/2026-12-20-guest-accounts-design.md` |
+| Status | In progress (live backend changed; follow-up fix for the app's invite call awaiting review) |
+| Related | PR 45 (merged), the follow-up pull request from branch `claude/project-thread-m1ab4b`; design `docs/superpowers/specs/2026-12-20-guest-accounts-design.md` |
 
 ## Task
 
@@ -94,7 +94,11 @@ Expected values come from the design's table and rules, not from the code.
 | The sync filter is in a form the sync service accepts | The sync service's own parser (`validateSyncConfig`, package 0.45.5) | No errors or warnings | None. A first form (`role IN (...)`) was rejected and replaced | STATIC | PASS |
 | App build and checks unaffected | `scripts/local-ci.sh` | Pass | See the pull request's table | ISOLATED | See PR |
 | The real sync service delivers a membership that two of the filter's queries select | — | — | Not run; the parser accepts it, a real phone has not received it | DEPLOYED | NOT_ASSESSED |
-| The live backend | — | — | Migration not applied, sync filter not deployed; both wait for the human partner | DEPLOYED | NOT_ASSESSED |
+| The migration is on the live backend | Read back from the live database after the human partner ran the file (2026-12-20 15:57 UTC) | The new constraints, the nine rewritten rules, the five functions, none callable signed out | All present; signed-out role cannot call any; the one family still has one owner and one parent | DEPLOYED | PASS |
+| The sync filter is deployed | The human partner pasted and deployed it (16:06 UTC); the agent cannot read the sync service | — | His word; then the two-phone run below | DEPLOYED | PARTIAL |
+| Two parents still share the log with the new filter | Two-phone tests, hand-started run 50648058357 on main after the deploy | Entries, edits, deletes and the feed timer reach the other phone | Those tests passed | DEPLOYED | PASS |
+| A family with two parents is refused a parent code on the live backend | same run | Refused | Refused: the two invite tests, which asked for a parent code, failed with it | DEPLOYED | PASS (the tests themselves were out of date, see below) |
+| A guest on the live backend and sync service | — | — | No guest exists; the app cannot invite one yet | DEPLOYED | NOT_ASSESSED |
 | The app with a guest | — | — | No screens yet; the installed app does not know the role `guest` | — | NOT_ASSESSED |
 
 The weakened rule that no check caught: letting every member delete memories. A guest cannot read
@@ -121,11 +125,20 @@ added and the test passes. The local run before the push had not caught it becau
 reused an earlier result for the unit tests: it does not know they read the migration files. That
 gap in the local checks is older than this change and is not fixed here.
 
+After the live change the two-phone run on main failed two tests. Both ask the owner of the test
+family, which has two parents, for an invite code; the app's call sends no role, so it asks for a
+parent code, which the server now refuses as designed. The agent had told the human partner that
+nothing changes for the two parents; that was wrong in this one respect: the Invite button of a
+family with two parents is refused until the app can ask for a guest code. The follow-up change
+gives the app's invite call a guest option, turns the refusal into "This family already has two
+parents." instead of a general error, and makes the two tests ask for a guest code after checking
+the parent code is refused. The Family tab does not offer the guest invite yet: joining as a guest
+needs its own screen, which is the next part.
+
 ## Outstanding / next steps
 
-- **Live backend, waiting for Alexandros.** Apply the migration, and paste the new sync filter into
-  the sync service. Either order is safe while no guest exists; both must be done before the first
-  guest is invited. Until then nothing changes for the two parents.
+- Until the app can invite a guest, the owner of a family with two parents who taps Invite reads
+  "This family already has two parents." and gets no code.
 - Owed by the human: whether the guest or the owner picks the relationship.
 - Owed by the human: whether "a guest never receives memories or another member's name" should
   become a critical instance in the assessment plan. Not added here: naming critical instances is
@@ -148,3 +161,4 @@ gap in the local checks is older than this change and is not fixed here.
 ## Change log
 
 - 2026-12-20: created.
+- 2026-12-20: live backend changed and checked; the two-phone result and the follow-up fix.

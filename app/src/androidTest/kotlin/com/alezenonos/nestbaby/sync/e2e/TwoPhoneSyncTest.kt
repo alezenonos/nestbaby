@@ -256,7 +256,9 @@ class TwoPhoneSyncTest {
     @Test
     fun theFamilyFunctionsAnswerTheAppAsTheDesignSays() =
         runBlocking<Unit> {
-            val invite = phoneA.family.createInvitation(familyId)
+            // The test family has two parents, so a parent code is refused and a guest code is made.
+            assertEquals(FamilyResult.TWO_PARENTS, phoneA.family.createInvitation(familyId).result)
+            val invite = phoneA.family.createInvitation(familyId, guest = true)
             assertEquals(FamilyResult.DONE, invite.result)
             val code = requireNotNull(invite.value)
             try {
@@ -277,7 +279,7 @@ class TwoPhoneSyncTest {
             assertEquals(FamilyResult.DONE, phoneA.family.cancelInvite(familyId))
             assertEquals(FamilyAnswer(FamilyResult.DONE, null), phoneA.family.inviteStatus(familyId))
             val before = Instant.now()
-            assertEquals(FamilyResult.DONE, phoneA.family.createInvitation(familyId).result)
+            assertEquals(FamilyResult.DONE, phoneA.family.createInvitation(familyId, guest = true).result)
             try {
                 val status = phoneA.family.inviteStatus(familyId)
                 assertEquals(FamilyResult.DONE, status.result)
