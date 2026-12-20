@@ -13,10 +13,14 @@ val STILL_FEEDING_AFTER: Duration = Duration.ofHours(1)
  * phones and survives closing the app. Each side is its own breastfeed: open (no minutes) while it runs,
  * given its minutes and end when it stops. Times are kept to the second, so a side's end and the next
  * side's start are the same moment on every phone.
+ *
+ * @param ownOnly for a guest, who cannot change what someone else logged: the timer then works only
+ * over feeds this member started and leaves the others running.
  */
 class FeedTimer(
     private val store: EntryStore,
     private val by: String = YOU,
+    private val ownOnly: Boolean = false,
 ) {
     // The store may show a change a moment after it is made, so a second tap must not act on the book alone:
     // the side this timer opened last, until the book has it, and the sides it stopped.
@@ -40,7 +44,7 @@ class FeedTimer(
         book: Logbook,
         wanted: String?,
     ): Entry.Breastfeed? {
-        val open = book.openFeeds().filterNot { it.id in stopped }
+        val open = book.openFeeds().filterNot { it.id in stopped || (ownOnly && it.by != by) }
         return open.firstOrNull { it.id == wanted }
             ?: opened?.takeIf { it.id !in stopped && book.find(it.id) == null }
             ?: open.firstOrNull()

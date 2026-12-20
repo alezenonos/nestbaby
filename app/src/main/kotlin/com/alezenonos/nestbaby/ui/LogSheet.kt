@@ -52,9 +52,15 @@ private val kinds =
 
 private const val PER_ROW = 3
 
-/** The "What happened?" sheet: start a feed timer or pick what to log by hand. */
+/**
+ * The "What happened?" sheet: start a feed timer or pick what to log by hand. Without [memories] (a
+ * guest) it does not offer a memory.
+ */
 @Composable
-internal fun LogSheetContent(onPick: (LogChoice) -> Unit) {
+internal fun LogSheetContent(
+    memories: Boolean = true,
+    onPick: (LogChoice) -> Unit,
+) {
     Column(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -69,7 +75,7 @@ internal fun LogSheetContent(onPick: (LogChoice) -> Unit) {
             Text("  Start a feed timer", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
         SectionLabel("Or log it by hand")
-        kinds.chunked(PER_ROW).forEach { row ->
+        kinds.filter { memories || it.choice != LogChoice.MEMORY }.chunked(PER_ROW).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { kind -> KindButton(kind, onPick) }
                 repeat(PER_ROW - row.size) { Column(modifier = Modifier.weight(1f)) {} }

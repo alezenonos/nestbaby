@@ -101,8 +101,10 @@ remove a member", "the owner cannot be removed", "the owner cannot leave the fam
    the guest is (the list, or "Let them choose"); after the second parent joined, "Invite the other
    parent" goes. Joining with a guest code asks who you are only when the code does not say. The
    owner's notice reads "Maria (grandmother) joined as a guest".
-2. The guest's view: no Memories tab, no names, edit and delete only on their own entries, "Leave
-   this family". The owner's Family tab lists "Maria · Grandmother" with Remove.
+2. The guest's view: no Memories tab and no memory to add, other people's entries read "Family",
+   edit and delete only on their own entries, a feed someone else is timing can be watched but not
+   stopped, "Leave this family" (for a parent too). The owner's Family tab lists "Maria ·
+   Grandmother" with Remove, on a parent as well. Both ask first and say what stays.
 3. A three-phone test against the real backend.
 
 ## Open

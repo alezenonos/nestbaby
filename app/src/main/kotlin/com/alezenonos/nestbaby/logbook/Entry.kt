@@ -180,6 +180,9 @@ sealed interface Entry : Serializable {
     }
 }
 
+/** Whether the signed-in member can change or delete this entry: a [guest] only what they logged. */
+fun Entry.changeableBy(guest: Boolean): Boolean = !guest || by == YOU
+
 /** Who logged this entry and, once someone else has changed it, who changed it last: "Logged by Sam". */
 fun Entry.authorLines(): List<String> {
     val other = changedBy?.takeIf { it != by }

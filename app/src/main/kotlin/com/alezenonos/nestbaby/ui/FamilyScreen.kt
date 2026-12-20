@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -20,7 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.family.leaveQuestion
 import com.alezenonos.nestbaby.family.memberLine
+import com.alezenonos.nestbaby.family.removeQuestion
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -38,20 +45,26 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Group("Parents") {
-            if (family == null) {
+        // What the owner or the leaving member is asked before a membership ends; null when nothing is.
+        var asking by remember { mutableStateOf<Ending?>(null) }
+        if (family == null) {
+            Group("Parents") {
                 Setting("Alex (you)", "Owner · joined 16-10-2026", trailing = "You")
                 Setting("Sam", "Parent · joined 17-10-2026")
                 Setting("Invite code", "None active")
-            } else {
-                Parents(family)
             }
+        } else {
+            // A guest's phone holds no parent, so it shows no empty group for them.
+            if (!family.view.isGuest) Group("Parents") { Parents(family) { asking = it } }
+            Guests(family) { asking = it }
         }
-        family?.let { Guests(it) }
         Group("Baby") {
             val name = family?.view?.childName ?: SampleBaby.NAME
             Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
-            Setting("Bring in your history", "Import from another baby app: coming soon")
+            // Bringing in history is for parents (guest accounts design).
+            if (family?.view?.isGuest != true) {
+                Setting("Bring in your history", "Import from another baby app: coming soon")
+            }
         }
         Group("This phone") {
             if (family == null) {
@@ -70,15 +83,61 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         if (family == null) {
             Text("Draft build with sample data. Sign-in, sync and settings come next.", color = Muted, fontSize = 13.sp)
         } else {
+            family.membership.message?.let { Text(it, color = Muted, fontSize = 13.sp) }
+            if (!family.view.isOwner) LeaveButton(family) { asking = it }
             TextButton(onClick = family.onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
         }
+        asking?.let { EndingDialog(it) { asking = null } }
     }
 }
 
+/** "Leave this family" for a parent or guest, which asks first through [onAsk]. */
+@Composable
+private fun LeaveButton(
+    family: FamilyTab,
+    onAsk: (Ending) -> Unit,
+) {
+    val leave = Ending(leaveQuestion(family.view.childName), "Leave", family.membership.onLeave)
+    TextButton(
+        onClick = { onAsk(leave) },
+        enabled = !family.membership.busy,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Leave this family") }
+}
+
+/** Asks [ending]'s question once: its action runs it, Cancel or tapping outside does nothing. */
+@Composable
+private fun EndingDialog(
+    ending: Ending,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(ending.question, fontSize = 16.sp) },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                ending.onConfirm()
+            }) { Text(ending.action) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** A membership about to end: the [question] asked first, the confirm button's [action], and what it does. */
+private class Ending(
+    val question: String,
+    val action: String,
+    val onConfirm: () -> Unit,
+)
+
 /** The family's parents, and for its owner the invite for the other parent while there is only one. */
 @Composable
-private fun Parents(family: FamilyTab) {
-    Members(family, guests = false)
+private fun Parents(
+    family: FamilyTab,
+    onAsk: (Ending) -> Unit,
+) {
+    Members(family, guests = false, onAsk)
     if (family.view.isOwner && family.view.canInviteParent) {
         Setting("Invite the other parent", inviteDetail(family), onClick = family.invites.onParent)
     }
@@ -86,11 +145,14 @@ private fun Parents(family: FamilyTab) {
 
 /** The family's guests, with the owner's guest invite; nothing for a parent in a family without guests. */
 @Composable
-private fun Guests(family: FamilyTab) {
+private fun Guests(
+    family: FamilyTab,
+    onAsk: (Ending) -> Unit,
+) {
     val owner = family.view.isOwner
     if (!owner && family.view.members.none { it.isGuest }) return
     Group("Guests") {
-        Members(family, guests = true)
+        Members(family, guests = true, onAsk)
         if (owner) {
             Setting("Invite a guest", inviteDetail(family), onClick = family.invites.onGuest)
         }
@@ -100,15 +162,32 @@ private fun Guests(family: FamilyTab) {
     family.invites.live?.let { live -> Group("Invite code") { InviteRow(live) } }
 }
 
-/** The family's guests, or its parents, each with their line; "You" marks the one signed in. */
+/**
+ * The family's guests, or its parents, each with their line; "You" marks the one signed in. The
+ * owner gets Remove on everyone else, which asks first through [onAsk].
+ */
 @Composable
 private fun Members(
     family: FamilyTab,
     guests: Boolean,
+    onAsk: (Ending) -> Unit,
 ) {
     family.view.members.filter { it.isGuest == guests }.forEach { member ->
         val you = member.userId == family.view.userId
-        Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you })
+            }
+            if (family.view.isOwner && !you) {
+                val question = removeQuestion(member.displayName, family.view.childName)
+                val remove = Ending(question, "Remove") { family.membership.onRemove(member.userId) }
+                TextButton(
+                    onClick = { onAsk(remove) },
+                    enabled = !family.membership.busy,
+                    modifier = Modifier.padding(end = 8.dp),
+                ) { Text("Remove") }
+            }
+        }
     }
 }
 

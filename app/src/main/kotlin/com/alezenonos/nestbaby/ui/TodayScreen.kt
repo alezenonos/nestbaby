@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,7 @@ import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.askStillFeeding
+import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.gapText
 import com.alezenonos.nestbaby.logbook.openFeeds
@@ -75,9 +77,10 @@ internal fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         items(book.openFeeds(), key = { "timer-${it.id}" }) { feed ->
-            RunningFeedCard(feed, book.feedBegan(feed), now, feedActions)
+            // A guest watches a feed someone else is timing; only its own can be opened or stopped.
+            RunningFeedCard(feed, book.feedBegan(feed), now, feedActions.takeIf { feed.changeableBy(shown.guest) })
         }
-        item { StatGrid(book, shown.memories, now) }
+        item { StatGrid(book, shown.memories.takeUnless { shown.guest }, now) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
         items(book.entries.take(LATEST_COUNT), key = { it.id }) { EntryRow(it) { onOpen(it) } }
     }
@@ -86,11 +89,11 @@ internal fun TodayScreen(
 @Composable
 private fun StatGrid(
     book: Logbook,
-    memories: List<Memory>,
+    memories: List<Memory>?,
     now: LocalDateTime,
 ) {
     val summary = book.summary(now.toLocalDate())
-    val todaysMemories = memories.filter { it.date == now.toLocalDate() }
+    val todaysMemories = memories?.filter { it.date == now.toLocalDate() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val last =
@@ -124,13 +127,18 @@ private fun StatGrid(
                 summary.health,
                 health?.let { "${it.brief} ${timeText(it.at)}" } ?: "Nothing logged",
             )
-            StatCard(
-                "Memories",
-                R.drawable.ic_star,
-                MemoryTint,
-                todaysMemories.size,
-                todaysMemories.firstOrNull()?.title ?: "None today",
-            )
+            if (todaysMemories == null) {
+                // A guest gets no memories: the space stays so the Health card keeps its width.
+                Spacer(Modifier.weight(1f))
+            } else {
+                StatCard(
+                    "Memories",
+                    R.drawable.ic_star,
+                    MemoryTint,
+                    todaysMemories.size,
+                    todaysMemories.firstOrNull()?.title ?: "None today",
+                )
+            }
         }
     }
 }
@@ -140,19 +148,20 @@ private fun RunningFeedCard(
     feed: Entry.Breastfeed,
     began: LocalDateTime,
     now: LocalDateTime,
-    actions: FeedCardActions,
+    actions: FeedCardActions?,
 ) {
+    val tap = actions?.let { Modifier.clickable { it.onOpen(feed) } } ?: Modifier
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .background(Teal, RoundedCornerShape(18.dp))
-                .clickable { actions.onOpen(feed) }
+                .then(tap)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         FeedCardTop(feed, began, now)
-        if (askStillFeeding(began, now)) {
+        if (actions != null && askStillFeeding(began, now)) {
             Text("Still feeding?", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CardChoice("Stop now", Modifier.weight(1f)) { actions.onStop(feed) }

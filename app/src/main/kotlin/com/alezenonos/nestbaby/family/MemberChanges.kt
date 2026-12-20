@@ -1,0 +1,64 @@
+package com.alezenonos.nestbaby.family
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
+
+/** What the Family tab says after a remove or a leave failed, and whether the server is being asked. */
+data class MemberChangeState(
+    val message: String? = null,
+    val busy: Boolean = false,
+)
+
+/**
+ * Ending a membership: the owner removes a member, or a parent or guest leaves (guest accounts
+ * design). Nothing is changed on the phone: the family's rows go, or the member's row goes, when
+ * the next sync brings the server's answer.
+ *
+ * @param scope where the server is asked; it outlives a screen rotation.
+ */
+class MemberChanges(
+    private val service: FamilyService,
+    private val scope: CoroutineScope,
+) {
+    private val states = MutableStateFlow(MemberChangeState())
+    val state: StateFlow<MemberChangeState> = states
+
+    // Counts requests and sign-outs, so an answer asked for before a sign-out is not written after it.
+    private val turn = AtomicInteger()
+
+    /** Removes the member with [userId] from the caller's family. Owner only. */
+    fun remove(userId: String) = ask { removeMember(userId) }
+
+    /** Takes the signed-in parent or guest out of their family. */
+    fun leave() = ask { leaveFamily() }
+
+    /** Forgets what was said, for the next person to sign in on this phone. */
+    fun forget() {
+        turn.incrementAndGet()
+        states.value = MemberChangeState()
+    }
+
+    private fun ask(call: suspend FamilyService.() -> FamilyResult) {
+        if (states.value.busy) return
+        val mine = turn.incrementAndGet()
+        states.value = MemberChangeState(busy = true)
+        scope.launch {
+            val result = service.call()
+            if (turn.get() == mine) states.value = MemberChangeState(messageFor(result))
+        }
+    }
+}
+
+/** What the owner is asked before removing [name] from the family of [childName]. */
+fun removeQuestion(
+    name: String,
+    childName: String,
+): String = "Remove $name from the family? They stop seeing $childName's log. What they logged stays."
+
+/** What a parent or guest is asked before leaving the family of [childName]. */
+fun leaveQuestion(childName: String): String =
+    "Leave this family? $childName's log goes from this phone. What you logged stays with the family. " +
+        "To come back you need a new invite."

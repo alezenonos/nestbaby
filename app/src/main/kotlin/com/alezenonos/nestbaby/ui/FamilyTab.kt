@@ -12,6 +12,18 @@ class FamilyTab(
     val onSignOut: () -> Unit,
     val reminders: String = "Off",
     val onReminders: () -> Unit = {},
+    val membership: Membership = Membership(),
+)
+
+/**
+ * Ending a membership: the owner removes the member with a user id, a parent or guest leaves.
+ * [message] is the line after one failed; [busy] while the server is asked.
+ */
+class Membership(
+    val onRemove: (userId: String) -> Unit = {},
+    val onLeave: () -> Unit = {},
+    val message: String? = null,
+    val busy: Boolean = false,
 )
 
 /** What the owner can do about invites: open the screen for the other parent or for a guest. */

@@ -105,6 +105,23 @@ class FamilyViewTest {
     }
 
     @Test
+    fun `a guest's phone has only their own membership, and names nobody else`() {
+        val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
+        val view = familyView("maria", listOf(maria), listOf(child))!!
+        assertEquals(true, view.isGuest)
+        assertEquals(false, view.isOwner)
+        assertEquals("Family", view.nameOf("alex"))
+        assertEquals("Maria", view.nameOf("maria"))
+    }
+
+    @Test
+    fun `a parent and an owner are not guests`() {
+        val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
+        assertEquals(false, familyView("alex", listOf(alex, sam, maria), listOf(child))!!.isGuest)
+        assertEquals(false, familyView("sam", listOf(alex, sam, maria), listOf(child))!!.isGuest)
+    }
+
+    @Test
     fun `a name is found by user id, and anyone unknown is Someone`() {
         val view = familyView("alex", listOf(alex, sam), listOf(child))!!
         assertEquals("Sam", view.nameOf("sam"))

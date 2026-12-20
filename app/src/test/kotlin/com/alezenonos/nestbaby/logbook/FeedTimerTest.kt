@@ -39,6 +39,26 @@ class FeedTimerTest {
     }
 
     @Test
+    fun `a guest's timer leaves a feed someone else is timing alone and starts its own`() {
+        val theirs = Entry.Breastfeed(start, "Family", Side.LEFT, null)
+        store.add(theirs)
+        val guest = FeedTimer(store, ownOnly = true)
+        assertNull(guest.current(store.book.value, null))
+        assertNull(guest.current(store.book.value, theirs.id))
+        val mine = guest.start(Side.RIGHT, start.plusMinutes(1))
+        assertEquals(YOU, mine.by)
+        assertEquals(2, entries().size)
+        assertTrue((store.book.value.find(theirs.id) as Entry.Breastfeed).running)
+    }
+
+    @Test
+    fun `a parent's timer opens a feed someone else is timing`() {
+        val theirs = Entry.Breastfeed(start, "Sam", Side.LEFT, null)
+        store.add(theirs)
+        assertEquals(theirs, timer.current(store.book.value, null))
+    }
+
+    @Test
     fun `starting while a feed is open opens that feed instead of starting another`() {
         val first = timer.start(Side.LEFT, start)
         val again = timer.start(Side.RIGHT, start.plusMinutes(2))
