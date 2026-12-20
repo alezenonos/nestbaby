@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting CI and review) |
-| Related | branch `claude/project-thread-ygtje2` |
+| Related | PR 43, branch `claude/project-thread-ygtje2` |
 
 ## Task
 
@@ -57,7 +57,7 @@ outstanding in the sync design.
 | The sync filter gives each user exactly what the access rules allow | parity check in the same run | No difference (sync design, Testing) | No difference: 5 users over 52 rows, 4 users over 6 rows | INTEGRATED | PASS |
 | The parity check catches drift | Removed `AND status = 'active'` from the configuration, ran again, restored | Fails | Failed, naming the removed parent's rows | INTEGRATED | PASS |
 | The isolation checks catch a weakened rule | Temporary migrations that let everyone read entries, read memberships, or log entries in any family | Fails | Each failed with the matching check | INTEGRATED | PASS |
-| Same on the hosted major version | CI "Backend schema tests" job, Postgres 17 | Pass | Not run yet | INTEGRATED | NOT_ASSESSED |
+| Same on the hosted major version | CI "Backend schema tests" job, Postgres 17, on PR 43 commit aa6a6a3 | Pass | Passed | INTEGRATED | PASS |
 | The real sync service applies the configuration as the check assumes | — | — | The check runs the query text in Postgres, not in the sync service | DEPLOYED | NOT_ASSESSED |
 | Live backend | — | — | Not checked; no change to the live project | DEPLOYED | NOT_ASSESSED |
 
@@ -68,7 +68,7 @@ rule; the edit rule on its own is not what the tests prove.
 
 ## Outstanding / next steps
 
-- CI on Postgres 17, and Alexandros's review.
+- Alexandros's review.
 - From the security plan: emulator tests that signing out or being removed wipes the phone before
   another account syncs (C7), an import scoping test (C5), photo storage path rules, and a logging
   rule; backups and restore (C6) are separate.
