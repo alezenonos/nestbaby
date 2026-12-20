@@ -131,7 +131,10 @@ before merging, start the CI workflow by hand (Actions > CI > Run workflow).
 `scripts/local-ci.sh` runs the same suites one by one on your machine, skips with a reason any it
 cannot run there (no Postgres, no KVM, live services), and posts the results as one comment on the
 branch's pull request: 🟢 passed, 🔴 failed, 🟠 skipped. Each run updates that comment, which names
-the commit and says it is a local run, not GitHub CI. `--no-post` only prints the table.
+the commit and says it is a local run, not GitHub CI. `--no-post` only prints the table. On a Mac it
+runs the screenshot tests in Linux through Docker (see below), and it runs the emulator tests with
+blank backend settings, as CI does, so your own `gradle.properties` cannot point them at the real
+backend.
 
 | Command | What it checks |
 |---|---|
@@ -145,7 +148,8 @@ the commit and says it is a local run, not GitHub CI. `--no-post` only prints th
 | `./gradlew :app:koverVerifyDebug` | Fails if unit tests cover under 80% of non-UI lines (`:app:koverHtmlReportDebug` shows the gaps) |
 | `./gradlew :app:pitestDebug` | Mutation testing: makes small changes to non-UI code and fails if the unit tests catch under 90% of them (report in `app/build/reports/pitest/debug/`) |
 | `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` | Screenshot regression tests: renders each `@PreviewTest` in `app/src/screenshotTest/` and compares it with the committed reference image |
-| `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
+| `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff. The references are drawn on Linux, as CI draws them: on a Mac use `scripts/linux-screenshots.sh record` instead, since macOS draws text slightly differently and CI would fail |
+| `scripts/linux-screenshots.sh [check\|record]` | Runs the screenshot tests, or records the references, in an x86 Linux Docker image (`scripts/linux-screenshots/Dockerfile`) that matches CI. Needs Docker running; the first run takes about 20 minutes on an Apple-silicon Mac |
 | `./gradlew :app:assembleDebug` | The debug build |
 | `supabase/tests/run.sh` | Backend schema tests: for each test file, applies the migrations to a fresh throwaway database on a local Postgres and checks the access rules, including that two families cannot reach each other's data and what a guest can and cannot do; then checks that the sync configuration hands each user exactly the rows the access rules let them read (`sync_parity.py`). Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools, Python 3 and a server you can create databases and roles on |
 | `supabase/backup/test.sh` | Tests of the nightly backup script (`supabase/backup/backup.sh`): a backup comes out encrypted, restores to the same rows, and fails without a key, without a database (never showing the connection string), or when its test restore comes back short. Uses a post-quantum key. Not part of `ci`: CI runs it in the schema tests job. Needs a local Postgres, its client tools and `age` 1.3 or newer |
@@ -182,6 +186,7 @@ supabase/migrations/       Backend database schema, applied in file-name order
 supabase/tests/            Backend schema tests (run.sh)
 supabase/backup/           Nightly backup script and its tests
 scripts/local-ci.sh        Runs every suite locally and posts the results on the pull request
+scripts/linux-screenshots.sh  Screenshot tests in Linux through Docker, as CI renders them
 powersync/sync-config.yaml Which rows each signed-in phone downloads
 tools/release_gate/        Release gate scripts (gate.py, results.py) and their tests
 docs/releases/             Per-version sign-offs and QA records the release gate reads

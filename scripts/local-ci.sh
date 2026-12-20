@@ -55,7 +55,15 @@ run "Android Lint" ./gradlew --console=plain :app:lintDebug
 run "Unit tests" ./gradlew --console=plain :app:testDebugUnitTest
 run "Line coverage (Kover, 80%)" ./gradlew --console=plain :app:koverVerifyDebug
 run "Mutation testing (PIT, 90%)" ./gradlew --console=plain :app:pitestDebug
-run "Screenshot tests" ./gradlew --console=plain :app:testDebugScreenshotTestDefaultTestSuite
+# The references are drawn on Linux, as CI's runner draws them; a Mac draws text slightly differently.
+if [ "$(uname)" = "Linux" ]; then
+  run "Screenshot tests" ./gradlew --console=plain :app:testDebugScreenshotTestDefaultTestSuite
+elif docker info >/dev/null 2>&1; then
+  run "Screenshot tests (in Linux)" scripts/linux-screenshots.sh check
+else
+  skip "Screenshot tests" "the references are drawn on Linux and Docker is not running" \
+    "scripts/linux-screenshots.sh check"
+fi
 run "Debug build" ./gradlew --console=plain :app:assembleDebug
 
 if pg_isready --quiet 2>/dev/null; then
@@ -71,7 +79,10 @@ else
 fi
 
 if [ -w /dev/kvm ] || [ "$(uname)" = "Darwin" ]; then
-  run "Emulator tests" ./gradlew --console=plain :app:pixel6Api36DebugAndroidTest
+  # Blank backend settings, as on CI: with a developer's own settings the app opens on sign-in, not the
+  # sample data the tests use, and the tests would write to the real backend.
+  run "Emulator tests" ./gradlew --console=plain :app:pixel6Api36DebugAndroidTest \
+    -Pnestbaby.supabaseUrl= -Pnestbaby.supabasePublishableKey= -Pnestbaby.powersyncUrl=
 else
   skip "Emulator tests" "no hardware virtualisation (KVM)" "./gradlew :app:pixel6Api36DebugAndroidTest"
 fi
