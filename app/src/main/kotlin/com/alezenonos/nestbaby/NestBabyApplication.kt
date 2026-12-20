@@ -110,11 +110,12 @@ class NestBabyApplication : Application() {
 
     /** What the signed-in app's screens work over; null without a [backend]. */
     val flows: Flows? by lazy {
-        val service = backend?.family ?: return@lazy null
+        val backend = backend ?: return@lazy null
+        val service = backend.family
         val account = accountFlow ?: return@lazy null
         val family = familyFlow ?: return@lazy null
         val entries = logging ?: return@lazy null
         val joins = JoinNotices(PhoneSeenMembers(this))
-        Flows(account, family, entries, InviteStatus(service, scope), joins, MemberChanges(service, scope))
+        Flows(account, family, entries, InviteStatus(service, scope), joins, MemberChanges(service, backend, scope))
     }
 }

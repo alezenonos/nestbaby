@@ -50,7 +50,8 @@ class MemberChangesTest {
     }
 
     private val service = FakeService()
-    private val changes = MemberChanges(service, CoroutineScope(UnconfinedTestDispatcher()))
+    private var waiting = 0
+    private val changes = MemberChanges(service, { waiting }, CoroutineScope(UnconfinedTestDispatcher()))
     private val state get() = changes.state.value
 
     @Test
@@ -70,6 +71,41 @@ class MemberChangesTest {
         changes.leave()
         assertEquals(listOf("leave"), service.calls)
         assertEquals(MemberChangeState(), state)
+    }
+
+    // "What you logged stays with the family": a leave before the phone's own entries upload would
+    // have the server refuse them afterwards, so the leave waits.
+    @Test
+    fun `leaving with one entry still to upload does not ask the server and says to wait`() {
+        waiting = 1
+        changes.leave()
+        assertEquals(emptyList<String>(), service.calls)
+        assertEquals(MemberChangeState("1 change has not uploaded yet. Leave once it has."), state)
+    }
+
+    @Test
+    fun `leaving with several entries still to upload says how many`() {
+        waiting = 3
+        changes.leave()
+        assertEquals(emptyList<String>(), service.calls)
+        assertEquals(MemberChangeState("3 changes have not uploaded yet. Leave once they have."), state)
+    }
+
+    @Test
+    fun `leaving works once the entries have uploaded`() {
+        waiting = 2
+        changes.leave()
+        waiting = 0
+        changes.leave()
+        assertEquals(listOf("leave"), service.calls)
+        assertEquals(MemberChangeState(), state)
+    }
+
+    @Test
+    fun `the owner removes a member whatever waits on the owner's phone`() {
+        waiting = 2
+        changes.remove("maria")
+        assertEquals(listOf("remove maria"), service.calls)
     }
 
     @Test

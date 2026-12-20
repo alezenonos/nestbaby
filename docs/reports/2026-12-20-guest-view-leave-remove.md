@@ -33,6 +33,7 @@ buttons the server would refuse.
 | Asking first | Act at once; ask | Ask, saying what stays | It takes a new invite to undo | Agent |
 | A guest whose phone is on the Memories tab | Leave it; show Today | Show Today | Code review: the tab is gone from the bar, so the screen must not stay | Agent |
 | A guest's Today | Keep the Memories card at zero; leave it out | Left out | A guest gets no memories | Agent |
+| Leaving with changes still to upload | Leave anyway; warn and offer to lose them; wait | Wait: the leave is not sent and the screen says how many changes are waiting | Automated review: the server refuses a change from someone who has left, so "what you logged stays" would not hold | Agent |
 
 ## What was done
 
@@ -53,6 +54,7 @@ buttons the server would refuse.
 | A guest changes only what they logged | Same (entry) | Own yes, others no; a parent anything | As expected | ISOLATED | PASS |
 | A guest's timer leaves another's feed running | Same (feed timer) | Starts its own, the other still runs | As expected | ISOLATED | PASS |
 | Remove and leave ask the server and report a failure | Same (member changes) | One call each; offline and refused messages; one request at a time | As expected | ISOLATED | PASS |
+| A leave waits for this phone's uploads | Same (member changes), written first and failed first | No call with 1 or 3 waiting, the count in the message; the call once none wait | As expected | ISOLATED | PASS |
 | The guest's and owner's screens look as designed | Screenshot tests, references committed | No Memories choice; read-only entry; Remove; Leave | Recorded and looked at | ISOLATED | PASS |
 | Full local suite | `scripts/local-ci.sh` | All suites pass | See the table on the pull request | ISOLATED | See the pull request |
 | The server refuses what the app hides | Schema tests from part 1 | Guest update, delete, memory read refused | Pass (unchanged) | ISOLATED | PASS |
@@ -63,6 +65,9 @@ buttons the server would refuse.
 
 - The confirm dialogs and the three-tab bottom bar have no screenshot: they need state or the whole
   app around them. The emulator tests do not cover a guest.
+- A member the owner removes can still lose what their own phone had not uploaded: the owner's
+  phone cannot see another phone's queue. The same holds for an entry logged in the moment between
+  the check and the leave.
 - A removed member's phone goes back to "Create your baby's profile or join" with no word on why.
 - After a member is removed and later joins again, the owner's phone has seen them before, so it
   shows no "joined" notice the second time.

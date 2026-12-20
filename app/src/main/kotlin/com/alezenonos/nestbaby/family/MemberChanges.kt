@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.sync.PendingUploads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,10 +18,16 @@ data class MemberChangeState(
  * design). Nothing is changed on the phone: the family's rows go, or the member's row goes, when
  * the next sync brings the server's answer.
  *
+ * A leave waits while this phone has changes still to upload: the server refuses a change from
+ * someone who has left, and "what you logged stays" would not hold. A member the owner removes can
+ * still lose what their own phone had not sent.
+ *
+ * @param pending how many of this phone's changes still wait to upload.
  * @param scope where the server is asked; it outlives a screen rotation.
  */
 class MemberChanges(
     private val service: FamilyService,
+    private val pending: PendingUploads,
     private val scope: CoroutineScope,
 ) {
     private val states = MutableStateFlow(MemberChangeState())
@@ -30,10 +37,14 @@ class MemberChanges(
     private val turn = AtomicInteger()
 
     /** Removes the member with [userId] from the caller's family. Owner only. */
-    fun remove(userId: String) = ask { removeMember(userId) }
+    fun remove(userId: String) = ask { messageFor(service.removeMember(userId)) }
 
     /** Takes the signed-in parent or guest out of their family. */
-    fun leave() = ask { leaveFamily() }
+    fun leave() =
+        ask {
+            val waiting = pending.pendingCount()
+            if (waiting > 0) waitToLeave(waiting) else messageFor(service.leaveFamily())
+        }
 
     /** Forgets what was said, for the next person to sign in on this phone. */
     fun forget() {
@@ -41,16 +52,24 @@ class MemberChanges(
         states.value = MemberChangeState()
     }
 
-    private fun ask(call: suspend FamilyService.() -> FamilyResult) {
+    private fun ask(call: suspend () -> String?) {
         if (states.value.busy) return
         val mine = turn.incrementAndGet()
         states.value = MemberChangeState(busy = true)
         scope.launch {
-            val result = service.call()
-            if (turn.get() == mine) states.value = MemberChangeState(messageFor(result))
+            val message = call()
+            if (turn.get() == mine) states.value = MemberChangeState(message)
         }
     }
 }
+
+/** What a parent or guest reads when leaving has to wait for [count] changes to upload. */
+fun waitToLeave(count: Int): String =
+    if (count == 1) {
+        "1 change has not uploaded yet. Leave once it has."
+    } else {
+        "$count changes have not uploaded yet. Leave once they have."
+    }
 
 /** What the owner is asked before removing [name] from the family of [childName]. */
 fun removeQuestion(
