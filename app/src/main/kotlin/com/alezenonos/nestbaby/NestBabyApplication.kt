@@ -23,8 +23,10 @@ import com.alezenonos.nestbaby.ui.Logging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -97,6 +99,7 @@ class NestBabyApplication : Application() {
                     .mapNotNull(::refusalMessage)
                     .deliveredOnce(scope),
                 reminders,
+                it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
             )
         }
     }
