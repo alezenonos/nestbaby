@@ -33,6 +33,7 @@ app could only invite the other parent, and its Family tab listed every member u
 | Where the relationship travels | In the share text only; on the invitation | On the invitation, on the server | The share text can be edited; the server cannot be talked round | Agent |
 | A relationship outside the list when inviting | Store it; refuse | Refuse | Same list as for joining | Agent |
 | Family tab layout | One list; parents and guests apart | A "Guests" group with "Invite a guest"; "Invite the other parent" only while the family has one parent | With two parents a parent code is refused anyway | Agent |
+| Where the working code shows | Under parents or guests by a guess; in its own group | Its own "Invite code" group | Code review: the server does not say whom the code is for, so placing it by a guess could pass a guest code off as the parent's | Agent |
 | Notice wording when a parent and a guest join together | Two notices; one | One, with the parent wording and the guest named with their relationship | Rare; one notice to read | Agent |
 | Older servers | Always send the relationship; only when picked | Only when picked | Inviting a parent or a general guest keeps working before the server change is live | Agent |
 

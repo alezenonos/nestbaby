@@ -78,13 +78,10 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
 /** The family's parents, and for its owner the invite for the other parent while there is only one. */
 @Composable
 private fun Parents(family: FamilyTab) {
-    val canInvite = family.view.canInviteParent
     Members(family, guests = false)
-    if (family.view.isOwner && canInvite) {
+    if (family.view.isOwner && family.view.canInviteParent) {
         Setting("Invite the other parent", inviteDetail(family), onClick = family.invites.onParent)
     }
-    // With two parents the only invite is a guest's, so its code shows with the guests.
-    if (canInvite) family.invites.live?.let { InviteRow(it) }
 }
 
 /** The family's guests, with the owner's guest invite; nothing for a parent in a family without guests. */
@@ -96,9 +93,11 @@ private fun Guests(family: FamilyTab) {
         Members(family, guests = true)
         if (owner) {
             Setting("Invite a guest", inviteDetail(family), onClick = family.invites.onGuest)
-            if (!family.view.canInviteParent) family.invites.live?.let { InviteRow(it) }
         }
     }
+    // One code works at a time and the server does not say whom it is for, so it has its own group
+    // instead of sitting under the parents or the guests.
+    family.invites.live?.let { live -> Group("Invite code") { InviteRow(live) } }
 }
 
 /** The family's guests, or its parents, each with their line; "You" marks the one signed in. */
