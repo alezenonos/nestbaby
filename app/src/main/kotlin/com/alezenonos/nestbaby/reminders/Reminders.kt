@@ -59,15 +59,14 @@ data class Reminder(
 /**
  * Every reminder [settings] switch on that has not been [shown] yet, soonest first, including any whose
  * time has passed. Feeds of every kind count for feed reminders, nappies for nappy reminders, and
- * health entries for none. While [feedRunning], no feed reminder is given.
+ * health entries for none. A breastfeed being timed, on either phone, counts as a feed from its start.
  */
 fun dueReminders(
     book: Logbook,
-    feedRunning: Boolean,
     settings: ReminderSettings,
     shown: Set<Pair<ReminderKind, LocalDateTime>>,
 ): List<Reminder> {
-    val lastFeed = if (feedRunning) null else book.entries.firstOrNull { it.category == Category.FEED }?.at
+    val lastFeed = book.entries.firstOrNull { it.category == Category.FEED }?.at
     val lastNappy = book.entries.firstOrNull { it is Entry.Nappy }?.at
     val candidates =
         listOf(

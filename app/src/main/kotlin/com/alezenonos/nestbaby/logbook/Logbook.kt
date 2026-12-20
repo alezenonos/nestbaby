@@ -81,7 +81,9 @@ fun stepAmount(
 
 /** Where the breastfeed minutes stepper starts. */
 const val START_MINUTES = 10
-private const val MAX_MINUTES = 180
+
+/** The longest breastfeed the minutes stepper allows. */
+const val MAX_MINUTES = 180
 
 /** Breastfeed minutes after one tap on + ([up]) or −, kept between 1 and 180. */
 fun stepMinutes(

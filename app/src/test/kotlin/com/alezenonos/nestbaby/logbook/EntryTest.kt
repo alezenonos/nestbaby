@@ -21,6 +21,15 @@ class EntryTest {
     }
 
     @Test
+    fun `a formula bottle names its brand and variation`() {
+        val goat = Entry.Bottle(at, "You", 120, Milk.FORMULA, brand = "Kendamil", variation = "Goat")
+        assertEquals("Formula · Kendamil Goat", goat.detail)
+        val brandOnly = Entry.Bottle(at, "You", 120, Milk.FORMULA, brand = "Kendamil")
+        assertEquals("Formula · Kendamil", brandOnly.detail)
+        assertEquals("Formula · Kendamil Goat · Sleepy", goat.copy(note = "Sleepy").detail)
+    }
+
+    @Test
     fun `a note follows the detail`() {
         val entry = Entry.Bottle(at, by = "You", millilitres = 90, milk = Milk.FORMULA, note = "Sleepy")
         assertEquals("Formula · Sleepy", entry.detail)

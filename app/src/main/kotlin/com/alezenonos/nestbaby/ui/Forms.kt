@@ -34,10 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.feeding.lastFormula
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
-import com.alezenonos.nestbaby.logbook.RunningFeed
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.stepAmount
@@ -164,50 +165,51 @@ internal fun NameField(
 }
 
 /**
- * Logs a bottle: milk, amount with a stepper and quick picks, when, and an optional note.
- * With [initial] it edits that bottle instead, keeping its id and author.
+ * Logs a bottle: milk, for formula its brand and variation, amount with a stepper and quick picks, when,
+ * and an optional note. A new bottle starts on the last formula logged in [book]. With [initial] it edits
+ * that bottle instead, keeping its id and author.
  */
 @Composable
 internal fun BottleScreen(
     initial: Entry.Bottle?,
     now: LocalDateTime,
+    book: Logbook,
     onBack: () -> Unit,
     onSave: (Entry.Bottle) -> Unit,
 ) {
     var milk by rememberSaveable { mutableStateOf(initial?.milk ?: Milk.FORMULA) }
+    val last = if (initial == null) book.lastFormula() else null
+    var brand by rememberSaveable { mutableStateOf(initial?.brand ?: last?.first.orEmpty()) }
+    var variation by rememberSaveable { mutableStateOf(initial?.variation ?: last?.second.orEmpty()) }
     var amount by rememberSaveable { mutableIntStateOf(initial?.millilitres ?: DEFAULT_BOTTLE_ML) }
     var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
     val save = {
         val bottle = initial ?: Entry.Bottle(at, YOU, amount, milk)
-        onSave(bottle.copy(at = at, millilitres = amount, milk = milk, note = note))
+        val formula = milk == Milk.FORMULA
+        onSave(
+            bottle.copy(
+                at = at,
+                millilitres = amount,
+                milk = milk,
+                note = note,
+                brand = if (formula) brand.trim() else "",
+                variation = if (formula && brand.isNotBlank()) variation.trim() else "",
+            ),
+        )
     }
     val title = if (initial == null) "Bottle" else "Edit bottle"
     FormScreen(title, onBack, bottom = { SaveButton(enabled = amount > 0, onClick = save) }) {
         SectionLabel("Milk")
         Choices(Milk.entries.map { it to it.label }, milk) { milk = it }
-        SectionLabel("Amount")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            FilledTonalIconButton(
-                onClick = { amount = stepAmount(amount, up = false) },
-                modifier = Modifier.size(56.dp),
-            ) {
-                Text("−", fontSize = 26.sp)
-            }
-            Text(
-                "$amount ml",
-                fontSize = 34.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.weight(1f),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            FilledTonalIconButton(
-                onClick = { amount = stepAmount(amount, up = true) },
-                modifier = Modifier.size(56.dp),
-            ) {
-                Text("+", fontSize = 26.sp)
+        if (milk == Milk.FORMULA) {
+            FormulaPicker(brand, variation, book) { pickedBrand, pickedVariation ->
+                brand = pickedBrand
+                variation = pickedVariation
             }
         }
+        SectionLabel("Amount")
+        Stepper("$amount ml") { up -> amount = stepAmount(amount, up) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             quickAmounts.forEach { ml -> OutlinedButton(onClick = { amount = ml }) { Text("$ml ml") } }
         }
@@ -262,11 +264,21 @@ internal fun NappyScreen(
 private val NappyKind.shortLabel
     get() = if (this == NappyKind.BOTH) "Both" else label.replaceFirstChar { it.uppercase() }
 
-/** Times a breastfeed. [onSide] starts the timer or switches side; [onFinish] stops it, saving or discarding. */
+/** A breastfeed side being timed ([side]), and when the feed it belongs to [began]: its first side's start. */
+internal data class OpenFeed(
+    val side: Entry.Breastfeed,
+    val began: LocalDateTime,
+)
+
+/**
+ * Times a breastfeed: [open] is the side open now, or null before it starts; the clock counts from the start
+ * of the feed's first side. [onSide] starts the timer or switches side; [onFinish] stops it, saving or
+ * discarding the open side.
+ */
 @Composable
 internal fun FeedTimerScreen(
     now: LocalDateTime,
-    feed: RunningFeed?,
+    open: OpenFeed?,
     onBack: () -> Unit,
     onSide: (Side) -> Unit,
     onFinish: (save: Boolean) -> Unit,
@@ -275,7 +287,7 @@ internal fun FeedTimerScreen(
         "Breastfeed",
         onBack,
         bottom = {
-            if (feed == null) {
+            if (open == null) {
                 SaveButton("Start on the left") { onSide(Side.LEFT) }
                 OutlinedButton(
                     onClick = { onSide(Side.RIGHT) },
@@ -296,31 +308,33 @@ internal fun FeedTimerScreen(
             }
         },
     ) {
-        val seconds = feed?.let { Duration.between(it.began, now).seconds } ?: 0
+        val seconds = open?.let { Duration.between(it.began, now).seconds } ?: 0
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(timerText(seconds), fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                feed?.let { "Started ${timeText(it.began)} by you" } ?: "Not started",
+                open?.let { "Started ${timeText(it.began)} by ${byText(it.side.by)}" } ?: "Not started",
                 color = Muted,
                 fontSize = 15.sp,
             )
         }
-        if (feed != null) {
+        if (open != null) {
             SectionLabel("Side")
             Choices(
                 Side.entries.map { it to it.label.replaceFirstChar { c -> c.uppercase() } },
-                feed.side,
+                open.side.side,
                 onSide,
             )
         }
         Text(
-            "In this draft the timer lives in the app: closing the app stops it. " +
-                "The real one keeps running and the other parent sees it.",
+            "The timer keeps running when the app is closed, and the other parent sees it.",
             color = Muted,
             fontSize = 13.sp,
         )
     }
 }
+
+/** Who did something, as the middle of a sentence: "you" for this parent, otherwise their name. */
+internal fun byText(by: String): String = if (by == YOU) "you" else by

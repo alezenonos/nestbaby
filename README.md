@@ -22,7 +22,7 @@ The first release covers, in priority order:
 
 | Area | What a parent can log |
 |---|---|
-| Feeding | Bottle (amount, formula or expressed milk), breastfeeding (side and duration) and solids, timed live or entered afterwards |
+| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration) and solids, timed live or entered afterwards |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note |
 | Health | Medicine and dose, temperature and vaccines |
 | Memories | Free-form moments: a first smile, a first word, any family moment |
@@ -30,7 +30,8 @@ The first release covers, in priority order:
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Importing history from another baby app, and photos come next. The full
+Memories are on screen but not yet saved: the Memories tab still shows sample memories. Saving
+them, importing history from another baby app, and photos come next. The full
 scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
@@ -47,7 +48,10 @@ creates the baby's profile or joins with an invite code, and the Family tab show
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
 signs out. A parent is told when someone new joins the family. What a parent in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
-on its own clock.
+on its own clock. A breastfeed being timed is saved as it starts, so it keeps running when the app
+closes and shows on both phones, where either parent can switch side, stop or discard it; after an
+hour its card asks "Still feeding?". One gap remains: the Memories tab shows sample memories for
+everyone.
 
 Underneath the screens:
 
@@ -55,8 +59,11 @@ Underneath the screens:
   backend.
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
-- The reader that turns another baby app's export file into nestbaby entries (`importing/`) and the
-  food and formula pick-lists (`feeding/`) are ready for the screens that will use them.
+- The reader that turns another baby app's export file into nestbaby entries (`importing/`) is ready
+  for the screen that will use it.
+- The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
+  their variations, and foods. Anything typed instead is remembered from the family's own entries and
+  offered first next time, on both phones; a new bottle starts on the last formula logged.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in

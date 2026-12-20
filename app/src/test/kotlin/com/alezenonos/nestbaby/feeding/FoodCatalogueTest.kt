@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test
 
 class FoodCatalogueTest {
     private val allOptions =
-        FoodCatalogue.milks + FoodCatalogue.formulaTypes + FoodCatalogue.formulaBrands +
-            FoodCatalogue.solids.values.flatten()
+        FoodCatalogue.milks + FoodCatalogue.formulaTypes + FoodCatalogue.formulaBrands.map { it.option } +
+            FoodCatalogue.formulaBrands.flatMap { it.variations } + FoodCatalogue.solids.values.flatten()
 
     @Test
     fun `every option id is unique across the catalogue`() {
@@ -25,8 +25,8 @@ class FoodCatalogueTest {
     @Test
     fun `option names are unique within each list`() {
         val lists =
-            listOf(FoodCatalogue.milks, FoodCatalogue.formulaTypes, FoodCatalogue.formulaBrands) +
-                FoodCatalogue.solids.values
+            listOf(FoodCatalogue.milks, FoodCatalogue.formulaTypes, FoodCatalogue.formulaBrands.map { it.option }) +
+                FoodCatalogue.formulaBrands.map { it.variations } + FoodCatalogue.solids.values
         lists.forEach { list ->
             val names = list.map { it.name.lowercase() }
             assertEquals(names.size, names.toSet().size, "duplicate names in $names")
@@ -52,7 +52,7 @@ class FoodCatalogueTest {
         val types = FoodCatalogue.formulaTypes.map { it.id }
         listOf("first_infant_milk", "follow_on_milk", "anti_reflux", "goats_milk_formula", "soya_formula")
             .forEach { assertTrue(it in types, "missing type $it") }
-        val brands = FoodCatalogue.formulaBrands.map { it.name }
+        val brands = FoodCatalogue.formulaBrands.map { it.option.name }
         listOf("Almiron", "Aptamil", "NAN", "Frezylac", "Kendamil")
             .forEach { assertTrue(it in brands, "missing brand $it") }
     }
@@ -118,8 +118,125 @@ class FoodCatalogueTest {
         assertEquals(options, options.search("αυγολεμονο"))
     }
 
+    // Greek writes sigma as ς at the end of a word and σ elsewhere, so the two must match.
+    @Test
+    fun `search matches a half-typed capital Greek word ending in sigma`() {
+        // "ΚΟΤΟΣ" is how "κοτόσουπα" (chicken soup) starts; lowercasing turns its last Σ into ς.
+        val foods = FoodCatalogue.solids.values.flatten()
+        assertEquals(listOf("chicken_soup"), foods.search("ΚΟΤΟΣ").map { it.id })
+    }
+
+    @Test
+    fun `search matches a word typed with a middle sigma where Greek writes a final one`() {
+        val foods = FoodCatalogue.solids.values.flatten()
+        assertEquals(listOf("fakes"), foods.search("φακεσ").map { it.id })
+    }
+
     @Test
     fun `search returns nothing when nothing matches`() {
-        assertTrue(FoodCatalogue.formulaBrands.search("pizza").isEmpty())
+        assertTrue(
+            FoodCatalogue.formulaBrands
+                .map { it.option }
+                .search("pizza")
+                .isEmpty(),
+        )
+    }
+
+    // Expected brands and variations come from the 2026-12-19 shop and pharmacy survey the owner approved
+    // (Greek and Cypriot pharmacy and supermarket listings, a February 2026 UK survey of formula on sale).
+    @Test
+    fun `formula brands cover the surveyed Cypriot, Greek and UK shelves`() {
+        val brands = FoodCatalogue.formulaBrands.map { it.option.name }
+        listOf(
+            "Almiron",
+            "Aptamil",
+            "Bonya",
+            "Buona",
+            "Capricare",
+            "Cow & Gate",
+            "Frezylac",
+            "Frisolac",
+            "HiPP",
+            "Holle",
+            "Humana",
+            "Kabrita",
+            "Kendamil",
+            "Korres",
+            "Lupilu",
+            "Mamia",
+            "Nactalia",
+            "NAN",
+            "NANNYcare",
+            "Novalac",
+            "Rontamil",
+            "S-26",
+            "Sanilac",
+            "Similac",
+            "SMA",
+        ).forEach { assertTrue(it in brands, "missing brand $it") }
+        assertEquals(25, brands.size)
+    }
+
+    @Test
+    fun `brands keep the ids they were released with`() {
+        val ids = FoodCatalogue.formulaBrands.map { it.option.id }
+        listOf(
+            "brand_almiron",
+            "brand_aptamil",
+            "brand_cow_and_gate",
+            "brand_frezylac",
+            "brand_hipp",
+            "brand_holle",
+            "brand_humana",
+            "brand_kabrita",
+            "brand_kendamil",
+            "brand_nan",
+            "brand_novalac",
+            "brand_similac",
+            "brand_sma",
+        ).forEach { assertTrue(it in ids, "missing id $it") }
+    }
+
+    @Test
+    fun `a brand lists its variations`() {
+        val kendamil = FoodCatalogue.variationsOf("Kendamil").map { it.name }
+        assertEquals(listOf("Classic", "Organic", "Goat", "Comfort"), kendamil)
+        assertEquals(listOf("Gold"), FoodCatalogue.variationsOf("nactalia").map { it.name })
+        assertTrue(FoodCatalogue.variationsOf("Holle").isEmpty())
+        assertTrue(FoodCatalogue.variationsOf("Not a brand").isEmpty())
+    }
+
+    @Test
+    fun `21 brands come with variations and the rest are brand only`() {
+        assertEquals(21, FoodCatalogue.formulaBrands.count { it.variations.isNotEmpty() })
+    }
+
+    @Test
+    fun `a variation says what kind of formula it is`() {
+        fun kinds(
+            brand: String,
+            variation: String,
+        ) = FoodCatalogue.variationsOf(brand).single { it.name == variation }.kinds
+        assertEquals(setOf("goats_milk_formula"), kinds("Kendamil", "Goat"))
+        assertEquals(setOf("organic_formula", "goats_milk_formula"), kinds("Frezylac", "Platinum"))
+        assertEquals(setOf("anti_reflux"), kinds("Aptamil", "Anti-reflux"))
+        assertEquals(setOf("hungry_baby"), kinds("SMA", "Extra Hungry"))
+        assertEquals(setOf("constipation"), kinds("Novalac", "IT"))
+        assertEquals(emptySet<String>(), kinds("Nactalia", "Gold"))
+    }
+
+    @Test
+    fun `every kind a variation names is a formula type`() {
+        val types = FoodCatalogue.formulaTypes.map { it.id }.toSet()
+        FoodCatalogue.formulaBrands.flatMap { it.variations }.forEach { variation ->
+            assertTrue(types.containsAll(variation.kinds), "${variation.id} names an unknown kind ${variation.kinds}")
+        }
+    }
+
+    @Test
+    fun `a brand is found by its other names`() {
+        val brands = FoodCatalogue.formulaBrands.map { it.option }
+        assertEquals(listOf("Frisolac"), brands.search("nounou").map { it.name })
+        assertEquals(listOf("Frisolac"), brands.search("Νουνού").map { it.name })
     }
 }

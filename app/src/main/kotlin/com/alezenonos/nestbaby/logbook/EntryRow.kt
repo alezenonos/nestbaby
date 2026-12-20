@@ -11,7 +11,8 @@ import java.time.format.DateTimeFormatterBuilder
 
 /**
  * An entry as the phone's database keeps it. Times are text as the database stores them: [occurredAt]
- * is one moment in UTC, [timeZone] the zone of the phone that logged or last edited it. [updatedBy],
+ * is one moment in UTC, [timeZone] the zone of the phone that logged or last edited it; [endedAt], when
+ * there is one, is a moment too: when a timed breastfeed side was stopped. [updatedBy],
  * [createdAt] and [updatedAt] are set by the server and are null until it has seen the entry.
  */
 data class EntryRow(
@@ -26,6 +27,7 @@ data class EntryRow(
     val updatedBy: String? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
+    val endedAt: String? = null,
 )
 
 /** This entry as a row of [context]'s family and child, its time read on a phone in [zone]. */
@@ -42,6 +44,7 @@ fun Entry.toRow(
         timeZone = zone.id,
         details = details().toString(),
         authorId = context.authorId,
+        endedAt = (this as? Entry.Breastfeed)?.ended?.let { it.atZone(zone).toInstant().toString() },
     )
 
 /** The entry this row holds, its time shown on a phone in [zone]; null if the row cannot be read. */
@@ -54,7 +57,8 @@ fun EntryRow.toEntry(
     if (at == null || fields == null) return null
     val by = context.nameFor(authorId)
     val changedBy = updatedBy?.takeIf { changedAfterCreation() }?.let(context::nameFor)
-    return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy)) }.getOrNull()
+    val ended = instantOrNull(endedAt)?.let { LocalDateTime.ofInstant(it, zone) }
+    return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy, ended)) }.getOrNull()
 }
 
 private fun LogContext.nameFor(userId: String) = if (userId == authorId) YOU else nameOf(userId)

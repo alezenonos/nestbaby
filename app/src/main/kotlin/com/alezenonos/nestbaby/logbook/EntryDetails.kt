@@ -30,10 +30,12 @@ internal fun Entry.details(): JsonObject =
                 put("ml", entry.millilitres)
                 put("milk", entry.milk.word())
                 if (entry.note.isNotBlank()) put("note", entry.note)
+                if (entry.brand.isNotBlank()) put("brand", entry.brand)
+                if (entry.variation.isNotBlank()) put("variation", entry.variation)
             }
             is Entry.Breastfeed -> {
                 put("side", entry.side.word())
-                put("minutes", entry.minutes)
+                entry.minutes?.let { put("minutes", it) }
             }
             is Entry.Solids -> {
                 put("food", entry.food)
@@ -60,6 +62,7 @@ internal data class Stamp(
     val at: LocalDateTime,
     val by: String,
     val changedBy: String?,
+    val ended: LocalDateTime? = null,
 )
 
 /** Builds the entry; throws when a field is missing or wrong, which the caller turns into null. */
@@ -68,8 +71,15 @@ internal fun JsonObject.toEntryOrNull(
     s: Stamp,
 ): Entry? =
     when (type) {
-        "bottle" -> Entry.Bottle(s.at, s.by, int("ml"), enumOf<Milk>(text("milk")), note(), s.id, s.changedBy)
-        "breastfeed" -> Entry.Breastfeed(s.at, s.by, enumOf<Side>(text("side")), int("minutes"), s.id, s.changedBy)
+        "bottle" -> {
+            val milk = enumOf<Milk>(text("milk"))
+            val (brand, variation) = optional("brand") to optional("variation")
+            Entry.Bottle(s.at, s.by, int("ml"), milk, note(), s.id, s.changedBy, brand, variation)
+        }
+        "breastfeed" -> {
+            val minutes = this["minutes"]?.let { int("minutes") }
+            Entry.Breastfeed(s.at, s.by, enumOf<Side>(text("side")), minutes, s.id, s.changedBy, s.ended)
+        }
         "solids" -> Entry.Solids(s.at, s.by, text("food"), int("grams"), s.id, s.changedBy)
         "nappy" -> Entry.Nappy(s.at, s.by, enumOf<NappyKind>(text("kind")), bool("rash"), note(), s.id, s.changedBy)
         "medicine" -> {
@@ -89,7 +99,9 @@ private fun JsonObject.int(name: String): Int = requireNotNull(field(name).intOr
 
 private fun JsonObject.bool(name: String): Boolean = requireNotNull(field(name).booleanOrNull)
 
-private fun JsonObject.note(): String = this["note"]?.let { text("note") }.orEmpty()
+private fun JsonObject.note(): String = optional("note")
+
+private fun JsonObject.optional(name: String): String = this[name]?.let { text(name) }.orEmpty()
 
 private fun Enum<*>.word(): String = name.lowercase()
 

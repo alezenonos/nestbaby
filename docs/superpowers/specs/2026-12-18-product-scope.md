@@ -53,11 +53,12 @@ also be timed live.
 
 ### Next, in this order
 
+Feed and nappy reminders, and a "forgot to log?" reminder after a long gap, were in this list and
+are now built (each parent sets their own on their own phone).
+
 These follow the first release for the first family, in the order set out in
 `2026-12-18-app-blueprint.md`.
 
-- Feed and nappy reminders, and a "forgot to log?" reminder after a long gap. Each parent sets their
-  own on their own phone.
 - Bringing in history from another app's export file.
 - Photos on memories, including photos saved from the other app.
 - Saving a copy of the family's data to a place the parent picks, readable in a spreadsheet and by
@@ -147,3 +148,4 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
   to "Later".
 - 2026-12-19: data export moved from "Later" to "Next" (after import); an automatic copy to the
   parent's cloud drive added to "Later".
+- 2026-12-19: reminders moved out of "Next" now that they are built.
