@@ -17,8 +17,10 @@ photos arrive.
 
 ## Setup (once)
 
-1. **Key pair.** On your own computer run `age-keygen -o nestbaby-backup-key.txt`. The line starting
-   `age1...` that it prints is the public key. Keep the file, which holds the private key, in two
+1. **Key pair.** On your own computer, with age 1.3 or newer, run
+   `age-keygen -pq -o nestbaby-backup-key.txt` (a post-quantum key, so copies kept for a year stay
+   safe against future computers; a classic key from plain `age-keygen` also works). The line
+   starting `age1` that it prints is the public key. Keep the file, which holds the private key, in two
    places offline (for example a password manager and a USB stick). Never put it in the repository,
    in CI or in the storage account. Without it the backups cannot be read by anyone, including you.
 2. **Storage.** A bucket that keeps data in the EU only, with:
@@ -29,6 +31,8 @@ photos arrive.
    - an access key that can write objects to this bucket only.
 3. **Database connection.** A connection string for the backend database that keeps one session
    open (the backup holds a snapshot while it dumps, which a transaction-pooled connection cannot do).
+   A password with symbols such as `%`, `#` or `!` must be percent-encoded in it; a password of
+   letters and digits avoids that.
 4. **Repository secrets** (Settings > Secrets and variables > Actions):
 
    | Secret | Value |
