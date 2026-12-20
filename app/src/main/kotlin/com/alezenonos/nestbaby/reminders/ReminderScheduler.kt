@@ -67,7 +67,7 @@ class ReminderScheduler(
      */
     fun fired(): Shown? {
         val now = clock()
-        val pending = prefs.pending()
+        val pending = pending()
         val next = nextNotification(pending)?.takeIf { !ringTime(it.show.at, now).isAfter(now) }
         if (next != null) {
             val done = next.standsFor + next.show
@@ -80,9 +80,12 @@ class ReminderScheduler(
 
     /** Sets the alarm again from what was saved, as after the phone restarts or its clock changes. */
     fun arm() {
-        val next = nextNotification(prefs.pending())
+        val next = nextNotification(pending())
         if (next == null) alarms.cancel() else alarms.set(ringTime(next.show.at, clock()))
     }
+
+    /** The saved reminders, timed on the phone's current clock. */
+    private fun pending() = retimed(prefs.pending(), prefs.settings.value)
 
     /**
      * When a reminder due [at] rings, seen at [now]: never inside quiet hours. One already past waits for
