@@ -22,18 +22,22 @@ esac
 image="nestbaby-linux-screenshots:1"
 references="app/src/screenshotTestDefaultDebug/reference"
 # Under the home folder: Docker Desktop shares it, not the system temp folder.
-copy="$HOME/.cache/nestbaby-linux-screenshots/work"
+work_root="$HOME/.cache/nestbaby-linux-screenshots"
 
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build --platform linux/amd64 -t "$image" scripts/linux-screenshots
 fi
 
-rm -rf "${copy:?}"
-mkdir -p "$copy"
+# A folder of its own for each run, so runs from two worktrees at once cannot mix their files.
+mkdir -p "$work_root"
+copy="$(mktemp -d "$work_root/work.XXXXXX")"
+trap 'rm -rf "${copy:?}"' EXIT
 # Tracked and new files, without what .gitignore leaves out (build folders, local.properties).
 # A tracked file deleted here is left out.
 git ls-files -z --cached --others --exclude-standard |
-  while IFS= read -r -d '' file; do [ -e "$file" ] && printf '%s\0' "$file"; done |
+  while IFS= read -r -d '' file; do
+    if [ -e "$file" ]; then printf '%s\0' "$file"; fi
+  done |
   xargs -0 tar -cf - | tar -xf - -C "$copy"
 
 docker run --rm --platform linux/amd64 \

@@ -51,6 +51,8 @@ On his Mac `scripts/local-ci.sh` showed two red rows while GitHub's CI was green
 | After: all run suites green | `scripts/local-ci.sh --no-post` from scratch on the Mac (image built, empty cache) | No red | 9 passed, 3 skipped with reasons (no Postgres twice, live services) | INTEGRATED | PASS |
 | Emulator tests really ran | `build/local-ci/emulator-tests-.log` | Tests run on the managed device | "Running tests on devices: pixel6Api36", build successful | INTEGRATED | PASS |
 | Without Docker the screenshot row is skipped | Docker stopped | 🟠 with the reason | Not run | STATIC | NOT_ASSESSED |
+| A deleted tracked file listed last no longer ends the copy | Old and new filter in a throwaway repo with the last file deleted | New finishes | Old stopped the script (set -e); new finished | ISOLATED | PASS |
+| Each run copies into its own folder, removed afterwards | `scripts/linux-screenshots.sh check` after the change | Build successful, no `work.*` folder left | As expected | INTEGRATED | PASS |
 | Shell syntax | `bash -n`, `shellcheck` on the new script | Clean | Clean; `local-ci.sh` keeps three earlier shellcheck notes, not touched | STATIC | PASS |
 | A test written first | | | None: this is developer tooling with no test harness. The before and after runs above stand in for one | | NOT_APPLICABLE |
 
@@ -63,3 +65,4 @@ On his Mac `scripts/local-ci.sh` showed two red rows while GitHub's CI was green
 ## Change log
 
 - 2026-12-20: created.
+- 2026-12-20: review fixes: the deleted-file filter always succeeds, and each run gets its own folder (Codex review).
