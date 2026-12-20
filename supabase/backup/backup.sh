@@ -16,8 +16,8 @@
 #    unless every step passed, and the plain dump is deleted on exit.
 #
 # Restoring: docs/runbooks/restore-from-backup.md. The output names tables and counts, never
-# row contents: restore errors go to a file inside the deleted work folder and only their number
-# is shown.
+# row contents or the connection string: restore errors go to a file inside the deleted work
+# folder and only their number is shown.
 set -euo pipefail
 
 out_dir="${1:?usage: backup.sh OUT_DIR}"
@@ -58,8 +58,16 @@ coproc SNAPSHOT { psql --no-psqlrc -qtAX -v ON_ERROR_STOP=1 -d "$SOURCE_DATABASE
 snapshot_pid="$SNAPSHOT_PID"
 echo "begin isolation level repeatable read read only; select pg_export_snapshot();" >&"${SNAPSHOT[1]}"
 if ! read -r -t 60 snapshot <&"${SNAPSHOT[0]}" || [ -z "$snapshot" ]; then
-  echo "could not open a snapshot of the source database:" >&2
-  head -c 500 "$work/snapshot.err" >&2
+  # The client's own message can quote the connection string, password included, and CI hides a
+  # secret only when all of it appears. So say what kind of failure it was, never its text.
+  echo "could not open a snapshot of the source database" >&2
+  if grep -q "percent-encoded" "$work/snapshot.err"; then
+    echo "the connection string is not valid: a password with symbols such as % must be percent-encoded" >&2
+  elif grep -q "password authentication failed" "$work/snapshot.err"; then
+    echo "the database refused the password" >&2
+  else
+    echo "check the connection string and that the database is reachable (details hidden: they can show the password)" >&2
+  fi
   exit 1
 fi
 echo "$count_sql" >&"${SNAPSHOT[1]}"

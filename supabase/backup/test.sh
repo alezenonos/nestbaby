@@ -2,7 +2,8 @@
 # Tests backup.sh against a throwaway source database on a local Postgres: the backup must come
 # out encrypted, restore to the same rows, and fail loudly when it cannot be trusted.
 # Usage: supabase/backup/test.sh   (PG* environment variables select the server, as for
-# supabase/tests/run.sh; needs age and the Postgres client tools of the server's major version)
+# supabase/tests/run.sh; needs age 1.3 or newer and the Postgres client tools of the server's
+# major version)
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -43,7 +44,9 @@ select gen_random_uuid(), family_id, 'aaaaaaaa-0000-4000-8000-000000000001', 'bo
   from public.family_member, generate_series(1, 25) n;
 SQL
 
-age-keygen -o "$work/identity.txt" 2>/dev/null
+# A post-quantum key, the kind age-keygen -pq makes and the owner's key is.
+age-keygen -pq -o "$work/identity.txt" 2>/dev/null \
+  || fail "age-keygen makes a post-quantum key (needs age 1.3 or newer: supabase/backup/install-tools.sh)"
 recipient="$(age-keygen -y "$work/identity.txt")"
 source_url="postgresql:///$source_db"
 verify_url="postgresql:///postgres"
@@ -129,6 +132,17 @@ if SOURCE_DATABASE_URL="postgresql:///no_such_database_$$" VERIFY_DATABASE_URL="
   fail "a backup of an unreachable database fails"
 fi
 pass "a backup of an unreachable database fails"
+
+# A connection string the client cannot read (here a password with an unencoded "%") must fail
+# without its text reaching the output: CI masks a secret only when all of it appears.
+if SOURCE_DATABASE_URL="postgresql://postgres:Hx7%uLeakedSecret@localhost/postgres" \
+     VERIFY_DATABASE_URL="$verify_url" AGE_RECIPIENT="$recipient" \
+     "$here/backup.sh" "$work/out5" > "$work/run5.log" 2>&1; then
+  fail "a backup with an unreadable connection string fails"
+fi
+grep -q "LeakedSecret" "$work/run5.log" && fail "a failed connection never shows the connection string"
+grep -q "percent-encoded" "$work/run5.log" || fail "the failure says the password must be percent-encoded"
+pass "a backup with an unreadable connection string fails without showing it"
 
 # A restore check that comes back short must fail the backup. NESTBABY_BACKUP_TEST_DROP_ROWS
 # exists only so this test can simulate a broken restore.
