@@ -7,6 +7,8 @@ import java.time.format.DateTimeParseException
 
 private const val ACTIVE = "active"
 private const val OWNER = "owner"
+private const val GUEST = "guest"
+private const val MAX_PARENTS = 2
 private const val DATE_LENGTH = 10
 
 /** A family membership as the phone's copy holds it, every value as text. */
@@ -17,6 +19,7 @@ data class MemberRow(
     val status: String,
     val joinedAt: String,
     val displayName: String,
+    val relationship: String? = null,
 )
 
 /** A baby's profile as the phone's copy holds it, every value as text. */
@@ -27,13 +30,19 @@ data class ChildRow(
     val birthDate: String,
 )
 
-/** A parent in the family. [joinedOn] is null when the phone could not read the date. */
+/**
+ * A parent or guest in the family. [joinedOn] is null when the phone could not read the date;
+ * [relationship] is who a guest is to the baby, as the server stores it.
+ */
 data class FamilyMember(
     val userId: String,
     val displayName: String,
     val role: String,
     val joinedOn: LocalDate?,
-)
+    val relationship: String? = null,
+) {
+    val isGuest get() = role == GUEST
+}
 
 /**
  * The signed-in parent's family: who they are in it, the baby, and the parents (owner first). It is
@@ -49,6 +58,9 @@ data class FamilyView(
     val members: List<FamilyMember>,
 ) : LogContext {
     override val authorId get() = userId
+
+    /** Whether another parent can still be invited: a family has at most two, the owner included. */
+    val canInviteParent get() = members.count { !it.isGuest } < MAX_PARENTS
 
     /** The display name of the parent with [userId]; "Someone" for a parent no longer in the family. */
     override fun nameOf(userId: String): String = members.firstOrNull { it.userId == userId }?.displayName ?: "Someone"
@@ -79,7 +91,7 @@ fun familyView(
             active
                 .filter { it.familyId == mine.familyId }
                 .sortedWith(compareBy({ it.role != OWNER }, { it.joinedAt }))
-                .map { FamilyMember(it.userId, it.displayName, it.role, dateOf(it.joinedAt)) },
+                .map { FamilyMember(it.userId, it.displayName, it.role, dateOf(it.joinedAt), it.relationship) },
     )
 }
 
@@ -91,8 +103,13 @@ private fun dateOf(text: String): LocalDate? =
         null
     }
 
-/** The line under a parent's name: "Owner · joined 16-10-2026". */
+/** The line under a member's name: "Owner · joined 16-10-2026", or who a guest is to the baby. */
 fun memberLine(member: FamilyMember): String {
-    val role = if (member.role == OWNER) "Owner" else "Parent"
+    val role =
+        when (member.role) {
+            OWNER -> "Owner"
+            GUEST -> relationshipLabel(member.relationship) ?: "Guest"
+            else -> "Parent"
+        }
     return member.joinedOn?.let { "$role · joined ${dateText(it)}" } ?: role
 }

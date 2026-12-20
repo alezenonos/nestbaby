@@ -65,22 +65,25 @@ import com.alezenonos.nestbaby.logbook.vaccineNames
 import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
+import com.alezenonos.nestbaby.sync.SyncLabel
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import java.time.LocalDateTime
 
 private const val TICK_MILLIS = 1_000L
 
 /**
- * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family and
- * the memories, newest first.
+ * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family,
+ * what the header says about sync and the memories, newest first.
  */
 internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val family: FamilyTab? = null,
+    val sync: SyncLabel? = null,
     val memories: List<Memory> = emptyList(),
 )
 
@@ -94,7 +97,8 @@ class Start(
 )
 
 /**
- * Where the app keeps entries: the [store], and messages about changes the server refused ([refusals]),
+ * Where the app keeps entries: the [store], what the header says about sync ([sync]), and messages about
+ * changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
  * [memories] keeps the memories; without it the app shows the sample memories.
  */
@@ -102,6 +106,7 @@ class Logging(
     val store: EntryStore,
     val refusals: Flow<String> = emptyFlow(),
     val reminders: ReminderScheduler? = null,
+    val sync: StateFlow<SyncLabel?>? = null,
     val memories: MemoryStore? = null,
 )
 
@@ -147,7 +152,8 @@ fun NestBabyApp(
         }
     }
 
-    val shown = Shown(now, book, family, memories)
+    val sync = logging?.sync?.collectAsState()?.value
+    val shown = Shown(now, book, family, sync, memories)
     val open = form
     val entry = opened?.let(book::find)
     val memory = opened?.let(memories::withId)
@@ -360,7 +366,7 @@ private fun MainScreen(
     val onForm = actions.onForm
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
     Scaffold(
-        topBar = { Header(tab, now, shown.family?.view) },
+        topBar = { Header(tab, now, shown.family?.view, shown.sync) },
         bottomBar = { BottomBar(tab, actions.onTab) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { actions.onPicking(true) } },
     ) { padding ->
@@ -423,6 +429,7 @@ private fun Header(
     tab: Tab,
     now: LocalDateTime,
     family: FamilyView?,
+    sync: SyncLabel?,
 ) {
     val today = now.toLocalDate()
     val babyName = family?.childName ?: SampleBaby.NAME
@@ -435,14 +442,15 @@ private fun Header(
         ) {
             val title = if (tab == Tab.TODAY) babyName else tab.label
             Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            if (tab == Tab.TODAY) {
+            // Only a phone that syncs says how its sync is going; the draft over sample data says nothing.
+            if (tab == Tab.TODAY && sync != null) {
                 Icon(
                     painterResource(R.drawable.ic_cloud),
                     contentDescription = null,
                     tint = Muted,
                     modifier = Modifier.size(18.dp),
                 )
-                Text("On this phone", fontSize = 13.sp, color = Muted)
+                Text(sync.text, fontSize = 13.sp, color = Muted)
             }
         }
         if (tab == Tab.TODAY) {

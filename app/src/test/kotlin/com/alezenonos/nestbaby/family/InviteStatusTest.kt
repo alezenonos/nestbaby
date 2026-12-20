@@ -26,9 +26,13 @@ class InviteStatusTest {
         override suspend fun createInvitation(
             familyId: String,
             guest: Boolean,
+            relationship: String?,
         ) = error("not used")
 
-        override suspend fun join(code: String) = error("not used")
+        override suspend fun join(
+            code: String,
+            relationship: String?,
+        ) = error("not used")
 
         var hold: CompletableDeferred<Unit>? = null
 

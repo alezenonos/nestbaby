@@ -363,6 +363,41 @@ select guests.fails_with(
   format('select * from public.accept_invitation(%L, %L, %L)', 'WRONG123', 'Maria', 'aunt'),
   'P0001', 'a guest already in a family cannot use a code');
 
+-- The owner can say who the guest is when inviting; the code then carries it ---------------
+
+select guests.sign_in(:'alice');
+select public.remove_member(:'gina');
+select guests.fails_with(
+  format('select public.create_invitation(%L, %L, %L)', guests.v('family'), 'guest', 'nanny'),
+  'P0001', 'the owner cannot name a relationship outside the list');
+insert into guests.vars
+values ('code_gina_named', public.create_invitation(guests.v('family')::uuid, 'guest', 'grandmother'));
+select guests.sign_in(:'gina');
+select guests.check(
+  (select family_id = guests.v('family')::uuid and refusal is null
+     from public.accept_invitation(guests.v('code_gina_named'), 'Maria')),
+  'a code that carries the relationship joins without asking the guest for one');
+select guests.check(
+  (select role = 'guest' and relationship = 'grandmother' from public.family_member),
+  'the guest gets the relationship the owner picked');
+
+select guests.sign_in(:'alice');
+select public.remove_member(:'gina');
+insert into guests.vars
+values ('code_gina_fixed', public.create_invitation(guests.v('family')::uuid, 'guest', 'aunt'));
+select guests.sign_in(:'gina');
+select public.accept_invitation(guests.v('code_gina_fixed'), 'Maria', 'godmother');
+select guests.check(
+  (select relationship = 'aunt' from public.family_member),
+  'the guest cannot change the relationship the owner picked');
+
+reset role;
+select guests.fails_with(
+  format($$insert into public.invitation (family_id, code_hash, created_by, expires_at, role, relationship)
+            values (%L, 'x', %L, now(), 'parent', 'aunt')$$, guests.v('family'), :'alice'),
+  '23514', 'a parent invitation carries no relationship');
+set role authenticated;
+
 -- Leaving -----------------------------------------------------------------------------------
 
 select guests.sign_in(:'alice');
@@ -410,7 +445,7 @@ select guests.fails_with(
 select guests.fails_with('select public.leave_family()', '42501',
   'a signed-out user cannot call leave');
 select guests.fails_with(
-  format('select public.create_invitation(%L, %L)', guests.v('family'), 'guest'), '42501',
+  format('select public.create_invitation(%L, %L, %L)', guests.v('family'), 'guest', 'aunt'), '42501',
   'a signed-out user cannot make a guest code');
 select guests.fails_with(
   $$select * from public.accept_invitation('WRONG123', 'x', 'aunt')$$, '42501',

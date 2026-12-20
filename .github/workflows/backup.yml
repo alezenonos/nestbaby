@@ -1,0 +1,91 @@
+name: Nightly backup
+
+# Every night: dump the backend database, prove the dump restores to the same rows, encrypt it for
+# the owner's public key and upload it to EU object storage that refuses deletes for 30 days. On
+# the first of each month the same file is also kept under monthly/. A failed run opens (or
+# comments on) an issue labelled backup-failed, so a missed night cannot go unnoticed.
+# Setup and restoring: docs/runbooks/restore-from-backup.md.
+on:
+  schedule:
+    # 00:30 UTC: 02:30 in Nicosia in winter.
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up the database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        # A throwaway server of the hosted backend's major version for the test restore.
+        image: postgres:17.12@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SOURCE_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+      # The job's own throwaway container, not a secret.
+      VERIFY_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the backup settings
+        run: |
+          missing=""
+          for name in SOURCE_DATABASE_URL AGE_RECIPIENT AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
+                      BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Backup settings missing:$missing (see docs/runbooks/restore-from-backup.md)"
+            exit 1
+          fi
+      - name: Install the Postgres 17 client and age
+        run: supabase/backup/install-tools.sh
+      - name: Dump, test-restore and encrypt
+        run: supabase/backup/backup.sh "$RUNNER_TEMP/backup"
+      - name: Upload
+        run: |
+          file="$(ls "$RUNNER_TEMP"/backup/*.dump.age)"
+          key="daily/$(date -u +%Y/%m)/$(basename "$file")"
+          aws s3 cp "$file" "s3://$BACKUP_S3_BUCKET/$key" --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
+          echo "uploaded $key"
+          if [ "$(date -u +%d)" = "01" ]; then
+            aws s3 cp "$file" "s3://$BACKUP_S3_BUCKET/monthly/$(basename "$file")" \
+              --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
+            echo "kept as this month's copy"
+          fi
+      - name: Report a failed backup
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create backup-failed --color B60205 --description "The nightly backup failed" 2>/dev/null || true
+          open="$(gh issue list --label backup-failed --state open --json number --jq '.[0].number')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "The backup failed again: $RUN_URL"
+          else
+            gh issue create --label backup-failed --title "Nightly backup failed" \
+              --body "The nightly backup failed: $RUN_URL. Until a run succeeds there is no new copy of the families' data. Steps: docs/runbooks/restore-from-backup.md."
+          fi

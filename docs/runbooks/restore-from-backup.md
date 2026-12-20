@@ -1,0 +1,81 @@
+# Nightly backup: setup and restore
+
+| | |
+|---|---|
+| Created | 2026-12-20 |
+| Last edited | 2026-12-20 |
+
+The backend database is copied every night by `.github/workflows/backup.yml`, which runs
+`supabase/backup/backup.sh`. Each copy is checked by restoring it into a throwaway database before
+it is kept, then encrypted for the owner's public key and uploaded to EU object storage. Only the
+holder of the private key can read a copy. This runbook names no services; the chosen ones are
+recorded outside the repository.
+
+What a copy holds: every table in `public` (families, members, babies, entries, memories,
+invitations) and `auth` (accounts). It does not hold photo files; those need their own copy when
+photos arrive.
+
+## Setup (once)
+
+1. **Key pair.** On your own computer run `age-keygen -o nestbaby-backup-key.txt`. The line starting
+   `age1...` that it prints is the public key. Keep the file, which holds the private key, in two
+   places offline (for example a password manager and a USB stick). Never put it in the repository,
+   in CI or in the storage account. Without it the backups cannot be read by anyone, including you.
+2. **Storage.** A bucket that keeps data in the EU only, with:
+   - a lock rule that refuses deletes and overwrites for 30 days, so a leaked key cannot erase
+     the copies;
+   - lifecycle rules that delete `daily/` objects after 35 days and `monthly/` objects after
+     400 days;
+   - an access key that can write objects to this bucket only.
+3. **Database connection.** A connection string for the backend database that keeps one session
+   open (the backup holds a snapshot while it dumps, which a transaction-pooled connection cannot do).
+4. **Repository secrets** (Settings > Secrets and variables > Actions):
+
+   | Secret | Value |
+   |---|---|
+   | `BACKUP_DATABASE_URL` | The connection string from step 3 |
+   | `BACKUP_AGE_RECIPIENT` | The public key from step 1 (`age1...`) |
+   | `BACKUP_S3_ENDPOINT` | The bucket's S3-compatible endpoint URL |
+   | `BACKUP_S3_BUCKET` | The bucket name |
+   | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | The access key from step 2 |
+
+5. Run the workflow once by hand (Actions > Nightly backup > Run workflow) and check a file appears
+   under `daily/`.
+
+## When a backup fails
+
+A failed scheduled run opens an issue labelled `backup-failed`, or comments on the open one. The
+run's log says which step failed: missing settings, the database unreachable, a test restore that
+came back short (it names the tables), or the upload. Fix the cause and run the workflow by hand;
+close the issue once a run succeeds.
+
+## Restoring
+
+1. Download the copy you want from the bucket (newest under `daily/`, older under `monthly/`).
+2. Decrypt it: `age -d -i nestbaby-backup-key.txt -o restore.dump nestbaby-<time>.dump.age`.
+3. Look before you restore: `pg_restore --list restore.dump` lists what it holds.
+4. **Whole database lost:**
+   1. Create a new backend project in an EU region.
+   2. Apply every file in `supabase/migrations/`, in name order, from the repository as it was on
+      the backup's date. The migrations, not the backup, bring back the access rules, the revoked
+      grants on server-only tables and the sync service's role. Then set that role's password by
+      hand, as the first migration says.
+   3. Load only the backup's data, with triggers off so server-set times and authors stay as they
+      were:
+      `PGOPTIONS='-c session_replication_role=replica' pg_restore --data-only --exit-on-error -d "<new database URL>" restore.dump`
+   4. Check row counts against the backup run's log line `source rows: ...`.
+   5. Point the sync service at the new project and check that a test phone syncs, then point the
+      app at it.
+
+   `supabase/backup/test.sh` runs steps 2 to 4 on a local Postgres, so the path is tested on every
+   change.
+5. **One family's rows damaged:** restore into a scratch database, not the live one, and copy only
+   that family's rows (filter every table by its `family_id`) into the live database. Have a second
+   person review the script before it runs.
+6. Delete `restore.dump` when done: it is the families' data in readable form.
+
+## Restore drill (every three months)
+
+Restore the latest copy into a scratch database (step 4, against a throwaway Postgres), compare the
+row counts with that night's log, and note the date and result in a task report. An untested backup
+does not count.

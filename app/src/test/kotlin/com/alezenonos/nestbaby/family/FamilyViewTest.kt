@@ -78,6 +78,33 @@ class FamilyViewTest {
     }
 
     @Test
+    fun `a guest's line says who they are to the baby`() {
+        val joined = LocalDate.of(2026, 10, 18)
+        assertEquals(
+            "Grandmother · joined 18-10-2026",
+            memberLine(FamilyMember("maria", "Maria", "guest", joined, "grandmother")),
+        )
+        assertEquals("Day carer", memberLine(FamilyMember("dan", "Dan", "guest", null, "day_carer")))
+        assertEquals("Guest", memberLine(FamilyMember("x", "X", "guest", null, "something new")))
+    }
+
+    @Test
+    fun `a guest's relationship comes from the phone's copy`() {
+        val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
+        val view = familyView("alex", listOf(alex, maria), listOf(child))!!
+        assertEquals(listOf(null, "grandmother"), view.members.map { it.relationship })
+    }
+
+    @Test
+    fun `a family can invite a parent until it has two, and guests do not count`() {
+        val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
+        assertEquals(true, familyView("alex", listOf(alex), listOf(child))!!.canInviteParent)
+        assertEquals(true, familyView("alex", listOf(alex, maria), listOf(child))!!.canInviteParent)
+        assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canInviteParent)
+        assertEquals(false, familyView("alex", listOf(alex, sam, maria), listOf(child))!!.canInviteParent)
+    }
+
+    @Test
     fun `a name is found by user id, and anyone unknown is Someone`() {
         val view = familyView("alex", listOf(alex, sam), listOf(child))!!
         assertEquals("Sam", view.nameOf("sam"))

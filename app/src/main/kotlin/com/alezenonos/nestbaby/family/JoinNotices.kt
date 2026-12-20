@@ -32,16 +32,16 @@ class JoinNotices(
     private val store: SeenMembers,
 ) {
     /**
-     * The names of parents in [view] this phone has not seen before. The first time it sees the
-     * family it announces nobody and remembers who is there.
+     * The members of [view] this phone has not seen before. The first time it sees the family it
+     * announces nobody and remembers who is there.
      */
-    fun joined(view: FamilyView): List<String> {
+    fun joined(view: FamilyView): List<FamilyMember> {
         val seen =
             store.seen(view.userId, view.familyId) ?: view.members
                 .map { it.userId }
                 .toSet()
                 .also { acknowledge(view) }
-        return view.members.filter { it.userId !in seen }.map { it.displayName }
+        return view.members.filter { it.userId !in seen }
     }
 
     /** The parent has read the notice: everyone in [view] counts as seen. */
@@ -52,12 +52,30 @@ class JoinNotices(
     fun forget() = store.clear()
 }
 
-/** The notice for [names] joining the family of [childName]; null when nobody did. */
+/**
+ * The notice for [members] joining the family of [childName]; null when nobody did. A guest is
+ * named with who they are to the baby, and when only guests joined it says what a guest gets.
+ */
 fun joinNotice(
-    names: List<String>,
+    members: List<FamilyMember>,
     childName: String,
 ): JoinNotice? {
-    if (names.isEmpty()) return null
+    if (members.isEmpty()) return null
+    val names = members.map(::noticeName)
     val who = if (names.size == 1) names.single() else names.dropLast(1).joinToString(", ") + " and " + names.last()
-    return JoinNotice("$who joined your family", "They can now see and add to $childName's log.")
+    val guests = if (members.size == 1) "a guest" else "guests"
+    return if (members.any { !it.isGuest }) {
+        JoinNotice("$who joined your family", "They can now see and add to $childName's log.")
+    } else {
+        JoinNotice(
+            "$who joined as $guests",
+            "They can see and add to $childName's log, but not memories or other people's names.",
+        )
+    }
+}
+
+/** "Maria (grandmother)" for a guest whose relationship is known; the display name otherwise. */
+private fun noticeName(member: FamilyMember): String {
+    val relationship = relationshipLabel(member.relationship)?.takeIf { member.isGuest }
+    return relationship?.let { "${member.displayName} (${it.lowercase()})" } ?: member.displayName
 }

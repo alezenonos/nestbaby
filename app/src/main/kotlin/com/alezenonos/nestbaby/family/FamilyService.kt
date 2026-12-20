@@ -18,6 +18,9 @@ enum class FamilyResult {
 
     /** The family has two parents already, so only a guest can be invited. */
     TWO_PARENTS,
+
+    /** The code is a guest's and does not say who they are: ask, then send the code again. */
+    NEEDS_RELATIONSHIP,
     OFFLINE,
     FAILED,
 }
@@ -34,6 +37,7 @@ fun resultForJoinRefusal(refusal: String?): FamilyResult =
         null -> FamilyResult.DONE
         "invitation is not valid" -> FamilyResult.BAD_CODE
         "too many attempts" -> FamilyResult.TOO_MANY
+        "relationship needed" -> FamilyResult.NEEDS_RELATIONSHIP
         else -> FamilyResult.FAILED
     }
 
@@ -57,13 +61,24 @@ interface FamilyService {
     /**
      * Creates an invite code for [familyId], withdrawing any earlier one; answers the code. The code
      * makes a parent, or a guest when [guest] is set. A family with two parents gets only guest codes.
+     * A guest code can carry who the guest is ([relationship], a [Relationship.key]); the guest is
+     * then not asked.
      */
     suspend fun createInvitation(
         familyId: String,
         guest: Boolean = false,
+        relationship: String? = null,
     ): FamilyAnswer
 
-    suspend fun join(code: String): FamilyResult
+    /**
+     * Joins the family of [code]. A guest whose code does not say who they are sends it as
+     * [relationship] (a [Relationship.key]); without one the answer is
+     * [FamilyResult.NEEDS_RELATIONSHIP] and the code stays unused.
+     */
+    suspend fun join(
+        code: String,
+        relationship: String? = null,
+    ): FamilyResult
 
     /**
      * When [familyId]'s live invite ends, as the server writes the time, or no value when there is

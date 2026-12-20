@@ -48,6 +48,12 @@ fun cleanInviteCode(text: String): String? =
 /** A code as shown to the parent, in two groups of five: "ABCDE FGHJK". */
 fun groupedCode(code: String): String = code.chunked(CODE_GROUP).joinToString(" ")
 
-/** What the share sheet sends to the other parent with [code]. */
-fun shareText(code: String): String =
-    "Join our baby's log on NestBaby with this invite code: ${groupedCode(code)}. It works once and lasts 72 hours."
+/** What the share sheet sends with [code] to the other parent, or to a guest when [guest] is set. */
+fun shareText(
+    code: String,
+    guest: Boolean = false,
+): String {
+    val role = if (guest) " as a guest" else ""
+    return "Join our baby's log on NestBaby$role with this invite code: ${groupedCode(code)}. " +
+        "It works once and lasts 72 hours."
+}
