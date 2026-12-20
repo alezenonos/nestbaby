@@ -108,4 +108,19 @@ class RememberedTest {
         assertEquals(listOf("NAN", "NANNYcare", "Almiron"), suggest("nan", emptyList(), list, 3))
         assertEquals(listOf("SMA", "Almiron"), suggest("SMA", emptyList(), list, 2))
     }
+
+    // Owner, 2026-12-20 (issue #50): when the brand changes to a different brand, by chip or by typing, the
+    // variation goes blank; it stays only while the brand is the same, whatever its case or accents.
+    @Test
+    fun `a different brand blanks the variation, typed or picked`() {
+        assertEquals("", variationFor("Kendamil", "Aptamil", "Advanced"))
+        assertEquals("", variationFor("Aptami", "Aptamil", "Advanced"))
+        assertEquals("", variationFor("", "Aptamil", "Advanced"))
+    }
+
+    @Test
+    fun `the same brand keeps the variation, whatever its case`() {
+        assertEquals("Advanced", variationFor("aptamil", "Aptamil", "Advanced"))
+        assertEquals("Advanced", variationFor(" Aptamil ", "Aptamil", "Advanced"))
+    }
 }
