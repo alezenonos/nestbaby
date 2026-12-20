@@ -162,12 +162,22 @@ private val changedDose = Entry.Medicine(now.minusMinutes(90), "Sam", "Paracetam
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun EntryScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, {}, {}) }
+fun EntryScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, EntryChange({}, {})) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, {}, {}, startAsking = true) }
+fun EntryGuestCannotChangeScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, change = null) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun LogSheetGuestScreenshot() = NestBabyTheme { LogSheetContent(memories = false) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, EntryChange({}, {}), startAsking = true) }
 
 private val changedMemory =
     Memory(

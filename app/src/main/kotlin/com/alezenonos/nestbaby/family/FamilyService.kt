@@ -88,4 +88,10 @@ interface FamilyService {
 
     /** Withdraws [familyId]'s unused invite. Owner only. */
     suspend fun cancelInvite(familyId: String): FamilyResult
+
+    /** Removes the member with [userId] from the caller's family; what they logged stays. Owner only. */
+    suspend fun removeMember(userId: String): FamilyResult
+
+    /** Takes the caller out of their family; what they logged stays. Not for the owner. */
+    suspend fun leaveFamily(): FamilyResult
 }

@@ -81,6 +81,7 @@ fun AppRoot(
                 flows.family.show(FamilyStep.Choice)
                 flows.invite.forget()
                 flows.joins.forget()
+                flows.members.forget()
             }
             else -> Unit
         }
@@ -127,6 +128,8 @@ private fun Tabs(
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
+    val changes by flows.members.state.collectAsState()
+    val membership = Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy)
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
@@ -137,7 +140,7 @@ private fun Tabs(
                     onGuest = { flows.family.show(FamilyStep.InviteGuest(it.familyId)) },
                     live = live,
                 )
-            FamilyTab(it, invites, signOut, summary, onReminders = { reminders = true })
+            FamilyTab(it, invites, signOut, summary, onReminders = { reminders = true }, membership)
         }
     // A tapped reminder's form shows at once, not under the Reminders screen.
     val routed = remember(taps) { taps.onEach { reminders = false } }

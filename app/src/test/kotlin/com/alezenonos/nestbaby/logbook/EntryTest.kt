@@ -92,6 +92,16 @@ class EntryTest {
     }
 
     @Test
+    fun `a guest changes only what they logged, a parent anything`() {
+        val own = Entry.Vaccine(at, "You", "MMR")
+        val theirs = Entry.Vaccine(at, "Family", "MMR")
+        assertEquals(true, own.changeableBy(guest = true))
+        assertEquals(false, theirs.changeableBy(guest = true))
+        assertEquals(true, own.changeableBy(guest = false))
+        assertEquals(true, theirs.changeableBy(guest = false))
+    }
+
+    @Test
     fun `an entry says who logged it`() {
         assertEquals(listOf("Logged by Sam"), Entry.Vaccine(at, "Sam", "MMR").authorLines())
     }

@@ -5,6 +5,7 @@ import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.family.FamilyFlow
 import com.alezenonos.nestbaby.family.InviteStatus
 import com.alezenonos.nestbaby.family.JoinNotices
+import com.alezenonos.nestbaby.family.MemberChanges
 import com.alezenonos.nestbaby.family.PhoneSeenMembers
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
@@ -109,10 +110,12 @@ class NestBabyApplication : Application() {
 
     /** What the signed-in app's screens work over; null without a [backend]. */
     val flows: Flows? by lazy {
-        val service = backend?.family ?: return@lazy null
+        val backend = backend ?: return@lazy null
+        val service = backend.family
         val account = accountFlow ?: return@lazy null
         val family = familyFlow ?: return@lazy null
         val entries = logging ?: return@lazy null
-        Flows(account, family, entries, InviteStatus(service, scope), JoinNotices(PhoneSeenMembers(this)))
+        val joins = JoinNotices(PhoneSeenMembers(this))
+        Flows(account, family, entries, InviteStatus(service, scope), joins, MemberChanges(service, backend, scope))
     }
 }

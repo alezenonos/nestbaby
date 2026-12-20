@@ -59,11 +59,18 @@ data class FamilyView(
 ) : LogContext {
     override val authorId get() = userId
 
+    /** Whether the signed-in member is a guest: they log and see the log, and nothing else. */
+    val isGuest get() = members.any { it.userId == userId && it.isGuest }
+
     /** Whether another parent can still be invited: a family has at most two, the owner included. */
     val canInviteParent get() = members.count { !it.isGuest } < MAX_PARENTS
 
-    /** The display name of the parent with [userId]; "Someone" for a parent no longer in the family. */
-    override fun nameOf(userId: String): String = members.firstOrNull { it.userId == userId }?.displayName ?: "Someone"
+    /**
+     * The display name of the member with [userId]; "Someone" for one no longer in the family. A
+     * guest's phone holds no name but their own, so everyone else reads "Family".
+     */
+    override fun nameOf(userId: String): String =
+        members.firstOrNull { it.userId == userId }?.displayName ?: if (isGuest) "Family" else "Someone"
 }
 
 /**

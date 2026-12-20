@@ -10,6 +10,7 @@ import com.alezenonos.nestbaby.ui.FamilyScreen
 import com.alezenonos.nestbaby.ui.FamilyTab
 import com.alezenonos.nestbaby.ui.Invites
 import com.alezenonos.nestbaby.ui.LiveInvite
+import com.alezenonos.nestbaby.ui.Membership
 import com.alezenonos.nestbaby.ui.account.FormStatus
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
@@ -101,6 +102,25 @@ fun FamilyTabOneParentScreenshot() = NestBabyTheme { FamilyScreen(tab("alex", ot
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun FamilyTabWithGuestScreenshot() = NestBabyTheme { FamilyScreen(tab("alex", others = listOf(sam, maria))) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabGuestScreenshot() =
+    NestBabyTheme {
+        // A guest's phone holds only their own membership.
+        val guest = view("maria", others = emptyList()).copy(members = listOf(maria))
+        FamilyScreen(FamilyTab(guest, Invites({}, {}), {}))
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabRemoveFailedScreenshot() =
+    NestBabyTheme {
+        val failed = Membership(message = "You need a connection for this. Check it and try again.")
+        FamilyScreen(FamilyTab(view("alex", listOf(sam, maria)), Invites({}, {}), {}, membership = failed))
+    }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

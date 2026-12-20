@@ -34,6 +34,10 @@ class InviteStatusTest {
             relationship: String?,
         ) = error("not used")
 
+        override suspend fun removeMember(userId: String) = error("not used")
+
+        override suspend fun leaveFamily() = error("not used")
+
         var hold: CompletableDeferred<Unit>? = null
 
         override suspend fun inviteStatus(familyId: String): FamilyAnswer {

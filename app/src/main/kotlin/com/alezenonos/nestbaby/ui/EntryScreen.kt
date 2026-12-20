@@ -30,20 +30,28 @@ import com.alezenonos.nestbaby.ui.theme.Muted
 /** The question Delete asks before removing an entry. */
 internal const val DELETE_QUESTION = "Delete this entry? This removes it for both of you."
 
-/** One entry on its own: what, when, who logged and last changed it, with Edit and Delete. */
+/** What Edit and Delete do on an entry's own screen. */
+internal class EntryChange(
+    val onEdit: () -> Unit,
+    val onDelete: () -> Unit,
+)
+
+/**
+ * One entry on its own: what, when, who logged and last changed it, with Edit and Delete. Without
+ * [change] (a guest reading someone else's entry) it says why there are no buttons.
+ */
 @Composable
 internal fun EntryScreen(
     entry: Entry,
     onBack: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    change: EntryChange?,
     startAsking: Boolean = false,
 ) {
     var asking by rememberSaveable { mutableStateOf(startAsking) }
     FormScreen(
         entry.title,
         onBack,
-        bottom = { EditAndDelete(onEdit, onAskDelete = { asking = true }) },
+        bottom = { change?.let { EditAndDelete(it.onEdit, onAskDelete = { asking = true }) } },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(entry.icon, entry.category.tint)
@@ -60,12 +68,13 @@ internal fun EntryScreen(
         }
         Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             entry.authorLines().forEach { Text(it, fontSize = 15.sp, color = Muted) }
+            if (change == null) Text("As a guest you can change only what you logged.", fontSize = 15.sp, color = Muted)
         }
     }
-    if (asking) {
+    if (asking && change != null) {
         ConfirmDelete(DELETE_QUESTION, onDismiss = { asking = false }) {
             asking = false
-            onDelete()
+            change.onDelete()
         }
     }
 }

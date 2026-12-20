@@ -56,6 +56,7 @@ import com.alezenonos.nestbaby.logbook.MemoryStore
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.ageText
+import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.medicineNames
@@ -85,7 +86,10 @@ internal data class Shown(
     val family: FamilyTab? = null,
     val sync: SyncLabel? = null,
     val memories: List<Memory> = emptyList(),
-)
+) {
+    /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
+    val guest get() = family?.view?.isGuest == true
+}
 
 /**
  * What the app opens on: the [tab], which tests and previews set. [taps] are reminders the parent tapped:
@@ -142,7 +146,7 @@ fun NestBabyApp(
     var timed by rememberSaveable { mutableStateOf<String?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var editOnOpen by rememberSaveable { mutableStateOf(false) }
-    val timer = remember(active) { FeedTimer(active) }
+    val timer = remember(active, family?.view?.isGuest) { FeedTimer(active, ownOnly = family?.view?.isGuest == true) }
     // A tapped reminder opens its form over whatever was open; a feed being timed carries on.
     LaunchedEffect(start.taps) {
         start.taps.collect { tap ->
@@ -236,12 +240,14 @@ private fun EntryHost(
     edit: Boolean,
     onClose: () -> Unit,
 ) {
-    var editing by rememberSaveable(entry.id) { mutableStateOf(edit) }
+    // A guest can change only what they logged; anything else opens to read.
+    val canChange = entry.changeableBy(shown.guest)
+    var editing by rememberSaveable(entry.id) { mutableStateOf(edit && canChange) }
     // The entry as the edit began, so only what this parent changed is saved. Lost on rotation, when the
     // store compares with the entry on show instead.
     var original by remember(entry.id) { mutableStateOf(entry.takeIf { edit }) }
     FullScreen {
-        if (editing) {
+        if (editing && canChange) {
             BackHandler { editing = false }
             EditForm(original ?: entry, shown, onBack = { editing = false }) { edited ->
                 store.update(edited, by = YOU, original = original)
@@ -249,13 +255,15 @@ private fun EntryHost(
             }
         } else {
             BackHandler(onBack = onClose)
-            EntryScreen(entry, onBack = onClose, onEdit = {
-                original = entry
-                editing = true
-            }, onDelete = {
-                store.delete(entry.id)
-                onClose()
-            })
+            val change =
+                EntryChange(onEdit = {
+                    original = entry
+                    editing = true
+                }, onDelete = {
+                    store.delete(entry.id)
+                    onClose()
+                })
+            EntryScreen(entry, onBack = onClose, change = change.takeIf { canChange })
         }
     }
 }
@@ -357,17 +365,19 @@ private class MainActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreen(
-    tab: Tab,
+    selected: Tab,
     shown: Shown,
     picking: Boolean,
     actions: MainActions,
 ) {
+    // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.
+    val tab = selected.takeUnless { shown.guest && it == Tab.MEMORIES } ?: Tab.TODAY
     val (now, book) = shown
     val onForm = actions.onForm
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
     Scaffold(
         topBar = { Header(tab, now, shown.family?.view, shown.sync) },
-        bottomBar = { BottomBar(tab, actions.onTab) },
+        bottomBar = { BottomBar(tab, shown.guest, actions.onTab) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { actions.onPicking(true) } },
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
@@ -386,7 +396,7 @@ private fun MainScreen(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.background,
         ) {
-            LogSheetContent { choice ->
+            LogSheetContent(memories = !shown.guest) { choice ->
                 actions.onPicking(false)
                 onForm(choice)
             }
@@ -397,10 +407,12 @@ private fun MainScreen(
 @Composable
 private fun BottomBar(
     tab: Tab,
+    guest: Boolean,
     onTab: (Tab) -> Unit,
 ) {
     NavigationBar(containerColor = Color.White) {
-        Tab.entries.forEach { t ->
+        // A guest gets no memories, so no tab for them.
+        Tab.entries.filterNot { guest && it == Tab.MEMORIES }.forEach { t ->
             NavigationBarItem(
                 selected = t == tab,
                 onClick = { onTab(t) },
