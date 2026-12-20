@@ -60,8 +60,14 @@ run "Debug build" ./gradlew --console=plain :app:assembleDebug
 
 if pg_isready --quiet 2>/dev/null; then
   run "Backend schema tests" supabase/tests/run.sh
+  if command -v age >/dev/null; then
+    run "Backup script tests" supabase/backup/test.sh
+  else
+    skip "Backup script tests" "age is not installed" "supabase/backup/test.sh"
+  fi
 else
   skip "Backend schema tests" "no Postgres server reachable" "supabase/tests/run.sh"
+  skip "Backup script tests" "no Postgres server reachable" "supabase/backup/test.sh"
 fi
 
 if [ -w /dev/kvm ] || [ "$(uname)" = "Darwin" ]; then

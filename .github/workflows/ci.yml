@@ -106,6 +106,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Apply the migrations and run the schema tests
         run: supabase/tests/run.sh
+      - name: Install the Postgres 17 client and age
+        run: supabase/backup/install-tools.sh
+      - name: Test the nightly backup script
+        run: supabase/backup/test.sh
 
   sync-e2e:
     name: Two-phone sync (real backend)
