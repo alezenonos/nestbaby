@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date created | 2026-12-19 |
-| Last edited | 2026-12-19 |
+| Last edited | 2026-12-20 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | Complete |
@@ -64,15 +64,14 @@ which the owner's phone no longer has. The list of parents already syncs to ever
 | The Family tab row | two new screenshot tests, references inspected | row with "Cancel code"; failure line under it | as expected | ISOLATED | PASS |
 | An answer that arrives after a cancel or a sign-out does not bring the invite back (code review finding) | new `InviteStatusTest` case, seen failing first | the row stays gone | passed | ISOLATED | PASS |
 | Mutation testing stays at the bar | `:app:pitestDebug` | test strength at least 90% | 90% (741 of 824 detected); four assertions added for gaps it showed: a non-owner is not the owner, a nappy without rash reads back, blank lines and empty fields are left out of an import | ISOLATED | PASS |
-| The two calls against the real server | none | | not run: the migration is not on the hosted project | DEPLOYED | NOT_ASSESSED |
+| The two calls against the real server: the owner hears no invite, then one ending 72 hours after it was made, withdraws it and hears none; the other parent is refused both and withdraws nothing | `theOwnerSeesWhenTheInviteEndsAndCanWithdrawIt` in the two-phone suite, hand-started run 50504089593 on commit 96ff6b9 | as the design says | the job passed; its log does not list single tests | DEPLOYED | PASS |
 | The dialog and the row on a device | none | | not run | DEPLOYED | NOT_ASSESSED |
 | The screen asks again each minute until heard, and the line follows the clock | none: screen wiring in `ui/AppRoot.kt`, read only | | not run | STATIC | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
-- **The migration is not applied to the hosted project.** Until the owner agrees and it is applied,
-  the app asks, gets an error and shows no status row; nothing else breaks.
-- After it is applied: add the two calls to the two-phone test.
+- The migration was applied to the hosted project on 2026-12-19 with the owner's agreement; the
+  hosted record carries the time it was applied, not the file's number.
 - A parent who joins while the owner is signed out is not announced: signing in again counts as
   seeing the family for the first time.
 - The notice appears when the app is next opened, not as a phone notification.
@@ -86,3 +85,4 @@ which the owner's phone no longer has. The list of parents already syncs to ever
 
 - 2026-12-19: created.
 - 2026-12-19: two review points fixed (ask again after being offline; the line follows the clock).
+- 2026-12-20: migration applied to the hosted project; both calls tested on two phones.
