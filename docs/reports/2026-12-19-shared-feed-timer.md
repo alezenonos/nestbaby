@@ -6,7 +6,7 @@
 | Last edited | 2026-12-20 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress |
+| Status | Complete |
 | Related | Branch `claude/project-thread-093ayi`; design `docs/superpowers/specs/2026-12-19-memories-and-shared-timer-design.md` |
 
 ## Task
@@ -67,9 +67,10 @@ saw a feed in progress, and closing the app lost it. The server's `entry` table 
 | Pull request review findings fixed | Codex on PR 41: a discarded side came back as "just started" and blocked new feeds; a second tap on switch opened two sides; the other parent's switch reset the clock | Each reproduced by a failing test first (3 failed), then fixed | `FeedTimerTest` 26 tests pass | ISOLATED | PASS |
 | Full local CI (`./gradlew ci`: lint, detekt, ktlint, coverage, mutation, screenshots) | `./gradlew ci` after the review fixes | All green; mutation at least 90% | BUILD SUCCESSFUL; test strength 91%; no surviving mutant in `FeedTimer.kt` | ISOLATED | PASS |
 | Review findings fixed | `code-review` over the diff: 6 important findings (endless loop when a side starts and switches in one second; double taps; a stop before the start on a phone whose clock is behind; an edited timed side keeping its old end, which the server would refuse; two parents' feeds joined; a forgotten timer muting reminders) | Each has a test that reproduces it | Regression tests added in `FeedTimerTest`, `RemindersTest`, `ReminderSchedulerTest`; all pass | ISOLATED | PASS |
-| A feed started on one phone is stopped on the other | `C4_aFeedStartedOnOnePhoneIsStoppedOnTheOther` | Design build plan | Runs only in the CI emulator job | INTEGRATED | NOT_ASSESSED |
+| A feed started on one phone is stopped on the other | `C4_aFeedStartedOnOnePhoneIsStoppedOnTheOther` in the hand-started CI run 50596865990 on `021aaf6` (job "Two-phone sync (real backend)") | Design build plan; 4 min 30 s rounds up to 5 min | Job succeeded | DEPLOYED | PASS |
 | Tests were seen failing before the code was written | | | The container's build could not download libraries (rate limits) while the tests were written, so the red step was not observed; mutation testing stands in for it | | NOT_ASSESSED |
-| Behaviour on a real phone across a restart | | | Not run (no emulator in the container) | | NOT_ASSESSED |
+| GitHub CI on the branch (lint, tests, build, schema, emulator, two-phone) | Runs 50596816424 and 50596865990 on `021aaf6` | All jobs green | All succeeded | INTEGRATED | PASS |
+| Behaviour on a real phone across a restart | | | Not run by hand on a phone | | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
