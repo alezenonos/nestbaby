@@ -257,7 +257,6 @@ internal fun NappyScreen(
             label = { Text("Note (optional)") },
             modifier = Modifier.fillMaxWidth(),
         )
-        Text("The common case is three taps: open, pick Wet, save.", color = Muted, fontSize = 13.sp)
     }
 }
 
