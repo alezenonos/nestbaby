@@ -6,6 +6,7 @@ import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
@@ -100,7 +101,7 @@ fun FeedTimerScreenshot() =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun EmptyTodayScreenshot() =
-    NestBabyTheme { TodayScreen(Shown(now, Logbook(emptyList())), emptyList(), FeedCardActions({}, {}, {}), {}) }
+    NestBabyTheme { TodayScreen(Shown(now, Logbook(emptyList())), FeedCardActions({}, {}, {}), {}) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -155,3 +156,34 @@ fun EntryScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, {}, {}) }
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, {}, {}, startAsking = true) }
+
+private val changedMemory =
+    Memory(
+        "First smile",
+        now.toLocalDate().minusDays(2),
+        "Sam",
+        "Smiled at Sam during bath time, then again at Grandma on the video call.",
+        changedBy = YOU,
+    )
+
+/** Design: a new memory starts on today, with Save off until it has a title. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, now.toLocalDate(), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, now.toLocalDate(), {}) {} }
+
+/** Design: a memory's own page says who wrote it and who last changed it. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, {}, {}) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, {}, {}, startAsking = true) }

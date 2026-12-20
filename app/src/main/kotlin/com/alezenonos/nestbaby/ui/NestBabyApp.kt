@@ -48,7 +48,10 @@ import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
+import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.Memory
+import com.alezenonos.nestbaby.logbook.MemoryStore
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.ageText
@@ -58,6 +61,7 @@ import com.alezenonos.nestbaby.logbook.medicineNames
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.vaccineNames
+import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -68,11 +72,15 @@ import java.time.LocalDateTime
 
 private const val TICK_MILLIS = 1_000L
 
-/** What the tabs show: the time, the log (feeds being timed included) and the signed-in parent's family. */
+/**
+ * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family and
+ * the memories, newest first.
+ */
 internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val family: FamilyTab? = null,
+    val memories: List<Memory> = emptyList(),
 )
 
 /**
@@ -87,11 +95,13 @@ class Start(
 /**
  * Where the app keeps entries: the [store], and messages about changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
+ * [memories] keeps the memories; without it the app shows the sample memories.
  */
 class Logging(
     val store: EntryStore,
     val refusals: Flow<String> = emptyFlow(),
     val reminders: ReminderScheduler? = null,
+    val memories: MemoryStore? = null,
 )
 
 /**
@@ -115,6 +125,9 @@ fun NestBabyApp(
     // An open form or entry is saveable either way. A feed being timed is an entry, kept by the store.
     val sample = rememberSaveable(saver = storeSaver) { InMemoryEntryStore(sampleLogbook(clock())) }
     val active = logging?.store ?: sample
+    val sampleMemoryStore = rememberSaveable(saver = memorySaver) { InMemoryMemoryStore(sampleMemories) }
+    val memoryStore = logging?.memories ?: sampleMemoryStore
+    val memories by memoryStore.memories.collectAsState()
     val refusals = logging?.refusals ?: emptyFlow()
     val book by active.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(start.tab) }
@@ -133,34 +146,36 @@ fun NestBabyApp(
         }
     }
 
-    val shown = Shown(now, book, family)
+    val shown = Shown(now, book, family, memories)
     val open = form
     val entry = opened?.let(book::find)
+    val memory = opened?.let(memories::withId)
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(refusals) { refusals.collect { snackbar.showSnackbar(it) } }
     Box(Modifier.fillMaxSize()) {
         when {
             open != null -> {
                 BackHandler { form = null }
-                FormHost(open, shown, Timing(timer, timed) { timed = it }) { saved ->
+                FormHost(open, shown, memoryStore, Timing(timer, timed) { timed = it }) { saved ->
                     saved.forEach(active::add)
                     if (saved.isNotEmpty()) tab = Tab.TODAY
                     form = null
                 }
             }
             entry != null -> EntryHost(entry, shown, active, editOnOpen) { opened = null }
+            memory != null -> MemoryHost(memory, now.toLocalDate(), memoryStore) { opened = null }
             else -> {
-                val openEntry = { picked: Entry, edit: Boolean ->
-                    opened = picked.id
+                val openId = { id: String, edit: Boolean ->
+                    opened = id
                     editOnOpen = edit
                 }
                 val onTimer = { feed: Entry.Breastfeed ->
                     timed = feed.id
                     form = LogChoice.TIMER
                 }
-                val feedActions = FeedCardActions(onTimer, { timer.stop(it, now) }, { openEntry(it, true) })
+                val feedActions = FeedCardActions(onTimer, { timer.stop(it, now) }, { openId(it.id, true) })
                 val actions =
-                    MainActions({ tab = it }, { form = it }, { openEntry(it, false) }, { picking = it }, feedActions)
+                    MainActions({ tab = it }, { form = it }, { openId(it, false) }, { picking = it }, feedActions)
                 MainScreen(tab, shown, picking, actions)
             }
         }
@@ -187,6 +202,12 @@ private fun currentTime(
 }
 
 private val storeSaver = Saver<InMemoryEntryStore, Logbook>(save = { it.book.value }, restore = ::InMemoryEntryStore)
+
+private val memorySaver =
+    Saver<InMemoryMemoryStore, ArrayList<Memory>>(
+        save = { ArrayList(it.memories.value) },
+        restore = ::InMemoryMemoryStore,
+    )
 
 /** A screen over the whole app, kept clear of the status bar, navigation bar and keyboard (edge to edge). */
 @Composable
@@ -263,6 +284,7 @@ private class Timing(
 private fun FormHost(
     open: LogChoice,
     shown: Shown,
+    memories: MemoryStore,
     timing: Timing,
     onDone: (saved: List<Entry>) -> Unit,
 ) {
@@ -278,6 +300,11 @@ private fun FormHost(
             LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.VACCINE -> VaccineScreen(null, now, book.vaccineNames(), onClose) { onDone(listOf(it)) }
             LogChoice.TIMER -> TimerHost(shown, timing, onClose)
+            LogChoice.MEMORY ->
+                MemoryFormScreen(null, now.toLocalDate(), onClose) {
+                    memories.add(it)
+                    onClose()
+                }
         }
     }
 }
@@ -308,11 +335,14 @@ private fun TimerHost(
     )
 }
 
-/** What the main screen's taps do: change tab, open a form or an entry, or show or hide the + sheet. */
+/**
+ * What the main screen's taps do: change tab, open a form, open an entry or a memory by its id, or show or
+ * hide the + sheet.
+ */
 private class MainActions(
     val onTab: (Tab) -> Unit,
     val onForm: (LogChoice) -> Unit,
-    val onOpen: (Entry) -> Unit,
+    val onOpen: (String) -> Unit,
     val onPicking: (Boolean) -> Unit,
     val feedActions: FeedCardActions,
 )
@@ -327,7 +357,7 @@ private fun MainScreen(
 ) {
     val (now, book) = shown
     val onForm = actions.onForm
-    val onOpen = actions.onOpen
+    val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
     Scaffold(
         topBar = { Header(tab, now, shown.family?.view) },
         bottomBar = { BottomBar(tab, actions.onTab) },
@@ -335,9 +365,9 @@ private fun MainScreen(
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (tab) {
-                Tab.TODAY -> TodayScreen(shown, sampleMemories, actions.feedActions, onOpen = onOpen)
+                Tab.TODAY -> TodayScreen(shown, actions.feedActions, onOpen = onOpen)
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
-                Tab.MEMORIES -> MemoriesScreen(sampleMemories)
+                Tab.MEMORIES -> MemoriesScreen(shown.memories, { onForm(LogChoice.MEMORY) }, { actions.onOpen(it.id) })
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }

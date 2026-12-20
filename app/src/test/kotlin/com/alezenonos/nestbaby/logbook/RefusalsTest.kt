@@ -15,7 +15,15 @@ class RefusalsTest {
     }
 
     @Test
-    fun `only entry refusals get a message`() {
-        assertNull(refusalMessage(RejectedChange(table = "memory", id = "m1", errorCode = "23514")))
+    fun `a memory refusal gets the message`() {
+        assertEquals(
+            "A change couldn't be saved. It has been undone on this phone.",
+            refusalMessage(RejectedChange(table = "memory", id = "m1", errorCode = "23514")),
+        )
+    }
+
+    @Test
+    fun `other tables' refusals get no message`() {
+        assertNull(refusalMessage(RejectedChange(table = "family_member", id = "f1", errorCode = "42501")))
     }
 }

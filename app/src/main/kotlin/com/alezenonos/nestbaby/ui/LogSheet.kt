@@ -28,7 +28,6 @@ import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Ink
 import com.alezenonos.nestbaby.ui.theme.Line
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
-import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.NappyTint
 import com.alezenonos.nestbaby.ui.theme.Tint
 
@@ -36,7 +35,7 @@ private data class Kind(
     val label: String,
     @param:DrawableRes val icon: Int,
     val tint: Tint,
-    val choice: LogChoice?,
+    val choice: LogChoice,
 )
 
 private val kinds =
@@ -48,7 +47,7 @@ private val kinds =
         Kind("Medicine", R.drawable.ic_medicine, HealthTint, LogChoice.MEDICINE),
         Kind("Temperature", R.drawable.ic_thermometer, HealthTint, LogChoice.TEMPERATURE),
         Kind("Vaccine", R.drawable.ic_vaccine, HealthTint, LogChoice.VACCINE),
-        Kind("Memory", R.drawable.ic_star, MemoryTint, null),
+        Kind("Memory", R.drawable.ic_star, MemoryTint, LogChoice.MEMORY),
     )
 
 private const val PER_ROW = 3
@@ -84,10 +83,8 @@ private fun androidx.compose.foundation.layout.RowScope.KindButton(
     kind: Kind,
     onPick: (LogChoice) -> Unit,
 ) {
-    val enabled = kind.choice != null
     OutlinedButton(
-        onClick = { kind.choice?.let(onPick) },
-        enabled = enabled,
+        onClick = { onPick(kind.choice) },
         modifier = Modifier.weight(1f).height(92.dp),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, Line),
@@ -95,8 +92,6 @@ private fun androidx.compose.foundation.layout.RowScope.KindButton(
             androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
                 containerColor = Color.White,
                 contentColor = Ink,
-                disabledContainerColor = Color.White,
-                disabledContentColor = Muted,
             ),
         contentPadding =
             androidx.compose.foundation.layout
@@ -105,7 +100,7 @@ private fun androidx.compose.foundation.layout.RowScope.KindButton(
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             IconTile(kind.icon, kind.tint)
             Text(
-                if (enabled) kind.label else "${kind.label}\nsoon",
+                kind.label,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 15.sp,

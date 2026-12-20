@@ -1,9 +1,7 @@
 package com.alezenonos.nestbaby.logbook
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -11,7 +9,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
@@ -60,16 +57,13 @@ class DatabaseEntryStore(
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) : EntryStore {
-    // A context that is already known is used at once, so a change made before [scope] first runs is kept.
-    private val current: StateFlow<LogContext?> =
-        context as? StateFlow<LogContext?> ?: context.stateIn(scope, SharingStarted.Eagerly, null)
+    private val writes = FamilyWrites(context, scope)
 
     // The rows on show, by id, so an edit can tell which columns changed.
     @Volatile private var shown = emptyMap<String, EntryRow>()
-    private val writes = Channel<Write>(Channel.UNLIMITED)
 
     override val book: StateFlow<Logbook> =
-        current
+        writes.current
             .flatMapLatest { ctx ->
                 if (ctx == null) {
                     flowOf(EMPTY)
@@ -78,20 +72,16 @@ class DatabaseEntryStore(
                 }
             }.stateIn(scope, SharingStarted.Eagerly, EMPTY)
 
-    init {
-        scope.launch { for (write in writes) save(write) }
-    }
-
-    override fun add(entry: Entry) = write { table.insert(entry.toRow(it, zone())) }
+    override fun add(entry: Entry) = writes.write { table.insert(entry.toRow(it, zone())) }
 
     // Who changed it is the signed-in parent, whatever [by] says; the server records the same on upload.
     override fun update(
         entry: Entry,
         by: String,
         original: Entry?,
-    ) = write { ctx -> table.update(editOf(entry, original, ctx)) }
+    ) = writes.write { ctx -> table.update(editOf(entry, original, ctx)) }
 
-    override fun delete(id: String) = write { table.delete(id) }
+    override fun delete(id: String) = writes.write { table.delete(id) }
 
     private fun show(
         rows: List<EntryRow>,
@@ -126,32 +116,6 @@ class DatabaseEntryStore(
             endedAt = row.endedAt.takeUnless { it == old?.endedAt },
         )
     }
-
-    private fun write(change: suspend (LogContext) -> Unit) {
-        val ctx = current.value ?: return
-        writes.trySend(Write(ctx, change))
-    }
-
-    private suspend fun save(write: Write) {
-        // A change made before signing out, or before moving to another family, is dropped rather than saved there.
-        val now = current.value
-        if (now?.familyId != write.context.familyId || now.authorId != write.context.authorId) return
-        try {
-            write.change(write.context)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (
-            @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
-        ) {
-            // The phone's own database refused it (full, or closed while signing out): the entry stays as
-            // the book shows it, and the changes after it are still saved.
-        }
-    }
-
-    private class Write(
-        val context: LogContext,
-        val change: suspend (LogContext) -> Unit,
-    )
 
     private companion object {
         val EMPTY = Logbook(emptyList())

@@ -8,6 +8,7 @@ import com.alezenonos.nestbaby.family.JoinNotices
 import com.alezenonos.nestbaby.family.PhoneSeenMembers
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
+import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
@@ -17,6 +18,7 @@ import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Logging
@@ -82,8 +84,8 @@ class NestBabyApplication : Application() {
     }
 
     /**
-     * The signed-in family's entries, kept in the synced database, and the messages about changes the
-     * server refused; null without a [backend].
+     * The signed-in family's entries and memories, kept in the synced database, and the messages about
+     * changes the server refused; null without a [backend].
      */
     private val logging: Logging? by lazy {
         backend?.let {
@@ -97,6 +99,7 @@ class NestBabyApplication : Application() {
                     .mapNotNull(::refusalMessage)
                     .deliveredOnce(scope),
                 reminders,
+                DatabaseMemoryStore(PowerSyncMemoryTable(it.database), contexts, scope),
             )
         }
     }

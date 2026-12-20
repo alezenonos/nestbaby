@@ -59,7 +59,6 @@ internal class FeedCardActions(
 @Composable
 internal fun TodayScreen(
     shown: Shown,
-    memories: List<Memory>,
     feedActions: FeedCardActions,
     onOpen: (Entry) -> Unit,
 ) {
@@ -78,7 +77,7 @@ internal fun TodayScreen(
         items(book.openFeeds(), key = { "timer-${it.id}" }) { feed ->
             RunningFeedCard(feed, book.feedBegan(feed), now, feedActions)
         }
-        item { StatGrid(book, memories, now) }
+        item { StatGrid(book, shown.memories, now) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
         items(book.entries.take(LATEST_COUNT), key = { it.id }) { EntryRow(it) { onOpen(it) } }
     }

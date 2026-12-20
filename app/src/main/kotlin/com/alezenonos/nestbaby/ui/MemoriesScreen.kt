@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,9 +22,13 @@ import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 
-/** The parents' own record of moments, newest first. */
+/** The parents' own record of moments, newest first: [onAdd] writes one and [onOpen] opens one. */
 @Composable
-internal fun MemoriesScreen(memories: List<Memory>) {
+internal fun MemoriesScreen(
+    memories: List<Memory>,
+    onAdd: () -> Unit,
+    onOpen: (Memory) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
@@ -36,8 +41,9 @@ internal fun MemoriesScreen(memories: List<Memory>) {
                 fontSize = 14.sp,
             )
         }
-        items(memories) { memory ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+        item { SaveButton("+ Memory", onClick = onAdd) }
+        items(memories, key = { it.id }) { memory ->
+            Card(modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open") { onOpen(memory) }) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -50,7 +56,7 @@ internal fun MemoriesScreen(memories: List<Memory>) {
                         }
                         ByBadge(memory.by)
                     }
-                    Text(memory.text, fontSize = 14.sp, lineHeight = 20.sp)
+                    if (memory.note.isNotEmpty()) Text(memory.note, fontSize = 14.sp, lineHeight = 20.sp)
                 }
             }
         }
