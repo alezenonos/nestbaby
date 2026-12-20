@@ -79,6 +79,9 @@ nestbaby holds a family's private records, so the defaults are strict:
   rule files in `app/src/main/res/xml/`).
 - The backend runs in the EU, and its access rules let each parent read only their own family's
   records.
+- The backend database is copied every night, checked by a test restore, encrypted for the owner's
+  key and kept in EU storage that refuses deletes for 30 days
+  ([setup and restore](docs/runbooks/restore-from-backup.md)).
 - Real family data, exports and keys are never committed. Tests use made-up data, and the backend
   settings stay outside the repository (see [Build and run](#build-and-run)).
 
@@ -141,6 +144,7 @@ the commit and says it is a local run, not GitHub CI. `--no-post` only prints th
 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite` | Re-records the reference images after an intended visual change; review the new PNGs in the diff |
 | `./gradlew :app:assembleDebug` | The debug build |
 | `supabase/tests/run.sh` | Backend schema tests: for each test file, applies the migrations to a fresh throwaway database on a local Postgres and checks the access rules, including that two families cannot reach each other's data and what a guest can and cannot do; then checks that the sync configuration hands each user exactly the rows the access rules let them read (`sync_parity.py`). Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools, Python 3 and a server you can create databases and roles on |
+| `supabase/backup/test.sh` | Tests of the nightly backup script (`supabase/backup/backup.sh`): a backup comes out encrypted, restores to the same rows, and fails without a key, without a database, or when its test restore comes back short. Not part of `ci`: CI runs it in the schema tests job. Needs a local Postgres, its client tools and `age` |
 | `python3 -m unittest discover -s tools/release_gate` | Tests of the release gate scripts (`tools/release_gate/`): `gate.py` decides from a release run's test results whether a version may ship. Not part of `ci`: CI runs it as a separate job. Needs Python 3 |
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux). Skips the two-phone sync test |
 | `./gradlew :app:pixel6Api36DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none` plus the test-account arguments | Two-phone sync test against the real backend and sync service. Needs the backend settings above and two confirmed test accounts, passed as `-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=...` (and `syncTestPasswordA`, `syncTestEmailB`, `syncTestPasswordB`). CI runs it as the `sync-e2e` job on pushes to `main` and hand-started runs when the repository secrets are set, and skips it with a warning when they are not |
@@ -172,6 +176,7 @@ settings.gradle.kts        Modules and repositories
 .github/                   CI workflow, Dependabot, code owners, issue and pull request templates
 supabase/migrations/       Backend database schema, applied in file-name order
 supabase/tests/            Backend schema tests (run.sh)
+supabase/backup/           Nightly backup script and its tests
 scripts/local-ci.sh        Runs every suite locally and posts the results on the pull request
 powersync/sync-config.yaml Which rows each signed-in phone downloads
 tools/release_gate/        Release gate scripts (gate.py, results.py) and their tests
@@ -179,6 +184,7 @@ docs/releases/             Per-version sign-offs and QA records the release gate
 docs/superpowers/          Design documents and plans
 docs/assurance/            How the work is assured: risk tier, controls and their status
 docs/reports/              One report per task
+docs/runbooks/             Step-by-step operations (backup setup and restore)
 CLAUDE.md                  Conventions for coding agents
 CONTRIBUTING.md            How to contribute
 SECURITY.md                How to report a security problem
