@@ -17,7 +17,7 @@ object SyncedTables {
             SyncedTable("family", listOf("created_at")),
             SyncedTable(
                 "family_member",
-                listOf("family_id", "user_id", "role", "status", "joined_at", "display_name"),
+                listOf("family_id", "user_id", "role", "status", "joined_at", "display_name", "relationship"),
             ),
             SyncedTable("child", listOf("family_id", "name", "birth_date")),
             SyncedTable(

@@ -67,6 +67,8 @@ row of the family.
   `sync_proof_schema.test.sql`, the code made to test the invite status) they now make a guest code.
   Nothing else in them changed.
 - README and the accounts design's change log point at the new design.
+- `app/.../sync/SyncedTables.kt`: the phone's copy of a membership gains the `relationship` column,
+  as the test that compares the phone's tables with the migrations requires. No screen reads it yet.
 
 ## Verification / evidence
 
@@ -113,6 +115,12 @@ other asked whether a guest could add or delete a baby or change the family reco
 client has those rights at all (the first migration grants read on the family and read and update
 on the baby, nothing more).
 
+GitHub's first run on the pull request failed one unit test, `SyncedTablesTest`: the phone's copy
+of the membership table lacked the new column. That is the test doing its job; the column was
+added and the test passes. The local run before the push had not caught it because the build tool
+reused an earlier result for the unit tests: it does not know they read the migration files. That
+gap in the local checks is older than this change and is not fixed here.
+
 ## Outstanding / next steps
 
 - **Live backend, waiting for Alexandros.** Apply the migration, and paste the new sync filter into
@@ -124,6 +132,8 @@ on the baby, nothing more).
   the owner's call.
 - The app parts: invite a guest and join as one; the guest's view and Remove; a three-phone test
   against the real backend (needs a third test account).
+- The unit tests read the migration files, but the build does not count them as an input, so a
+  local run can reuse a stale pass after a migration changes. Worth a small fix of its own.
 - The owner cannot ask the server whether the live code is a parent or a guest code; decide in the
   app part whether the Family tab needs it.
 - A family that already had three or more parents would keep them; the live backend's one family
