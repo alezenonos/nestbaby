@@ -7,7 +7,8 @@
 # 1. Opens a read-only snapshot of the source and counts the rows of every table in `public`
 #    and of `auth.users` (the accounts) in it.
 # 2. Dumps those two schemas from the same snapshot, so the counts and the dump agree even while
-#    parents keep logging.
+#    parents keep logging. Owners and grants stay in the dump as a record; a recovery takes its
+#    access rules, grants and roles from the migrations, not from the dump (see the runbook).
 # 3. Restores the dump into a fresh database on the verify server (a throwaway Postgres of the
 #    same major version) and checks every count matches. A short table fails the run.
 # 4. Encrypts the dump for AGE_RECIPIENT (a public key; the private key never comes near this
@@ -67,7 +68,7 @@ echo "source rows: $counts"
 
 # 2. The dump, from the same snapshot.
 pg_dump --dbname="$SOURCE_DATABASE_URL" --snapshot="$snapshot" --format=custom \
-  --schema=public --schema=auth --no-owner --no-privileges --file="$work/$name"
+  --schema=public --schema=auth --file="$work/$name"
 echo "commit;" >&"${SNAPSHOT[1]}"
 exec {SNAPSHOT[1]}>&-
 wait "$snapshot_pid" || true

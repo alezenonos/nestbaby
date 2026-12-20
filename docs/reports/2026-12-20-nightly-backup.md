@@ -29,6 +29,7 @@ can be restored after loss of the hosted backend") was NOT_ASSESSED.
 | Consistent counts while parents log | Count before and after; one snapshot | Export a snapshot from a held-open session and use it for both the counts and the dump | Night feeds mean writes during the backup; a single snapshot makes the comparison exact | Agent |
 | Scope | Whole database; `public` and `auth` | `public` (family data) and `auth` (accounts) | Everything needed to bring families back; hosted internals are rebuilt by a new project | Agent |
 | Storage | Several EU object stores; GitHub artifacts | Any S3-compatible EU bucket with a 30-day delete lock; the provider, chosen 2026-12-20, is recorded outside the repository | Keeps data in the EU, and the workflow stays independent of the provider | Owner |
+| How a recovery gets access rules and roles | Restore them from the dump; take them from the migrations | Migrations for schema, rules, grants and roles; the backup for data only (review finding on PR 62) | A dump cannot hold roles, and grants restored into a new project would sit on top of its client defaults; the migrations are the reviewed source of truth | Agent |
 | Database credentials | Dedicated read-only role; the main database user | The connection string he provides, as the provider's own dump guidance uses | A dedicated role needs a migration on the live project and grants on `auth` that cannot be tested here; noted as a follow-up | Agent |
 
 ## What was done
@@ -52,6 +53,8 @@ can be restored after loss of the hosted backend") was NOT_ASSESSED.
 | The private key restores every row | same | Row counts equal the source for accounts, families, members, babies, entries | Equal | INTEGRATED | PASS |
 | No key, no database, or a short restore fails and writes nothing | same | Each run fails; a short restore names the table | As expected | INTEGRATED | PASS |
 | Output never shows family data | same (searches all run logs) | Not found | Not found | INTEGRATED | PASS |
+| The runbook's recovery path brings back data, times, authors, access rules, revoked grants and the sync role | same: migrations into a fresh database, then a data-only restore with triggers off | Counts, server-set times and authors equal the source; grants and role as the migrations define | As expected; without triggers off the restore fails | INTEGRATED | PASS |
+| The recovery path works on a new hosted project (its own accounts schema, and whether the main user may turn triggers off) | — | — | Not tried; needs a scratch hosted project | DEPLOYED | NOT_ASSESSED |
 | Same on Postgres 17 in CI | CI schema tests job | Pass | Not run yet | INTEGRATED | NOT_ASSESSED |
 | The workflow backs up the live database and uploads | First hand-started run | A file under `daily/` | Needs his storage and secrets | DEPLOYED | BLOCKED |
 | Upload is refused deletes for 30 days | Bucket lock rule | Delete refused | Configured by him in the storage provider | DEPLOYED | NOT_ASSESSED |

@@ -54,10 +54,21 @@ close the issue once a run succeeds.
 1. Download the copy you want from the bucket (newest under `daily/`, older under `monthly/`).
 2. Decrypt it: `age -d -i nestbaby-backup-key.txt -o restore.dump nestbaby-<time>.dump.age`.
 3. Look before you restore: `pg_restore --list restore.dump` lists what it holds.
-4. **Whole database lost:** create a new backend project in an EU region, apply nothing, then
-   `pg_restore --no-owner --no-privileges -d "<new database URL>" restore.dump`. Errors about
-   objects that already exist are expected. Check row counts against the backup run's log line
-   `source rows: ...`, then point the app and the sync service at the new project.
+4. **Whole database lost:**
+   1. Create a new backend project in an EU region.
+   2. Apply every file in `supabase/migrations/`, in name order, from the repository as it was on
+      the backup's date. The migrations, not the backup, bring back the access rules, the revoked
+      grants on server-only tables and the sync service's role. Then set that role's password by
+      hand, as the first migration says.
+   3. Load only the backup's data, with triggers off so server-set times and authors stay as they
+      were:
+      `PGOPTIONS='-c session_replication_role=replica' pg_restore --data-only --exit-on-error -d "<new database URL>" restore.dump`
+   4. Check row counts against the backup run's log line `source rows: ...`.
+   5. Point the sync service at the new project and check that a test phone syncs, then point the
+      app at it.
+
+   `supabase/backup/test.sh` runs steps 2 to 4 on a local Postgres, so the path is tested on every
+   change.
 5. **One family's rows damaged:** restore into a scratch database, not the live one, and copy only
    that family's rows (filter every table by its `family_id`) into the live database. Have a second
    person review the script before it runs.

@@ -82,6 +82,39 @@ grep -q "Zoeprivatename" <(psql --no-psqlrc -tA -d "$verify_db" -c "select name 
   || fail "restored data reads as it was saved"
 pass "restored data reads as it was saved"
 
+# The runbook's recovery path ---------------------------------------------------------------
+# A new project gets its schema, access rules and roles from the migrations, then only the
+# backup's data, with triggers off so server-set times and authors stay as they were.
+
+recovery_db="nestbaby_backup_recovery_$$"
+createdb "$recovery_db"
+trap 'dropdb --if-exists "$recovery_db"; cleanup' EXIT
+psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -d "$recovery_db" -f "$here/../tests/hosted_shim.sql"
+for migration in "$here"/../migrations/*.sql; do
+  psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -d "$recovery_db" -f "$migration" 2>/dev/null
+done
+PGOPTIONS='-c session_replication_role=replica' \
+  pg_restore --data-only --exit-on-error -d "$recovery_db" "$work/restored.dump" \
+  || fail "the backup's data restores into a database built from the migrations"
+for table in auth.users public.family public.family_member public.child public.entry; do
+  want="$(psql --no-psqlrc -tA -d "$source_db" -c "select count(*) from $table")"
+  got="$(psql --no-psqlrc -tA -d "$recovery_db" -c "select count(*) from $table")"
+  [ "$want" = "$got" ] || fail "the recovery path gives back all $want rows of $table (got $got)"
+done
+pass "the recovery path gives back every row"
+query="select string_agg(id::text || created_at::text || author_id::text, ',' order by id) from public.entry"
+[ "$(psql --no-psqlrc -tA -d "$source_db" -c "$query")" = "$(psql --no-psqlrc -tA -d "$recovery_db" -c "$query")" ] \
+  || fail "the recovery path keeps each entry's server-set time and author"
+pass "the recovery path keeps each entry's server-set time and author"
+[ "$(psql --no-psqlrc -tA -d "$recovery_db" -c "select
+      not has_table_privilege('authenticated', 'public.deleted_record', 'truncate')
+      and not has_table_privilege('authenticated', 'public.invitation_attempt', 'select')
+      and exists (select 1 from pg_roles where rolname = 'powersync_role' and rolreplication)
+      and (select bool_and(relrowsecurity) from pg_class
+            where oid in ('public.entry'::regclass, 'public.memory'::regclass))")" = "t" ] \
+  || fail "the recovery path has the access rules, revoked grants and sync role of the migrations"
+pass "the recovery path has the access rules, revoked grants and sync role of the migrations"
+
 # Runs that must fail ---------------------------------------------------------------------
 
 if SOURCE_DATABASE_URL="$source_url" VERIFY_DATABASE_URL="$verify_url" AGE_RECIPIENT="" \
