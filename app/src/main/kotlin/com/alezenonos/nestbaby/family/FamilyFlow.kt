@@ -21,6 +21,7 @@ internal fun messageFor(result: FamilyResult): String? =
         FamilyResult.TOO_MANY -> "Too many tries. Wait an hour and try again."
         FamilyResult.ALREADY_IN_FAMILY -> IN_FAMILY
         FamilyResult.NOT_OWNER -> "Only the parent who created the family can make an invite code."
+        FamilyResult.TWO_PARENTS -> "This family already has two parents."
         FamilyResult.OFFLINE -> "You need a connection for this. Check it and try again."
         FamilyResult.FAILED -> "Something went wrong. Please try again."
     }

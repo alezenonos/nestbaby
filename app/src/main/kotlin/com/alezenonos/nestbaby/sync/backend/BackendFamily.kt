@@ -44,12 +44,20 @@ internal class BackendFamily(
             FamilyAnswer(FamilyResult.DONE, created.text("family_id"))
         }
 
-    override suspend fun createInvitation(familyId: String): FamilyAnswer =
+    override suspend fun createInvitation(
+        familyId: String,
+        guest: Boolean,
+    ): FamilyAnswer =
         attempt {
             val code =
                 client.postgrest
-                    .rpc("create_invitation", buildJsonObject { put("target_family", familyId) })
-                    .decodeAs<String>()
+                    .rpc(
+                        "create_invitation",
+                        buildJsonObject {
+                            put("target_family", familyId)
+                            put("invited_role", if (guest) "guest" else "parent")
+                        },
+                    ).decodeAs<String>()
             FamilyAnswer(FamilyResult.DONE, code)
         }
 
