@@ -131,7 +131,7 @@ class Backend(
     fun familyView(userId: String): Flow<FamilyView?> {
         val members =
             database.watch(
-                "SELECT family_id, user_id, role, status, joined_at, display_name FROM family_member",
+                "SELECT family_id, user_id, role, status, joined_at, display_name, relationship FROM family_member",
             ) { row ->
                 MemberRow(
                     familyId = row.getString(0).orEmpty(),
@@ -140,6 +140,7 @@ class Backend(
                     status = row.getString(3).orEmpty(),
                     joinedAt = row.getString(4).orEmpty(),
                     displayName = row.getString(5).orEmpty(),
+                    relationship = row.getString(6),
                 )
             }
         val children =

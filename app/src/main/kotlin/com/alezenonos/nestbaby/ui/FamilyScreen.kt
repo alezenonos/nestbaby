@@ -25,6 +25,7 @@ import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.theme.Muted
 
+private const val NO_CODE_DETAIL = "Make a code for them to join"
 private const val NEW_CODE_DETAIL = "Make a new code; the current one stops working"
 
 /**
@@ -43,18 +44,10 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
                 Setting("Sam", "Parent · joined 17-10-2026")
                 Setting("Invite code", "None active")
             } else {
-                family.view.members.forEach { member ->
-                    val you = member.userId == family.view.userId
-                    Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you })
-                }
-                if (family.view.isOwner) {
-                    val live = family.invite
-                    val detail = if (live == null) "Make a code for them to join" else NEW_CODE_DETAIL
-                    Setting("Invite the other parent", detail, onClick = family.onInvite)
-                    live?.let { InviteRow(it) }
-                }
+                Parents(family)
             }
         }
+        family?.let { Guests(it) }
         Group("Baby") {
             val name = family?.view?.childName ?: SampleBaby.NAME
             Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
@@ -81,6 +74,46 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         }
     }
 }
+
+/** The family's parents, and for its owner the invite for the other parent while there is only one. */
+@Composable
+private fun Parents(family: FamilyTab) {
+    val canInvite = family.view.canInviteParent
+    Members(family, guests = false)
+    if (family.view.isOwner && canInvite) {
+        Setting("Invite the other parent", inviteDetail(family), onClick = family.invites.onParent)
+    }
+    // With two parents the only invite is a guest's, so its code shows with the guests.
+    if (canInvite) family.invites.live?.let { InviteRow(it) }
+}
+
+/** The family's guests, with the owner's guest invite; nothing for a parent in a family without guests. */
+@Composable
+private fun Guests(family: FamilyTab) {
+    val owner = family.view.isOwner
+    if (!owner && family.view.members.none { it.isGuest }) return
+    Group("Guests") {
+        Members(family, guests = true)
+        if (owner) {
+            Setting("Invite a guest", inviteDetail(family), onClick = family.invites.onGuest)
+            if (!family.view.canInviteParent) family.invites.live?.let { InviteRow(it) }
+        }
+    }
+}
+
+/** The family's guests, or its parents, each with their line; "You" marks the one signed in. */
+@Composable
+private fun Members(
+    family: FamilyTab,
+    guests: Boolean,
+) {
+    family.view.members.filter { it.isGuest == guests }.forEach { member ->
+        val you = member.userId == family.view.userId
+        Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you })
+    }
+}
+
+private fun inviteDetail(family: FamilyTab) = if (family.invites.live == null) NO_CODE_DETAIL else NEW_CODE_DETAIL
 
 @Composable
 private fun Group(

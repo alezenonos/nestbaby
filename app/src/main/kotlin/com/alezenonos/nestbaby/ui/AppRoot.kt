@@ -20,11 +20,13 @@ import com.alezenonos.nestbaby.account.AccountScreen
 import com.alezenonos.nestbaby.account.Landing
 import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
+import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.family.JoinNotices
 import com.alezenonos.nestbaby.family.inviteLine
 import com.alezenonos.nestbaby.family.joinNotice
+import com.alezenonos.nestbaby.family.overTabs
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
 import com.alezenonos.nestbaby.sync.AuthState
@@ -94,7 +96,7 @@ fun AppRoot(
             // running feed) is still there when the parent comes back.
             Box(modifier = Modifier.fillMaxSize()) {
                 Tabs(view, flows, signOut, taps)
-                if (family.step is FamilyStep.Invite) familyHost()
+                if (family.step.overTabs) familyHost()
             }
         Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
         Landing.CHOICE -> familyHost()
@@ -129,8 +131,13 @@ private fun Tabs(
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
             val summary = settings?.let(::reminderSummary) ?: "Off"
-            val show = { flows.family.show(invite) }
-            FamilyTab(it, show, signOut, summary, onReminders = { reminders = true }, invite = live)
+            val invites =
+                Invites(
+                    onParent = { flows.family.show(invite) },
+                    onGuest = { flows.family.show(FamilyStep.InviteGuest(it.familyId)) },
+                    live = live,
+                )
+            FamilyTab(it, invites, signOut, summary, onReminders = { reminders = true })
         }
     // A tapped reminder's form shows at once, not under the Reminders screen.
     val routed = remember(taps) { taps.onEach { reminders = false } }
@@ -174,12 +181,12 @@ private fun JoinedNotice(
     view: FamilyView,
     joins: JoinNotices,
 ) {
-    var names by remember { mutableStateOf(emptyList<String>()) }
-    LaunchedEffect(view) { names = joins.joined(view) }
-    val notice = joinNotice(names, view.childName) ?: return
+    var joined by remember { mutableStateOf(emptyList<FamilyMember>()) }
+    LaunchedEffect(view) { joined = joins.joined(view) }
+    val notice = joinNotice(joined, view.childName) ?: return
     val read = {
         joins.acknowledge(view)
-        names = emptyList()
+        joined = emptyList()
     }
     AlertDialog(
         onDismissRequest = read,

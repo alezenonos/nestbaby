@@ -46,14 +46,17 @@ memory: nothing is saved between runs. A build with backend settings opens on a 
 instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
 creates the baby's profile or joins with an invite code, and the Family tab shows the real parents
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
-signs out. A parent is told when someone new joins the family. What a parent in a family logs is
+signs out. The owner can also invite a guest (a grandparent, a day carer), saying who they are or
+leaving that to the guest, who is then asked when joining. A parent is told when someone new joins
+the family, and for a guest who they are. What a parent in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
 on its own clock. A breastfeed being timed is saved as it starts, so it keeps running when the app
 closes and shows on both phones, where either parent can switch side, stop or discard it; after an
 hour its card asks "Still feeding?". One gap remains: the Memories tab shows sample memories for
-everyone. The server also knows guests (a grandparent, a day carer: they log and see the log, but
-get no memories and no other member's name), a limit of two parents, removing a member and
-leaving; the app has no screens for these yet.
+everyone. A guest logs and sees the log, but the server gives them no memories and no other
+member's name; a family has at most two parents. The guest's own view of the app (no Memories tab,
+"Leave this family") and the owner's Remove are not built yet, though the server has removing and
+leaving.
 
 Underneath the screens:
 

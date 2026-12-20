@@ -41,13 +41,22 @@ internal fun FamilyHost(
             BackHandler(onBack = toChoice)
             JoinScreen(status, onBack = toChoice) { code -> flow.join(code) }
         }
+        is FamilyStep.WhoAreYou -> {
+            val toJoin = { flow.show(FamilyStep.Join) }
+            BackHandler(onBack = toJoin)
+            WhoAreYouScreen(status, onBack = toJoin) { who -> flow.joinAs(who) }
+        }
+        is FamilyStep.InviteGuest -> {
+            BackHandler(onBack = onInviteDone)
+            InviteGuestScreen(onBack = onInviteDone) { who -> flow.inviteGuestAs(who) }
+        }
         is FamilyStep.Invite -> {
             BackHandler(onBack = onInviteDone)
             val share = { code: String ->
                 val send =
                     Intent(Intent.ACTION_SEND)
                         .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, shareText(code))
+                        .putExtra(Intent.EXTRA_TEXT, shareText(code, step.guest))
                 context.startActivity(Intent.createChooser(send, null))
             }
             val actions = InviteActions(onCreate = { flow.createCode() }, onShare = share, onDone = onInviteDone)
