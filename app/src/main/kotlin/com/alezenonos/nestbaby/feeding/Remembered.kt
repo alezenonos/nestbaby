@@ -24,6 +24,16 @@ fun Logbook.variationsUsed(brand: String): List<String> =
 fun Logbook.lastFormula(): Pair<String, String>? = formulaBottles().firstOrNull()?.let { it.brand to it.variation }
 
 /**
+ * The variation to keep when the brand becomes [brand]: [variation] while it is still [before] (whatever the
+ * case or accents), else blank, so a variation never stays with a brand it does not belong to.
+ */
+fun variationFor(
+    brand: String,
+    before: String,
+    variation: String,
+): String = if (brand.foldForSearch() == before.foldForSearch()) variation else ""
+
+/**
  * Up to [limit] names to offer for [query]: those in [used] first, then the [listed] options, both kept
  * to those matching the query as [search] does, and each name only once. A query that already is one of
  * the names was picked: the matching names stay first and the others follow, so the pick can change.

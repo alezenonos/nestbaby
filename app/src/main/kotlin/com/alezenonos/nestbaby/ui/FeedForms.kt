@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.feeding.FoodCatalogue
 import com.alezenonos.nestbaby.feeding.brandsUsed
-import com.alezenonos.nestbaby.feeding.foldForSearch
 import com.alezenonos.nestbaby.feeding.foodsUsed
 import com.alezenonos.nestbaby.feeding.suggest
+import com.alezenonos.nestbaby.feeding.variationFor
 import com.alezenonos.nestbaby.feeding.variationsUsed
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
@@ -142,8 +142,7 @@ internal fun PickField(
 
 /**
  * The brand and variation part of the bottle form, shown for formula. Brands and variations logged
- * before, in [book], come first. Tapping another brand's chip clears the variation; typing does not, so
- * correcting a letter keeps it.
+ * before, in [book], come first. A different brand, picked or typed, clears the variation ([variationFor]).
  */
 @Composable
 internal fun FormulaPicker(
@@ -154,11 +153,8 @@ internal fun FormulaPicker(
 ) {
     SectionLabel("Brand")
     val brands = suggest(brand, book.brandsUsed(), allBrands, SUGGESTIONS)
-    val pick = { picked: String ->
-        val sameBrand = picked.foldForSearch() == brand.foldForSearch()
-        onChange(picked, if (sameBrand) variation else "")
-    }
-    PickField("Search or type a brand", brand, brands, onPick = pick) { typed -> onChange(typed, variation) }
+    val change = { next: String -> onChange(next, variationFor(next, brand, variation)) }
+    PickField("Search or type a brand", brand, brands, onPick = change, onValue = change)
     if (brand.isNotBlank()) {
         SectionLabel("Variation")
         val listed = FoodCatalogue.variationsOf(brand)
