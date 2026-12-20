@@ -84,4 +84,13 @@ class FamilyFormsTest {
             shareText("ABCDEFGHJK"),
         )
     }
+
+    @Test
+    fun `the shared text for a guest says they join as a guest`() {
+        assertEquals(
+            "Join our baby's log on NestBaby as a guest with this invite code: ABCDE FGHJK. " +
+                "It works once and lasts 72 hours.",
+            shareText("ABCDEFGHJK", guest = true),
+        )
+    }
 }

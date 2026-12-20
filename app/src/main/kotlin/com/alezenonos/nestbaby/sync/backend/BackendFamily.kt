@@ -47,6 +47,7 @@ internal class BackendFamily(
     override suspend fun createInvitation(
         familyId: String,
         guest: Boolean,
+        relationship: String?,
     ): FamilyAnswer =
         attempt {
             val code =
@@ -56,12 +57,18 @@ internal class BackendFamily(
                         buildJsonObject {
                             put("target_family", familyId)
                             put("invited_role", if (guest) "guest" else "parent")
+                            // Left out when the owner did not say, so the call also fits a
+                            // server from before a code could carry it.
+                            relationship?.let { put("guest_relationship", it) }
                         },
                     ).decodeAs<String>()
             FamilyAnswer(FamilyResult.DONE, code)
         }
 
-    override suspend fun join(code: String): FamilyResult =
+    override suspend fun join(
+        code: String,
+        relationship: String?,
+    ): FamilyResult =
         attempt {
             val answer =
                 client.postgrest
@@ -70,6 +77,7 @@ internal class BackendFamily(
                         buildJsonObject {
                             put("code", code)
                             put("display_name", displayName())
+                            put("relationship", relationship)
                         },
                     ).decodeList<JsonObject>()
                     .single()

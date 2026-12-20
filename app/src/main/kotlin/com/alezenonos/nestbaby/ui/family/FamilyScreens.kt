@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.family.FamilyStep
+import com.alezenonos.nestbaby.family.Relationship
 import com.alezenonos.nestbaby.family.groupedCode
 import com.alezenonos.nestbaby.ui.Card
 import com.alezenonos.nestbaby.ui.FormScreen
@@ -118,6 +119,56 @@ internal fun JoinScreen(
     }
 }
 
+/** The guest says who they are to the baby, when their code does not say. */
+@Composable
+internal fun WhoAreYouScreen(
+    status: FormStatus,
+    onBack: () -> Unit,
+    onPick: (Relationship) -> Unit,
+) {
+    FormScreen(title = "Who are you to the baby?", onBack = onBack, bottom = {}) {
+        Text("You are joining as a guest. The parents see this next to your name.", color = Muted)
+        Relationship.entries.forEach { choice ->
+            SecondaryButton(choice.label, enabled = !status.busy) { onPick(choice) }
+        }
+        Message(status.message)
+    }
+}
+
+/** The owner says who the guest is, or leaves it to the guest. */
+@Composable
+internal fun InviteGuestScreen(
+    onBack: () -> Unit,
+    onPick: (Relationship?) -> Unit,
+) {
+    FormScreen(title = "Invite a guest", onBack = onBack, bottom = {}) {
+        Text(
+            "A guest can see and add to the log, but not memories or other people's names. Who are you inviting?",
+            color = Muted,
+        )
+        Relationship.entries.forEach { choice -> SecondaryButton(choice.label) { onPick(choice) } }
+        TextButton(onClick = { onPick(null) }, modifier = Modifier.fillMaxWidth()) { Text("Let them choose") }
+    }
+}
+
+/** The invite screen's title and opening line, for the other parent or for a guest. */
+internal fun inviteWords(invite: FamilyStep.Invite): Pair<String, String> {
+    val who = invite.relationship?.label
+    return when {
+        !invite.guest ->
+            "Invite the other parent" to
+                "The other parent creates their own account, then types this code to see and add to the same log."
+        who == null ->
+            "Invite a guest" to
+                "The guest creates their own account, types this code and says who they are. They can see and " +
+                "add to the log, but not memories or other people's names."
+        else ->
+            "Invite a guest" to
+                "They create their own account, then type this code to join as: $who. They can see and add to " +
+                "the log, but not memories or other people's names."
+    }
+}
+
 /** What the parent can do on the invite screen. */
 internal class InviteActions(
     val onCreate: () -> Unit,
@@ -125,7 +176,7 @@ internal class InviteActions(
     val onDone: () -> Unit,
 )
 
-/** Create an invite code for the other parent and share it. */
+/** Create an invite code for the other parent or a guest and share it. */
 @Composable
 internal fun InviteScreen(
     invite: FamilyStep.Invite,
@@ -133,8 +184,9 @@ internal fun InviteScreen(
     actions: InviteActions,
 ) {
     val code = invite.code
+    val (title, opening) = inviteWords(invite)
     FormScreen(
-        title = "Invite the other parent",
+        title = title,
         onBack = actions.onDone,
         bottom = {
             if (code == null) {
@@ -148,10 +200,7 @@ internal fun InviteScreen(
             }
         },
     ) {
-        Text(
-            "The other parent creates their own account, then types this code to see and add to the same log.",
-            color = Muted,
-        )
+        Text(opening, color = Muted)
         if (code != null) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(

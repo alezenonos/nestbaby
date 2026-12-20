@@ -22,6 +22,7 @@ internal fun messageFor(result: FamilyResult): String? =
         FamilyResult.ALREADY_IN_FAMILY -> IN_FAMILY
         FamilyResult.NOT_OWNER -> "Only the parent who created the family can make an invite code."
         FamilyResult.TWO_PARENTS -> "This family already has two parents."
+        FamilyResult.NEEDS_RELATIONSHIP -> "Say who you are to the baby."
         FamilyResult.OFFLINE -> "You need a connection for this. Check it and try again."
         FamilyResult.FAILED -> "Something went wrong. Please try again."
     }
@@ -35,19 +36,35 @@ sealed interface FamilyStep {
 
     data object Join : FamilyStep
 
+    /** The guest says who they are to the baby, to join with [code], which does not say. */
+    data class WhoAreYou(
+        val code: String,
+    ) : FamilyStep
+
+    /** The owner says who the guest they are inviting to [familyId] is, or leaves it to the guest. */
+    data class InviteGuest(
+        val familyId: String,
+    ) : FamilyStep
+
     /**
-     * Invite the other parent to [familyId]; [code] is null until one is created. [firstTime] is
-     * right after the baby's profile, when the parent can skip.
+     * Invite the other parent to [familyId], or a guest when [guest] is set; [code] is null until
+     * one is created. [firstTime] is right after the baby's profile, when the parent can skip.
+     * [relationship] is who the owner said the guest is; null leaves it to the guest.
      */
     data class Invite(
         val familyId: String,
         val code: String?,
         val firstTime: Boolean,
+        val guest: Boolean = false,
+        val relationship: Relationship? = null,
     ) : FamilyStep
 
     /** Nothing more to ask: the family's log shows as soon as the phone has it. */
     data object Settling : FamilyStep
 }
+
+/** Whether the step shows over the tabs of a parent already in a family, not instead of them. */
+val FamilyStep.overTabs: Boolean get() = this is FamilyStep.Invite || this is FamilyStep.InviteGuest
 
 /** The screen showing, the line under its fields, and whether the server is being asked. */
 data class FamilyState(
@@ -87,7 +104,7 @@ class FamilyFlow(
      */
     fun tabsShowing() {
         val now = states.value
-        if (!now.busy && now.step !is FamilyStep.Invite) show(FamilyStep.Choice)
+        if (!now.busy && !now.step.overTabs) show(FamilyStep.Choice)
     }
 
     fun saveProfile(
@@ -114,7 +131,7 @@ class FamilyFlow(
     /** Creates an invite code for the family on the invite screen, withdrawing any earlier one. */
     fun createCode() {
         val invite = states.value.step as? FamilyStep.Invite ?: return
-        ask({ createInvitation(invite.familyId) }) { answer ->
+        ask({ createInvitation(invite.familyId, invite.guest, invite.relationship?.key) }) { answer ->
             if (answer.result == FamilyResult.DONE && answer.value != null) {
                 show(invite.copy(code = answer.value))
             } else {
@@ -126,12 +143,35 @@ class FamilyFlow(
     /** Leaves the invite screen for the family's log. */
     fun finish() = show(FamilyStep.Settling)
 
+    /**
+     * The owner picked who the guest is on the guest pick screen: on to the invite screen for a
+     * guest code that carries [relationship]. Null leaves it to the guest to say when they join.
+     */
+    fun inviteGuestAs(relationship: Relationship?) {
+        val pick = states.value.step as? FamilyStep.InviteGuest ?: return
+        show(FamilyStep.Invite(pick.familyId, code = null, firstTime = false, guest = true, relationship))
+    }
+
     fun join(code: String) {
         // A code of the wrong shape reads the same as a wrong one, and costs none of the server's tries.
         val cleanCode = cleanInviteCode(code) ?: return say(BAD_CODE)
-        ask({ FamilyAnswer(join(cleanCode)) }) { answer ->
+        joinWith(cleanCode, relationship = null)
+    }
+
+    /** The guest picked who they are on the who-are-you screen: joins with its code. */
+    fun joinAs(relationship: Relationship) {
+        val asking = states.value.step as? FamilyStep.WhoAreYou ?: return
+        joinWith(asking.code, relationship)
+    }
+
+    private fun joinWith(
+        code: String,
+        relationship: Relationship?,
+    ) {
+        ask({ FamilyAnswer(join(code, relationship?.key)) }) { answer ->
             when (answer.result) {
                 FamilyResult.DONE -> show(FamilyStep.Settling)
+                FamilyResult.NEEDS_RELATIONSHIP -> show(FamilyStep.WhoAreYou(code))
                 FamilyResult.ALREADY_IN_FAMILY -> say("You are already in a family, so the code was not used.")
                 else -> say(messageFor(answer.result))
             }

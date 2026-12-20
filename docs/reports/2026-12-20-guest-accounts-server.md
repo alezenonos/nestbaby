@@ -33,7 +33,7 @@ row of the family.
 | What a guest sees and does | Recent days only; the whole log; log only | Logs and sees the whole log; no memories, no settings, no inviting | His pick on a decision card | Human |
 | Names | Guests see member names; guests see none but their own | None but their own | His comment on the design page | Human |
 | Relationship | Free text; a list | A list: grandfather, grandmother, day carer, aunt, uncle, godfather, godmother | His comment | Human |
-| Who picks the relationship | The guest when joining; the owner when inviting | The guest when joining | Proposed as the default and offered to him; no answer yet. Changing it later means one more server change | Agent, open with the human |
+| Who picks the relationship | The guest when joining; the owner when inviting | The guest when joining, at the time of this part. Since changed by the human partner: the owner picks, see `2026-12-20-guest-invite-and-join.md` | Proposed as the default and offered to him | Agent, then human |
 | How the app learns a code is a guest code | A separate "what is this code" call; a refusal that asks for the relationship | A guest code sent without a relationship is answered "relationship needed", unused and uncounted | No new call that tells a stranger about codes; the join screen needs no choice up front | Agent |
 | Parents per family | Unlimited; two | Two, the owner included; guests unlimited | Accepted with the proposal | Agent, accepted by the human |
 | Keeping names off a guest's phone | Hide in the app; do not send | Do not send: a guest reads only their own membership, in the access rules and in the sync filter. Entries carry an account id, never a name | The anti-goal is a name stored on the guest's phone | Agent |

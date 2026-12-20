@@ -33,9 +33,16 @@ class FamilyFlowTest {
         override suspend fun createInvitation(
             familyId: String,
             guest: Boolean,
-        ) = answer("createInvitation $familyId")
+            relationship: String?,
+        ): FamilyAnswer {
+            val words = listOfNotNull("createInvitation", familyId, "guest".takeIf { guest }, relationship)
+            return answer(words.joinToString(" "))
+        }
 
-        override suspend fun join(code: String) = answer("join $code").result
+        override suspend fun join(
+            code: String,
+            relationship: String?,
+        ) = answer("join $code" + relationship?.let { " as $it" }.orEmpty()).result
 
         override suspend fun inviteStatus(familyId: String) = answer("inviteStatus $familyId")
 
@@ -110,6 +117,101 @@ class FamilyFlowTest {
         flow.show(invite)
         flow.createCode()
         assertEquals(FamilyState(invite, "This family already has two parents."), state)
+    }
+
+    @Test
+    fun `a guest invite asks the server for a guest code`() {
+        service.next = FamilyAnswer(FamilyResult.DONE, "ABCDEFGHJK")
+        flow.show(FamilyStep.Invite("fam-1", code = null, firstTime = false, guest = true))
+        flow.createCode()
+        assertEquals(listOf("createInvitation fam-1 guest"), service.calls)
+        assertEquals(
+            FamilyState(FamilyStep.Invite("fam-1", code = "ABCDEFGHJK", firstTime = false, guest = true)),
+            state,
+        )
+    }
+
+    @Test
+    fun `the owner says who the guest is and the code carries it`() {
+        service.next = FamilyAnswer(FamilyResult.DONE, "ABCDEFGHJK")
+        flow.show(FamilyStep.InviteGuest("fam-1"))
+        flow.inviteGuestAs(Relationship.GRANDMOTHER)
+        val invite = FamilyStep.Invite("fam-1", null, firstTime = false, guest = true, Relationship.GRANDMOTHER)
+        assertEquals(FamilyState(invite), state)
+        assertTrue(service.calls.isEmpty())
+        flow.createCode()
+        assertEquals(listOf("createInvitation fam-1 guest grandmother"), service.calls)
+        assertEquals(FamilyState(invite.copy(code = "ABCDEFGHJK")), state)
+    }
+
+    @Test
+    fun `the owner can leave it to the guest to say who they are`() {
+        flow.show(FamilyStep.InviteGuest("fam-1"))
+        flow.inviteGuestAs(null)
+        assertEquals(FamilyState(FamilyStep.Invite("fam-1", null, firstTime = false, guest = true)), state)
+    }
+
+    @Test
+    fun `saying who the guest is does nothing away from that screen`() {
+        flow.show(FamilyStep.Join)
+        flow.inviteGuestAs(Relationship.UNCLE)
+        assertEquals(FamilyState(FamilyStep.Join), state)
+    }
+
+    @Test
+    fun `the tabs appearing leaves the guest pick screen alone`() {
+        flow.show(FamilyStep.InviteGuest("fam-1"))
+        flow.tabsShowing()
+        assertEquals(FamilyState(FamilyStep.InviteGuest("fam-1")), state)
+    }
+
+    @Test
+    fun `a guest code asks who the guest is before joining`() {
+        service.next = FamilyAnswer(FamilyResult.NEEDS_RELATIONSHIP)
+        flow.show(FamilyStep.Join)
+        flow.join("abcde fghjk")
+        assertEquals(FamilyState(FamilyStep.WhoAreYou("ABCDEFGHJK")), state)
+    }
+
+    @Test
+    fun `picking who you are joins with the code and then waits for the family's log`() {
+        flow.show(FamilyStep.WhoAreYou("ABCDEFGHJK"))
+        flow.joinAs(Relationship.GRANDMOTHER)
+        assertEquals(listOf("join ABCDEFGHJK as grandmother"), service.calls)
+        assertEquals(FamilyState(FamilyStep.Settling), state)
+    }
+
+    @Test
+    fun `a code that stopped working while picking is said on the same screen`() {
+        service.next = FamilyAnswer(FamilyResult.BAD_CODE)
+        val step = FamilyStep.WhoAreYou("ABCDEFGHJK")
+        flow.show(step)
+        flow.joinAs(Relationship.DAY_CARER)
+        assertEquals(listOf("join ABCDEFGHJK as day_carer"), service.calls)
+        assertEquals(FamilyState(step, "This code doesn't work. Ask for a new one."), state)
+    }
+
+    @Test
+    fun `picking who you are does nothing away from that screen`() {
+        flow.show(FamilyStep.Join)
+        flow.joinAs(Relationship.AUNT)
+        assertTrue(service.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guest picks from the seven relationships of the design`() {
+        assertEquals(
+            listOf(
+                "grandfather" to "Grandfather",
+                "grandmother" to "Grandmother",
+                "day_carer" to "Day carer",
+                "aunt" to "Aunt",
+                "uncle" to "Uncle",
+                "godfather" to "Godfather",
+                "godmother" to "Godmother",
+            ),
+            Relationship.entries.map { it.key to it.label },
+        )
     }
 
     @Test
@@ -216,6 +318,7 @@ class FamilyFlowTest {
         assertEquals(FamilyResult.DONE, resultForJoinRefusal(null))
         assertEquals(FamilyResult.BAD_CODE, resultForJoinRefusal("invitation is not valid"))
         assertEquals(FamilyResult.TOO_MANY, resultForJoinRefusal("too many attempts"))
+        assertEquals(FamilyResult.NEEDS_RELATIONSHIP, resultForJoinRefusal("relationship needed"))
         assertEquals(FamilyResult.FAILED, resultForJoinRefusal("something new"))
         assertEquals(FamilyResult.ALREADY_IN_FAMILY, resultForError("already in a family"))
         assertEquals(FamilyResult.NOT_OWNER, resultForError("only the family owner can invite"))

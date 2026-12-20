@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
+import com.alezenonos.nestbaby.family.Relationship
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.ui.FamilyScreen
 import com.alezenonos.nestbaby.ui.FamilyTab
+import com.alezenonos.nestbaby.ui.Invites
 import com.alezenonos.nestbaby.ui.LiveInvite
 import com.alezenonos.nestbaby.ui.account.FormStatus
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
@@ -16,19 +18,26 @@ import java.time.LocalDate
 private val quiet = FormStatus()
 private val noActions = InviteActions({}, {}, {})
 
-private fun view(userId: String) =
-    FamilyView(
+private val sam = FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17))
+private val maria = FamilyMember("maria", "Maria", "guest", LocalDate.of(2026, 10, 18), "grandmother")
+
+private fun tab(
+    userId: String,
+    live: LiveInvite? = null,
+    others: List<FamilyMember> = listOf(sam),
+) = FamilyTab(view(userId, others), Invites({}, {}, live), {})
+
+private fun view(
+    userId: String,
+    others: List<FamilyMember> = listOf(sam),
+) = FamilyView(
         userId = userId,
         familyId = "family",
         childId = "child",
         childName = "Mia",
         birthDate = LocalDate.of(2026, 10, 16),
         isOwner = userId == "alex",
-        members =
-            listOf(
-                FamilyMember("alex", "Alex", "owner", LocalDate.of(2026, 10, 16)),
-                FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17)),
-            ),
+        members = listOf(FamilyMember("alex", "Alex", "owner", LocalDate.of(2026, 10, 16))) + others,
     )
 
 @PreviewTest
@@ -81,12 +90,49 @@ fun SettlingScreenshot() = NestBabyTheme { SettlingScreen {} }
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun FamilyTabOwnerScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("alex"), {}, {})) }
+fun FamilyTabOwnerScreenshot() = NestBabyTheme { FamilyScreen(tab("alex")) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("sam"), {}, {})) }
+fun FamilyTabOneParentScreenshot() = NestBabyTheme { FamilyScreen(tab("alex", others = emptyList())) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabWithGuestScreenshot() = NestBabyTheme { FamilyScreen(tab("alex", others = listOf(sam, maria))) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun InviteGuestPickScreenshot() = NestBabyTheme { InviteGuestScreen({}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun InviteGuestWithCodeScreenshot() =
+    NestBabyTheme {
+        val invite = FamilyStep.Invite("family", "ABCDEFGHJK", firstTime = false, guest = true, Relationship.GRANDMOTHER)
+        InviteScreen(invite, quiet, noActions)
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun InviteGuestTheyChooseScreenshot() =
+    NestBabyTheme {
+        InviteScreen(FamilyStep.Invite("family", code = null, firstTime = false, guest = true), quiet, noActions)
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun WhoAreYouScreenshot() = NestBabyTheme { WhoAreYouScreen(quiet, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(tab("sam")) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -94,7 +140,7 @@ fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(FamilyTab(view("s
 fun FamilyTabLiveInviteScreenshot() =
     NestBabyTheme {
         val invite = LiveInvite("Invite code active · ends in 2 days", message = null, onCancel = {})
-        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite = invite))
+        FamilyScreen(tab("alex", invite, others = emptyList()))
     }
 
 @PreviewTest
@@ -104,5 +150,5 @@ fun FamilyTabCancelFailedScreenshot() =
     NestBabyTheme {
         val message = "You need a connection for this. Check it and try again."
         val invite = LiveInvite("Invite code active · ends in under an hour", message, onCancel = {})
-        FamilyScreen(FamilyTab(view("alex"), {}, {}, invite = invite))
+        FamilyScreen(tab("alex", invite))
     }
