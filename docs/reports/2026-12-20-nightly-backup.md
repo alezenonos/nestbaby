@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review and the storage setup) |
-| Related | branch `claude/project-thread-ygtje2` |
+| Related | PR 62, branch `claude/project-thread-ygtje2` |
 
 ## Task
 
@@ -55,7 +55,7 @@ can be restored after loss of the hosted backend") was NOT_ASSESSED.
 | Output never shows family data | same (searches all run logs) | Not found | Not found | INTEGRATED | PASS |
 | The runbook's recovery path brings back data, times, authors, access rules, revoked grants and the sync role | same: migrations into a fresh database, then a data-only restore with triggers off | Counts, server-set times and authors equal the source; grants and role as the migrations define | As expected; without triggers off the restore fails | INTEGRATED | PASS |
 | The recovery path works on a new hosted project (its own accounts schema, and whether the main user may turn triggers off) | — | — | Not tried; needs a scratch hosted project | DEPLOYED | NOT_ASSESSED |
-| Same on Postgres 17 in CI | CI schema tests job | Pass | Not run yet | INTEGRATED | NOT_ASSESSED |
+| Same on Postgres 17 in CI | CI schema tests job on PR 62, commit afdfb6a | Pass | Passed | INTEGRATED | PASS |
 | The workflow backs up the live database and uploads | First hand-started run | A file under `daily/` | Needs his storage and secrets | DEPLOYED | BLOCKED |
 | Upload is refused deletes for 30 days | Bucket lock rule | Delete refused | Configured by him in the storage provider | DEPLOYED | NOT_ASSESSED |
 | Restore drill | Runbook, every three months | Counts match | Not done | DEPLOYED | NOT_ASSESSED |
