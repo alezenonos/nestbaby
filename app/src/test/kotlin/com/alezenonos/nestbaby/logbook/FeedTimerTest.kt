@@ -226,6 +226,40 @@ class FeedTimerTest {
     }
 
     @Test
+    fun `after discarding a feed started here a new one can start`() {
+        // Review finding: the discarded side must not come back as the side "just started".
+        val discarded = timer.start(Side.LEFT, start)
+        timer.discard(discarded)
+        assertNull(timer.current(store.book.value, null))
+        val next = timer.start(Side.RIGHT, start.plusMinutes(1))
+        assertEquals(listOf(next), entries())
+    }
+
+    @Test
+    fun `a second tap on switch before the save shows opens only one new side`() {
+        val slow = SlowStore()
+        val timer = FeedTimer(slow)
+        val left = timer.start(Side.LEFT, start)
+        slow.catchUp()
+        val right = timer.switch(left, Side.RIGHT, start.plusMinutes(5))
+        assertEquals(right, timer.switch(left, Side.RIGHT, start.plusMinutes(5).plusSeconds(1)))
+        slow.catchUp()
+        assertEquals(
+            listOf(right.id),
+            slow.book.value
+                .openFeeds()
+                .map { it.id },
+        )
+    }
+
+    @Test
+    fun `when the other parent switches side the clock still counts from the first side`() {
+        val mine = timer.start(Side.LEFT, start)
+        val samsSide = FeedTimer(store, by = "Sam").switch(mine, Side.RIGHT, start.plusMinutes(10))
+        assertEquals(start, store.book.value.feedBegan(samsSide))
+    }
+
+    @Test
     fun `the timer shows the side asked for while it runs, otherwise any open feed`() {
         val mine = timer.start(Side.LEFT, start)
         store.add(Entry.Breastfeed(start.plusMinutes(1), "Sam", Side.RIGHT, null, id = "sam"))

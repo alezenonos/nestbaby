@@ -33,7 +33,7 @@ saw a feed in progress, and closing the app lost it. The server's `entry` table 
 | "Still feeding?" threshold | Any | One hour, measured from the feed's first side | Decided in the design | Human partner |
 | Reminders while a feed runs | Hold feed reminders back while any feed is open; count an open feed as the latest feed, from its start | Count it from its start | Now that the timer is shared and survives closing the app, holding back would let a forgotten timer silence feed reminders on both phones (review finding); counting from the start still gives no reminder during a real feed when the interval is longer than the feed | Human partner (decision card, 2026-12-20) |
 | Double taps before a save shows | Act on the book only; remember what this timer did | The timer remembers the side it just opened and the sides it stopped | The phone's database shows a change a moment later, so a second tap could start a second feed or stop a side twice (review finding) | Agent |
-| Which earlier side is part of the feed | Any side that ended as this one began; the same parent on the other breast | The same parent, the other breast, ending as this one began | Two parents' feeds back to back must not join (review finding) | Agent |
+| Which earlier side is part of the feed | Any side that ended as this one began; the same parent on the other breast | The other breast, ending as this one began, stopped by the parent who started the next side | Two parents' feeds back to back must not join, yet a switch by the other parent must (review findings) | Agent |
 | Two feeds open at once | Merge; show both | Show both, each with its own card | Design | Human partner (design) |
 
 ## What was done
@@ -49,7 +49,7 @@ saw a feed in progress, and closing the app lost it. The server's `entry` table 
 - Screens: Today shows a card for every open breastfeed with who started it, the side and the clock,
   and after an hour "Still feeding?" with "Stop now" and "Set the end time"; the timer screen works
   on the saved entry; the draft's "closing the app stops it" note is gone.
-- Tests: `FeedTimerTest` (23), new cases in `EntryRowsTest`, `DatabaseEntryStoreTest`,
+- Tests: `FeedTimerTest` (26), new cases in `EntryRowsTest`, `DatabaseEntryStoreTest`,
   `RemindersTest`, `ReminderSchedulerTest`; a new screenshot (`TodayStillFeedingScreenshot`) and
   updated references for Today and the timer screen; a two-phone test
   `C4_aFeedStartedOnOnePhoneIsStoppedOnTheOther`.
@@ -64,6 +64,7 @@ saw a feed in progress, and closing the app lost it. The server's `entry` table 
 | Stopping sends only end and details | `DatabaseEntryStoreTest` | Design: field-by-field changes | Passed | ISOLATED | PASS |
 | An open feed on either phone holds back feed reminders | `RemindersTest`, `ReminderSchedulerTest` | Design: "on every phone that has it" | Passed | ISOLATED | PASS |
 | Today cards and "Still feeding?" look as designed | Screenshot references recorded and inspected by eye | Design: card per open feed; prompt after 1 h | As designed | ISOLATED | PASS |
+| Pull request review findings fixed | Codex on PR 41: a discarded side came back as "just started" and blocked new feeds; a second tap on switch opened two sides; the other parent's switch reset the clock | Each reproduced by a failing test first (3 failed), then fixed | `FeedTimerTest` 26 tests pass | ISOLATED | PASS |
 | Full local CI (`./gradlew ci`: lint, detekt, ktlint, coverage, mutation, screenshots) | `./gradlew ci` after the review fixes | All green; mutation at least 90% | BUILD SUCCESSFUL; test strength 91%; no surviving mutant in `FeedTimer.kt` | ISOLATED | PASS |
 | Review findings fixed | `code-review` over the diff: 6 important findings (endless loop when a side starts and switches in one second; double taps; a stop before the start on a phone whose clock is behind; an edited timed side keeping its old end, which the server would refuse; two parents' feeds joined; a forgotten timer muting reminders) | Each has a test that reproduces it | Regression tests added in `FeedTimerTest`, `RemindersTest`, `ReminderSchedulerTest`; all pass | ISOLATED | PASS |
 | A feed started on one phone is stopped on the other | `C4_aFeedStartedOnOnePhoneIsStoppedOnTheOther` | Design build plan | Runs only in the CI emulator job | INTEGRATED | NOT_ASSESSED |
@@ -85,4 +86,5 @@ saw a feed in progress, and closing the app lost it. The server's `entry` table 
 ## Change log
 
 - 2026-12-19: created.
+- 2026-12-20: pull request review findings fixed.
 - 2026-12-20: the reminders rule for a running feed decided by the human partner; reminders design updated.

@@ -42,7 +42,7 @@ class FeedTimer(
     ): Entry.Breastfeed? {
         val open = book.openFeeds().filterNot { it.id in stopped }
         return open.firstOrNull { it.id == wanted }
-            ?: opened?.takeIf { book.find(it.id) == null }
+            ?: opened?.takeIf { it.id !in stopped && book.find(it.id) == null }
             ?: open.firstOrNull()
     }
 
@@ -58,10 +58,16 @@ class FeedTimer(
         side: Side,
         now: LocalDateTime,
     ): Entry.Breastfeed {
-        if (side == open.side) return open
-        val at = now.withNano(0)
-        stop(open, at)
-        return open(Entry.Breastfeed(at, by, side, null))
+        // A second tap on a side this timer already switched from returns the side that switch opened.
+        return when {
+            side == open.side -> open
+            open.id in stopped -> opened?.takeIf { it.id !in stopped } ?: open
+            else -> {
+                val at = now.withNano(0)
+                stop(open, at)
+                open(Entry.Breastfeed(at, by, side, null))
+            }
+        }
     }
 
     /**
@@ -102,7 +108,8 @@ fun Logbook.openFeeds(): List<Entry.Breastfeed> = entries.filterIsInstance<Entry
 
 /**
  * When the feed [side] belongs to began: the start of its first side. An earlier side belongs to the same feed
- * when the same parent timed it on the other breast and it ended as the next side began.
+ * when it was on the other breast and ended as the next side began, stopped by the parent who started the
+ * next side (as switching does, whichever parent switches).
  */
 fun Logbook.feedBegan(side: Entry.Breastfeed): LocalDateTime {
     val feeds = entries.filterIsInstance<Entry.Breastfeed>()
@@ -111,7 +118,7 @@ fun Logbook.feedBegan(side: Entry.Breastfeed): LocalDateTime {
     while (true) {
         val next = first
         first = feeds.firstOrNull {
-            it.id !in seen && it.ended == next.at && it.by == next.by && it.side != next.side
+            it.id !in seen && it.ended == next.at && (it.changedBy ?: it.by) == next.by && it.side != next.side
         } ?: return first.at
         seen += first.id
     }
