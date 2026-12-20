@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -403,4 +404,24 @@ class DatabaseEntryStoreTest {
     private companion object {
         const val NOON = "2026-12-18T12:00:00Z"
     }
+
+    @Test
+    fun `a time zone change shows the entries on the new clock`() =
+        runTest(UnconfinedTestDispatcher()) {
+            // A bottle at 14:00 in Nicosia (UTC+2 in winter) is at 12:00 in London (UTC+0).
+            val table = FakeEntryTable()
+            var zone = nicosia
+            val zoneChanges = MutableSharedFlow<Unit>()
+            val signedIn = MutableStateFlow(me)
+            val store = DatabaseEntryStore(table, signedIn, backgroundScope, zone = { zone }, zoneChanges = zoneChanges)
+            store.add(Entry.Bottle(at, YOU, 120, Milk.FORMULA))
+            zone = ZoneId.of("Europe/London")
+            zoneChanges.emit(Unit)
+            assertEquals(
+                LocalDateTime.of(2026, 12, 18, 12, 0),
+                store.book.value.entries
+                    .single()
+                    .at,
+            )
+        }
 }
