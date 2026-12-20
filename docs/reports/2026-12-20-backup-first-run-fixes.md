@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | Complete (awaiting review) |
-| Related | branch `claude/project-thread-ygtje2`; follows the nightly backup report of 2026-12-20 |
+| Related | PR 64, branch `claude/project-thread-ygtje2`; follows the nightly backup report of 2026-12-20 |
 
 ## Task
 
@@ -51,7 +51,7 @@ string from showing in the job's log.
 | Backups encrypt to a post-quantum key and decrypt with it | `supabase/backup/test.sh` (age 1.3.1, PG16) | All checks pass | 14 checks passed | INTEGRATED | PASS |
 | An unreadable connection string never reaches the output | Same run, new check | Fails, no password in output | Passed | INTEGRATED | PASS |
 | The pinned download is the official release | `sha256sum` of `age-v1.3.1-linux-amd64.tar.gz` from the project's GitHub release | Matches the pinned value | Matches | EXTERNAL | PASS |
-| Same on Postgres 17 in CI | CI schema tests job | Pass | Not run yet | INTEGRATED | NOT_ASSESSED |
+| Same on Postgres 17 in CI | CI schema tests job on PR 64, commit 458d8e5 (installs age v1.3.1 by checksum) | Pass | Passed | INTEGRATED | PASS |
 | A live run uploads an encrypted copy | Nightly backup by hand, after merge | A file under `daily/` | Not run yet | DEPLOYED | NOT_ASSESSED |
 
 ## Outstanding / next steps
