@@ -35,7 +35,7 @@ internal fun Entry.details(): JsonObject =
             }
             is Entry.Breastfeed -> {
                 put("side", entry.side.word())
-                put("minutes", entry.minutes)
+                entry.minutes?.let { put("minutes", it) }
             }
             is Entry.Solids -> {
                 put("food", entry.food)
@@ -62,6 +62,7 @@ internal data class Stamp(
     val at: LocalDateTime,
     val by: String,
     val changedBy: String?,
+    val ended: LocalDateTime? = null,
 )
 
 /** Builds the entry; throws when a field is missing or wrong, which the caller turns into null. */
@@ -75,7 +76,10 @@ internal fun JsonObject.toEntryOrNull(
             val (brand, variation) = optional("brand") to optional("variation")
             Entry.Bottle(s.at, s.by, int("ml"), milk, note(), s.id, s.changedBy, brand, variation)
         }
-        "breastfeed" -> Entry.Breastfeed(s.at, s.by, enumOf<Side>(text("side")), int("minutes"), s.id, s.changedBy)
+        "breastfeed" -> {
+            val minutes = this["minutes"]?.let { int("minutes") }
+            Entry.Breastfeed(s.at, s.by, enumOf<Side>(text("side")), minutes, s.id, s.changedBy, s.ended)
+        }
         "solids" -> Entry.Solids(s.at, s.by, text("food"), int("grams"), s.id, s.changedBy)
         "nappy" -> Entry.Nappy(s.at, s.by, enumOf<NappyKind>(text("kind")), bool("rash"), note(), s.id, s.changedBy)
         "medicine" -> {

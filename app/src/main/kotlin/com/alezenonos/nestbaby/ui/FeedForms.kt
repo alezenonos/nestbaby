@@ -24,10 +24,13 @@ import com.alezenonos.nestbaby.feeding.suggest
 import com.alezenonos.nestbaby.feeding.variationsUsed
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.MAX_MINUTES
 import com.alezenonos.nestbaby.logbook.START_GRAMS
 import com.alezenonos.nestbaby.logbook.START_MINUTES
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.edited
+import com.alezenonos.nestbaby.logbook.minutesBetween
 import com.alezenonos.nestbaby.logbook.stepGrams
 import com.alezenonos.nestbaby.logbook.stepMinutes
 import java.time.LocalDateTime
@@ -35,7 +38,10 @@ import java.time.LocalDateTime
 private const val SUGGESTIONS = 8
 private val allSolids = FoodCatalogue.solids.values.flatten()
 
-/** Logs a breastfeed afterwards, by hand: side, minutes and when it started. With [initial] it edits it. */
+/**
+ * Logs a breastfeed afterwards, by hand: side, minutes and when it started. With [initial] it edits it; for a
+ * side still being timed it sets when it ended, the minutes starting at the time it has run so far.
+ */
 @Composable
 internal fun BreastfeedScreen(
     initial: Entry.Breastfeed?,
@@ -43,16 +49,24 @@ internal fun BreastfeedScreen(
     onBack: () -> Unit,
     onSave: (Entry.Breastfeed) -> Unit,
 ) {
+    val running = initial?.running == true
     var side by rememberSaveable { mutableStateOf(initial?.side ?: Side.LEFT) }
-    var minutes by rememberSaveable { mutableIntStateOf(initial?.minutes ?: START_MINUTES) }
+    var minutes by rememberSaveable {
+        val soFar = initial?.let { minutesBetween(it.at, now).coerceAtMost(MAX_MINUTES) }
+        mutableIntStateOf(initial?.minutes ?: soFar ?: START_MINUTES)
+    }
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
     FormScreen(
-        if (initial == null) "Breastfeed" else "Edit breastfeed",
+        when {
+            initial == null -> "Breastfeed"
+            running -> "Set the end time"
+            else -> "Edit breastfeed"
+        },
         onBack,
         bottom = {
             SaveButton {
                 val feed = initial ?: Entry.Breastfeed(at, YOU, side, minutes)
-                onSave(feed.copy(at = at, side = side, minutes = minutes))
+                onSave(feed.edited(at, side, minutes))
             }
         },
     ) {

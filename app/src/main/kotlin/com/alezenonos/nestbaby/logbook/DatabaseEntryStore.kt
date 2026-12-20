@@ -32,7 +32,7 @@ interface EntryTable {
 }
 
 /**
- * A change to one entry. A null time, time zone or details means that column is unchanged and is not
+ * A change to one entry. A null time, time zone, details or end means that column is unchanged and is not
  * written, so one parent's change does not overwrite the other parent's change to another column.
  */
 data class EntryEdit(
@@ -43,6 +43,7 @@ data class EntryEdit(
     val details: String?,
     val updatedBy: String,
     val updatedAt: String,
+    val endedAt: String? = null,
 )
 
 /**
@@ -112,7 +113,8 @@ class DatabaseEntryStore(
         // Comparing the shown clock time, not the moment, keeps a dose-only edit from moving the entry on
         // the night the clocks go back, when one clock time is two moments.
         val sameTime = before?.at == entry.at
-        val sameDetails = before != null && sameJson(before.toRow(ctx, zone()).details, row.details)
+        val old = before?.toRow(ctx, zone())
+        val sameDetails = old != null && sameJson(old.details, row.details)
         return EntryEdit(
             id = row.id,
             type = row.type,
@@ -121,6 +123,7 @@ class DatabaseEntryStore(
             details = row.details.takeUnless { sameDetails },
             updatedBy = ctx.authorId,
             updatedAt = now().toString(),
+            endedAt = row.endedAt.takeUnless { it == old?.endedAt },
         )
     }
 

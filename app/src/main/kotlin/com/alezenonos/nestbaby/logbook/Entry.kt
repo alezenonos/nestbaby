@@ -87,18 +87,25 @@ sealed interface Entry : Serializable {
         private val formula get() = listOf(brand, variation).filter { it.isNotBlank() }.joinToString(" ")
     }
 
-    /** A breastfeed of [minutes] on one [side]. */
+    /**
+     * A breastfeed of [minutes] on one [side]. While it is being timed [minutes] is null; a timed side keeps
+     * the moment the timer [ended] it, which a breastfeed logged by hand does not have.
+     */
     data class Breastfeed(
         override val at: LocalDateTime,
         override val by: String,
         val side: Side,
-        val minutes: Int,
+        val minutes: Int?,
         override val id: String = newId(),
         override val changedBy: String? = null,
+        val ended: LocalDateTime? = null,
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Breastfeed · ${side.label}"
-        override val detail get() = "$minutes min"
+        override val detail get() = minutes?.let { "$it min" } ?: "in progress"
+
+        /** Whether this side is being timed now. */
+        val running get() = minutes == null
     }
 
     /** A solid food, weighed in [grams]. */

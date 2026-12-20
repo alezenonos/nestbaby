@@ -48,8 +48,10 @@ creates the baby's profile or joins with an invite code, and the Family tab show
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
 signs out. A parent is told when someone new joins the family. What a parent in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
-on its own clock. Two gaps remain: the Memories tab shows sample memories for everyone, and a
-breastfeed being timed shows only on the phone that started it until it is stopped and logged.
+on its own clock. A breastfeed being timed is saved as it starts, so it keeps running when the app
+closes and shows on both phones, where either parent can switch side, stop or discard it; after an
+hour its card asks "Still feeding?". One gap remains: the Memories tab shows sample memories for
+everyone.
 
 Underneath the screens:
 

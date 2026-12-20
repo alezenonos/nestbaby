@@ -42,9 +42,8 @@ class RemindersTest {
     private fun due(
         vararg entries: Entry,
         settings: ReminderSettings,
-        feedRunning: Boolean = false,
         shown: Set<Pair<ReminderKind, LocalDateTime>> = emptySet(),
-    ) = dueReminders(Logbook(entries.toList()), feedRunning, settings, shown)
+    ) = dueReminders(Logbook(entries.toList()), settings, shown)
 
     @Test
     fun `a feed reminder rings the set hours after the latest feed started`() {
@@ -119,11 +118,17 @@ class RemindersTest {
     }
 
     @Test
-    fun `a running feed timer holds back feed reminders but not nappy ones`() {
+    fun `a breastfeed being timed counts as the latest feed from its start, so a forgotten timer still reminds`() {
         val settings = ReminderSettings(feedAfter = hours(3), nappyAfter = hours(3), forgotAfter = hours(6))
+        val timedBySam = Entry.Breastfeed(at(10), "Sam", Side.LEFT, null)
         assertEquals(
-            listOf(Reminder(NAPPY, at(9), at(12)), Reminder(FORGOT_NAPPY, at(9), at(15))),
-            due(bottle(at(8)), nappy(at(9)), settings = settings, feedRunning = true),
+            listOf(
+                Reminder(NAPPY, at(9), at(12)),
+                Reminder(FEED, at(10), at(13)),
+                Reminder(FORGOT_NAPPY, at(9), at(15)),
+                Reminder(FORGOT_FEED, at(10), at(16)),
+            ),
+            due(bottle(at(8)), nappy(at(9)), timedBySam, settings = settings),
         )
     }
 

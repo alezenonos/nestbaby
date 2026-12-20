@@ -8,8 +8,11 @@ import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.SignOutGuard
@@ -178,6 +181,47 @@ class TwoPhoneSyncTest {
             assertEquals("Parent A", onB.by)
             assertEquals(dose.at, onB.at)
             phoneA.entryStore().delete(dose.id)
+        }
+
+    // Design (2026-12-19-memories-and-shared-timer-design.md): a feed timed on one phone shows on the other,
+    // which can stop it; the minutes are worked out at the stop, a part minute counting as whole.
+    @Test
+    fun `C4_aFeedStartedOnOnePhoneIsStoppedOnTheOther`() =
+        runBlocking<Unit> {
+            val started = LocalDateTime.now().withNano(0).minusMinutes(5)
+            // Saved as the timer saves a start; the timer itself would reopen a feed a failed run left open.
+            val open = Entry.Breastfeed(started, YOU, Side.LEFT, null)
+            phoneA.entryStore().add(open)
+            val onB =
+                waitFor("phone B to show the feed in progress") {
+                    phoneB
+                        .entryStore()
+                        .book.value
+                        .openFeeds()
+                        .firstOrNull { it.id == open.id }
+                }
+            assertEquals("Parent A", onB.by)
+            assertEquals(started, onB.at)
+            FeedTimer(phoneB.entryStore()).stop(onB, started.plusMinutes(4).plusSeconds(30))
+            val stopped =
+                waitFor("phone A to show the feed stopped") {
+                    (
+                        phoneA
+                            .entryStore()
+                            .book.value
+                            .find(open.id) as? Entry.Breastfeed
+                    )?.takeIf { !it.running }
+                }
+            assertEquals(5, stopped.minutes)
+            assertEquals(started.plusMinutes(4).plusSeconds(30), stopped.ended)
+            assertTrue(
+                phoneA
+                    .entryStore()
+                    .book.value
+                    .openFeeds()
+                    .none { it.id == open.id },
+            )
+            phoneA.entryStore().delete(open.id)
         }
 
     @Test

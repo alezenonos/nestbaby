@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,8 +30,10 @@ import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
-import com.alezenonos.nestbaby.logbook.RunningFeed
+import com.alezenonos.nestbaby.logbook.askStillFeeding
+import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.gapText
+import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.ui.theme.FeedTint
@@ -43,15 +48,22 @@ import java.time.LocalDateTime
 
 private const val LATEST_COUNT = 3
 
-/** Today at a glance: a running feed, the day's counts and the latest entries. */
+/** What a running feed's card can do: open its timer, stop it now, or set when it ended. */
+internal class FeedCardActions(
+    val onOpen: (Entry.Breastfeed) -> Unit,
+    val onStop: (Entry.Breastfeed) -> Unit,
+    val onSetEnd: (Entry.Breastfeed) -> Unit,
+)
+
+/** Today at a glance: every feed being timed in the family, the day's counts and the latest entries. */
 @Composable
 internal fun TodayScreen(
     shown: Shown,
     memories: List<Memory>,
-    onOpenFeed: () -> Unit,
+    feedActions: FeedCardActions,
     onOpen: (Entry) -> Unit,
 ) {
-    val (now, book, feed) = shown
+    val (now, book) = shown
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding =
@@ -63,8 +75,8 @@ internal fun TodayScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (feed != null) {
-            item { RunningFeedCard(feed, now, onOpenFeed) }
+        items(book.openFeeds(), key = { "timer-${it.id}" }) { feed ->
+            RunningFeedCard(feed, book.feedBegan(feed), now, feedActions)
         }
         item { StatGrid(book, memories, now) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
@@ -126,17 +138,56 @@ private fun StatGrid(
 
 @Composable
 private fun RunningFeedCard(
-    feed: RunningFeed,
+    feed: Entry.Breastfeed,
+    began: LocalDateTime,
     now: LocalDateTime,
-    onOpen: () -> Unit,
+    actions: FeedCardActions,
 ) {
-    Row(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .background(Teal, RoundedCornerShape(18.dp))
-                .clickable(onClick = onOpen)
+                .clickable { actions.onOpen(feed) }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        FeedCardTop(feed, began, now)
+        if (askStillFeeding(began, now)) {
+            Text("Still feeding?", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CardChoice("Stop now", Modifier.weight(1f)) { actions.onStop(feed) }
+                CardChoice("Set the end time", Modifier.weight(1f)) { actions.onSetEnd(feed) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardChoice(
+    label: String,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+        border = BorderStroke(1.dp, Color.White),
+    ) {
+        Text(label, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun FeedCardTop(
+    feed: Entry.Breastfeed,
+    began: LocalDateTime,
+    now: LocalDateTime,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -153,10 +204,10 @@ private fun RunningFeedCard(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Text("Started ${timeText(feed.began)} by you", color = Color.White, fontSize = 13.sp)
+            Text("Started ${timeText(began)} by ${byText(feed.by)}", color = Color.White, fontSize = 13.sp)
         }
         Text(
-            timerText(Duration.between(feed.began, now).seconds),
+            timerText(Duration.between(began, now).seconds),
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
