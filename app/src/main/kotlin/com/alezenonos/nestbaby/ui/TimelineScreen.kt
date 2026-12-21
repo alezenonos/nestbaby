@@ -21,6 +21,8 @@ import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.dateText
+import com.alezenonos.nestbaby.logbook.emptyTimelineText
+import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.LocalDate
 
 private val filters =
@@ -50,7 +52,13 @@ internal fun TimelineScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            book.only(filter).byDay().forEach { day ->
+            val days = book.only(filter).byDay()
+            if (days.isEmpty()) {
+                item(key = "empty") {
+                    Text(emptyTimelineText(filter), color = Muted, modifier = Modifier.padding(top = 24.dp))
+                }
+            }
+            days.forEach { day ->
                 item(key = day.date.toString()) {
                     val name =
                         when (day.date) {
