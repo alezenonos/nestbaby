@@ -93,7 +93,8 @@ class NestBabyApplication : Application() {
     private val logging: Logging? by lazy {
         backend?.let {
             val contexts = logContexts(it.authState, it::familyView)
-            val store = DatabaseEntryStore(PowerSyncEntryTable(it.database), contexts, scope)
+            val table = PowerSyncEntryTable(it.database)
+            val store = DatabaseEntryStore(table, contexts, scope, zoneChanges = timeZoneChanges())
             scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
             Logging(
                 store,

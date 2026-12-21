@@ -5,9 +5,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
 import java.time.ZoneId
@@ -46,7 +48,8 @@ data class EntryEdit(
 /**
  * An [EntryStore] kept in the phone's database, so entries survive closing the app and sync to the family.
  * While [context] is null (nobody signed in, or no family yet) the book is empty and changes are ignored.
- * Times are shown on the clock of [zone], read afresh each time the book is rebuilt.
+ * Times are shown on the clock of [zone], read afresh each time the book is rebuilt, which [zoneChanges]
+ * also does: after the phone's time zone changes, entries show on the new clock.
  * Changes are saved one at a time, in the order they were made; one that fails does not stop the rest.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,6 +59,7 @@ class DatabaseEntryStore(
     scope: CoroutineScope,
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    zoneChanges: Flow<Unit> = emptyFlow(),
 ) : EntryStore {
     private val writes = FamilyWrites(context, scope)
 
@@ -68,7 +72,9 @@ class DatabaseEntryStore(
                 if (ctx == null) {
                     flowOf(EMPTY)
                 } else {
-                    table.rows(ctx.familyId, ctx.childId).map { rows -> show(rows, ctx) }
+                    combine(table.rows(ctx.familyId, ctx.childId), zoneChanges.onStart { emit(Unit) }) { rows, _ ->
+                        show(rows, ctx)
+                    }
                 }
             }.stateIn(scope, SharingStarted.Eagerly, EMPTY)
 
