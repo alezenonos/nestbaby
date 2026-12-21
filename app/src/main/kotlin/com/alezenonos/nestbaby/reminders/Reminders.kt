@@ -83,8 +83,31 @@ fun dueReminders(
                 val due = since.plus(after)
                 Reminder(kind, since, settings.quiet?.ringTime(due) ?: due)
             }
-        }.sortedWith(compareBy({ it.at }, { it.kind }))
+        }.sortedWith(SOONEST)
 }
+
+private val SOONEST = compareBy<Reminder>({ it.at }, { it.kind })
+
+/**
+ * [reminders] with their times worked out again from [settings] on the clock they are now read on, soonest
+ * first; one whose kind is switched off keeps its time. After a time zone change this undoes a hold by
+ * quiet hours that applied only on the old clock.
+ */
+fun retimed(
+    reminders: List<Reminder>,
+    settings: ReminderSettings,
+): List<Reminder> =
+    reminders
+        .map { reminder ->
+            val after =
+                when (reminder.kind) {
+                    ReminderKind.FEED -> settings.feedAfter
+                    ReminderKind.NAPPY -> settings.nappyAfter
+                    ReminderKind.FORGOT_FEED, ReminderKind.FORGOT_NAPPY -> settings.forgotAfter
+                }
+            val due = after?.let { reminder.since.plus(it) }
+            if (due == null) reminder else reminder.copy(at = settings.quiet?.ringTime(due) ?: due)
+        }.sortedWith(SOONEST)
 
 /** The reminder to [show] next, and the reminders it [standsFor], which count as shown with it. */
 data class Notification(

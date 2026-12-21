@@ -229,4 +229,22 @@ class ReminderSchedulerTest {
         travelling.arm()
         assertEquals(at(7), alarms.alarm)
     }
+
+    @Test
+    fun `after a time zone change a reminder held by quiet hours is worked out again on the new clock`() {
+        // A feed at 03:00 London time with a 3 h reminder is due at 06:00, held to 07:00 by quiet hours.
+        // In Nicosia (two hours ahead in winter) the feed shows at 05:00, so the reminder is due at 08:00,
+        // after quiet hours, not at 09:00.
+        var zone = ZoneId.of("Europe/London")
+        val zoned = ReminderPrefs(MemoryKeyValues()) { zone }
+        val travelling = ReminderScheduler(zoned, alarms) { now }
+        now = at(4)
+        zoned.save(ReminderSettings(feedAfter = Duration.ofHours(3), quiet = night))
+        travelling.update(book(bottle(at(3))))
+        assertEquals(at(7), alarms.alarm)
+        zone = ZoneId.of("Asia/Nicosia")
+        now = at(6)
+        travelling.arm()
+        assertEquals(at(8), alarms.alarm)
+    }
 }
