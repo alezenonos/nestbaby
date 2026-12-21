@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,7 +26,7 @@ import com.alezenonos.nestbaby.feeding.variationsUsed
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.MAX_MINUTES
-import com.alezenonos.nestbaby.logbook.START_GRAMS
+import com.alezenonos.nestbaby.logbook.Portion
 import com.alezenonos.nestbaby.logbook.START_MINUTES
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
@@ -79,8 +80,9 @@ internal fun BreastfeedScreen(
 }
 
 /**
- * Logs solids: a food (from the pick-list or typed) and grams. Foods logged before, in [book], are offered
- * first. With [initial] it edits it.
+ * Logs solids: only the food (from the pick-list or typed) is needed, with an optional rough size. Grams
+ * wait under "More detail", open when the entry already has them. Foods logged before, in [book],
+ * are offered first. With [initial] it edits it.
  */
 @Composable
 internal fun SolidsScreen(
@@ -91,24 +93,41 @@ internal fun SolidsScreen(
     onSave: (Entry.Solids) -> Unit,
 ) {
     var food by rememberSaveable { mutableStateOf(initial?.food.orEmpty()) }
-    var grams by rememberSaveable { mutableIntStateOf(initial?.grams ?: START_GRAMS) }
+    var size by rememberSaveable { mutableStateOf(initial?.size) }
+    var grams by rememberSaveable { mutableStateOf(initial?.grams) }
+    var detailed by rememberSaveable { mutableStateOf(initial?.grams != null) }
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
     FormScreen(
         if (initial == null) "Solids" else "Edit solids",
         onBack,
         bottom = {
             SaveButton(enabled = food.isNotBlank()) {
-                val solids = initial ?: Entry.Solids(at, YOU, food, grams)
-                onSave(solids.copy(at = at, food = food.trim(), grams = grams))
+                val solids = initial ?: Entry.Solids(at, YOU, food)
+                onSave(solids.copy(at = at, food = food.trim(), size = size, grams = grams))
             }
         },
     ) {
         SectionLabel("Food")
         PickField("Search or type a food", food, suggest(food, book.foodsUsed(), allSolids, SUGGESTIONS)) { food = it }
-        SectionLabel("Amount")
-        Stepper("$grams g") { up -> grams = stepGrams(grams, up) }
+        SectionLabel("How much (optional)")
+        OptionalChoices(Portion.entries.map { it to it.label.capitalised() }, size) { size = it }
         WhenRow(at, now, onChange = { at = it })
+        if (detailed) {
+            Weight(grams) { grams = it }
+        } else {
+            TextButton(onClick = { detailed = true }) { Text("More detail") }
+        }
     }
+}
+
+/** The grams of a solid food, for a parent who weighed it; null until they do. */
+@Composable
+internal fun Weight(
+    grams: Int?,
+    onGrams: (Int?) -> Unit,
+) {
+    SectionLabel("Weight (optional)")
+    Stepper(grams?.let { "$it g" } ?: "Not weighed") { up -> onGrams(stepGrams(grams, up)) }
 }
 
 /**

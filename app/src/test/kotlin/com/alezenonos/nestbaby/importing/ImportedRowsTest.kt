@@ -219,6 +219,55 @@ class ImportedRowsTest {
     }
 
     @Test
+    fun `solids are one entry naming every food, with no amount, and the meal kept`() {
+        val lunch = event(Solids(listOf("Carrot", "Oats"), Meal.LUNCH))
+        val solids = entries(lunch).single() as Entry.Solids
+        assertEquals("Carrot, Oats", solids.detail)
+        assertEquals(shownNoon, solids.at)
+        assertEquals(null to null, solids.grams to solids.size)
+        val kept = Json.parseToJsonElement(rows(lunch).entries.single().details).jsonObject["imported"]
+        assertEquals(Json.parseToJsonElement("""{"meal":"lunch"}"""), kept)
+    }
+
+    @Test
+    fun `solids without a food say so`() {
+        val solids = entries(event(Solids(emptyList(), null))).single()
+        assertEquals("food not recorded", solids.detail)
+    }
+
+    @Test
+    fun `a dirty nappy's texture and colour are the app's words for the file's`() {
+        val known = mapOf("RUN" to "runny", "MUSH" to "mushy", "SOLID" to "firm")
+        val textures = known + mapOf("PEBBLE" to "pebbly", "MUCOUS" to "slimy")
+        textures.forEach { (word, shown) -> assertEquals(shown, looked(texture = word).texture?.label) }
+        val colours = listOf("YELLOW", "BROWN", "GREEN", "BLACK", "RED", "GREY").associateWith { it.lowercase() }
+        (colours + ("Gray" to "grey")).forEach { (word, shown) ->
+            assertEquals(shown, looked(colour = word).colour?.label)
+        }
+    }
+
+    @Test
+    fun `of several textures or colours the first known one shows, and the file's words are kept`() {
+        val nappy = Nappy(NappyKind.DIRTY, blowout = false, colour = "PINK\nGREEN\nBROWN", texture = "ODD")
+        val shown = entries(event(nappy)).single() as Entry.Nappy
+        assertEquals(null to "green", shown.texture?.label to shown.colour?.label)
+        val kept = Json.parseToJsonElement(rows(event(nappy)).entries.single().details).jsonObject["imported"]
+        assertEquals(Json.parseToJsonElement("""{"colour":"PINK\nGREEN\nBROWN","texture":"ODD"}"""), kept)
+    }
+
+    @Test
+    fun `a nappy that is not dirty shows no texture or colour`() {
+        val wet = looked("RUN", "GREEN", NappyKind.WET)
+        assertEquals(null to null, wet.texture to wet.colour)
+    }
+
+    private fun looked(
+        texture: String? = null,
+        colour: String? = null,
+        kind: NappyKind = NappyKind.DIRTY,
+    ) = entries(event(Nappy(kind, blowout = false, colour, texture))).single() as Entry.Nappy
+
+    @Test
     fun `what a kind cannot show is kept in the record`() {
         val row = rows(event(Vaccine(listOf("MMR")), note = "Left leg", photo = "leg.jpg")).entries.single()
         val kept = Json.parseToJsonElement(row.details).jsonObject["imported"]

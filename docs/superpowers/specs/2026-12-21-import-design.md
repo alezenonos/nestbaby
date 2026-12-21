@@ -53,8 +53,8 @@ Guests do not see the row (guest accounts design).
 | Bottle without an amount | A bottle that says "amount not recorded" |
 | Breastfeed on both sides | Two sides of one feed, the second starting where the first ends |
 | Breastfeed without a length | A breastfeed that says "length not recorded" |
-| Solids | One entry naming every food, with no weight |
-| Nappy | The same kind, with colour and texture; a blowout is written in the note |
+| Solids | One entry naming every food, with no size or weight; without a food it says "food not recorded" |
+| Nappy | The same kind, with colour and texture (the first the app knows, the file's own words are kept); a blowout is written in the note |
 | Medicine | One entry per dose. No dose in the file: "dose not recorded". A unit the app does not have: left out, with the reason |
 | Temperature | To a tenth of a degree; outside what the form accepts (34 to 43 °C): left out, with the reason |
 | Vaccine | One entry per vaccine |

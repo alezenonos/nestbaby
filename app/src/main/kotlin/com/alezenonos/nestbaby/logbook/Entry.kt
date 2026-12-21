@@ -26,6 +26,44 @@ enum class NappyKind(
     DIRTY("dirty"),
     BOTH("wet and dirty"),
     DRY("dry"),
+    ;
+
+    /** Whether there is a [Texture] and [Colour] to describe. */
+    val isDirty get() = this == DIRTY || this == BOTH
+}
+
+/** What a dirty nappy looked like, in the order the form offers them. */
+enum class Texture(
+    val label: String,
+) {
+    RUNNY("runny"),
+    MUSHY("mushy"),
+    SOFT("soft"),
+    FIRM("firm"),
+    PEBBLY("pebbly"),
+    SLIMY("slimy"),
+}
+
+/** The colour of a dirty nappy, the everyday ones first. */
+enum class Colour(
+    val label: String,
+) {
+    YELLOW("yellow"),
+    BROWN("brown"),
+    GREEN("green"),
+    BLACK("black"),
+    RED("red"),
+    GREY("grey"),
+}
+
+/** Roughly how much of a solid food was eaten, for a parent who did not weigh it. */
+enum class Portion(
+    val label: String,
+) {
+    TASTE("a taste"),
+    LITTLE("a little"),
+    HALF("about half"),
+    ALL("all of it"),
 }
 
 /** The breast a feed was given from. */
@@ -115,21 +153,28 @@ sealed interface Entry : Serializable {
         val running get() = minutes == null
     }
 
-    /** A solid food, weighed in [grams]. */
+    /**
+     * A solid food. How much was eaten is optional: a rough [size], and [grams] if it was weighed. The food
+     * is blank when an import did not name one.
+     */
     data class Solids(
         override val at: LocalDateTime,
         override val by: String,
         val food: String,
-        val grams: Int,
+        val grams: Int? = null,
         override val id: String = newId(),
         override val changedBy: String? = null,
+        val size: Portion? = null,
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Solids"
-        override val detail get() = "$food · $grams g"
+        override val detail
+            get() =
+                listOfNotNull(food.ifBlank { "food not recorded" }, size?.label, grams?.let { "$it g" })
+                    .joinToString(" · ")
     }
 
-    /** A nappy change. */
+    /** A nappy change. A dirty one may say what it looked like: its [texture] and [colour]. */
     data class Nappy(
         override val at: LocalDateTime,
         override val by: String,
@@ -138,10 +183,21 @@ sealed interface Entry : Serializable {
         val note: String = "",
         override val id: String = newId(),
         override val changedBy: String? = null,
+        val texture: Texture? = null,
+        val colour: Colour? = null,
     ) : Entry {
         override val category = Category.NAPPY
         override val title get() = "Nappy · ${kind.label}"
-        override val detail get() = withNote(if (rash) "Rash" else "No rash", note)
+        override val detail get() = withNote(listOfNotNull(look, rashText).joinToString(" · "), note)
+
+        private val rashText get() = if (rash) "Rash" else "No rash"
+
+        private val look
+            get() =
+                listOfNotNull(texture?.label, colour?.label)
+                    .joinToString(", ")
+                    .replaceFirstChar { it.uppercase() }
+                    .ifEmpty { null }
     }
 
     /**
@@ -192,6 +248,12 @@ sealed interface Entry : Serializable {
 
 /** How a record from an import says where it came from. */
 internal const val BROUGHT_IN = "Brought in from another app"
+
+/** This nappy with the look picked on the form, which only a dirty one keeps. */
+fun Entry.Nappy.looking(
+    texture: Texture?,
+    colour: Colour?,
+): Entry.Nappy = copy(texture = texture.takeIf { kind.isDirty }, colour = colour.takeIf { kind.isDirty })
 
 /** Whether the signed-in member can change or delete this entry: a [guest] only what they logged. */
 fun Entry.changeableBy(guest: Boolean): Boolean = !guest || by == YOU

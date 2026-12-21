@@ -22,8 +22,8 @@ The first release covers, in priority order:
 
 | Area | What a parent can log |
 |---|---|
-| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration) and solids, timed live or entered afterwards |
-| Nappies | Wet, dirty, both or dry, with a rash flag and a note |
+| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
+| Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
 | Health | Medicine and dose, temperature and vaccines |
 | Memories | Free-form moments: a first smile, a first word, any family moment |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |

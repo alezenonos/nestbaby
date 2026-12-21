@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.importing
 
+import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryRow
@@ -9,7 +10,9 @@ import com.alezenonos.nestbaby.logbook.MEMORY_NOTE_LIMIT
 import com.alezenonos.nestbaby.logbook.MEMORY_TITLE_LIMIT
 import com.alezenonos.nestbaby.logbook.MIN_TENTHS
 import com.alezenonos.nestbaby.logbook.MemoryRow
+import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.looking
 import com.alezenonos.nestbaby.logbook.toRow
 import com.alezenonos.nestbaby.logbook.withImported
 import kotlinx.serialization.json.JsonArray
@@ -121,10 +124,11 @@ private class Target(
         when (this) {
             is Bottle -> portions.map { bottle(at, it, note.orEmpty()) }
             is Breastfeed -> sides(at)
-            is Solids -> emptyList()
+            is Solids -> listOf(Entry.Solids(at, YOU, foods.joinToString(", ")))
             is Nappy -> {
                 val text = listOfNotNull("Blowout".takeIf { blowout }, note).joinToString(". ")
-                listOf(Entry.Nappy(at, YOU, LoggedNappyKind.valueOf(kind.name), rash = false, note = text))
+                val nappy = Entry.Nappy(at, YOU, LoggedNappyKind.valueOf(kind.name), rash = false, note = text)
+                listOf(nappy.looking(TEXTURES.firstIn(texture), COLOURS.firstIn(colour)))
             }
             is Medicine -> doses.map { medicine(at, it) }
             is Temperature -> listOf(temperature(at))
@@ -201,6 +205,25 @@ private class Target(
 private val Side.other get() = if (this == Side.LEFT) Side.RIGHT else Side.LEFT
 
 private val Side.logged get() = LoggedSide.valueOf(name)
+
+/** The app's words for the textures and colours in the file, in lower case. */
+private val TEXTURES =
+    mapOf(
+        "run" to Texture.RUNNY,
+        "mush" to Texture.MUSHY,
+        "solid" to Texture.FIRM,
+        "pebble" to Texture.PEBBLY,
+        "mucous" to Texture.SLIMY,
+    )
+private val COLOURS = Colour.entries.associateBy { it.label } + ("gray" to Colour.GREY)
+
+/** The first of the words in [text] that is known here, as a cell can hold several. */
+private fun <T> Map<String, T>.firstIn(text: String?): T? =
+    text
+        .orEmpty()
+        .lowercase()
+        .split(',', '\n')
+        .firstNotNullOfOrNull { this[it.trim()] }
 
 /** What the file says that the app has no place to show yet, so it is not lost. */
 private fun ImportedEntry.extras(): JsonObject {

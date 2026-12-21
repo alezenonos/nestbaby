@@ -49,7 +49,7 @@ the phone's database is part 2, after the sync proof's on-device database is mer
 - **Vaccine:** name typed (previous names offered), date given (defaults to today). No pick-list of
   a national schedule (would be advice and country-specific).
 - **Breastfeed by hand:** side, minutes, start time. **Solids:** food from the existing pick-list,
-  grams.
+  an optional rough size, and grams under "More detail" (since 2026-12-21).
 - **Entry screen:** opened by tapping any row on Today or Timeline. Shows kind, details, time in the
   parent's time zone, "Logged by Alex", "Last changed by Sam" when different. Edit opens the form
   filled in; Delete asks "Delete this entry? This removes it for both of you."
