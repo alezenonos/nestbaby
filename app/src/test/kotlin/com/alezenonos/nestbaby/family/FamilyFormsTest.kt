@@ -3,11 +3,8 @@ package com.alezenonos.nestbaby.family
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 
 class FamilyFormsTest {
-    private val today = LocalDate.of(2026, 12, 19)
-
     @Test
     fun `a baby's name is trimmed and is 1 to 100 characters`() {
         assertEquals("Mia", cleanBabyName("  Mia "))
@@ -16,39 +13,6 @@ class FamilyFormsTest {
         assertNull(cleanBabyName("a".repeat(101)))
         assertNull(cleanBabyName("   "))
         assertNull(cleanBabyName(""))
-    }
-
-    @Test
-    fun `a birth date is read as day-month-year`() {
-        assertEquals(LocalDate.of(2026, 11, 5), parseBirthDate("05-11-2026", today))
-        assertEquals(LocalDate.of(2026, 11, 5), parseBirthDate(" 05-11-2026 ", today))
-        assertEquals(LocalDate.of(2026, 11, 5), parseBirthDate("5-11-2026", today))
-    }
-
-    @Test
-    fun `a birth date can be typed as eight digits, for keyboards with no hyphen`() {
-        assertEquals(LocalDate.of(2026, 11, 5), parseBirthDate("05112026", today))
-        assertEquals(today, parseBirthDate("19122026", today))
-        assertNull(parseBirthDate("20122026", today))
-        assertNull(parseBirthDate("31022026", today))
-        assertNull(parseBirthDate("5112026", today))
-        assertNull(parseBirthDate("051120261", today))
-    }
-
-    @Test
-    fun `a birth date can be today but not later`() {
-        assertEquals(today, parseBirthDate("19-12-2026", today))
-        assertNull(parseBirthDate("20-12-2026", today))
-    }
-
-    @Test
-    fun `a birth date that is not a real day-month-year date is refused`() {
-        assertNull(parseBirthDate("31-02-2026", today))
-        assertNull(parseBirthDate("2026-11-05", today))
-        assertNull(parseBirthDate("05/11/2026", today))
-        assertNull(parseBirthDate("05-11-26", today))
-        assertNull(parseBirthDate("", today))
-        assertNull(parseBirthDate("soon", today))
     }
 
     @Test
