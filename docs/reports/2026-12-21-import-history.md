@@ -36,7 +36,7 @@ memories and no other member's name.
 
 ## What was done
 
-- `supabase/migrations/20261221210000_import_batch.sql`: the `import_batch` table with its access rules,
+- `supabase/migrations/20261221230000_import_batch.sql`: the `import_batch` table with its access rules,
   `import_id` on entries and memories, `photo_names` on memories; the sync configuration sends imports
   to every member.
 - `importing/`: `ImportedRows.kt` (the file's rows as entries and memories), `ImportFlow.kt` (choose,

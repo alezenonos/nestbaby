@@ -316,6 +316,8 @@ class ImportFlowTest {
             val twins = listOf("$header,_profileKey", "$vaccine,baby-1", "$first,baby-2")
             flow.read { twins.joinToString("\n") }
             assertEquals(ImportState(ImportStep.Choose, SEVERAL_BABIES), flow.state.value)
+            flow.read { twins.take(2).joinToString("\n") }
+            assertEquals(1, flow.summary().fresh, "one baby's file is read")
         }
 
     @Test
