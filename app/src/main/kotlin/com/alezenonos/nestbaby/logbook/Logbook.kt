@@ -92,13 +92,20 @@ fun stepMinutes(
     up: Boolean,
 ): Int = (minutes + if (up) 1 else -1).coerceIn(1, MAX_MINUTES)
 
-/** Where the solids grams stepper starts. */
-const val START_GRAMS = 20
+private const val START_GRAMS = 20
 private const val STEP_GRAMS = 5
 private const val MAX_GRAMS = 500
 
-/** Solids grams after one tap on + ([up]) or −, by 5, kept between 0 and 500. */
+/**
+ * Solids grams after one tap on + ([up]) or −, by 5 up to 500. Null means not weighed: the first + starts
+ * at 20, and stepping down to nothing is not weighed again.
+ */
 fun stepGrams(
-    grams: Int,
+    grams: Int?,
     up: Boolean,
-): Int = (grams + if (up) STEP_GRAMS else -STEP_GRAMS).coerceIn(0, MAX_GRAMS)
+): Int? =
+    when {
+        grams == null -> START_GRAMS.takeIf { up }
+        up -> (grams + STEP_GRAMS).coerceAtMost(MAX_GRAMS)
+        else -> (grams - STEP_GRAMS).takeIf { it > 0 }
+    }

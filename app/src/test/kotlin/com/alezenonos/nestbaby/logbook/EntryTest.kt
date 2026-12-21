@@ -70,6 +70,49 @@ class EntryTest {
     }
 
     @Test
+    fun `solids need only the food, and show a rough size when there is one`() {
+        assertEquals("Pear purée", Entry.Solids(at, "Sam", "Pear purée").detail)
+        assertEquals("Pear purée · about half", Entry.Solids(at, "Sam", "Pear purée", size = Portion.HALF).detail)
+        val weighed = Entry.Solids(at, "Sam", "Pear purée", grams = 35, size = Portion.ALL)
+        assertEquals("Pear purée · all of it · 35 g", weighed.detail)
+    }
+
+    @Test
+    fun `rough sizes go from the smallest up`() {
+        assertEquals(listOf("a taste", "a little", "about half", "all of it"), Portion.entries.map { it.label })
+    }
+
+    @Test
+    fun `a dirty nappy shows its texture and colour before the rash`() {
+        val nappy = Entry.Nappy(at, "Sam", NappyKind.DIRTY, rash = false)
+        assertEquals("Runny · No rash", nappy.copy(texture = Texture.RUNNY).detail)
+        assertEquals("Green · No rash", nappy.copy(colour = Colour.GREEN).detail)
+        val both = nappy.copy(rash = true, note = "after pears", texture = Texture.MUSHY, colour = Colour.YELLOW)
+        assertEquals("Mushy, yellow · Rash · after pears", both.detail)
+    }
+
+    @Test
+    fun `only a dirty nappy has a texture and colour to describe`() {
+        val expected = mapOf("WET" to false, "DIRTY" to true, "BOTH" to true, "DRY" to false)
+        assertEquals(expected, NappyKind.entries.associate { it.name to it.isDirty })
+    }
+
+    @Test
+    fun `a nappy changed from dirty to wet loses its texture and colour`() {
+        val dirty = Entry.Nappy(at, "Sam", NappyKind.DIRTY, rash = false)
+        val described = dirty.copy(texture = Texture.SOFT, colour = Colour.BROWN)
+        assertEquals(described, dirty.looking(Texture.SOFT, Colour.BROWN))
+        val wet = described.copy(kind = NappyKind.WET).looking(Texture.SOFT, Colour.BROWN)
+        assertEquals(dirty.copy(kind = NappyKind.WET), wet)
+    }
+
+    @Test
+    fun `textures and colours come in the order the form offers them`() {
+        assertEquals(listOf("runny", "mushy", "soft", "firm", "pebbly", "slimy"), Texture.entries.map { it.label })
+        assertEquals(listOf("yellow", "brown", "green", "black", "red", "grey"), Colour.entries.map { it.label })
+    }
+
+    @Test
     fun `entries fall into the tracker's categories`() {
         assertEquals(Category.FEED, Entry.Bottle(at, "You", 70, Milk.FORMULA).category)
         assertEquals(Category.FEED, Entry.Breastfeed(at, "You", Side.RIGHT, 5).category)

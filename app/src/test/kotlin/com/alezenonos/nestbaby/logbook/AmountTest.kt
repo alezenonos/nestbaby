@@ -26,12 +26,23 @@ class AmountTest {
     }
 
     @Test
-    fun `solids grams start at 20, move by 5 and stay between 0 and 500`() {
-        assertEquals(20, START_GRAMS)
+    fun `solids grams move by 5 and stop at 500`() {
         assertEquals(25, stepGrams(20, up = true))
         assertEquals(15, stepGrams(20, up = false))
+        assertEquals(5, stepGrams(10, up = false))
         assertEquals(500, stepGrams(500, up = true))
-        assertEquals(0, stepGrams(0, up = false))
+    }
+
+    @Test
+    fun `solids are not weighed until the first tap on plus, which starts at 20`() {
+        assertEquals(20, stepGrams(null, up = true))
+        assertNull(stepGrams(null, up = false))
+    }
+
+    @Test
+    fun `stepping the grams down to nothing means not weighed`() {
+        assertNull(stepGrams(5, up = false))
+        assertNull(stepGrams(0, up = false))
     }
 
     @Test

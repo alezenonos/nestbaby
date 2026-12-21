@@ -35,12 +35,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.feeding.lastFormula
+import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.looking
 import com.alezenonos.nestbaby.logbook.stepAmount
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
@@ -113,6 +116,16 @@ internal fun <T> Choices(
         }
     }
 }
+
+/** [Choices] a parent may skip: nothing is picked at first, and tapping the picked one clears it. */
+@Composable
+internal fun <T : Any> OptionalChoices(
+    options: List<Pair<T, String>>,
+    selected: T?,
+    onSelect: (T?) -> Unit,
+) = Choices(options, selected) { tapped -> onSelect(tapped.takeIf { it != selected }) }
+
+internal fun String.capitalised() = replaceFirstChar { it.uppercase() }
 
 /** A big value between − and + buttons, as on the bottle form. */
 @Composable
@@ -223,7 +236,10 @@ internal fun BottleScreen(
     }
 }
 
-/** Logs a nappy in as few as three taps: open, pick, save. With [initial] it edits that nappy. */
+/**
+ * Logs a nappy in as few as three taps: open, pick, save. A dirty one also offers its texture and colour,
+ * which can be skipped. With [initial] it edits that nappy.
+ */
 @Composable
 internal fun NappyScreen(
     initial: Entry.Nappy?,
@@ -232,12 +248,14 @@ internal fun NappyScreen(
     onSave: (Entry.Nappy) -> Unit,
 ) {
     var kind by rememberSaveable { mutableStateOf(initial?.kind) }
+    var texture by rememberSaveable { mutableStateOf(initial?.texture) }
+    var colour by rememberSaveable { mutableStateOf(initial?.colour) }
     var rash by rememberSaveable { mutableStateOf(initial?.rash ?: false) }
     var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
     val save = { picked: NappyKind ->
         val nappy = initial ?: Entry.Nappy(at, YOU, picked, rash)
-        onSave(nappy.copy(at = at, kind = picked, rash = rash, note = note))
+        onSave(nappy.copy(at = at, kind = picked, rash = rash, note = note).looking(texture, colour))
     }
     FormScreen(
         if (initial == null) "Nappy" else "Edit nappy",
@@ -246,6 +264,12 @@ internal fun NappyScreen(
     ) {
         SectionLabel("What was in it")
         Choices(NappyKind.entries.map { it to it.shortLabel }, kind) { kind = it }
+        if (kind?.isDirty == true) {
+            SectionLabel("Texture (optional)")
+            OptionalChoices(Texture.entries.map { it to it.label.capitalised() }, texture) { texture = it }
+            SectionLabel("Colour (optional)")
+            OptionalChoices(Colour.entries.map { it to it.label.capitalised() }, colour) { colour = it }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Nappy rash", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Switch(checked = rash, onCheckedChange = { rash = it })
@@ -261,7 +285,7 @@ internal fun NappyScreen(
 }
 
 private val NappyKind.shortLabel
-    get() = if (this == NappyKind.BOTH) "Both" else label.replaceFirstChar { it.uppercase() }
+    get() = if (this == NappyKind.BOTH) "Both" else label.capitalised()
 
 /** A breastfeed side being timed ([side]), and when the feed it belongs to [began]: its first side's start. */
 internal data class OpenFeed(
