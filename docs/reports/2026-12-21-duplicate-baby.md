@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review, CI and the live migration) |
-| Related | Branch `claude/project-thread-2sz8wi` |
+| Related | Pull request 86, branch `feat/delete-empty-family`, on top of pull request 83 |
 
 ## Task
 
@@ -29,7 +29,7 @@ If both parents create the baby's profile before either invites the other, there
 
 ## What was done
 
-- `supabase/migrations/20261221210000_delete_empty_family.sql`: the function `delete_family()`.
+- `supabase/migrations/20261221213000_delete_empty_family.sql`: the function `delete_family()`.
 - The Family tab offers "Made by mistake? Delete this family" to an owner who is alone with nothing logged, and asks before doing it.
 - The "You're in" screen says only one parent creates the profile.
 - Schema tests in `supabase/tests/delete_family.test.sql`; README and the accounts design updated.
