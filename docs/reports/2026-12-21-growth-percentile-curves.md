@@ -32,7 +32,7 @@ PR #85 added the measurements and the line. The curves differ for girls and boys
 - `res/raw/growth_standard.csv`: the extract, with its source and date in its first lines.
 - `logbook/GrowthCurves.kt`: reads the table, cuts curves to the chart, saves the pick (`CurveChoice`).
 - `ui/GrowthChart.kt`, `ui/GrowthScreens.kt`: the curves, the pick, how to read them and the source.
-- `supabase/migrations/20261221220000_child_sex.sql`: an optional `sex` on the baby. **Not applied to the live server.** `SyncedTables`, `Backend` and `FamilyView` carry it.
+- `supabase/migrations/20261221220000_child_sex.sql`: an optional `sex` on the baby. Applied to the live server by the owner on 2026-12-21. `SyncedTables`, `Backend` and `FamilyView` carry it.
 
 ## Verification / evidence
 
@@ -46,14 +46,15 @@ PR #85 added the measurements and the line. The curves differ for girls and boys
 | A refused pick is reported to the parent | `RefusalsTest`, seen failing first | the usual "couldn't be saved" message | as expected | ISOLATED | PASS |
 | Screens look right | two new screenshots, looked at | five curves, numbers readable, source shown | as expected | ISOLATED | PASS |
 | Whole suite | `scripts/local-ci.sh` | all green | see the pull request comment | ISOLATED | see PR |
+| The live server has the optional `sex`, girl or boy only | read-only query of its columns and checks, 2026-12-21 | as in the migration | as in the migration, recorded in its migration list | DEPLOYED | PASS |
 | The pick reaches the other phone | not covered by the two-phone tests | arrives | not run | DEPLOYED | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
-- **Apply the migration to the live server before a build with this change reaches a phone.** Without the column, a phone that picks Girl or Boy keeps retrying that change, and nothing logged after it uploads until the migration is applied (nothing is lost).
 - Before a paid or promoted release: written permission from the publisher.
 - Step 3: growth rows from an imported file.
 
 ## Change log
 
 - 2026-12-21: created.
+- 2026-12-21: the migration is live; merged with main.
