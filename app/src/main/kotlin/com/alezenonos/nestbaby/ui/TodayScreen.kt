@@ -235,7 +235,7 @@ private fun androidx.compose.foundation.layout.RowScope.StatCard(
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconTile(icon, tint, size = 32.dp)
-                Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(label, fontWeight = FontWeight.SemiBold, maxLines = 1, autoSize = fitOnOneLine(14.sp))
             }
             Text(count.toString(), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text(detail, fontSize = 13.sp, color = Muted, lineHeight = 18.sp, minLines = 2)

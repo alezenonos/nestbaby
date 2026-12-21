@@ -110,9 +110,10 @@ private fun androidx.compose.foundation.layout.RowScope.KindButton(
             IconTile(kind.icon, kind.tint)
             Text(
                 kind.label,
-                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 15.sp,
+                maxLines = 1,
+                autoSize = fitOnOneLine(13.sp),
             )
         }
     }
