@@ -23,6 +23,8 @@ internal fun messageFor(result: FamilyResult): String? =
         FamilyResult.NOT_OWNER -> "Only the parent who created the family can make an invite code."
         FamilyResult.TWO_PARENTS -> "This family already has two parents."
         FamilyResult.NEEDS_RELATIONSHIP -> "Say who you are to the baby."
+        FamilyResult.NOT_EMPTY ->
+            "Something is logged in this family or someone else is in it, so it was not deleted."
         FamilyResult.OFFLINE -> "You need a connection for this. Check it and try again."
         FamilyResult.FAILED -> "Something went wrong. Please try again."
     }

@@ -16,7 +16,8 @@ class FamilyTab(
 )
 
 /**
- * Ending a membership: the owner removes the member with a user id, a parent or guest leaves.
+ * Ending a membership: the owner removes the member with a user id, a parent or guest leaves, or the
+ * owner deletes a family that is still empty ([onDelete], null when they cannot).
  * [message] is the line after one failed; [busy] while the server is asked.
  */
 class Membership(
@@ -24,6 +25,7 @@ class Membership(
     val onLeave: () -> Unit = {},
     val message: String? = null,
     val busy: Boolean = false,
+    val onDelete: (() -> Unit)? = null,
 )
 
 /** What the owner can do about invites: open the screen for the other parent or for a guest. */

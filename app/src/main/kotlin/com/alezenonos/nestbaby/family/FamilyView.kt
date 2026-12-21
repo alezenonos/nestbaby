@@ -66,6 +66,15 @@ data class FamilyView(
     val canInviteParent get() = members.count { !it.isGuest } < MAX_PARENTS
 
     /**
+     * Whether the signed-in member can delete the family: its owner, alone in it, with none of its
+     * [entries] or [memories] on the phone. The server checks again.
+     */
+    fun canDelete(
+        entries: Int,
+        memories: Int,
+    ) = isOwner && members.size == 1 && entries == 0 && memories == 0
+
+    /**
      * The display name of the member with [userId]; "Someone" for one no longer in the family. A
      * guest's phone holds no name but their own, so everyone else reads "Family".
      */

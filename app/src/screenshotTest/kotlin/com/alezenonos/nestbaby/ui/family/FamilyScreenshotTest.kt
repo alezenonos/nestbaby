@@ -107,6 +107,15 @@ fun FamilyTabOwnerScreenshot() = NestBabyTheme { FamilyScreen(tab("alex")) }
 fun FamilyTabOneParentScreenshot() = NestBabyTheme { FamilyScreen(tab("alex", others = emptyList())) }
 
 @PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000)
+@Composable
+fun FamilyTabEmptyFamilyScreenshot() =
+    NestBabyTheme {
+        val empty = Membership(onDelete = {})
+        FamilyScreen(FamilyTab(view("alex", emptyList()), Invites({}, {}), {}, membership = empty))
+    }
+
+@PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun FamilyTabWithGuestScreenshot() = NestBabyTheme { FamilyScreen(tab("alex", others = listOf(sam, maria))) }
