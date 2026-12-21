@@ -17,6 +17,15 @@ fun parseAmount(typed: String): String? {
     return amount.takeIf { BigDecimal(it).signum() > 0 }
 }
 
+/**
+ * The amount to save for an edited dose, or null when [typed] cannot be saved. It may stay blank only when it
+ * was blank [before], as in a record brought in without a dose: no parent has to make one up.
+ */
+fun editedAmount(
+    typed: String,
+    before: String?,
+): String? = parseAmount(typed) ?: "".takeIf { typed.isBlank() && before == "" }
+
 /** Where the temperature stepper starts: 37.0 °C, in tenths of a degree. */
 const val START_TENTHS = 370
 

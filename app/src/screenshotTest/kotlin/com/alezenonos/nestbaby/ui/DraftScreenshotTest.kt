@@ -174,6 +174,14 @@ fun MedicineFilledScreenshot() =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
+fun MedicineWithoutDoseScreenshot() =
+    NestBabyTheme {
+        MedicineScreen(Entry.Medicine(now, "Another app", "Vitamin D", "", DoseUnit.ML), now, emptyList(), {}) {}
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
 fun TemperatureScreenshot() = NestBabyTheme { TemperatureScreen(null, now, {}) {} }
 
 @PreviewTest

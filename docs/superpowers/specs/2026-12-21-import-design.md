@@ -112,6 +112,11 @@ a database without it cannot upload an import.
 - Events logged in both apps on the same days appear twice.
 - A row corrected in the other app after it was imported keeps its first version here, and a row
   deleted there stays here. Told to the human partner 2026-12-21.
+- A file with records of more than one baby is refused: a family has one baby here, and the records
+  would mix.
+- If both parents bring in the same file before their phones have synced, the records belong to the
+  import that reached the server first, and undoing the other one hides nothing. If that first import
+  was undone, the records hide on both phones; choosing the file again brings them back.
 - Recognising rows across two exports relies on the other app keeping its row ids; checked with one
   real export only.
 

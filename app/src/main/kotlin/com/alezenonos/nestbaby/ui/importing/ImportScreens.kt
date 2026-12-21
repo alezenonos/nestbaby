@@ -234,6 +234,7 @@ private fun Counts(
 @Composable
 private fun Done(done: ImportStep.Done) {
     Text(doneText(done), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 32.dp))
+    if (done.added + done.broughtBack == 0) return
     Text(
         "You can see them in the Timeline and in Memories now. They are sent to your family's other phones while " +
             "the app is open and online, which can take a few minutes.",

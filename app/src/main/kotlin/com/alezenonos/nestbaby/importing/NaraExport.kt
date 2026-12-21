@@ -25,10 +25,12 @@ fun readNaraExport(csv: String): ImportResult {
     val memories = mutableListOf<ImportedMemory>()
     val setAside = mutableListOf<SetAsideRow>()
     val skipped = mutableListOf<SkippedRow>()
+    val babies = mutableSetOf<String>()
 
     for (values in rows.drop(1)) {
         if (values.all { it.isEmpty() }) continue
         val row = Row(header.zip(values).toMap())
+        row["_profileKey"]?.let(babies::add)
         try {
             when (val type = row.required("Type")) {
                 "Profile" -> child = row.toChild()
@@ -41,7 +43,7 @@ fun readNaraExport(csv: String): ImportResult {
             skipped += SkippedRow(row.id, e.reason)
         }
     }
-    return ImportResult(child, entries, memories, setAside, skipped)
+    return ImportResult(child, entries, memories, setAside, skipped, babies.size)
 }
 
 private val REQUIRED_COLUMNS =
@@ -79,7 +81,7 @@ internal class Row(
 
     fun required(column: String): String = this[column] ?: throw UnreadableRow("missing $column")
 
-    fun lines(column: String): List<String> = required(column).lines().map { it.trim() }.filter { it.isNotEmpty() }
+    fun lines(column: String): List<String> = required(column).nonBlankLines()
 
     fun number(value: String): Double = value.toDoubleOrNull() ?: throw UnreadableRow("unreadable number $value")
 
@@ -88,6 +90,8 @@ internal class Row(
         what: String,
     ): T = enumValues<T>().firstOrNull { it.name == value } ?: throw UnreadableRow("unknown $what $value")
 }
+
+internal fun String.nonBlankLines(): List<String> = lines().map { it.trim() }.filter { it.isNotEmpty() }
 
 private fun Row.toEntry(details: EntryDetails) =
     ImportedEntry(id, occurredAt, timeZone, required("Created By Caregiver"), this["Note"], this["Photo"], details)

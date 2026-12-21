@@ -48,6 +48,7 @@ class ImportTextTest {
         assertEquals("3 records are back", doneText(ImportStep.Done(0, 3)))
         assertEquals("1 record is back", doneText(ImportStep.Done(0, 1)))
         assertEquals("2 records brought in, 3 records are back", doneText(ImportStep.Done(2, 3)))
+        assertEquals("Everything in this file is already here", doneText(ImportStep.Done(0, 0)))
     }
 
     @Test

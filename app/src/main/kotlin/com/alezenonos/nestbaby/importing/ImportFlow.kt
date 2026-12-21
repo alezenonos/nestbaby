@@ -19,6 +19,7 @@ import java.util.UUID
 import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 
 const val NOT_AN_EXPORT = "That isn't an export file this app can read. Nothing was brought in."
+const val SEVERAL_BABIES = "That file has records of more than one baby. Nothing was brought in."
 const val UNREADABLE = "The file couldn't be opened. Nothing was brought in."
 const val NOT_SAVED = "This phone couldn't save the records. Nothing was brought in; you can try again."
 const val NOT_CHANGED = "This phone couldn't save that. You can try again."
@@ -111,9 +112,13 @@ class ImportFlow(
             val next =
                 try {
                     val file = readNaraExport(open())
-                    val summary = Plan(file, context, table.known(context.familyId)).summary()
-                    if (mine == turn) read = Read(file, context)
-                    ImportState(ImportStep.Summary(summary))
+                    if (file.babies > 1) {
+                        ImportState(message = SEVERAL_BABIES)
+                    } else {
+                        val summary = Plan(file, context, table.known(context.familyId)).summary()
+                        if (mine == turn) read = Read(file, context)
+                        ImportState(ImportStep.Summary(summary))
+                    }
                 } catch (_: IllegalArgumentException) {
                     ImportState(message = NOT_AN_EXPORT)
                 } catch (cancelled: CancellationException) {
@@ -154,8 +159,13 @@ class ImportFlow(
                     // Looked up again: the other parent's import may have arrived since the summary.
                     val plan = Plan(read.file, read.context, table.known(read.context.familyId))
                     val changes = changes(plan, read.context, shown.summary.milk)
-                    table.save(changes)
-                    ImportState(ImportStep.Done(changes.rows.size, plan.comingBack))
+                    // The parent may have signed out meanwhile, which clears this phone.
+                    if (read.context.sameAs(current.value)) {
+                        table.save(changes)
+                        ImportState(ImportStep.Done(changes.rows.size, plan.comingBack))
+                    } else {
+                        ImportState(message = FAMILY_CHANGED)
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (

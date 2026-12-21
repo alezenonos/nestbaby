@@ -37,12 +37,16 @@ class ImportFlowTest {
         val memories = mutableListOf<MemoryRow>()
         var full = false
 
+        /** Holds up looking up the rows here until it is completed. */
+        var gate = CompletableDeferred(Unit)
+
         override fun batches(familyId: String): Flow<List<ImportBatch>> {
             val ofFamily = { all: List<ImportBatch> -> all.filter { it.familyId == familyId } }
             return stored.map(ofFamily)
         }
 
         override suspend fun known(familyId: String): Map<String, String?> {
+            gate.await()
             val undone = stored.value.filter { it.undoneAt != null }.map { it.id }
             val rows = entries.map { it.id to it.importId } + memories.map { it.id to it.importId }
             return rows.associate { (id, importId) -> id to importId.takeIf { it in undone } }
@@ -292,6 +296,27 @@ class ImportFlowTest {
             }
         }
     }
+
+    @Test
+    fun `C5 nothing is saved when the parent signs out while it is being saved`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            table.gate = CompletableDeferred()
+            flow.save()
+            assertEquals(ImportStep.Saving, flow.state.value.step)
+            context.value = null
+            table.gate.complete(Unit)
+            assertEquals(0, table.entries.size)
+            assertEquals(ImportState(ImportStep.Choose, FAMILY_CHANGED), flow.state.value)
+        }
+
+    @Test
+    fun `C5 a file about two babies is refused, as this family has one`() =
+        flowTest { flow ->
+            val twins = listOf("$header,_profileKey", "$vaccine,baby-1", "$first,baby-2")
+            flow.read { twins.joinToString("\n") }
+            assertEquals(ImportState(ImportStep.Choose, SEVERAL_BABIES), flow.state.value)
+        }
 
     @Test
     fun `without a family nothing is read`() =

@@ -16,7 +16,7 @@ import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.START_TENTHS
 import com.alezenonos.nestbaby.logbook.YOU
-import com.alezenonos.nestbaby.logbook.parseAmount
+import com.alezenonos.nestbaby.logbook.editedAmount
 import com.alezenonos.nestbaby.logbook.stepTemperature
 import com.alezenonos.nestbaby.logbook.temperatureText
 import java.time.LocalDateTime
@@ -37,7 +37,7 @@ internal fun MedicineScreen(
     var typed by rememberSaveable { mutableStateOf(initial?.amount.orEmpty()) }
     var unit by rememberSaveable { mutableStateOf(initial?.unit ?: DoseUnit.ML) }
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
-    val amount = parseAmount(typed)
+    val amount = editedAmount(typed, initial?.amount)
     val canSave = name.isNotBlank() && amount != null
     FormScreen(
         if (initial == null) "Medicine" else "Edit medicine",

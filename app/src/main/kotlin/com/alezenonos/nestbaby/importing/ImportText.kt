@@ -46,7 +46,7 @@ fun doneText(done: ImportStep.Done): String =
         "${recordsText(done.added)} brought in".takeIf { done.added > 0 },
         "${recordsText(done.broughtBack)} ${if (done.broughtBack == 1) "is" else "are"} back"
             .takeIf { done.broughtBack > 0 },
-    ).joinToString(", ")
+    ).joinToString(", ").ifEmpty { "Everything in this file is already here" }
 
 /** The largest file read: many years of records, but not a video picked by mistake. */
 const val MAX_FILE_BYTES = 20 * 1024 * 1024
