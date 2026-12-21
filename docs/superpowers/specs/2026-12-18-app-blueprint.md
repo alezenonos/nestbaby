@@ -37,7 +37,7 @@ which already has months of records in another app; the build order follows what
 
 - The detailed design of reminders, import or photos.
 - Visual design: colours, type and spacing are settled on the screens themselves.
-- Anything the scope lists as later or out of scope (sleep, growth, other carers, a second baby).
+- Anything the scope lists as later or out of scope (sleep, other carers, a second baby).
 
 ## Anti-goals
 

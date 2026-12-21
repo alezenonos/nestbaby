@@ -49,6 +49,7 @@ private val kinds =
         Kind("Medicine", R.drawable.ic_medicine, HealthTint, LogChoice.MEDICINE),
         Kind("Temperature", R.drawable.ic_thermometer, HealthTint, LogChoice.TEMPERATURE),
         Kind("Vaccine", R.drawable.ic_vaccine, HealthTint, LogChoice.VACCINE),
+        Kind("Growth", R.drawable.ic_growth, HealthTint, LogChoice.GROWTH),
         Kind("Memory", R.drawable.ic_star, MemoryTint, LogChoice.MEMORY),
     )
 

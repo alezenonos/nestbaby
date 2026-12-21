@@ -120,6 +120,22 @@ class EntryRowsTest {
     }
 
     @Test
+    fun `a growth entry is saved with only what was measured`() {
+        val row = Entry.Growth(twoPm, YOU, grams = 5240, headMm = 385).toRow(me, nicosia)
+        assertEquals("growth", row.type)
+        assertDetails("""{"grams":5240,"head_mm":385}""", row)
+        val all = Entry.Growth(twoPm, YOU, grams = 5240, lengthMm = 580, headMm = 385, id = "e1")
+        assertDetails("""{"grams":5240,"length_mm":580,"head_mm":385}""", all.toRow(me, nicosia))
+        assertEquals(all, all.toRow(me, nicosia).toEntry(me, nicosia))
+    }
+
+    @Test
+    fun `a growth entry with nothing measured cannot be read`() {
+        assertNull(row("growth", "{}").toEntry(me, nicosia))
+        assertNull(row("growth", """{"grams":"heavy"}""").toEntry(me, nicosia))
+    }
+
+    @Test
     fun `a medicine keeps the dose exactly as typed`() {
         val row = Entry.Medicine(twoPm, YOU, "Calpol", "2.5", DoseUnit.ML).toRow(me, nicosia)
         assertEquals("medicine", row.type)

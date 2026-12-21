@@ -21,6 +21,7 @@ internal fun Entry.typeName(): String =
         is Entry.Medicine -> "medicine"
         is Entry.Temperature -> "temperature"
         is Entry.Vaccine -> "vaccine"
+        is Entry.Growth -> "growth"
     }
 
 internal fun Entry.details(): JsonObject =
@@ -53,6 +54,7 @@ internal fun Entry.details(): JsonObject =
             }
             is Entry.Temperature -> put("tenths", entry.tenths)
             is Entry.Vaccine -> put("name", entry.name)
+            is Entry.Growth -> putMeasured(entry)
         }
     }
 
@@ -88,6 +90,7 @@ internal fun JsonObject.toEntryOrNull(
         }
         "temperature" -> Entry.Temperature(s.at, s.by, int("tenths"), s.id, s.changedBy)
         "vaccine" -> Entry.Vaccine(s.at, s.by, text("name"), s.id, s.changedBy)
+        "growth" -> toGrowth(s)
         else -> null
     }
 
