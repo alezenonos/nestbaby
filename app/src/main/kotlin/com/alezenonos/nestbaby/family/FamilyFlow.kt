@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val NEED_NAME = "Enter your baby's name."
-private const val NEED_DATE = "Enter the birth date as day-month-year, like 05-11-2026. It can't be in the future."
+private const val NEED_DATE = "Pick the birth date. It can't be in the future."
 private const val BAD_CODE = "This code doesn't work. Ask for a new one."
 private const val IN_FAMILY = "You are already in a family."
 
@@ -78,12 +78,12 @@ data class FamilyState(
  * and message follow (accounts and family design, "What a parent sees").
  *
  * @param scope where the server is asked; it outlives a screen rotation, so a request is not lost.
- * @param today the current date, for the birth date check.
+ * @param today the current date, which a birth date cannot be after.
  */
 class FamilyFlow(
     private val service: FamilyService,
     private val scope: CoroutineScope,
-    private val today: () -> LocalDate,
+    val today: () -> LocalDate,
 ) {
     private val states = MutableStateFlow(FamilyState(FamilyStep.Choice))
     val state: StateFlow<FamilyState> = states
@@ -107,15 +107,15 @@ class FamilyFlow(
         if (!now.busy && !now.step.overTabs) show(FamilyStep.Choice)
     }
 
+    /** Creates the family with its baby; [born] is null until the parent has picked the birth date. */
     fun saveProfile(
         name: String,
-        birthDate: String,
+        born: LocalDate?,
     ) {
         val cleanName = cleanBabyName(name)
-        val born = parseBirthDate(birthDate, today())
         when {
             cleanName == null -> say(NEED_NAME)
-            born == null -> say(NEED_DATE)
+            born == null || born.isAfter(today()) -> say(NEED_DATE)
             else ->
                 ask({ createFamily(cleanName, born) }) { answer ->
                     val familyId = answer.value

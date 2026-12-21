@@ -57,6 +57,7 @@ class FamilyFlowTest {
     private val today = LocalDate.of(2026, 12, 19)
     private val flow = FamilyFlow(service, CoroutineScope(UnconfinedTestDispatcher())) { today }
     private val state get() = flow.state.value
+    private val born = LocalDate.of(2026, 11, 5)
 
     @Test
     fun `starts on the choice with no message`() {
@@ -67,7 +68,7 @@ class FamilyFlowTest {
     fun `saving the baby's profile sends cleaned details and moves to the invite screen`() {
         service.next = FamilyAnswer(FamilyResult.DONE, "fam-1")
         flow.show(FamilyStep.Profile)
-        flow.saveProfile(" Mia ", "05-11-2026")
+        flow.saveProfile(" Mia ", born)
         assertEquals(listOf("createFamily Mia 2026-11-05"), service.calls)
         assertEquals(FamilyState(FamilyStep.Invite("fam-1", code = null, firstTime = true)), state)
     }
@@ -75,25 +76,34 @@ class FamilyFlowTest {
     @Test
     fun `a missing baby name is said without asking the server`() {
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("  ", "05-11-2026")
+        flow.saveProfile("  ", born)
         assertEquals(FamilyState(FamilyStep.Profile, "Enter your baby's name."), state)
         assertTrue(service.calls.isEmpty())
     }
 
     @Test
-    fun `a birth date that is wrong or in the future is said without asking the server`() {
+    fun `a birth date not picked yet is said without asking the server`() {
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", "20-12-2026")
-        val message = "Enter the birth date as day-month-year, like 05-11-2026. It can't be in the future."
-        assertEquals(FamilyState(FamilyStep.Profile, message), state)
+        flow.saveProfile("Mia", null)
+        assertEquals(FamilyState(FamilyStep.Profile, "Pick the birth date. It can't be in the future."), state)
         assertTrue(service.calls.isEmpty())
+    }
+
+    @Test
+    fun `a birth date can be today but not later`() {
+        flow.show(FamilyStep.Profile)
+        flow.saveProfile("Mia", today.plusDays(1))
+        assertEquals(FamilyState(FamilyStep.Profile, "Pick the birth date. It can't be in the future."), state)
+        assertTrue(service.calls.isEmpty())
+        flow.saveProfile("Mia", today)
+        assertEquals(listOf("createFamily Mia 2026-12-19"), service.calls)
     }
 
     @Test
     fun `a parent already in a family is told so when saving a profile`() {
         service.next = FamilyAnswer(FamilyResult.ALREADY_IN_FAMILY)
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", "05-11-2026")
+        flow.saveProfile("Mia", born)
         assertEquals(FamilyState(FamilyStep.Profile, "You are already in a family."), state)
     }
 
@@ -101,7 +111,7 @@ class FamilyFlowTest {
     fun `saving a profile offline says a connection is needed`() {
         service.next = FamilyAnswer(FamilyResult.OFFLINE)
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", "05-11-2026")
+        flow.saveProfile("Mia", born)
         assertEquals(FamilyState(FamilyStep.Profile, "You need a connection for this. Check it and try again."), state)
     }
 
@@ -373,7 +383,7 @@ class FamilyFlowTest {
         service.hold = hold
         service.next = FamilyAnswer(FamilyResult.DONE, "fam-1")
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", "05-11-2026")
+        flow.saveProfile("Mia", born)
         // The phone can receive the new family before the server's answer to creating it.
         flow.tabsShowing()
         hold.complete(Unit)

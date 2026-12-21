@@ -35,7 +35,7 @@ internal fun FamilyHost(
             )
         FamilyStep.Profile -> {
             BackHandler(onBack = toChoice)
-            BabyProfileScreen(status, onBack = toChoice) { name, born -> flow.saveProfile(name, born) }
+            BabyProfileScreen(status, flow.today(), onBack = toChoice) { name, born -> flow.saveProfile(name, born) }
         }
         FamilyStep.Join -> {
             BackHandler(onBack = toChoice)
