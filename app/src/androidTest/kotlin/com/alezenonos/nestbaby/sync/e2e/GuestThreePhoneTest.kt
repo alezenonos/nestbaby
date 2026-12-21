@@ -106,6 +106,12 @@ class GuestThreePhoneTest {
                 phoneC.database.disconnectAndClear()
                 phoneA.family.cancelInvite(familyId)
                 phoneA.family.removeMember(phoneC.userId())
+                // A write a failed test left waiting on the owner's phone would upload in a later test,
+                // when its id is forgotten: deleting it there and draining the queue sends the delete.
+                writtenEntries.forEach { phoneA.database.execute("DELETE FROM entry WHERE id = ?", listOf(it)) }
+                writtenMemories.forEach { phoneA.database.execute("DELETE FROM memory WHERE id = ?", listOf(it)) }
+                phoneA.connect()
+                waitFor("phone A to upload its clean-up") { phoneA.pendingCount().takeIf { it == 0 } }
                 if (writtenEntries.isNotEmpty()) {
                     phoneA.client.postgrest
                         .from("entry")

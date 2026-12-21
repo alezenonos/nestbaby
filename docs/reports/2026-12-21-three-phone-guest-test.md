@@ -6,8 +6,8 @@
 | Last edited | 2026-12-21 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (the test has not run yet: it runs on GitHub only) |
-| Related | Guest accounts design, step 4; branch `claude/project-thread-m1ab4b` |
+| Status | In progress (awaiting review) |
+| Related | PR #82; guest accounts design, step 4; branch `claude/project-thread-m1ab4b` |
 
 ## Task
 
@@ -57,12 +57,17 @@ The two-phone test could not do it because both its accounts are parents of the 
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | The test compiles and meets the style rules | `./gradlew :app:compileDebugAndroidTestKotlin :app:ktlintCheck :app:detekt :app:detektDebugAndroidTest` | no errors | no errors | STATIC | PASS |
-| The other suites still pass | `scripts/local-ci.sh` | all green or skipped with a reason | see the table on the pull request | ISOLATED, INTEGRATED | see the pull request |
-| A guest's phone gets the log but no memory or other member (C2) | hand-started CI run on the branch, job "Two-phone sync (real backend)" | test passes | not run yet | DEPLOYED | NOT_ASSESSED |
-| Removing a guest empties their phone and keeps their entries (C7) | same run | test passes | not run yet | DEPLOYED | NOT_ASSESSED |
-| A removed guest's unsent entry arrives (C4) | same run | test passes | not run yet | DEPLOYED | NOT_ASSESSED |
+| The other suites still pass | `scripts/local-ci.sh` | all green or skipped with a reason | every suite it can run passed (table on the pull request) | ISOLATED, INTEGRATED | PASS |
+| The tests leave nothing behind | query of the live backend after the run | no entry, memory or active guest from the run | none found | DEPLOYED | PASS |
+| The clean-up after a failed test | a failing run | nothing left behind | no test failed, so not exercised; the automated review's finding (the owner's phone could keep an unsent test write) is fixed by draining that phone first | STATIC | NOT_ASSESSED |
+| A guest's phone gets the log but no memory or other member (C2) | hand-started CI run 50875227079 on commit 4bb0066, job "Two-phone sync (real backend)" | test passes | job passed; afterwards the live backend holds the guest's membership as "guest, grandmother, removed" (last removed 19:02 UTC) | DEPLOYED | PASS |
+| Removing a guest empties their phone and keeps their entries (C7) | same run | test passes | job passed | DEPLOYED | PASS |
+| A removed guest's unsent entry arrives (C4) | same run | test passes | job passed | DEPLOYED | PASS |
 
 ## Outstanding / next steps
+
+- The job's log does not list single tests, so "the three tests passed" rests on the job passing
+  with all three in its package and on the guest's membership row the run left on the backend.
 
 - Not covered by this test: a guest leaving by themselves, removing a parent, a guest who chooses
   who they are, the notice the owner gets, and the guest's screens on a device.
