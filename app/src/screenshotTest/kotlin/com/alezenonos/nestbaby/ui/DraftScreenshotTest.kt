@@ -5,8 +5,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
+import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
+import com.alezenonos.nestbaby.logbook.MemoryStore
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
@@ -22,16 +24,17 @@ private val now = LocalDateTime.of(2026, 12, 18, 16, 5)
 
 /**
  * The draft on [tab], over the sample entries and any [timed] breastfeeds still running; with [sync], as a
- * phone that syncs would show it.
+ * phone that syncs would show it; with [memories], over a family's own memories instead of the samples.
  */
 @Composable
 private fun App(
     tab: Tab,
     vararg timed: Entry.Breastfeed,
     sync: SyncLabel? = null,
+    memories: MemoryStore? = null,
 ) {
     val book = timed.fold(sampleLogbook(now)) { book, feed -> book.add(feed) }
-    val logging = Logging(InMemoryEntryStore(book), sync = sync?.let { MutableStateFlow(it) })
+    val logging = Logging(InMemoryEntryStore(book), sync = sync?.let { MutableStateFlow(it) }, memories = memories)
     NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, start = Start(tab), logging = logging) }
 }
 
@@ -209,3 +212,15 @@ fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, {}, {})
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, {}, {}, startAsking = true) }
+
+/** Issue #48: a signed-in family with no memories yet sees none, not the draft's sample memories. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MemoriesOfAFamilyWithNoneScreenshot() = App(Tab.MEMORIES, memories = InMemoryMemoryStore(emptyList()))
+
+/** Issue #48: Today's Memories card counts the family's own memories: none yet. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayOfAFamilyWithNoMemoriesScreenshot() = App(Tab.TODAY, memories = InMemoryMemoryStore(emptyList()))
