@@ -17,7 +17,9 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * Uploads queued changes as the signed-in parent, so the backend's access rules apply. A change the
  * backend refuses for good is dropped and reported; anything else stays queued and is retried.
- * Dropping it lets the next download put the server's version back on the phone.
+ * Dropping it lets the next download put the server's version back on the phone. A new row the
+ * access rules refuse is first sent once more as a plain insert, which a member whose membership
+ * has ended may still make for what they logged before it ended.
  */
 class ReportingUploader(
     client: SupabaseClient,
@@ -28,9 +30,28 @@ class ReportingUploader(
         val table = supabaseClient.from(entry.table)
         val values = UploadValues.forServer(entry.table, entry.opData?.jsonValues ?: JsonObject(emptyMap()))
         when (entry.op) {
-            UpdateType.PUT -> table.upsert(JsonObject(values + ("id" to JsonPrimitive(entry.id))))
+            UpdateType.PUT -> {
+                val row = JsonObject(values + ("id" to JsonPrimitive(entry.id)))
+                try {
+                    table.upsert(row)
+                } catch (refused: PostgrestRestException) {
+                    if (!UploadFailure.worthPlainInsert(refused.code)) throw refused
+                    insertOnce(entry.table, row)
+                }
+            }
             UpdateType.PATCH -> table.update(values) { filter { eq("id", entry.id) } }
             UpdateType.DELETE -> table.delete { filter { eq("id", entry.id) } }
+        }
+    }
+
+    private suspend fun insertOnce(
+        table: String,
+        row: JsonObject,
+    ) {
+        try {
+            supabaseClient.from(table).insert(row)
+        } catch (refused: PostgrestRestException) {
+            if (!UploadFailure.alreadyStored(refused.code)) throw refused
         }
     }
 

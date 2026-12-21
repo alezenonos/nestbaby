@@ -86,7 +86,10 @@ insert into guests.vars values
   ('child',       'cccccccc-0000-4000-8000-000000000001'),
   ('entry_alice', 'cccccccc-0000-4000-8000-000000000002'),
   ('memory',      'cccccccc-0000-4000-8000-000000000003'),
-  ('entry_gina',  'cccccccc-0000-4000-8000-000000000004');
+  ('entry_gina',  'cccccccc-0000-4000-8000-000000000004'),
+  ('entry_unsent', 'cccccccc-0000-4000-8000-000000000005'),
+  ('entry_left',  'cccccccc-0000-4000-8000-000000000006'),
+  ('entry_named', 'cccccccc-0000-4000-8000-000000000007');
 
 -- How many rows of each synced table the signed-in user can read, as "family member child entry
 -- memory".
@@ -316,6 +319,11 @@ select guests.fails_with(
 
 -- Removing a member -------------------------------------------------------------------------
 
+-- gina and dan joined a day ago, so that an entry can fall between their joining and their going.
+reset role;
+update public.family_member set joined_at = now() - interval '1 day' where user_id = :'gina';
+set role authenticated;
+
 select guests.sign_in(:'alice');
 select guests.fails_with(
   format('select public.remove_member(%L)', :'alice'),
@@ -341,7 +349,51 @@ select guests.fails_with(
   format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
             details, author_id) values (gen_random_uuid(), %L, %L, 'nappy', now(),
             'Europe/Nicosia', '{}', %L)$$, guests.v('family'), guests.v('child'), :'gina'),
-  '42501', 'C2 a removed guest cannot log');
+  '42501', 'C2 a removed guest cannot log an entry timed after they were removed');
+-- What the guest's phone had not sent when they were removed still arrives: "what they logged
+-- stays". An insert-or-update needs to read the row, which a former member may not, so the phone
+-- sends it again as a plain insert when the first is refused.
+select guests.fails_with(
+  format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
+            details, author_id) values (%L, %L, %L, 'nappy', now() - interval '1 hour',
+            'Europe/Nicosia', '{}', %L) on conflict (id) do update set details = excluded.details$$,
+         guests.v('entry_unsent'), guests.v('family'), guests.v('child'), :'gina'),
+  '42501', 'C2 a removed guest cannot send an insert-or-update, which would read the entry');
+select guests.fails_with(
+  format($$insert into public.memory (id, family_id, child_id, title, occurred_on, author_id)
+            values (gen_random_uuid(), %L, %L, 'x', current_date - 1, %L)$$,
+         guests.v('family'), guests.v('child'), :'gina'),
+  '42501', 'C2 a removed guest still cannot write a memory');
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id)
+values (guests.v('entry_unsent')::uuid, guests.v('family')::uuid, guests.v('child')::uuid, 'nappy',
+        now() - interval '1 hour', 'Europe/Nicosia', '{"wet": true}', :'gina');
+select guests.fails_with(
+  format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
+            details, author_id) values (gen_random_uuid(), %L, %L, 'nappy',
+            now() - interval '2 days', 'Europe/Nicosia', '{}', %L)$$,
+         guests.v('family'), guests.v('child'), :'gina'),
+  '42501', 'C2 a removed guest cannot send an entry timed before they joined');
+-- Sent under another member's name, it is stored under the sender's own, as for any member.
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id)
+values (guests.v('entry_named')::uuid, guests.v('family')::uuid, guests.v('child')::uuid, 'nappy',
+        now() - interval '2 hours', 'Europe/Nicosia', '{}', :'alice');
+select guests.check(guests.sees() = '0 0 0 0 0', 'C2 a removed guest still sees nothing after sending it');
+select guests.sign_in(:'alice');
+select guests.check(
+  (select author_id = :'gina' and details = '{"wet": true}' from public.entry
+    where id = guests.v('entry_unsent')::uuid),
+  'C4 an entry a removed guest logged before they were removed still reaches the family');
+select guests.check(
+  (select author_id = :'gina' from public.entry where id = guests.v('entry_named')::uuid),
+  'C2 a removed guest cannot send an earlier entry under another member''s name');
+select guests.sign_in(:'erin');
+select guests.fails_with(
+  format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
+            details, author_id) values (gen_random_uuid(), %L, %L, 'nappy',
+            now() - interval '1 hour', 'Europe/Nicosia', '{}', %L)$$,
+         guests.v('family'), guests.v('child'), :'erin'),
+  '42501', 'C2 someone who was never in the family cannot send it an earlier entry');
+select guests.sign_in(:'gina');
 select guests.changes_nothing(
   format($$update public.entry set details = '{}' where id = %L$$, guests.v('entry_gina')),
   'C2 a removed guest cannot change even their own entry');
@@ -411,9 +463,20 @@ select guests.fails_with('select public.leave_family()', 'P0001',
 
 select guests.sign_in(:'dan');
 select public.accept_invitation(guests.v('code_dan'), 'Dan', 'day_carer');
-select guests.check(guests.sees() = '1 1 1 2 0', 'a second guest joins: guests are not limited');
+select guests.check(guests.sees() = '1 1 1 4 0', 'a second guest joins: guests are not limited');
+reset role;
+update public.family_member set joined_at = now() - interval '1 day' where user_id = :'dan';
+set role authenticated;
 select public.leave_family();
 select guests.check(guests.sees() = '0 0 0 0 0', 'a guest who left sees nothing');
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id)
+values (guests.v('entry_left')::uuid, guests.v('family')::uuid, guests.v('child')::uuid, 'nappy',
+        now() - interval '1 hour', 'Europe/Nicosia', '{}', :'dan');
+select guests.fails_with(
+  format($$insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone,
+            details, author_id) values (gen_random_uuid(), %L, %L, 'nappy', now(),
+            'Europe/Nicosia', '{}', %L)$$, guests.v('family'), guests.v('child'), :'dan'),
+  '42501', 'C2 a guest who left cannot log an entry timed after they left');
 
 select guests.sign_in(:'bob');
 select public.leave_family();
@@ -432,7 +495,8 @@ select guests.check(
   (select role = 'parent' and relationship is null from public.family_member
     where user_id = :'frank'),
   'a parent code makes a parent, whatever relationship is sent with it');
-select guests.check(guests.sees() = '1 5 1 2 1', 'the new parent sees everything, members who left included');
+select guests.check(guests.sees() = '1 5 1 5 1',
+  'the new parent sees everything: members who left, and the three entries their phones sent late');
 
 -- Signed-out users --------------------------------------------------------------------------
 

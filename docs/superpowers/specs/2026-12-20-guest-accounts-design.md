@@ -35,7 +35,8 @@ membership ends: the owner removes someone, or someone leaves.
 
 - A guest code that can make a parent, or a parent code that can make a guest.
 - Another member's name stored on a guest's phone, even if the screen would hide it.
-- A removed member who keeps reading or writing once their phone is online again.
+- A removed member who keeps reading once their phone is online again, or writes anything but an
+  entry of their own from the time they were a member.
 
 ## Who can do what
 
@@ -72,7 +73,10 @@ membership ends: the owner removes someone, or someone leaves.
 - **Removing.** The owner removes any member but themselves. The membership is kept and marked
   removed, so the member's entries stay, with their name, for the parents.
 - **Leaving.** Any member but the owner leaves by themselves, with the same result.
-- **After removal.** The server refuses the removed member's reads and writes at once. Their phone
+- **After removal.** The server refuses the removed member's reads and writes at once, with one
+  exception so that what they logged stays: an entry of their own that happened while they
+  were a member, which their phone had not sent yet, is still accepted. The membership records
+  when it ended. They cannot change or delete anything, and a memory is not accepted. Their phone
   stops receiving the family's data the next time it is online; a phone that stays offline keeps the
   copy it already has until then.
 - **Coming back.** A removed member can join again with a new code and takes the role of that code.
