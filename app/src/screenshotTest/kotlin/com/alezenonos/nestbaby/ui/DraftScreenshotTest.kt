@@ -80,6 +80,12 @@ fun FamilyScreenshot() = App(Tab.FAMILY)
 @Composable
 fun LogSheetScreenshot() = NestBabyTheme { LogSheetContent {} }
 
+// A phone held sideways: the choices below the first row are reached by scrolling (issue #72).
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 844, heightDp = 390)
+@Composable
+fun LogSheetLandscapeScreenshot() = NestBabyTheme { LogSheetContent {} }
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
