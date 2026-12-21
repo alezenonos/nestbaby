@@ -78,6 +78,11 @@ class TwoPhoneSyncTest {
     private lateinit var familyId: String
     private lateinit var childId: String
 
+    // What each test writes to the live test family, removed from the server after the test even when it
+    // fails part-way, so no test entry is left for the people who use that family (issue #76).
+    private val writtenEntries = mutableListOf<String>()
+    private val writtenMemories = mutableListOf<String>()
+
     @Before
     fun signInBothPhones() =
         runBlocking<Unit> {
@@ -114,15 +119,52 @@ class TwoPhoneSyncTest {
     @After
     fun tearDown() =
         runBlocking<Unit> {
-            scope.cancel()
-            phoneA.database.close()
-            phoneB.database.close()
+            try {
+                try {
+                    removeFromThePhones()
+                } finally {
+                    removeFromTheServer()
+                }
+            } finally {
+                scope.cancel()
+                phoneA.database.close()
+                phoneB.database.close()
+            }
         }
+
+    // First on each phone: a write that a failed test left in a phone's upload queue (phone A offline,
+    // say) would otherwise upload after the clean-up, when no record of its id is left. Deleting it on
+    // the phone and draining the queue sends the delete instead. C7 signs phone A out, which clears it.
+    private suspend fun removeFromThePhones() {
+        if (writtenEntries.isEmpty() && writtenMemories.isEmpty()) return
+        for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+            if (phone.client.auth.currentSessionOrNull() == null) continue
+            writtenEntries.forEach { phone.database.execute("DELETE FROM entry WHERE id = ?", listOf(it)) }
+            writtenMemories.forEach { phone.database.execute("DELETE FROM memory WHERE id = ?", listOf(it)) }
+            phone.connect()
+            waitFor("phone $name to upload its clean-up") { phone.pendingCount().takeIf { it == 0 } }
+        }
+    }
+
+    // Then on the server, as a backstop, through phone B: it stays signed in in every test. Deleting a
+    // row that is already gone does nothing, and the server keeps a deleted id from coming back.
+    private suspend fun removeFromTheServer() {
+        if (writtenEntries.isNotEmpty()) {
+            phoneB.client.postgrest
+                .from("entry")
+                .delete { filter { isIn("id", writtenEntries) } }
+        }
+        if (writtenMemories.isNotEmpty()) {
+            phoneB.client.postgrest
+                .from("memory")
+                .delete { filter { isIn("id", writtenMemories) } }
+        }
+    }
 
     @Test
     fun `C4_anEntryLoggedOfflineReachesTheOtherPhone`() =
         runBlocking<Unit> {
-            val id = UUID.randomUUID().toString()
+            val id = UUID.randomUUID().toString().also { writtenEntries += it }
             phoneA.disconnect()
             phoneA.logBottle(id)
             delay(OFFLINE_PAUSE)
@@ -138,7 +180,7 @@ class TwoPhoneSyncTest {
     @Test
     fun `C4_aDeleteWinsOverAnEditMadeOffline`() =
         runBlocking<Unit> {
-            val id = UUID.randomUUID().toString()
+            val id = UUID.randomUUID().toString().also { writtenEntries += it }
             phoneA.logBottle(id)
             waitFor("phone B to show the entry") { phoneB.entryCount(id).takeIf { it == 1 } }
 
@@ -157,7 +199,7 @@ class TwoPhoneSyncTest {
     @Test
     fun `C4_aChangeTheServerRefusesIsUndoneAndReported`() =
         runBlocking<Unit> {
-            val id = UUID.randomUUID().toString()
+            val id = UUID.randomUUID().toString().also { writtenEntries += it }
             // The server only accepts the first release's entry types.
             phoneA.database.execute(
                 "INSERT INTO entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id) " +
@@ -175,6 +217,7 @@ class TwoPhoneSyncTest {
     fun `C3_aMedicineLoggedOnOnePhoneShowsOnTheOtherWithItsDose`() =
         runBlocking<Unit> {
             val dose = Entry.Medicine(LocalDateTime.now().withNano(0), YOU, "Calpol test", "2.5", DoseUnit.ML)
+            writtenEntries += dose.id
             phoneA.entryStore().add(dose)
             val onB =
                 waitFor("phone B to show the dose") {
@@ -199,6 +242,7 @@ class TwoPhoneSyncTest {
             val started = LocalDateTime.now().withNano(0).minusMinutes(5)
             // Saved as the timer saves a start; the timer itself would reopen a feed a failed run left open.
             val open = Entry.Breastfeed(started, YOU, Side.LEFT, null)
+            writtenEntries += open.id
             phoneA.entryStore().add(open)
             val onB =
                 waitFor("phone B to show the feed in progress") {
@@ -241,6 +285,7 @@ class TwoPhoneSyncTest {
             val contextB = MutableStateFlow(phoneB.testContext())
             val storeB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
             val memory = Memory("Memory sync test", LocalDate.now(), YOU, "Written on phone A.")
+            writtenMemories += memory.id
             storeA.add(memory)
             val onB = waitFor("phone B to show A's memory") { storeB.memories.value.withId(memory.id) }
             assertEquals(listOf("Parent A", "Written on phone A."), listOf(onB.by, onB.note))
@@ -262,6 +307,7 @@ class TwoPhoneSyncTest {
     fun anEditShowsLastChangedByOnTheOtherPhone() =
         runBlocking<Unit> {
             val vaccine = Entry.Vaccine(LocalDateTime.now().withNano(0), YOU, "Test vaccine")
+            writtenEntries += vaccine.id
             phoneA.entryStore().add(vaccine)
             val onB =
                 waitFor("phone B to show the entry") {
@@ -355,6 +401,7 @@ class TwoPhoneSyncTest {
             val storeA = DatabaseEntryStore(PowerSyncEntryTable(phoneA.database), logA, scope)
             val storeB = DatabaseEntryStore(PowerSyncEntryTable(phoneB.database), logB, scope)
             val entry = Entry.Vaccine(LocalDateTime.now().withNano(0), YOU, "Join journey test")
+            writtenEntries += entry.id
             storeA.add(entry)
             val seen = waitFor("phone B to show A's entry") { storeB.book.value.find(entry.id) }
             assertEquals("Parent A", seen.by)
