@@ -65,6 +65,12 @@ fun TodayStillFeedingScreenshot() =
 @Composable
 fun TimelineScreenshot() = App(Tab.TIMELINE)
 
+// A family with nothing logged yet: the Timeline says so (issue #74).
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TimelineEmptyScreenshot() = NestBabyTheme { TimelineScreen(Logbook(emptyList()), now.toLocalDate()) {} }
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
