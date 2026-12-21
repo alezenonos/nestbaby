@@ -80,6 +80,17 @@ fun FamilyScreenshot() = App(Tab.FAMILY)
 @Composable
 fun LogSheetScreenshot() = NestBabyTheme { LogSheetContent {} }
 
+// The phone's largest font size (200%): labels shrink to stay on one line, whole (issue #73).
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, fontScale = 2f)
+@Composable
+fun LogSheetLargestFontScreenshot() = NestBabyTheme { LogSheetContent {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, fontScale = 2f)
+@Composable
+fun TodayLargestFontScreenshot() = App(Tab.TODAY)
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable

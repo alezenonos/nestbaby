@@ -417,7 +417,7 @@ private fun BottomBar(
                 selected = t == tab,
                 onClick = { onTab(t) },
                 icon = { Icon(painterResource(t.icon), contentDescription = null) },
-                label = { Text(t.label) },
+                label = { Text(t.label, maxLines = 1, autoSize = fitOnOneLine(12.sp)) },
             )
         }
     }
