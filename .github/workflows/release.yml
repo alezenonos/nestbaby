@@ -155,15 +155,18 @@ jobs:
       SYNC_TEST_PASSWORD_A: ${{ secrets.SYNC_TEST_PASSWORD_A }}
       SYNC_TEST_EMAIL_B: ${{ secrets.SYNC_TEST_EMAIL_B }}
       SYNC_TEST_PASSWORD_B: ${{ secrets.SYNC_TEST_PASSWORD_B }}
+      SYNC_TEST_EMAIL_C: ${{ secrets.SYNC_TEST_EMAIL_C }}
+      SYNC_TEST_PASSWORD_C: ${{ secrets.SYNC_TEST_PASSWORD_C }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Unlike CI, a missing secret fails the job: a release needs this test to have run.
       - name: Check the backend secrets
         run: |
           for name in NESTBABY_SUPABASE_URL NESTBABY_SUPABASE_PUBLISHABLE_KEY NESTBABY_POWERSYNC_URL \
-                      SYNC_TEST_EMAIL_A SYNC_TEST_PASSWORD_A SYNC_TEST_EMAIL_B SYNC_TEST_PASSWORD_B; do
+                      SYNC_TEST_EMAIL_A SYNC_TEST_PASSWORD_A SYNC_TEST_EMAIL_B SYNC_TEST_PASSWORD_B \
+                      SYNC_TEST_EMAIL_C SYNC_TEST_PASSWORD_C; do
             if [ -z "${!name}" ]; then
-              echo "::error::Two-phone sync test cannot run: repository secret $name is not set."
+              echo "::error::Two-phone and three-phone tests cannot run: repository secret $name is not set."
               exit 1
             fi
           done
@@ -189,6 +192,8 @@ jobs:
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordA=$SYNC_TEST_PASSWORD_A"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailB=$SYNC_TEST_EMAIL_B"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordB=$SYNC_TEST_PASSWORD_B"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailC=$SYNC_TEST_EMAIL_C"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordC=$SYNC_TEST_PASSWORD_C"
       # The raw results can hold the test accounts' passwords; the summary keeps only test names
       # and outcomes, so only it is uploaded.
       - name: Summarise the results for the gate
