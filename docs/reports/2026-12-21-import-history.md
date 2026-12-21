@@ -6,7 +6,7 @@
 | Last edited | 2026-12-21 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (awaiting review; the live database change is not applied) |
+| Status | In progress (awaiting review) |
 | Related | Design `2026-12-21-import-design.md`; blueprint step 6; branch `claude/project-thread-7svajj` |
 
 ## Task
@@ -62,7 +62,7 @@ memories and no other member's name.
 | Tests catch at least 90% of small code changes | PASS | ISOLATED | PIT test strength 92%, before the last merge of `main` |
 | The screens look as designed | PASS | ISOLATED | Screenshot tests, looked at |
 | The backup still restores every table | PASS | INTEGRATED | `supabase/backup/test.sh` |
-| An import reaches the other phone and its undo hides it there (C5) | NOT_ASSESSED | INTEGRATED | The test is written (`TwoPhoneSyncTest`), but needs the live database change first |
+| An import reaches the other phone, its undo hides it there, and bringing it back shows it again (C5) | PASS | DEPLOYED | `TwoPhoneSyncTest` against the live services, CI run 50902711750. The run before the sync configuration was deployed failed at the undo, as it should |
 | The real export file comes in as expected | NOT_ASSESSED | EXTERNAL | The file was not available here |
 
 The code review found six things. Five are fixed with a test or screenshot: saving after a sign-out,
@@ -72,9 +72,8 @@ the design.
 
 ## Outstanding / next steps
 
-- The live database change, then the new line in the live sync configuration, must be in place before
-  this app version is used: without them an import cannot upload, and the undo does not reach the
-  other phone. The owner decides when.
+- The live database change was applied and the live sync configuration deployed on 2026-12-21, both with
+  the owner's approval, before this change is merged.
 - Growth and sleep rows are counted as left out. Choosing the same file again once the app tracks
   them adds just those.
 - The real export file was not available here. The mapping was checked with made-up rows only; the
