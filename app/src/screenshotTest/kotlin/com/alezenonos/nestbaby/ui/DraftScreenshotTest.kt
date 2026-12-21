@@ -65,6 +65,12 @@ fun TodayStillFeedingScreenshot() =
 @Composable
 fun TimelineScreenshot() = App(Tab.TIMELINE)
 
+// A family with nothing logged yet: the Timeline says so (issue #74).
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TimelineEmptyScreenshot() = NestBabyTheme { TimelineScreen(Logbook(emptyList()), now.toLocalDate()) {} }
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
@@ -79,6 +85,12 @@ fun FamilyScreenshot() = App(Tab.FAMILY)
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun LogSheetScreenshot() = NestBabyTheme { LogSheetContent {} }
+
+// A phone held sideways: the choices below the first row are reached by scrolling (issue #72).
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 844, heightDp = 390)
+@Composable
+fun LogSheetLandscapeScreenshot() = NestBabyTheme { LogSheetContent {} }
 
 // The phone's largest font size (200%): labels shrink to stay on one line, whole (issue #73).
 @PreviewTest
