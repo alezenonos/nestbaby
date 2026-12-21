@@ -17,6 +17,9 @@ import com.android.tools.screenshot.PreviewTest
 import java.time.LocalDate
 
 private val quiet = FormStatus()
+
+// A day in the past, so the picker's ring around the real current day never shows.
+private val today = LocalDate.of(2026, 10, 20)
 private val noActions = InviteActions({}, {}, {})
 
 private val sam = FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17))
@@ -49,16 +52,21 @@ fun ChoiceScreenshot() = NestBabyTheme { ChoiceScreen({}, {}, {}) }
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun BabyProfileScreenshot() = NestBabyTheme { BabyProfileScreen(quiet, {}) { _, _ -> } }
+fun BabyProfileScreenshot() = NestBabyTheme { BabyProfileScreen(quiet, today, {}) { _, _ -> } }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun BabyProfileBadDateScreenshot() =
+fun BabyProfileNoDateScreenshot() =
     NestBabyTheme {
-        val message = "Enter the birth date as day-month-year, like 05-11-2026. It can't be in the future."
-        BabyProfileScreen(FormStatus(message), {}) { _, _ -> }
+        BabyProfileScreen(FormStatus("Pick the birth date. It can't be in the future."), today, {}) { _, _ -> }
     }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BabyProfilePickDateScreenshot() =
+    NestBabyTheme { BabyProfileScreen(quiet, today, {}, startPicking = true) { _, _ -> } }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

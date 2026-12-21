@@ -38,9 +38,9 @@ fun sampleLogbook(now: LocalDateTime): Logbook {
             Entry.Temperature(ago(135), "You", 379),
             Entry.Nappy(ago(215), "Sam", NappyKind.WET, rash = false),
             Entry.Breastfeed(ago(295), "You", Side.LEFT, 14),
-            Entry.Nappy(ago(330), "Sam", NappyKind.DIRTY, rash = false),
+            Entry.Nappy(ago(330), "Sam", NappyKind.DIRTY, rash = false, texture = Texture.MUSHY),
             Entry.Bottle(ago(420), "Sam", 90, Milk.EXPRESSED),
-            Entry.Solids(ago(1310), "Sam", "Pear purée", 20),
+            Entry.Solids(ago(1310), "Sam", "Pear purée", size = Portion.HALF),
         ),
     )
 }

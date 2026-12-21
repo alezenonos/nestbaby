@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,20 +22,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.Relationship
 import com.alezenonos.nestbaby.family.groupedCode
+import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.Card
+import com.alezenonos.nestbaby.ui.DateDialog
 import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.SaveButton
+import com.alezenonos.nestbaby.ui.SectionLabel
 import com.alezenonos.nestbaby.ui.account.FormStatus
 import com.alezenonos.nestbaby.ui.account.Message
 import com.alezenonos.nestbaby.ui.account.SecondaryButton
 import com.alezenonos.nestbaby.ui.theme.Muted
+import java.time.LocalDate
 
 /** Signed in without a family: create the baby's profile or join with an invite code. */
 @Composable
@@ -58,14 +62,21 @@ internal fun ChoiceScreen(
     }
 }
 
+/**
+ * The baby's name and birth date. The date is picked on a calendar that opens on [today] and offers
+ * no later day; [onSubmit] gets null for one not picked yet.
+ */
 @Composable
 internal fun BabyProfileScreen(
     status: FormStatus,
+    today: LocalDate,
     onBack: () -> Unit,
-    onSubmit: (name: String, birthDate: String) -> Unit,
+    startPicking: Boolean = false,
+    onSubmit: (name: String, born: LocalDate?) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var born by rememberSaveable { mutableStateOf("") }
+    var born by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var picking by rememberSaveable { mutableStateOf(startPicking) }
     FormScreen(
         title = "Your baby's profile",
         onBack = onBack,
@@ -79,17 +90,20 @@ internal fun BabyProfileScreen(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = born,
-            onValueChange = { born = it },
-            label = { Text("Birth date") },
-            supportingText = { Text("Day-month-year, like 05-11-2026 or 05112026") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionLabel("Birth date")
+            OutlinedButton(onClick = { picking = true }) {
+                Text(born?.let(::dateText) ?: "Pick a date", fontSize = 16.sp)
+            }
+        }
         Text("Saving starts your family's log with you as its owner. You need a connection for this.", color = Muted)
         Message(status.message)
+    }
+    if (picking) {
+        DateDialog(born ?: today, today, confirm = "Done", onDismiss = { picking = false }) {
+            born = it
+            picking = false
+        }
     }
 }
 

@@ -95,7 +95,8 @@ internal fun DateDialog(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
+            // No date while what was typed in the dialog is not a day that can be picked.
+            TextButton(enabled = state.selectedDateMillis != null, onClick = {
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
             }) { Text(confirm) }
         },

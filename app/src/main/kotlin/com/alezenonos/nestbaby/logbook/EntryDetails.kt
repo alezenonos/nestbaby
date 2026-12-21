@@ -1,11 +1,8 @@
 package com.alezenonos.nestbaby.logbook
 
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.time.LocalDateTime
 
@@ -27,25 +24,22 @@ internal fun Entry.typeName(): String =
 internal fun Entry.details(): JsonObject =
     buildJsonObject {
         when (val entry = this@details) {
-            is Entry.Bottle -> {
-                put("ml", entry.millilitres)
-                put("milk", entry.milk.word())
-                if (entry.note.isNotBlank()) put("note", entry.note)
-                if (entry.brand.isNotBlank()) put("brand", entry.brand)
-                if (entry.variation.isNotBlank()) put("variation", entry.variation)
-            }
+            is Entry.Bottle -> putBottle(entry)
             is Entry.Breastfeed -> {
                 put("side", entry.side.word())
                 entry.minutes?.let { put("minutes", it) }
             }
             is Entry.Solids -> {
                 put("food", entry.food)
-                put("grams", entry.grams)
+                putWord("size", entry.size)
+                entry.grams?.let { put("grams", it) }
             }
             is Entry.Nappy -> {
                 put("kind", entry.kind.word())
                 put("rash", entry.rash)
                 if (entry.note.isNotBlank()) put("note", entry.note)
+                putWord("texture", entry.texture)
+                putWord("colour", entry.colour)
             }
             is Entry.Medicine -> {
                 put("name", entry.name)
@@ -57,6 +51,14 @@ internal fun Entry.details(): JsonObject =
             is Entry.Growth -> putMeasured(entry)
         }
     }
+
+private fun JsonObjectBuilder.putBottle(entry: Entry.Bottle) {
+    put("ml", entry.millilitres)
+    put("milk", entry.milk.word())
+    if (entry.note.isNotBlank()) put("note", entry.note)
+    if (entry.brand.isNotBlank()) put("brand", entry.brand)
+    if (entry.variation.isNotBlank()) put("variation", entry.variation)
+}
 
 /** What every kind of entry carries besides its details. */
 internal data class Stamp(
@@ -82,8 +84,16 @@ internal fun JsonObject.toEntryOrNull(
             val minutes = this["minutes"]?.let { int("minutes") }
             Entry.Breastfeed(s.at, s.by, enumOf<Side>(text("side")), minutes, s.id, s.changedBy, s.ended)
         }
-        "solids" -> Entry.Solids(s.at, s.by, text("food"), int("grams"), s.id, s.changedBy)
-        "nappy" -> Entry.Nappy(s.at, s.by, enumOf<NappyKind>(text("kind")), bool("rash"), note(), s.id, s.changedBy)
+        "solids" -> {
+            val grams = this["grams"]?.let { int("grams") }
+            Entry.Solids(s.at, s.by, text("food"), grams, s.id, s.changedBy, enumOrNull<Portion>("size"))
+        }
+        "nappy" -> {
+            val kind = enumOf<NappyKind>(text("kind"))
+            val texture = enumOrNull<Texture>("texture")
+            val colour = enumOrNull<Colour>("colour")
+            Entry.Nappy(s.at, s.by, kind, bool("rash"), note(), s.id, s.changedBy, texture, colour)
+        }
         "medicine" -> {
             val unit = enumOf<DoseUnit>(text("unit"))
             Entry.Medicine(s.at, s.by, text("name"), text("amount"), unit, s.id, s.changedBy)
@@ -94,18 +104,4 @@ internal fun JsonObject.toEntryOrNull(
         else -> null
     }
 
-private fun JsonObject.field(name: String): JsonPrimitive = requireNotNull(this[name]).jsonPrimitive
-
-private fun JsonObject.text(name: String): String = field(name).also { require(it.isString) }.content
-
-private fun JsonObject.int(name: String): Int = requireNotNull(field(name).intOrNull)
-
-private fun JsonObject.bool(name: String): Boolean = requireNotNull(field(name).booleanOrNull)
-
 private fun JsonObject.note(): String = optional("note")
-
-private fun JsonObject.optional(name: String): String = this[name]?.let { text(name) }.orEmpty()
-
-private fun Enum<*>.word(): String = name.lowercase()
-
-private inline fun <reified T : Enum<T>> enumOf(word: String): T = enumValues<T>().first { it.word() == word }

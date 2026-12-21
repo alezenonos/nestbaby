@@ -94,6 +94,40 @@ class EntryRowsTest {
     }
 
     @Test
+    fun `solids save a size and grams only when given`() {
+        assertDetails("""{"food":"Banana"}""", Entry.Solids(twoPm, YOU, "Banana").toRow(me, nicosia))
+        val sizes =
+            mapOf(
+                "taste" to Portion.TASTE,
+                "little" to Portion.LITTLE,
+                "half" to Portion.HALF,
+                "all" to Portion.ALL,
+            )
+        sizes.forEach { (word, size) ->
+            val row = Entry.Solids(twoPm, YOU, "Banana", size = size).toRow(me, nicosia)
+            assertDetails("""{"food":"Banana","size":"$word"}""", row)
+        }
+    }
+
+    @Test
+    fun `solids saved before sizes keep their grams, and a food alone is enough`() {
+        val old = row("solids", """{"food":"Banana","grams":20}""").toEntry(me, nicosia) as Entry.Solids
+        assertEquals(20, old.grams)
+        assertNull(old.size)
+        val bare = row("solids", """{"food":"Banana"}""").toEntry(me, nicosia) as Entry.Solids
+        assertNull(bare.grams)
+        assertEquals("Banana", bare.detail)
+    }
+
+    @Test
+    fun `a nappy saves texture and colour only when given`() {
+        val nappy = Entry.Nappy(twoPm, YOU, NappyKind.DIRTY, rash = false)
+        assertDetails("""{"kind":"dirty","rash":false}""", nappy.toRow(me, nicosia))
+        val described = nappy.copy(texture = Texture.RUNNY, colour = Colour.GREY).toRow(me, nicosia)
+        assertDetails("""{"kind":"dirty","rash":false,"texture":"runny","colour":"grey"}""", described)
+    }
+
+    @Test
     fun `a breastfeed being timed is saved with no minutes and no end`() {
         val row = Entry.Breastfeed(twoPm, YOU, Side.LEFT, null).toRow(me, nicosia)
         assertDetails("""{"side":"left"}""", row)
@@ -163,7 +197,10 @@ class EntryRowsTest {
                 Entry.Bottle(twoPm, YOU, 150, Milk.FORMULA, brand = "Frezylac", variation = "Platinum"),
                 Entry.Breastfeed(twoPm, YOU, Side.RIGHT, 7),
                 Entry.Solids(twoPm, YOU, "Avocado", 35),
+                Entry.Solids(twoPm, YOU, "Avocado"),
+                Entry.Solids(twoPm, YOU, "Avocado", 35, size = Portion.LITTLE),
                 Entry.Nappy(twoPm, YOU, NappyKind.DIRTY, rash = true),
+                Entry.Nappy(twoPm, YOU, NappyKind.BOTH, rash = false, texture = Texture.SLIMY, colour = Colour.BLACK),
                 Entry.Nappy(twoPm, YOU, NappyKind.WET, rash = false),
                 Entry.Medicine(twoPm, YOU, "Nurofen", "0.75", DoseUnit.DROPS),
                 Entry.Temperature(twoPm, YOU, 412),
