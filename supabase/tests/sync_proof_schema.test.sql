@@ -169,6 +169,18 @@ select tests.check(
   'a parent can log growth');
 delete from public.entry where id = '77777777-7777-4777-8777-777777777777';
 
+-- Growth design: a parent picks which curves the baby has, and can take the answer back.
+update public.child set sex = 'girl'
+  where id = (select value::uuid from tests.vars where name = 'child');
+select tests.check(
+  (select sex = 'girl' from public.child
+    where id = (select value::uuid from tests.vars where name = 'child')),
+  'a parent can pick the baby''s growth curves');
+select tests.fails_with($$update public.child set sex = 'other'$$, '23514',
+  'growth curves can only be a girl''s or a boy''s');
+update public.child set sex = null
+  where id = (select value::uuid from tests.vars where name = 'child');
+
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
                           author_id)
 values ('55555555-5555-4555-8555-555555555555',

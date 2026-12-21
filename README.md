@@ -24,7 +24,7 @@ The first release covers, in priority order:
 |---|---|
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration) and solids, timed live or entered afterwards |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note |
-| Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age) |
+| Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
 | Memories | Free-form moments: a first smile, a first word, any family moment |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |

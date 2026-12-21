@@ -12,6 +12,7 @@ import com.alezenonos.nestbaby.logbook.MemoryStore
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.sampleLogbook
@@ -278,6 +279,20 @@ fun GrowthEditScreenshot() =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun GrowthScreenshot() = NestBabyTheme { GrowthScreen(growthBook, born, GrowthActions({}, {}, {})) }
+
+/** Growth design: the published curves behind the line, with their source and how to read them. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun GrowthCurvesScreenshot() =
+    NestBabyTheme { GrowthScreen(growthBook, born, GrowthActions({}, {}, {}), Curves(Sex.GIRL) {}) }
+
+/** Growth design: a guest sees the curves a parent picked, and cannot change them. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun GrowthCurvesGuestScreenshot() =
+    NestBabyTheme { GrowthScreen(growthBook, born, GrowthActions({}, {}, {}), Curves(Sex.BOY)) }
 
 /** Growth design: one measurement is a single named point, not an empty chart. */
 @PreviewTest

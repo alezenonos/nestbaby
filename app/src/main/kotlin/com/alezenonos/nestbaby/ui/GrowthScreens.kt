@@ -15,10 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,9 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.GrowthCurve
 import com.alezenonos.nestbaby.logbook.GrowthMeasure
+import com.alezenonos.nestbaby.logbook.GrowthTable
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.SampleBaby
+import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.growth
@@ -109,6 +114,12 @@ internal class GrowthActions(
     val onOpen: (id: String) -> Unit,
 )
 
+/** The published curves behind the line: whose they are, and what a parent's pick does (null for a guest). */
+internal class Curves(
+    val sex: Sex? = null,
+    val onPick: ((Sex?) -> Unit)? = null,
+)
+
 /** The Growth screen over the tabs, for the baby in [shown]; the phone's back button closes it too. */
 @Composable
 internal fun GrowthHost(
@@ -116,7 +127,12 @@ internal fun GrowthHost(
     actions: GrowthActions,
 ) {
     BackHandler(onBack = actions.onBack)
-    FullScreen { GrowthScreen(shown.book, shown.family?.view?.birthDate ?: SampleBaby.born, actions) }
+    var sample by rememberSaveable { mutableStateOf<Sex?>(null) }
+    val family = shown.family
+    val pick = { sex: Sex? -> shown.curves?.choose(sex) ?: run { sample = sex } }
+    val sex = if (family == null) sample else family.view.sex
+    val curves = Curves(sex, pick.takeUnless { shown.guest })
+    FullScreen { GrowthScreen(shown.book, family?.view?.birthDate ?: SampleBaby.born, actions, curves) }
 }
 
 /** Every measurement of the baby [born] then: one measure at a time as a line by age, and all as a list. */
@@ -125,6 +141,7 @@ internal fun GrowthScreen(
     book: Logbook,
     born: LocalDate,
     actions: GrowthActions,
+    curves: Curves = Curves(),
 ) {
     var measure by rememberSaveable { mutableStateOf(GrowthMeasure.WEIGHT) }
     FormScreen("Growth", actions.onBack, bottom = { SaveButton("Add a measurement", onClick = actions.onAdd) }) {
@@ -133,12 +150,60 @@ internal fun GrowthScreen(
         if (points.isEmpty()) {
             Text("No ${measure.label.lowercase()} logged yet.", color = Muted, fontSize = 15.sp)
         } else {
-            Card(modifier = Modifier.fillMaxWidth()) { GrowthChart(measure, points) }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                GrowthChart(measure, points, curves.sex?.let { publishedCurves(it, measure) }.orEmpty())
+            }
+            CurvesSection(measure, curves)
         }
         SectionLabel("Measurements")
         book.growth().forEach { entry -> GrowthRow(entry) { actions.onOpen(entry.id) } }
     }
 }
+
+@Composable
+private fun publishedCurves(
+    sex: Sex,
+    measure: GrowthMeasure,
+): List<GrowthCurve> {
+    val resources = LocalResources.current
+    val table =
+        remember {
+            GrowthTable(resources.openRawResource(R.raw.growth_standard).bufferedReader().use { it.readText() })
+        }
+    return remember(sex, measure) { table.curves(sex, measure) }
+}
+
+/** Whose percentile curves to draw, for a parent to pick, and under drawn curves how to read them and their source. */
+@Composable
+private fun CurvesSection(
+    measure: GrowthMeasure,
+    curves: Curves,
+) {
+    curves.onPick?.let { onPick ->
+        SectionLabel("Percentile curves")
+        Choices(listOf<Pair<Sex?, String>>(null to "Off") + Sex.entries.map { it to it.label }, curves.sex, onPick)
+    }
+    if (curves.sex == null) return
+    Text(
+        "The grey lines are the 3rd, 15th, 50th, 85th and 97th percentiles. Of 100 healthy babies of the same age, " +
+            "about 50 are below the 50 line and 3 below the 3 line.",
+        color = Muted,
+        fontSize = 14.sp,
+    )
+    Text("Source: ${measure.source}", color = Muted, fontSize = 13.sp)
+}
+
+/** How the publisher asks to be named: title, year and when the tables were read. */
+private val GrowthMeasure.source: String
+    get() {
+        val table =
+            when (this) {
+                GrowthMeasure.WEIGHT -> "weight-for-age, 2006"
+                GrowthMeasure.LENGTH -> "length/height-for-age, 2006"
+                GrowthMeasure.HEAD -> "head circumference-for-age, 2007"
+            }
+        return "WHO, Child Growth Standards, $table. Read on 21-12-2026."
+    }
 
 /** One set of measurements in the list: what was measured, on which day, and who logged it. */
 @Composable

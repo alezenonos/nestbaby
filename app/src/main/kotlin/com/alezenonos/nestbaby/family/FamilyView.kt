@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.family
 
 import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.dateText
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -22,12 +23,13 @@ data class MemberRow(
     val relationship: String? = null,
 )
 
-/** A baby's profile as the phone's copy holds it, every value as text. */
+/** A baby's profile as the phone's copy holds it, every value as text; [sex] once a parent gave it. */
 data class ChildRow(
     val id: String,
     val familyId: String,
     val name: String,
     val birthDate: String,
+    val sex: String? = null,
 )
 
 /**
@@ -46,7 +48,8 @@ data class FamilyMember(
 
 /**
  * The signed-in parent's family: who they are in it, the baby, and the parents (owner first). It is
- * also where their entries go: logged by them, into this family and its baby.
+ * also where their entries go: logged by them, into this family and its baby. [sex] picks the growth curves;
+ * null until a parent says.
  */
 data class FamilyView(
     val userId: String,
@@ -56,6 +59,7 @@ data class FamilyView(
     val birthDate: LocalDate,
     val isOwner: Boolean,
     val members: List<FamilyMember>,
+    val sex: Sex? = null,
 ) : LogContext {
     override val authorId get() = userId
 
@@ -99,6 +103,7 @@ fun familyView(
                 .filter { it.familyId == mine.familyId }
                 .sortedWith(compareBy({ it.role != OWNER }, { it.joinedAt }))
                 .map { FamilyMember(it.userId, it.displayName, it.role, dateOf(it.joinedAt), it.relationship) },
+        sex = Sex.of(child.sex),
     )
 }
 

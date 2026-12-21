@@ -28,7 +28,7 @@ object SyncedTables {
                     "left_at",
                 ),
             ),
-            SyncedTable("child", listOf("family_id", "name", "birth_date")),
+            SyncedTable("child", listOf("family_id", "name", "birth_date", "sex")),
             SyncedTable(
                 "entry",
                 listOf(
