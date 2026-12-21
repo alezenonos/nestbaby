@@ -18,7 +18,7 @@ class PowerSyncMemoryTable(
     ): Flow<List<MemoryRow>> =
         database.watch(
             "SELECT id, family_id, child_id, title, occurred_on, note, author_id, updated_by, created_at, " +
-                "updated_at FROM memory WHERE family_id = ? AND child_id = ?",
+                "updated_at, import_id, photo_names FROM memory WHERE family_id = ? AND child_id = ? AND $NOT_UNDONE",
             listOf(familyId, childId),
         ) { cursor ->
             MemoryRow(
@@ -32,6 +32,8 @@ class PowerSyncMemoryTable(
                 updatedBy = cursor.getStringOptional("updated_by"),
                 createdAt = cursor.getStringOptional("created_at"),
                 updatedAt = cursor.getStringOptional("updated_at"),
+                importId = cursor.getStringOptional("import_id"),
+                photoNames = cursor.getStringOptional("photo_names"),
             )
         }
 

@@ -4,6 +4,9 @@ import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.alezenonos.nestbaby.sync.UploadFailure
 import com.alezenonos.nestbaby.sync.UploadValues
+import com.alezenonos.nestbaby.sync.sendDroppingRefused
+import com.alezenonos.nestbaby.sync.uploadGroups
+import com.powersync.PowerSyncDatabase
 import com.powersync.connector.supabase.SupabaseUploader
 import com.powersync.db.crud.CrudEntry
 import com.powersync.db.crud.CrudTransaction
@@ -11,6 +14,7 @@ import com.powersync.db.crud.UpdateType
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.from
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -25,6 +29,51 @@ class ReportingUploader(
     client: SupabaseClient,
     private val rejected: RejectedChanges,
 ) : SupabaseUploader(client) {
+    // An import is thousands of new rows in one transaction, so those go in groups rather than one request
+    // each. A row already on the server is left as it is: a parent may have changed it since.
+    override suspend fun uploadMutations(database: PowerSyncDatabase) {
+        val tx = database.getNextCrudTransaction() ?: return
+        if (tx.crud.none(::isImported)) {
+            super.uploadMutations(database)
+            return
+        }
+        val refused = mutableListOf<RejectedChange>()
+        for (group in uploadGroups(tx.crud, GROUP_SIZE) { row -> row.table.takeIf { row.op == UpdateType.PUT } }) {
+            val dropped = sendDroppingRefused(group, ::refusalOf)
+            refused += dropped.map { (row, code) -> RejectedChange(row.table, row.id, code) }
+            // The server takes no record of an import it refused, so the rest need not be asked.
+            if (refused.any { it.table == IMPORT_TABLE }) break
+        }
+        // One message for the parent, not one per row.
+        (refused.firstOrNull { it.table == IMPORT_TABLE } ?: refused.firstOrNull())?.let(rejected::report)
+        tx.complete(null)
+    }
+
+    private fun isImported(entry: CrudEntry): Boolean {
+        val import = entry.opData?.jsonValues?.get("import_id")
+        return entry.op == UpdateType.PUT && (entry.table == IMPORT_TABLE || (import != null && import != JsonNull))
+    }
+
+    /** Sends [group]; the error code if the server refused it for good. Throws when it should be retried. */
+    private suspend fun refusalOf(group: List<CrudEntry>): String? =
+        try {
+            val first = group.first()
+            if (first.op == UpdateType.PUT) {
+                supabaseClient.from(first.table).upsert(group.map(::rowOf)) { ignoreDuplicates = true }
+            } else {
+                uploadCrudEntry(first)
+            }
+            null
+        } catch (refused: PostgrestRestException) {
+            if (UploadFailure.of(refused.code) == UploadFailure.TEMPORARY) throw refused
+            refused.code
+        }
+
+    private fun rowOf(entry: CrudEntry): JsonObject {
+        val values = UploadValues.forServer(entry.table, entry.opData?.jsonValues ?: JsonObject(emptyMap()))
+        return JsonObject(values + ("id" to JsonPrimitive(entry.id)))
+    }
+
     // Same as the library's upload, except JSON columns are sent as JSON rather than as text.
     override suspend fun uploadCrudEntry(entry: CrudEntry) {
         val table = supabaseClient.from(entry.table)
@@ -67,5 +116,10 @@ class ReportingUploader(
         if (UploadFailure.of(code) == UploadFailure.TEMPORARY) throw exception
         rejected.report(RejectedChange(table = entry.table, id = entry.id, errorCode = code.orEmpty()))
         tx.complete(null)
+    }
+
+    private companion object {
+        const val IMPORT_TABLE = "import_batch"
+        const val GROUP_SIZE = 500
     }
 }

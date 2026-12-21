@@ -75,7 +75,7 @@ The finer ordering inside that is the author's call.
 | 3. Logging | Feeds (live timer and by hand), nappies, health; Today and Timeline; an entry's detail with edit and delete; offline and sync status | J3, J4, J5, J6 | Built; the feed timer shows on both phones (J3) |
 | 4. Memories | Free-form memories as text | J7 | Built (2026-12-20): saved and synced; a memory's own screen with edit and delete |
 | 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 | Built |
-| 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Reader built; saving and screens not started |
+| 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Built (design `2026-12-21-import-design.md`) |
 | 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 | Not started |
 | 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Not started |
 | 8. Leaving | Remove a parent, delete an account | J11 (the rest) | Sign out built; the rest not started |
@@ -234,12 +234,11 @@ sequenceDiagram
   as in the sync design). Author's call.
 - **Undo.** Each import is a record of its own, and each imported row carries its import's
   identifier. Undoing an import marks that import as undone; its rows are kept but hidden
-  everywhere, and other imports' rows are untouched. Importing the same file again moves the hidden
-  rows to the new import, which shows them again, so nothing is duplicated and nothing a parent
-  deleted comes back. Hidden rows of an undone import are removed for good after a period the
-  import design sets. Author's call.
+  everywhere, and other imports' rows are untouched. Importing the same file again brings
+  the undone import back, so nothing is duplicated and nothing a parent deleted comes back. Hidden
+  rows are kept until the family's data is deleted. Author's call, changed by the import design.
 - **Left out.** Kinds the app does not track yet are counted in the summary and skipped.
-- **Attribution.** Imported rows show the importing parent as author and are marked as imported.
+- **Attribution.** Imported rows are stored with the importing parent as author and show "Another app".
 - **Photos.** Until step 7, a memory keeps the file names of its photos and nothing else. In step 7
   the parent points at the folder again (or it was remembered) and the files attach.
 - The first supported export format lists photo file names on its rows; the photo files themselves
@@ -265,7 +264,7 @@ To be folded into the sync design when each step is built. Named now so step 1's
 | Step | Addition | Why |
 |---|---|---|
 | 3 | `updated_by` on `entry` and `memory` | The Entry screen shows who last changed a record. Only the last change is shown, not a history |
-| 6 | `source` (logged in the app, or imported) and `import_id` on `entry` and `memory`; an `import` table (`id`, `family_id`, `created_by`, `created_at`, `undone_at`) | Marks imported rows, lets one import be undone without touching another, and lets the same file be imported again afterwards |
+| 6 | `import_id` on `entry` and `memory` (empty for what was logged in the app); an `import_batch` table (`id`, `family_id`, `created_by`, `created_at`, `undone_at`) | Marks imported rows, lets one import be undone without touching another, and lets the same file be imported again afterwards |
 | 6 | Photo file names on `memory` (a list of names, no files) | Lets step 7 attach photos without importing again |
 | 7 | Photo references on `memory`, a file store, and a family key | Photos |
 | 5 | Nothing on the server | Reminder settings stay on the phone |
@@ -333,3 +332,5 @@ To be folded into the sync design when each step is built. Named now so step 1's
   the shared feed timer added.
 - 2026-12-19: the shared feed timer built (design `2026-12-19-memories-and-shared-timer-design.md`);
   its open question closed.
+- 2026-12-21: import built; importing a file again after undo brings the old import back instead of
+  moving its rows, and there is no separate `source` column (import design).

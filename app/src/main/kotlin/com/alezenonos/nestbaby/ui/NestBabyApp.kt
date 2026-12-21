@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
@@ -104,7 +105,8 @@ class Start(
  * Where the app keeps entries: the [store], what the header says about sync ([sync]), and messages about
  * changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
- * [memories] keeps the memories; without it the app shows the sample memories.
+ * [memories] keeps the memories; without it the app shows the sample memories. [imports] brings in history
+ * from another app.
  */
 class Logging(
     val store: EntryStore,
@@ -112,6 +114,7 @@ class Logging(
     val reminders: ReminderScheduler? = null,
     val sync: StateFlow<SyncLabel?>? = null,
     val memories: MemoryStore? = null,
+    val imports: ImportFlow? = null,
 )
 
 /**

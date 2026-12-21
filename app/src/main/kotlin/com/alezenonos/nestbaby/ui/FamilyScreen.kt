@@ -63,14 +63,14 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
             // Bringing in history is for parents (guest accounts design).
             if (family?.view?.isGuest != true) {
-                Setting("Bring in your history", "Import from another baby app: coming soon")
+                Setting("Bring in your history", "From another baby app's file", onClick = family?.open?.onImport)
             }
         }
         Group("This phone") {
             if (family == null) {
                 Setting("Reminders", "Feed after 3 h · nudge after 6 h · quiet at night")
             } else {
-                Setting("Reminders", family.reminders, onClick = family.onReminders)
+                Setting("Reminders", family.reminders, onClick = family.open.onReminders)
             }
             if (family == null) {
                 Setting("Sync", "Not connected in this draft: entries stay on this phone until you close the app")

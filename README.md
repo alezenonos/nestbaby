@@ -28,10 +28,10 @@ The first release covers, in priority order:
 | Memories | Free-form moments: a first smile, a first word, any family moment |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
+| History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Importing history from another baby app and photos on memories come next. The full
-scope, including what nestbaby will not do, is in
+Photos on memories come next. The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
 
@@ -68,8 +68,12 @@ Underneath the screens:
   backend; a three-phone test there follows a guest joining, logging and being removed.
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
-- The reader that turns another baby app's export file into nestbaby entries (`importing/`) is ready
-  for the screen that will use it.
+- Bringing in history (`importing/`): a parent picks the other app's export file, sees how many records
+  are new, already here or left out and why, and confirms. The file is read on the phone and its records
+  are saved in one step under one import, then sync like any other. Records already here are never
+  changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
+  file in again, shows them again. Records say "Another app" instead of a name. Growth, sleep and the
+  photos themselves are not brought in yet; photo names are kept.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
   offered first next time, on both phones; a new bottle starts on the last formula logged.

@@ -66,8 +66,8 @@ sealed interface Entry : Serializable {
     val brief: String get() = detail
 
     /**
-     * A bottle feed of [millilitres] of [milk]. A formula bottle may name its [brand] and the brand's
-     * [variation], from the pick-list or typed; both are blank when not given.
+     * A bottle feed of [millilitres] of [milk]; 0 when an import had no amount. A formula bottle may
+     * name its [brand] and the brand's [variation], from the pick-list or typed; both are blank when not given.
      */
     data class Bottle(
         override val at: LocalDateTime,
@@ -81,7 +81,7 @@ sealed interface Entry : Serializable {
         val variation: String = "",
     ) : Entry {
         override val category = Category.FEED
-        override val title get() = "Bottle · $millilitres ml"
+        override val title get() = if (millilitres > 0) "Bottle · $millilitres ml" else "Bottle · amount not recorded"
         override val detail get() = withNote(if (formula.isBlank()) milk.label else "${milk.label} · $formula", note)
 
         private val formula get() = listOf(brand, variation).filter { it.isNotBlank() }.joinToString(" ")
@@ -89,7 +89,8 @@ sealed interface Entry : Serializable {
 
     /**
      * A breastfeed of [minutes] on one [side]. While it is being timed [minutes] is null; a timed side keeps
-     * the moment the timer [ended] it, which a breastfeed logged by hand does not have.
+     * the moment the timer [ended] it, which a breastfeed logged by hand does not have. One brought in without
+     * a length has 0 minutes and no end.
      */
     data class Breastfeed(
         override val at: LocalDateTime,
@@ -102,7 +103,13 @@ sealed interface Entry : Serializable {
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Breastfeed · ${side.label}"
-        override val detail get() = minutes?.let { "$it min" } ?: "in progress"
+        override val detail
+            get() =
+                when {
+                    minutes == null -> "in progress"
+                    minutes == 0 && ended == null -> "length not recorded"
+                    else -> "$minutes min"
+                }
 
         /** Whether this side is being timed now. */
         val running get() = minutes == null
@@ -137,7 +144,10 @@ sealed interface Entry : Serializable {
         override val detail get() = withNote(if (rash) "Rash" else "No rash", note)
     }
 
-    /** A dose of the medicine [name]: [amount] (as typed, see [parseAmount]) of [unit]. */
+    /**
+     * A dose of the medicine [name]: [amount] (as typed, see [parseAmount]) of [unit]. The amount is blank
+     * when an import had no dose.
+     */
     data class Medicine(
         override val at: LocalDateTime,
         override val by: String,
@@ -149,7 +159,7 @@ sealed interface Entry : Serializable {
     ) : Entry {
         override val category = Category.HEALTH
         override val title get() = "Medicine · $name"
-        override val detail get() = "$amount ${unit.label}"
+        override val detail get() = if (amount.isBlank()) "dose not recorded" else "$amount ${unit.label}"
         override val brief get() = "$name $detail"
     }
 
@@ -180,13 +190,17 @@ sealed interface Entry : Serializable {
     }
 }
 
+/** How a record from an import says where it came from. */
+internal const val BROUGHT_IN = "Brought in from another app"
+
 /** Whether the signed-in member can change or delete this entry: a [guest] only what they logged. */
 fun Entry.changeableBy(guest: Boolean): Boolean = !guest || by == YOU
 
 /** Who logged this entry and, once someone else has changed it, who changed it last: "Logged by Sam". */
 fun Entry.authorLines(): List<String> {
     val other = changedBy?.takeIf { it != by }
-    return listOfNotNull("Logged by $by", other?.let { "Last changed by $it" })
+    val from = if (by == ANOTHER_APP) BROUGHT_IN else "Logged by $by"
+    return listOfNotNull(from, other?.let { "Last changed by $it" })
 }
 
 /** This entry as changed by [by]: the same id, author and time, with [Entry.changedBy] set. */

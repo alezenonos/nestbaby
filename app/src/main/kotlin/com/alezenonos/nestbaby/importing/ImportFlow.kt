@@ -1,0 +1,274 @@
+package com.alezenonos.nestbaby.importing
+
+import com.alezenonos.nestbaby.logbook.LogContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.util.UUID
+import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
+
+const val NOT_AN_EXPORT = "That isn't an export file this app can read. Nothing was brought in."
+const val UNREADABLE = "The file couldn't be opened. Nothing was brought in."
+const val NOT_SAVED = "This phone couldn't save the records. Nothing was brought in; you can try again."
+const val NOT_CHANGED = "This phone couldn't save that. You can try again."
+const val FAMILY_CHANGED = "Your family on this phone changed. Nothing was brought in; choose the file again."
+
+/** What the parent is told about a file before anything is saved. */
+data class ImportSummary(
+    val babyInFile: String?,
+    /** New records by kind, for the kinds there are. */
+    val counts: List<Pair<String, Int>>,
+    val alreadyHere: Int,
+    /** Records of an undone import that will show again. */
+    val comingBack: Int,
+    val leftOut: List<Pair<String, Int>>,
+    val photos: Int,
+    /** New bottles that do not say which milk they held. */
+    val unsaidMilk: Int,
+    /** The parent's answer for those. */
+    val milk: LoggedMilk? = null,
+) {
+    val fresh: Int get() = counts.sumOf { it.second }
+
+    /** Whether there is something to save and every question is answered. */
+    val canSave: Boolean get() = fresh + comingBack > 0 && (unsaidMilk == 0 || milk != null)
+}
+
+/** Where the parent is in bringing in a file. */
+sealed interface ImportStep {
+    data object Choose : ImportStep
+
+    data object Reading : ImportStep
+
+    data class Summary(
+        val summary: ImportSummary,
+    ) : ImportStep
+
+    data object Saving : ImportStep
+
+    data class Done(
+        val added: Int,
+        val broughtBack: Int,
+    ) : ImportStep
+}
+
+/** The step the screen shows, with a [message] when something went wrong. */
+data class ImportState(
+    val step: ImportStep = ImportStep.Choose,
+    val message: String? = null,
+)
+
+/**
+ * Brings a file from another app into the signed-in parent's family: reads it, sums it up, and saves
+ * only what is new once the parent agrees. Lives as long as the app, so turning the phone loses nothing.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ImportFlow(
+    private val table: ImportTable,
+    context: Flow<LogContext?>,
+    private val scope: CoroutineScope,
+    private val now: () -> Instant = Instant::now,
+    private val newImportId: () -> String = { UUID.randomUUID().toString() },
+) {
+    private val steps = MutableStateFlow(ImportState())
+    val state: StateFlow<ImportState> = steps.asStateFlow()
+
+    private val current: StateFlow<LogContext?> = context.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** The family's imports so far, newest first. */
+    val imports: StateFlow<List<ImportBatch>> =
+        current
+            .flatMapLatest { it?.let { ctx -> table.batches(ctx.familyId) } ?: flowOf(emptyList()) }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    private class Read(
+        val file: ImportResult,
+        val context: LogContext,
+    )
+
+    @Volatile private var read: Read? = null
+
+    // Goes up when the parent leaves or signs out, so work begun before that shows nothing afterwards.
+    @Volatile private var turn = 0
+
+    /** Reads the file [open] gives and shows what is in it. */
+    fun read(open: suspend () -> String) {
+        val context = current.value ?: return show(ImportState(message = FAMILY_CHANGED))
+        val mine = ++turn
+        show(ImportState(ImportStep.Reading))
+        scope.launch {
+            val next =
+                try {
+                    val file = readNaraExport(open())
+                    val summary = Plan(file, context, table.known(context.familyId)).summary()
+                    if (mine == turn) read = Read(file, context)
+                    ImportState(ImportStep.Summary(summary))
+                } catch (_: IllegalArgumentException) {
+                    ImportState(message = NOT_AN_EXPORT)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (
+                    @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
+                ) {
+                    ImportState(message = UNREADABLE)
+                }
+            if (mine == turn) show(next)
+        }
+    }
+
+    /** The parent's answer for the bottles that do not say which milk they held. */
+    fun answer(milk: LoggedMilk) =
+        steps.update { state ->
+            (state.step as? ImportStep.Summary)?.let { ImportState(ImportStep.Summary(it.summary.copy(milk = milk))) }
+                ?: state
+        }
+
+    /** Saves what the summary shows. */
+    fun save() {
+        val shown = (state.value.step as? ImportStep.Summary)?.takeIf { it.summary.canSave }
+        val file = read
+        if (shown == null || file == null) return
+        if (file.context.sameAs(current.value)) save(file, shown) else start(FAMILY_CHANGED)
+    }
+
+    private fun save(
+        read: Read,
+        shown: ImportStep.Summary,
+    ) {
+        val mine = turn
+        show(ImportState(ImportStep.Saving))
+        scope.launch {
+            val next =
+                try {
+                    // Looked up again: the other parent's import may have arrived since the summary.
+                    val plan = Plan(read.file, read.context, table.known(read.context.familyId))
+                    val changes = changes(plan, read.context, shown.summary.milk)
+                    table.save(changes)
+                    ImportState(ImportStep.Done(changes.rows.size, plan.comingBack))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (
+                    @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
+                ) {
+                    ImportState(shown, NOT_SAVED)
+                }
+            if (mine == turn) show(next)
+        }
+    }
+
+    /** Hides everything the import brought in, on every phone of the family. */
+    fun undo(importId: String) = setUndone(importId, now().toString())
+
+    fun bringBack(importId: String) = setUndone(importId, null)
+
+    /** Back to choosing a file: when the parent leaves the screen, or signs out. */
+    fun forget() = start(message = null)
+
+    private fun start(message: String?) {
+        turn++
+        read = null
+        show(ImportState(message = message))
+    }
+
+    private fun setUndone(
+        importId: String,
+        at: String?,
+    ) {
+        scope.launch {
+            try {
+                table.setUndone(importId, at)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
+            ) {
+                steps.update { it.copy(message = NOT_CHANGED) }
+            }
+        }
+    }
+
+    private fun changes(
+        plan: Plan,
+        context: LogContext,
+        milk: LoggedMilk?,
+    ): ImportChanges {
+        val id = newImportId()
+        val rows = plan.fresh(id, milk)
+        val batch = ImportBatch(id, context.familyId, context.authorId, now().toString()).takeIf { rows.size > 0 }
+        return ImportChanges(batch, rows, plan.bringBack)
+    }
+
+    private fun show(state: ImportState) {
+        steps.value = state
+    }
+}
+
+private fun LogContext.sameAs(other: LogContext?) =
+    other != null && authorId == other.authorId && familyId == other.familyId && childId == other.childId
+
+/** [file] set against what the family already has ([known], see [ImportTable.known]). */
+private class Plan(
+    private val file: ImportResult,
+    private val context: LogContext,
+    private val known: Map<String, String?>,
+) {
+    // Which milk an unsaid bottle held changes neither its id nor the counts.
+    private val all = file.toRows(context, importId = "", LoggedMilk.FORMULA)
+    private val undone = all.ids.mapNotNull(known::get)
+
+    /** The undone imports this file's records belong to. */
+    val bringBack: Set<String> = undone.toSet()
+
+    /** How many of the file's records those imports hold. */
+    val comingBack: Int = undone.size
+
+    fun fresh(
+        importId: String,
+        milk: LoggedMilk?,
+    ): ImportedRows = file.toRows(context, importId, milk).without(known.keys)
+
+    fun summary(): ImportSummary {
+        val fresh = all.without(known.keys)
+        val byType = fresh.entries.groupingBy { it.type }.eachCount()
+        val counts = KINDS.map { (type, label) -> label to (byType[type] ?: 0) } + ("Memories" to fresh.memories.size)
+        return ImportSummary(
+            babyInFile = file.child?.name,
+            counts = counts.filter { it.second > 0 },
+            alreadyHere = all.size - fresh.size - comingBack,
+            comingBack = comingBack,
+            leftOut = all.leftOut.toList().sortedByDescending { it.second },
+            photos = file.matchPhotos(emptySet()).missing.size,
+            unsaidMilk = fresh.size - fresh("", milk = null).size,
+        )
+    }
+}
+
+private val ImportedRows.ids get() = entries.map { it.id } + memories.map { it.id }
+
+private val ImportedRows.size get() = entries.size + memories.size
+
+private fun ImportedRows.without(ids: Set<String>) =
+    copy(entries = entries.filterNot { it.id in ids }, memories = memories.filterNot { it.id in ids })
+
+/** The kinds of entry as the summary lists them. */
+private val KINDS =
+    listOf(
+        "bottle" to "Bottles",
+        "breastfeed" to "Breastfeeds (each side counted)",
+        "solids" to "Solids",
+        "nappy" to "Nappies",
+        "medicine" to "Medicines",
+        "temperature" to "Temperatures",
+        "vaccine" to "Vaccines",
+    )
