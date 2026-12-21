@@ -65,7 +65,7 @@ no memories and no other member's name; a family has at most two parents.
 Underneath the screens:
 
 - The sign-in and sync layer (`sync/`) is in place and proved by a two-phone test against the real
-  backend.
+  backend; a three-phone test there follows a guest joining, logging and being removed.
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
 - The reader that turns another baby app's export file into nestbaby entries (`importing/`) is ready
@@ -158,7 +158,7 @@ backend.
 | `supabase/backup/test.sh` | Tests of the nightly backup script (`supabase/backup/backup.sh`): a backup comes out encrypted, restores to the same rows, and fails without a key, without a database (never showing the connection string), or when its test restore comes back short. Uses a post-quantum key. Not part of `ci`: CI runs it in the schema tests job. Needs a local Postgres, its client tools and `age` 1.3 or newer |
 | `python3 -m unittest discover -s tools/release_gate` | Tests of the release gate scripts (`tools/release_gate/`): `gate.py` decides from a release run's test results whether a version may ship. Not part of `ci`: CI runs it as a separate job. Needs Python 3 |
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux). Skips the two-phone sync test |
-| `./gradlew :app:pixel6Api36DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none` plus the test-account arguments | Two-phone sync test against the real backend and sync service. Needs the backend settings above and two confirmed test accounts, passed as `-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=...` (and `syncTestPasswordA`, `syncTestEmailB`, `syncTestPasswordB`). CI runs it as the `sync-e2e` job on pushes to `main` and hand-started runs when the repository secrets are set, and skips it with a warning when they are not |
+| `./gradlew :app:pixel6Api36DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none` plus the test-account arguments | Two-phone sync test and three-phone guest test against the real backend and sync service. Need the backend settings above and three confirmed test accounts, the third in no family, passed as `-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=...` (and `syncTestPasswordA`, `syncTestEmailB`, `syncTestPasswordB`, `syncTestEmailC`, `syncTestPasswordC`). CI runs it as the `sync-e2e` job on pushes to `main` and hand-started runs when the repository secrets are set, and skips it with a warning when they are not |
 
 ## Releasing
 

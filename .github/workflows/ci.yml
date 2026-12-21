@@ -125,6 +125,8 @@ jobs:
       SYNC_TEST_PASSWORD_A: ${{ secrets.SYNC_TEST_PASSWORD_A }}
       SYNC_TEST_EMAIL_B: ${{ secrets.SYNC_TEST_EMAIL_B }}
       SYNC_TEST_PASSWORD_B: ${{ secrets.SYNC_TEST_PASSWORD_B }}
+      SYNC_TEST_EMAIL_C: ${{ secrets.SYNC_TEST_EMAIL_C }}
+      SYNC_TEST_PASSWORD_C: ${{ secrets.SYNC_TEST_PASSWORD_C }}
     steps:
       # Secrets are not available to pull requests from forks, nor before they are set up. Say so
       # loudly instead of failing, so the rest of CI stays usable.
@@ -132,9 +134,10 @@ jobs:
         id: secrets
         run: |
           for name in NESTBABY_SUPABASE_URL NESTBABY_SUPABASE_PUBLISHABLE_KEY NESTBABY_POWERSYNC_URL \
-                      SYNC_TEST_EMAIL_A SYNC_TEST_PASSWORD_A SYNC_TEST_EMAIL_B SYNC_TEST_PASSWORD_B; do
+                      SYNC_TEST_EMAIL_A SYNC_TEST_PASSWORD_A SYNC_TEST_EMAIL_B SYNC_TEST_PASSWORD_B \
+                      SYNC_TEST_EMAIL_C SYNC_TEST_PASSWORD_C; do
             if [ -z "${!name}" ]; then
-              echo "::warning::Two-phone sync test NOT RUN: repository secret $name is not set."
+              echo "::warning::Two-phone and three-phone tests NOT RUN: repository secret $name is not set."
               echo "ready=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -168,6 +171,8 @@ jobs:
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordA=$SYNC_TEST_PASSWORD_A"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailB=$SYNC_TEST_EMAIL_B"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordB=$SYNC_TEST_PASSWORD_B"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailC=$SYNC_TEST_EMAIL_C"
+          "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordC=$SYNC_TEST_PASSWORD_C"
       # Prints each failing test's message and first stack lines. The reports themselves are not
       # uploaded: they can hold the test accounts' passwords, and the log masks secrets.
       - name: Show failing tests

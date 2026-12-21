@@ -109,7 +109,11 @@ remove a member", "the owner cannot be removed", "the owner cannot leave the fam
    edit and delete only on their own entries, a feed someone else is timing can be watched but not
    stopped, "Leave this family" (for a parent too). The owner's Family tab lists "Maria ·
    Grandmother" with Remove, on a parent as well. Both ask first and say what stays.
-3. A three-phone test against the real backend.
+3. A three-phone test against the real backend (owner, other parent, guest; a third test account
+   that is in no family between runs): the guest joins with a code that says who they are, has the
+   log but no memory and no member but themselves, reads "Family" on others' entries, and logs
+   under their own name; removing the guest empties their phone and keeps what they logged; an
+   entry the guest's phone had not sent arrives after the removal.
 
 ## Open
 
