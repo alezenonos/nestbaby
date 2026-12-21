@@ -120,7 +120,11 @@ class TwoPhoneSyncTest {
     fun tearDown() =
         runBlocking<Unit> {
             try {
-                removeFromTheServer()
+                try {
+                    removeFromThePhones()
+                } finally {
+                    removeFromTheServer()
+                }
             } finally {
                 scope.cancel()
                 phoneA.database.close()
@@ -128,8 +132,22 @@ class TwoPhoneSyncTest {
             }
         }
 
-    // Phone B removes them: it stays signed in in every test, while C7 signs phone A out. Deleting a row
-    // that is already gone does nothing, and the server keeps a deleted id from coming back.
+    // First on each phone: a write that a failed test left in a phone's upload queue (phone A offline,
+    // say) would otherwise upload after the clean-up, when no record of its id is left. Deleting it on
+    // the phone and draining the queue sends the delete instead. C7 signs phone A out, which clears it.
+    private suspend fun removeFromThePhones() {
+        if (writtenEntries.isEmpty() && writtenMemories.isEmpty()) return
+        for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+            if (phone.client.auth.currentSessionOrNull() == null) continue
+            writtenEntries.forEach { phone.database.execute("DELETE FROM entry WHERE id = ?", listOf(it)) }
+            writtenMemories.forEach { phone.database.execute("DELETE FROM memory WHERE id = ?", listOf(it)) }
+            phone.connect()
+            waitFor("phone $name to upload its clean-up") { phone.pendingCount().takeIf { it == 0 } }
+        }
+    }
+
+    // Then on the server, as a backstop, through phone B: it stays signed in in every test. Deleting a
+    // row that is already gone does nothing, and the server keeps a deleted id from coming back.
     private suspend fun removeFromTheServer() {
         if (writtenEntries.isNotEmpty()) {
             phoneB.client.postgrest

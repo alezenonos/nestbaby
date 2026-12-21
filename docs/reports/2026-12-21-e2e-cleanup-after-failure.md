@@ -24,11 +24,12 @@ From the second emulator QA run: keep the e2e tests' entries out of the family u
 | Separate QA from the tests | separate QA login and family; separate Supabase project; one family with clean-up | separate QA login and family, plus clean-up | No second backend to run; the tests still tidy up after themselves | Alexandros (QA login), agent (clean-up) |
 | How to clean up | delete in `finally` in each test; record ids and delete in `@After` | `@After` over recorded ids | One place, covers every test, including ones added later that record their ids | Agent |
 | Which phone deletes | A; B | B | C7 signs phone A out, so A cannot delete after it; B is signed in for every test | Agent |
+| A write still in a phone's upload queue (review, Codex) | server delete only; delete on the phones and drain the queues first | drain first, then the server delete | A queued insert from a failed test would upload after a server-only clean-up, and the server would have no record of its id to refuse it | Agent, after review |
 | Tag test entries "[e2e]" | yes; no | no | With a separate QA family nobody sees them; renaming changes the asserted titles for no gain | Agent |
 
 ## What was done
 
-- `TwoPhoneSyncTest.kt`: each test records the ids it writes; `@After` deletes those rows on the server through phone B, then closes the phones as before (in `finally`, so a failed delete still closes them).
+- `TwoPhoneSyncTest.kt`: each test records the ids it writes. `@After` deletes them on each signed-in phone and waits for its upload queue to drain, then deletes them on the server through phone B as a backstop, then closes the phones as before (each step in `finally`, so a failed step still runs the next).
 
 ## Verification / evidence
 
