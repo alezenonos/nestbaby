@@ -35,6 +35,7 @@ import com.alezenonos.nestbaby.logbook.askStillFeeding
 import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.gapText
+import com.alezenonos.nestbaby.logbook.growth
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
@@ -63,6 +64,7 @@ internal fun TodayScreen(
     shown: Shown,
     feedActions: FeedCardActions,
     onOpen: (Entry) -> Unit,
+    onGrowth: () -> Unit = {},
 ) {
     val (now, book) = shown
     LazyColumn(
@@ -81,6 +83,7 @@ internal fun TodayScreen(
             RunningFeedCard(feed, book.feedBegan(feed), now, feedActions.takeIf { feed.changeableBy(shown.guest) })
         }
         item { StatGrid(book, shown.memories.takeUnless { shown.guest }, now) }
+        if (book.growth().isNotEmpty()) item { GrowthCard(book, onGrowth) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
         items(book.entries.take(LATEST_COUNT), key = { it.id }) { EntryRow(it) { onOpen(it) } }
     }

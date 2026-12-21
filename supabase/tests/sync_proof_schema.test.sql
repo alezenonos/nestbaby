@@ -156,6 +156,19 @@ select tests.check(
   'a new entry records its sender as the last to change it, ignoring the phone''s value');
 delete from public.entry where id = '66666666-6666-4666-8666-666666666666';
 
+-- Growth design: a parent logs weight, length and head size as one entry.
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
+                          author_id)
+values ('77777777-7777-4777-8777-777777777777',
+        (select value::uuid from tests.vars where name = 'family'),
+        (select value::uuid from tests.vars where name = 'child'),
+        'growth', now(), 'Europe/Nicosia', '{"grams": 5240, "length_mm": 580}', :'alice');
+select tests.check(
+  (select details ->> 'grams' = '5240' from public.entry
+    where id = '77777777-7777-4777-8777-777777777777'),
+  'a parent can log growth');
+delete from public.entry where id = '77777777-7777-4777-8777-777777777777';
+
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
                           author_id)
 values ('55555555-5555-4555-8555-555555555555',

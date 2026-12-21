@@ -14,5 +14,19 @@ enum class Tab(
     FAMILY("Family", R.drawable.ic_family),
 }
 
+/** What can be shown over the tabs: the + sheet or the Growth screen. */
+internal enum class Over { LOG_SHEET, GROWTH }
+
 /** The forms the + sheet opens. */
-internal enum class LogChoice { TIMER, BREASTFEED, BOTTLE, SOLIDS, NAPPY, MEDICINE, TEMPERATURE, VACCINE, MEMORY }
+internal enum class LogChoice {
+    TIMER,
+    BREASTFEED,
+    BOTTLE,
+    SOLIDS,
+    NAPPY,
+    MEDICINE,
+    TEMPERATURE,
+    VACCINE,
+    GROWTH,
+    MEMORY,
+}

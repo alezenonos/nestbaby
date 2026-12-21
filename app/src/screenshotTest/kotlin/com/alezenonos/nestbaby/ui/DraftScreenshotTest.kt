@@ -17,6 +17,7 @@ import com.alezenonos.nestbaby.logbook.MemoryStore
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Portion
+import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
@@ -278,3 +279,49 @@ fun MemoriesOfAFamilyWithNoneScreenshot() = App(Tab.MEMORIES, memories = InMemor
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun TodayOfAFamilyWithNoMemoriesScreenshot() = App(Tab.TODAY, memories = InMemoryMemoryStore(emptyList()))
+
+private val born = SampleBaby.born
+
+/** The sample baby's measurements from birth to nine weeks. */
+private val growthBook =
+    Logbook(
+        listOf(
+            Entry.Growth(born.atTime(9, 0), YOU, grams = 3350, lengthMm = 500, headMm = 345),
+            Entry.Growth(born.plusDays(10).atTime(11, 0), "Sam", grams = 3420),
+            Entry.Growth(born.plusDays(33).atTime(10, 0), YOU, grams = 4300, lengthMm = 545, headMm = 370),
+            Entry.Growth(now.minusHours(5), "Sam", grams = 5240, lengthMm = 580, headMm = 385),
+        ),
+    )
+
+/** Growth design: any one measure is enough, so Save is off only while all are empty. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun GrowthFormScreenshot() = NestBabyTheme { GrowthFormScreen(null, now, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun GrowthEditScreenshot() =
+    NestBabyTheme { GrowthFormScreen(Entry.Growth(now, YOU, grams = 5240, headMm = 385), now, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun GrowthScreenshot() = NestBabyTheme { GrowthScreen(growthBook, born, GrowthActions({}, {}, {})) }
+
+/** Growth design: one measurement is a single named point, not an empty chart. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun GrowthOnePointScreenshot() =
+    NestBabyTheme {
+        val book = Logbook(listOf(Entry.Growth(now, YOU, grams = 5200)))
+        GrowthScreen(book, born, GrowthActions({}, {}, {}))
+    }
+
+/** Growth design: Today leads to the Growth screen once something was measured. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayGrowthScreenshot() = NestBabyTheme { TodayScreen(Shown(now, growthBook), FeedCardActions({}, {}, {}), {}) }

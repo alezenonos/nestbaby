@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Created | 2026-12-18 |
-| Last edited | 2026-12-19 |
+| Last edited | 2026-12-21 |
 | Status | Scope confirmed by the human partner on 2026-12-18; open questions listed at the end |
 
 ## Purpose
@@ -61,6 +61,8 @@ These follow the first release for the first family, in the order set out in
 
 - Bringing in history from another app's export file.
 - Photos on memories, including photos saved from the other app.
+- Growth: weight, length and head size with a line over time, then percentile curves (see
+  `2026-12-21-growth-design.md`).
 - Saving a copy of the family's data to a place the parent picks, readable in a spreadsheet and by
   the importer.
 
@@ -69,7 +71,7 @@ These follow the first release for the first family, in the order set out in
 - More than one baby per family, chosen from settings. The data model supports it from the first
   release; the picker comes later.
 - Other carers, such as grandparents or a nanny, with roles.
-- Sleep, pumping and growth (weight, height, head circumference, percentiles).
+- Sleep and pumping.
 - Reminders for the next medicine dose.
 - Trends and charts.
 - An automatic regular copy of the family's data to the parent's own cloud drive.
@@ -149,5 +151,6 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
 - 2026-12-19: data export moved from "Later" to "Next" (after import); an automatic copy to the
   parent's cloud drive added to "Later".
 - 2026-12-19: reminders moved out of "Next" now that they are built.
+- 2026-12-21: growth moved from "Later" to "Next".
 - 2026-12-21: solids need only the food (rough size and grams optional); nappy texture and colour moved
   from "Later" into the first release. Logging must take very little time and never ask a parent to measure.

@@ -24,7 +24,7 @@ The first release covers, in priority order:
 |---|---|
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
-| Health | Medicine and dose, temperature and vaccines |
+| Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age) |
 | Memories | Free-form moments: a first smile, a first word, any family moment |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
@@ -39,7 +39,8 @@ scope, including what nestbaby will not do, is in
 
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
-medicine, temperature and vaccines. Tapping an entry opens it to see who logged it and who last
+medicine, temperature, vaccines and growth. Once something was measured, a Growth card on Today opens a
+line of each measure by age. Tapping an entry opens it to see who logged it and who last
 changed it, and to edit or delete it. Without backend settings it runs over sample data held in
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
 instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
