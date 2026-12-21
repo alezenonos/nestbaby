@@ -1,7 +1,12 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
@@ -10,9 +15,12 @@ import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.MemoryStore
 import com.alezenonos.nestbaby.logbook.Milk
+import com.alezenonos.nestbaby.logbook.NappyKind
+import com.alezenonos.nestbaby.logbook.Portion
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.Sex
+import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.sampleLogbook
@@ -131,6 +139,15 @@ fun NappyScreenshot() = NestBabyTheme { NappyScreen(null, now, {}) {} }
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
+fun NappyDirtyScreenshot() =
+    NestBabyTheme {
+        val nappy = Entry.Nappy(now, YOU, NappyKind.DIRTY, rash = false, texture = Texture.MUSHY, colour = Colour.YELLOW)
+        NappyScreen(nappy, now, {}) {}
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
 fun FeedTimerScreenshot() =
     NestBabyTheme {
         val side = Entry.Breastfeed(now.minusSeconds(754), YOU, Side.LEFT, null)
@@ -183,6 +200,20 @@ fun SolidsYourFoodsScreenshot() =
     NestBabyTheme {
         val book = Logbook(listOf(Entry.Solids(now.minusHours(2), "Sam", "Koupepia", 30)))
         SolidsScreen(null, now, book, {}) {}
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 120)
+@Composable
+fun SolidsNotWeighedScreenshot() = NestBabyTheme { Column(Modifier.padding(20.dp)) { Weight(null) {} } }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun SolidsEditScreenshot() =
+    NestBabyTheme {
+        val solids = Entry.Solids(now, YOU, "Banana", grams = 35, size = Portion.HALF)
+        SolidsScreen(solids, now, Logbook(listOf(solids)), {}) {}
     }
 
 private val changedDose = Entry.Medicine(now.minusMinutes(90), "Sam", "Paracetamol", "2.5", DoseUnit.ML).changed(by = "You")

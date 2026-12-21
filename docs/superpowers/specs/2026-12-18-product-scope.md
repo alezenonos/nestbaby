@@ -31,8 +31,8 @@ Milestones and memories are the feature that sets nestbaby apart.
 
 | Area | What it covers |
 |---|---|
-| Feeding | Bottle (amount; formula or expressed milk), breastfeeding (side and duration), solids (food and amount). A feed is either timed live with a start and stop timer or entered by hand afterwards |
-| Nappies | Wet, dirty, both or dry; a rash flag; an optional note |
+| Feeding | Bottle (amount; formula or expressed milk), breastfeeding (side and duration), solids (the food, with an optional rough size or weight in grams). A milk feed is either timed live with a start and stop timer or entered by hand afterwards |
+| Nappies | Wet, dirty, both or dry; a rash flag; an optional note; for a dirty one an optional texture and colour |
 | Health | Medicine (name, dose and unit, time given), temperature (value and unit) and vaccines (which vaccine, date given) |
 | Milestones and memories | Free-form entries: the parent writes what happened (a first smile, a first word, any family moment), when, and an optional note. No built-in checklist |
 | Family | An individual account per parent; inviting the second parent; one baby profile; a shared timeline showing who logged each entry |
@@ -76,7 +76,7 @@ These follow the first release for the first family, in the order set out in
 - Trends and charts.
 - An automatic regular copy of the family's data to the parent's own cloud drive.
 - Signing in with an account from an outside provider; a dark theme.
-- Combined feeds (breast and bottle in one entry); nappy colour and consistency.
+- Combined feeds (breast and bottle in one entry).
 - A paid family plan, with referrals and vouchers that can make it free (see
   `2026-12-18-family-plan-referrals-vouchers-design.md`). Logging and sync stay free.
 
@@ -152,3 +152,5 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
   parent's cloud drive added to "Later".
 - 2026-12-19: reminders moved out of "Next" now that they are built.
 - 2026-12-21: growth moved from "Later" to "Next".
+- 2026-12-21: solids need only the food (rough size and grams optional); nappy texture and colour moved
+  from "Later" into the first release. Logging must take very little time and never ask a parent to measure.
