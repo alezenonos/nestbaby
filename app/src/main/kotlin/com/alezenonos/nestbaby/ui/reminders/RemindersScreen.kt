@@ -78,6 +78,16 @@ internal fun RemindersHost(
             alarmsPage.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, uri))
         }
     }
+    // Back from the phone's notification page: the refusal note goes once notifications are allowed.
+    val notificationsPage =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (notificationsAllowed(context)) note = null
+        }
+    val openNotificationSettings = {
+        notificationsPage.launch(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
+    }
     val ask =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             val switch = waiting
@@ -88,7 +98,7 @@ internal fun RemindersHost(
                 scheduler.save(scheduler.settings.value.turn(switch, on = true))
             }
         }
-    val notes = Notes(note, timing, allowExact)
+    val notes = Notes(note, timing, allowExact, openNotificationSettings)
     RemindersScreen(settings, notes, onBack, onChange = scheduler::save) { switch, on ->
         note = null
         val needsAsking = on && switch.notifies && !notificationsAllowed(context)
@@ -104,12 +114,14 @@ internal fun RemindersHost(
 /**
  * What the Reminders screen tells the parent: [note], a line about the last switch that could not go on,
  * and [timing], whether reminders ring on time; when they may not, [onAllowExact] opens the phone's page to
- * allow it.
+ * allow it. After a refusal, [onOpenNotificationSettings] opens the phone's notification page for this app,
+ * since Android stops asking once notifications are refused.
  */
 internal class Notes(
     val note: String? = null,
     val timing: AlarmTiming = AlarmTiming.EXACT,
     val onAllowExact: () -> Unit = {},
+    val onOpenNotificationSettings: () -> Unit = {},
 )
 
 /** Three reminders and quiet hours, each with a switch and, while on, its interval or times, and [notes]. */
@@ -135,6 +147,9 @@ internal fun RemindersScreen(
     ) {
         Text("These ring on this phone only. The other parent chooses their own.", color = Muted, fontSize = 14.sp)
         notes.note?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
+        if (notes.note == NOTIFICATIONS_REFUSED) {
+            TextButton(onClick = notes.onOpenNotificationSettings) { Text("Open notification settings") }
+        }
         Card(modifier = Modifier.fillMaxWidth()) {
             Column {
                 val feed = ReminderRow("Feed reminder", "When no feed is logged for", ReminderSwitch.FEED)
