@@ -45,19 +45,38 @@ memories and no other member's name.
   step and uploading in groups. The entry and memory queries leave out undone imports.
 - `logbook/`: records from an import are named "Another app"; what no form shows is kept through edits;
   missing amounts, lengths and doses are said in words.
+- Edit forms: a record brought in without an amount, length, dose or food can be saved without one.
 - `ui/importing/`: the screens, opened from the Family tab by parents. The Timeline no longer regroups
   every entry each second, which matters once there are thousands.
 - README, blueprint, design and assessment plan (C5).
 
 ## Verification / evidence
 
-To be filled in after the full run.
+| Claim | Status | Class | Evidence |
+|---|---|---|---|
+| Rows become the right entries and memories; nothing is brought in twice; undo and bring back work | PASS | ISOLATED | Unit tests, written before the code (made-up rows) |
+| Records land only in the signed-in parent's family and baby, whatever ids the file holds (C5) | PASS | ISOLATED | `C5` unit tests |
+| Nothing is saved after a sign-out, or from a file about two babies (C5) | PASS | ISOLATED | `C5` unit tests |
+| The database lets only a family's parents write imports, and ties records to an import of the same family (C5) | PASS | INTEGRATED | `supabase/tests/run.sh` on a local Postgres |
+| Style, code smells, Android Lint, line coverage of at least 80% | PASS | STATIC, ISOLATED | `scripts/local-ci.sh` |
+| Tests catch at least 90% of small code changes | PASS | ISOLATED | PIT test strength 92%, before the last merge of `main` |
+| The screens look as designed | PASS | ISOLATED | Screenshot tests, looked at |
+| The backup still restores every table | PASS | INTEGRATED | `supabase/backup/test.sh` |
+| An import reaches the other phone and its undo hides it there (C5) | NOT_ASSESSED | INTEGRATED | The test is written (`TwoPhoneSyncTest`), but needs the live database change first |
+| The real export file comes in as expected | NOT_ASSESSED | EXTERNAL | The file was not available here |
+
+The code review found six things. Five are fixed with a test or screenshot: saving after a sign-out,
+files about two babies, solids without a food, editing a record without an amount, and an empty
+closing message. The sixth, both parents bringing in the same file before syncing, is a known limit in
+the design.
 
 ## Outstanding / next steps
 
 - The live database change, then the new line in the live sync configuration, must be in place before
   this app version is used: without them an import cannot upload, and the undo does not reach the
   other phone. The owner decides when.
+- Growth and sleep rows are counted as left out. Choosing the same file again once the app tracks
+  them adds just those.
 - The real export file was not available here. The mapping was checked with made-up rows only; the
   reader was checked against the real file on 2026-12-18.
 - Whether the other app keeps its row identifiers from one export to the next has not been checked.
