@@ -351,6 +351,19 @@ class NaraExportTest {
     }
 
     @Test
+    fun `skips a number no measurement can have, and keeps going`() {
+        val weights = listOf("NaN", "Infinity", "1e309", "5.24")
+        val rows =
+            weights.map {
+                row("Type" to "Growth", "[Growth] Weight" to it, "[Growth] Weight Unit" to "KG", "_activityKey" to it)
+            }
+        val result = import(*rows.toTypedArray())
+
+        assertEquals(listOf("5.24"), result.entries.map { it.sourceId })
+        assertEquals(weights.take(3).map { SkippedRow(it, "unreadable number $it") }, result.skipped)
+    }
+
+    @Test
     fun `sets sleep aside with its fields`() {
         val aside =
             import(

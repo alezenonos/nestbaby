@@ -83,7 +83,10 @@ internal class Row(
 
     fun lines(column: String): List<String> = required(column).nonBlankLines()
 
-    fun number(value: String): Double = value.toDoubleOrNull() ?: throw UnreadableRow("unreadable number $value")
+    fun number(value: String): Double {
+        val number = value.toDoubleOrNull()?.takeIf { it.isFinite() }
+        return number ?: throw UnreadableRow("unreadable number $value")
+    }
 
     inline fun <reified T : Enum<T>> enumOf(
         value: String,
