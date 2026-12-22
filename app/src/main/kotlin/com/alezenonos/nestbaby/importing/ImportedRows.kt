@@ -22,7 +22,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.ZoneOffset
-import java.util.UUID
 import kotlin.math.roundToInt
 import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 import com.alezenonos.nestbaby.logbook.NappyKind as LoggedNappyKind
@@ -62,6 +61,8 @@ fun ImportResult.toRows(
     )
 }
 
+internal const val NO_IDENTIFIER = "no identifier in the file"
+internal const val TOO_LONG = "memory too long"
 private const val SECONDS_PER_MINUTE = 60L
 private const val TENTHS_PER_DEGREE = 10
 
@@ -73,7 +74,7 @@ private class Target(
     private val leaveOut: (reason: String) -> Unit,
 ) {
     fun recognisable(sourceId: String): Boolean {
-        if (sourceId.isBlank()) leaveOut("no identifier in the file")
+        if (sourceId.isBlank()) leaveOut(NO_IDENTIFIER)
         return sourceId.isNotBlank()
     }
 
@@ -84,7 +85,7 @@ private class Target(
         return event.details.entries(at, event.note).mapIndexedNotNull { part, entry ->
             entry?.toRow(context, ZoneOffset.UTC)?.let {
                 it.copy(
-                    id = id(event.sourceId, part),
+                    id = recordId(context.familyId, event.sourceId, part),
                     timeZone = event.timeZone.id,
                     details = withImported(it.details, extras),
                     importId = importId,
@@ -96,11 +97,11 @@ private class Target(
     fun row(memory: ImportedMemory): MemoryRow? {
         val note = memory.note.orEmpty()
         if (memory.title.length > MEMORY_TITLE_LIMIT || note.length > MEMORY_NOTE_LIMIT) {
-            leaveOut("memory too long")
+            leaveOut(TOO_LONG)
             return null
         }
         return MemoryRow(
-            id = id(memory.sourceId, 0),
+            id = recordId(context.familyId, memory.sourceId),
             familyId = context.familyId,
             childId = context.childId,
             title = memory.title,
@@ -111,11 +112,6 @@ private class Target(
             photoNames = memory.photo?.let { JsonArray(listOf(JsonPrimitive(it))).toString() },
         )
     }
-
-    private fun id(
-        sourceId: String,
-        part: Int,
-    ) = UUID.nameUUIDFromBytes("${context.familyId}/$sourceId/$part".toByteArray()).toString()
 
     /** One entry per part of the event, null for a part that is left out, so the others keep their place. */
     private fun EntryDetails.entries(

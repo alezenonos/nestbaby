@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.importing.ImportBatch
+import com.alezenonos.nestbaby.importing.ImportFile
 import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.importing.ImportState
 import com.alezenonos.nestbaby.importing.ImportStep
@@ -31,7 +32,7 @@ import com.alezenonos.nestbaby.importing.ImportSummary
 import com.alezenonos.nestbaby.importing.doneText
 import com.alezenonos.nestbaby.importing.importDetail
 import com.alezenonos.nestbaby.importing.importTitle
-import com.alezenonos.nestbaby.importing.readFile
+import com.alezenonos.nestbaby.importing.readImportFile
 import com.alezenonos.nestbaby.importing.recordsText
 import com.alezenonos.nestbaby.importing.saveLabel
 import com.alezenonos.nestbaby.logbook.Milk
@@ -62,7 +63,7 @@ internal fun ImportHost(
     val resolver = LocalContext.current.contentResolver
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            uri?.let { flow.read { resolver.text(it) } }
+            uri?.let { flow.read { resolver.read(it) } }
         }
     // From the summary, back is to choosing a file; saving goes on whatever the parent does.
     val back = {
@@ -82,12 +83,12 @@ internal fun ImportHost(
     ImportScreen(state, imports, baby, actions)
 }
 
-private suspend fun ContentResolver.text(
+private suspend fun ContentResolver.read(
     uri: Uri,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
-): String =
+): ImportFile =
     withContext(dispatcher) {
-        openInputStream(uri)?.use { readFile(it) } ?: throw IOException("No file at the picked place")
+        openInputStream(uri)?.use(::readImportFile) ?: throw IOException("No file at the picked place")
     }
 
 /** What the import screen's buttons do; [onUndo] undoes an import, or brings an undone one back. */
@@ -149,6 +150,7 @@ private fun Choose(
         fontSize = 15.sp,
         lineHeight = 22.sp,
     )
+    Quiet("You can also choose a copy saved from this app: pick the whole .zip file.")
     Quiet("The file itself stays on this phone. Choosing a newer file later adds only what is new.")
     if (imports.isEmpty()) return
     SectionLabel("Brought in so far")
@@ -173,7 +175,7 @@ private fun Choose(
 }
 
 @Composable
-private fun Working(text: String) {
+internal fun Working(text: String) {
     Column(modifier = Modifier.padding(top = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(text, fontSize = 16.sp)
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -245,4 +247,4 @@ private fun Done(done: ImportStep.Done) {
 }
 
 @Composable
-private fun Quiet(text: String) = Text(text, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+internal fun Quiet(text: String) = Text(text, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)

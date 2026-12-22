@@ -76,7 +76,7 @@ The finer ordering inside that is the author's call.
 | 4. Memories | Free-form memories as text | J7 | Built (2026-12-20): saved and synced; a memory's own screen with edit and delete |
 | 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 | Built |
 | 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Built (design `2026-12-21-import-design.md`) |
-| 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 | Not started |
+| 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 | Built (design `2026-12-22-save-a-copy-design.md`) |
 | 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Not started |
 | 8. Leaving | Remove a parent, delete an account | J11 (the rest) | Sign out built; the rest not started |
 
@@ -308,7 +308,6 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - The reminders design: exact defaults, how the phone is woken to reschedule, notification wording.
 - The import design: the row mapping for the first supported export format, time zones in the file,
   how a failed import is reported.
-- The export design: the file's columns, how a copy is restored without duplicating rows.
 - The photo design: the family key, file sizes and formats, storage limits.
 - Screen-level details not shown in the screen drafts: empty states, error messages, loading.
 
@@ -334,3 +333,4 @@ To be folded into the sync design when each step is built. Named now so step 1's
   its open question closed.
 - 2026-12-21: import built; importing a file again after undo brings the old import back instead of
   moving its rows, and there is no separate `source` column (import design).
+- 2026-12-22: "Save a copy" built (design `2026-12-22-save-a-copy-design.md`); its open item closed.

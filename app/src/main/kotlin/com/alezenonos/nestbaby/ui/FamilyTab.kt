@@ -16,10 +16,11 @@ class FamilyTab(
     val membership: Membership = Membership(),
 )
 
-/** Opens the Reminders screen, or the one that brings in history from another app. */
+/** Opens the Reminders screen, the one that brings in history, or the one that saves a copy. */
 class Openers(
     val onReminders: () -> Unit = {},
     val onImport: () -> Unit = {},
+    val onCopy: () -> Unit = {},
 )
 
 /**
