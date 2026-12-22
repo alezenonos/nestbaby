@@ -201,6 +201,30 @@ class ImportedRowsTest {
     }
 
     @Test
+    fun `measurements taken together stay one growth entry, to the gram and the millimetre`() {
+        val growth = entries(event(Growth(5.24, 58.0, 38.5))).single() as Entry.Growth
+        assertEquals(Triple(5240, 580, 385), Triple(growth.grams, growth.lengthMm, growth.headMm))
+        assertEquals(shownNoon, growth.at)
+        assertEquals(ANOTHER_APP, growth.by)
+        val rounded = entries(event(Growth(5.2396, 57.96, null))).single() as Entry.Growth
+        assertEquals(Triple(5240, 580, null), Triple(rounded.grams, rounded.lengthMm, rounded.headMm))
+    }
+
+    @Test
+    fun `a measurement the form would refuse is left out, the others stay`() {
+        val slips = rows(event(Growth(5240.0, 58.0, 38.5)), event(Growth(null, 19.9, 60.1), id = "row-2"))
+        val reasons =
+            mapOf(
+                "weight outside 0.3 kg to 40.0 kg" to 1,
+                "length outside 20.0 cm to 130.0 cm" to 1,
+                "head size outside 15.0 cm to 60.0 cm" to 1,
+            )
+        assertEquals(reasons, slips.leftOut)
+        val kept = slips.entries.single().toEntry(me, athens) as Entry.Growth
+        assertEquals(Triple(null, 580, 385), Triple(kept.grams, kept.lengthMm, kept.headMm))
+    }
+
+    @Test
     fun `each vaccine is its own entry`() {
         val vaccines = entries(event(Vaccine(listOf("MMR", "MenB"))))
         assertEquals(listOf("MMR", "MenB"), vaccines.map { it.detail })
@@ -366,11 +390,9 @@ class ImportedRowsTest {
 
     @Test
     fun `kinds not brought in yet and unreadable rows are counted by reason`() {
-        val aside = listOf("Growth", "Sleep", "Sleep").mapIndexed { i, type -> SetAsideRow("s$i", type, emptyMap()) }
+        val aside = listOf("Sleep", "Sleep").mapIndexed { i, type -> SetAsideRow("s$i", type, emptyMap()) }
         val skipped = listOf(SkippedRow("x", "unreadable time"))
         val leftOut = result(setAside = aside, skipped = skipped).toRows(me, "i", null).leftOut
-        val expected =
-            mapOf("growth, not brought in yet" to 1, "sleep, not brought in yet" to 2, "unreadable time" to 1)
-        assertEquals(expected, leftOut)
+        assertEquals(mapOf("sleep, not brought in yet" to 2, "unreadable time" to 1), leftOut)
     }
 }

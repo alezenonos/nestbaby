@@ -14,10 +14,10 @@ import java.time.ZoneId
 private val summary =
     ImportSummary(
         babyInFile = "Mia",
-        counts = listOf("Bottles" to 210, "Nappies" to 340, "Vaccines" to 4, "Memories" to 12),
+        counts = listOf("Bottles" to 210, "Nappies" to 340, "Vaccines" to 4, "Growth" to 9, "Memories" to 12),
         alreadyHere = 0,
         comingBack = 0,
-        leftOut = listOf("sleep, not brought in yet" to 31, "growth, not brought in yet" to 9),
+        leftOut = listOf("sleep, not brought in yet" to 31),
         photos = 11,
         unsaidMilk = 0,
     )

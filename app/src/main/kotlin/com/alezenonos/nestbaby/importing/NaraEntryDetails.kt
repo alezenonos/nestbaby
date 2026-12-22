@@ -9,6 +9,7 @@ internal fun Row.details(type: String): EntryDetails =
         "Diaper" -> nappy()
         "Medical" -> medical()
         "Vaccine" -> Vaccine(lines("[Vaccine] Vaccine"))
+        "Growth" -> growth()
         else -> throw UnreadableRow("unknown type $type")
     }
 
@@ -37,10 +38,16 @@ private fun Row.bottle(): Bottle {
     return Bottle(portions, this["[Bottle Feed] Formula Name"])
 }
 
-private fun Row.millilitres(column: String): Double? {
+private fun Row.millilitres(column: String): Double? = measured(column, "ML")
+
+/** The number in [column], null when empty; the export writes its unit in the next column. */
+private fun Row.measured(
+    column: String,
+    expected: String,
+): Double? {
     val amount = this[column] ?: return null
     val unit = this["$column Unit"]
-    if (unit != "ML") throw UnreadableRow("unsupported unit $unit")
+    if (unit != expected) throw UnreadableRow("unsupported unit $unit")
     return number(amount)
 }
 
@@ -89,6 +96,14 @@ private fun Row.temperature(value: String): Temperature {
     val unit = this["[Medical] Temperature Unit"]
     if (unit != "C") throw UnreadableRow("unsupported unit $unit")
     return Temperature(number(value))
+}
+
+private fun Row.growth(): Growth {
+    val kilograms = measured("[Growth] Weight", "KG")
+    val length = measured("[Growth] Height", "CM")
+    val head = measured("[Growth] Head Size", "CM")
+    if (kilograms == null && length == null && head == null) throw UnreadableRow("growth without a measurement")
+    return Growth(kilograms, length, head)
 }
 
 /** "Name, 2.5 (ML)": a medicine with its dose. */

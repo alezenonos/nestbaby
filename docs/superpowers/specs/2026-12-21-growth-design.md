@@ -70,3 +70,4 @@ Each step is its own pull request.
 
 - 2026-12-21: created.
 - 2026-12-21: step 2 made exact: the three-way pick, the five curves and the reuse terms.
+- 2026-12-22: step 3 built; its row mapping is in `2026-12-21-import-design.md`.

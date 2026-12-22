@@ -281,4 +281,5 @@ private val KINDS =
         "medicine" to "Medicines",
         "temperature" to "Temperatures",
         "vaccine" to "Vaccines",
+        "growth" to "Growth",
     )

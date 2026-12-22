@@ -86,7 +86,7 @@ data class SkippedRow(
     val reason: String,
 )
 
-/** The fields that belong to one entry type. Amounts are in millilitres, temperatures in Celsius. */
+/** The fields that belong to one entry type, in the units the export uses: ml, °C, kg and cm. */
 sealed interface EntryDetails
 
 data class Bottle(
@@ -140,6 +140,13 @@ data class Dose(
 
 data class Temperature(
     val celsius: Double,
+) : EntryDetails
+
+/** Measurements taken together; at least one is there. */
+data class Growth(
+    val kilograms: Double?,
+    val lengthCm: Double?,
+    val headCm: Double?,
 ) : EntryDetails
 
 data class Vaccine(

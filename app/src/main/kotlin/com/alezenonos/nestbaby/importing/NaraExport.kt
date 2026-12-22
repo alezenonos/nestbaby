@@ -50,7 +50,7 @@ private val REQUIRED_COLUMNS =
     setOf("Type", "Start Date/time (Epoch)", "Time Zone", "Created By Caregiver", "_activityKey")
 
 /** Kinds nestbaby will track later; their rows are kept whole. */
-private val SET_ASIDE_TYPES = setOf("Growth", "Sleep")
+private val SET_ASIDE_TYPES = setOf("Sleep")
 
 /** A row that cannot be imported; [reason] is shown to the parent. */
 internal class UnreadableRow(
