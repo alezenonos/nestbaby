@@ -170,6 +170,14 @@ backend.
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux). Skips the two-phone sync test |
 | `./gradlew :app:pixel6Api36DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.alezenonos.nestbaby.sync.e2e -Pandroid.testInstrumentationRunnerArguments.notPackage=com.alezenonos.nestbaby.none` plus the test-account arguments | Two-phone sync test and three-phone guest test against the real backend and sync service. Need the backend settings above and three confirmed test accounts, the third in no family, passed as `-Pandroid.testInstrumentationRunnerArguments.syncTestEmailA=...` (and `syncTestPasswordA`, `syncTestEmailB`, `syncTestPasswordB`, `syncTestEmailC`, `syncTestPasswordC`). CI runs it as the `sync-e2e` job on pushes to `main` and hand-started runs when the repository secrets are set, and skips it with a warning when they are not |
 
+### Manual QA against the real backend
+
+Manual QA on an emulator or phone uses its own account and family ("QA baby"), never the three test
+accounts above. Those belong to the automated tests: A and B share the "Test baby" family the tests
+write to, and the third must stay in no family, or the guest test fails. Creating or joining a family
+with it, or doing manual QA in "Test baby", breaks the tests or mixes their entries into what you see.
+Delete what a QA session logs when it ends.
+
 ## Releasing
 
 A release goes through the release gate. Before tagging, commit the version's QA record (and, if
