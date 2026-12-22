@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.Sex
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -50,6 +51,12 @@ class FamilyViewTest {
         assertNull(familyView("sam", listOf(alex, removed), listOf(child)))
         val view = familyView("alex", listOf(alex, removed), listOf(child))
         assertEquals(listOf("alex"), view?.members?.map { it.userId })
+    }
+
+    @Test
+    fun `the view says which growth curves the baby has, none until a parent says`() {
+        assertNull(familyView("alex", listOf(alex), listOf(child))?.sex)
+        assertEquals(Sex.BOY, familyView("alex", listOf(alex), listOf(child.copy(sex = "boy")))?.sex)
     }
 
     @Test

@@ -12,8 +12,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -24,6 +27,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.logbook.DAYS_PER_MONTH
+import com.alezenonos.nestbaby.logbook.GrowthCurve
 import com.alezenonos.nestbaby.logbook.GrowthMeasure
 import com.alezenonos.nestbaby.logbook.GrowthPoint
 import com.alezenonos.nestbaby.logbook.ageAxisMonths
@@ -34,17 +38,26 @@ import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.Teal
 
 private val axisText = TextStyle(fontSize = 12.sp, color = Muted)
+private val CurveGrey = Muted.copy(alpha = 0.55f)
+private const val MIDDLE = 50
+private val named = setOf(3, MIDDLE, 97)
 private val valueText = TextStyle(fontSize = 13.sp, color = Ink, fontWeight = FontWeight.Bold)
 
-/** [points] (at least one, oldest first) of [measure] as a line over the baby's age, the newest value named. */
+/**
+ * [points] (at least one, oldest first) of [measure] as a line over the baby's age, the newest value named,
+ * over the published [curves] when there are any.
+ */
 @Composable
 internal fun GrowthChart(
     measure: GrowthMeasure,
     points: List<GrowthPoint>,
+    curves: List<GrowthCurve> = emptyList(),
 ) {
     val text = rememberTextMeasurer()
-    val steps = axisSteps(points.minOf { it.value }, points.maxOf { it.value }, measure.axisStep)
     val months = ageAxisMonths(points.last().ageDays)
+    val drawn = curves.map { it.until(months.last() * DAYS_PER_MONTH) }
+    val values = (points + drawn.flatMap { it.points }).map { it.value }
+    val steps = axisSteps(values.min(), values.max(), measure.axisStep)
     val summary = "${measure.label} by age, latest ${measure.text(points.last().value)}"
     Column(modifier = Modifier.padding(14.dp)) {
         Text("${measure.label}, ${measure.unit}", style = axisText)
@@ -52,7 +65,8 @@ internal fun GrowthChart(
             val labels = steps.map { text.measure(measure.number(it), axisText) }
             val left = labels.maxOf { it.size.width } + 8.dp.toPx()
             val bottom = size.height - labels.first().size.height - 6.dp.toPx()
-            val plot = Plot(Rect(left, 24.dp.toPx(), size.width - 10.dp.toPx(), bottom), steps, months)
+            val right = if (drawn.isEmpty()) 10.dp else 24.dp
+            val plot = Plot(Rect(left, 24.dp.toPx(), size.width - right.toPx(), bottom), steps, months)
             steps.zip(labels).forEach { (step, label) ->
                 val y = plot.y(step)
                 drawLine(Line, Offset(plot.area.left, y), Offset(plot.area.right, y), 1.dp.toPx())
@@ -63,6 +77,7 @@ internal fun GrowthChart(
                 val x = plot.x(month * DAYS_PER_MONTH) - label.size.width / 2
                 drawText(label, topLeft = Offset(x, size.height - label.size.height))
             }
+            drawn.forEach { drawCurve(text, it, plot) }
             drawPoints(points.map(plot::at))
             drawLatest(text, measure.text(points.last().value), plot, points.last())
         }
@@ -84,6 +99,25 @@ private class Plot(
         val span = (steps.last() - steps.first()).toFloat()
         return area.bottom - area.height * (value - steps.first()) / span
     }
+}
+
+/** A published curve; the outer two and the middle one are numbered at their end. */
+private fun DrawScope.drawCurve(
+    text: TextMeasurer,
+    curve: GrowthCurve,
+    plot: Plot,
+) {
+    val at = curve.points.map(plot::at)
+    val path = Path().apply { at.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+    val area = plot.area
+    val width = if (curve.percentile == MIDDLE) 2.dp else 1.dp
+    clipRect(area.left, area.top, area.right, area.bottom) {
+        drawPath(path, CurveGrey, style = Stroke(width.toPx()))
+    }
+    if (curve.percentile !in named) return
+    val label = text.measure("${curve.percentile}", axisText)
+    val x = minOf(at.last().x, area.right) + 4.dp.toPx()
+    drawText(label, topLeft = Offset(x, at.last().y - label.size.height / 2))
 }
 
 private fun DrawScope.drawPoints(at: List<Offset>) {

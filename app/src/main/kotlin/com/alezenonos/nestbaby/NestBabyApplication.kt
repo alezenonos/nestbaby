@@ -8,6 +8,7 @@ import com.alezenonos.nestbaby.family.JoinNotices
 import com.alezenonos.nestbaby.family.MemberChanges
 import com.alezenonos.nestbaby.family.PhoneSeenMembers
 import com.alezenonos.nestbaby.family.logContexts
+import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.refusalMessage
@@ -105,6 +106,10 @@ class NestBabyApplication : Application() {
                 reminders,
                 it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = DatabaseMemoryStore(PowerSyncMemoryTable(it.database), contexts, scope),
+                curves =
+                    CurveChoice(contexts, scope) { child, sex ->
+                        it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
+                    },
             )
         }
     }
