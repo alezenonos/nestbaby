@@ -120,11 +120,17 @@ Only when the gate passes:
 1. Build the signed release bundle.
 2. Write the evidence report: version, commit, run link, each claim with status, evidence class,
    the tests behind it and any sign-off.
-3. Attach bundle and report to a release record, and upload the bundle to the app store's
-   internal testing track.
+3. Keep bundle and report on the run page (90 days), and on a version tag upload the bundle to
+   the app store's internal testing track.
 
-Signing and upload need the owner's store account and keys, set up as repository secrets later.
-Until then the gate stops after the report.
+As built (the fourth change): the upload key, its passwords and the store account live in
+repository secrets; a missing one fails the job by name. The release build is signed with the
+upload key (the store re-signs it with the app's own key) and refused if it comes out unsigned.
+versionName comes from the tag, versionCode from the workflow's run number, which only grows. A
+run started by hand builds the signed bundle but never uploads it; that serves the first upload,
+which the store accepts only by hand. Every release is named "not yet assessed under the
+framework" until the adoption assessment is complete. A separate release record (GitHub release)
+was left out: the run page already keeps the bundle and the report.
 
 ## Exploratory QA (required for every release)
 

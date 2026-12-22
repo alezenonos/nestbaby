@@ -186,8 +186,18 @@ needed, the owner's sign-off for gaps) in `docs/releases/`; the formats are in i
 push a tag such as `v0.1.0`. The Release workflow (`.github/workflows/release.yml`) runs every
 suite on that commit, nothing skipped, and its last job decides: the run page shows the evidence
 report and the job fails if the release is blocked. To check a branch without tagging it, start
-the workflow by hand (Actions > Release > Run workflow) with the version it would be. Building and
-uploading the app are not automated yet.
+the workflow by hand (Actions > Release > Run workflow) with the version it would be.
+
+When the gate allows the release, the workflow builds the app bundle, signs it with the upload
+key and keeps it on the run page; a tag also uploads it to Google Play's internal testing track.
+A run started by hand never uploads. The repository secrets it needs: `UPLOAD_KEYSTORE_BASE64`
+(the upload key file, base64), `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`,
+`UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` (tags only) and the three backend settings.
+Play takes the very first upload only by hand: start the workflow by hand, download
+`app-release-bundle` from the run page and upload it in Play Console. To build a signed bundle
+locally, set the `nestbaby.uploadKeystore`, `nestbaby.uploadKeystorePassword`,
+`nestbaby.uploadKeyAlias` and `nestbaby.uploadKeyPassword` Gradle properties and run
+`./gradlew :app:bundleRelease`.
 
 ## Project layout
 

@@ -20,8 +20,10 @@ android {
         applicationId = "com.alezenonos.nestbaby"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // The release workflow sets these from the version tag and its run number (Play needs a
+        // larger versionCode for every upload); other builds keep the defaults.
+        versionCode = setting("nestbaby.versionCode", "NESTBABY_VERSION_CODE").ifEmpty { "1" }.toInt()
+        versionName = setting("nestbaby.versionName", "NESTBABY_VERSION_NAME").ifEmpty { "0.1.0" }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The end-to-end sync tests talk to the real backend and need test accounts, so the
@@ -38,6 +40,25 @@ android {
             quoted(setting("nestbaby.supabasePublishableKey", "NESTBABY_SUPABASE_PUBLISHABLE_KEY")),
         )
         buildConfigField("String", "POWERSYNC_URL", quoted(setting("nestbaby.powersyncUrl", "NESTBABY_POWERSYNC_URL")))
+    }
+
+    // The upload key signs release bundles for Google Play, which re-signs them with the app's
+    // own key (Play App Signing). Only the release workflow has it, from its secrets; without it
+    // a release build is left unsigned, and the workflow refuses an unsigned bundle.
+    val uploadKeystore = setting("nestbaby.uploadKeystore", "NESTBABY_UPLOAD_KEYSTORE")
+    if (uploadKeystore.isNotEmpty()) {
+        signingConfigs.create("upload") {
+            storeFile = file(uploadKeystore)
+            storePassword = setting("nestbaby.uploadKeystorePassword", "NESTBABY_UPLOAD_KEYSTORE_PASSWORD")
+            keyAlias = setting("nestbaby.uploadKeyAlias", "NESTBABY_UPLOAD_KEY_ALIAS")
+            keyPassword = setting("nestbaby.uploadKeyPassword", "NESTBABY_UPLOAD_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("upload")
+        }
     }
 
     compileOptions {
