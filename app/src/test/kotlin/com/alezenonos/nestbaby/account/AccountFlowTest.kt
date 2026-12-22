@@ -34,7 +34,8 @@ class AccountFlowTest {
             name: String,
             email: String,
             password: String,
-        ) = answer("signUp $name $email $password")
+            agreedPolicy: String,
+        ) = answer("signUp $name $email $password $agreedPolicy")
 
         override suspend fun confirmEmail(
             email: String,
@@ -68,7 +69,7 @@ class AccountFlowTest {
 
     private fun signedUp() {
         service.next = AccountResult.NEEDS_CONFIRMATION
-        flow.createAccount("Alex", "alex@example.com", "password1")
+        flow.createAccount("Alex", "alex@example.com", "password1", agreed = true)
         service.calls.clear()
     }
 
@@ -87,20 +88,29 @@ class AccountFlowTest {
     @Test
     fun `creating an account sends cleaned details and moves to the code screen`() {
         service.next = AccountResult.NEEDS_CONFIRMATION
-        flow.createAccount(" Alex ", " Alex@Example.com ", "password1")
-        assertEquals(listOf("signUp Alex alex@example.com password1"), service.calls)
+        flow.createAccount(" Alex ", " Alex@Example.com ", "password1", agreed = true)
+        assertEquals(listOf("signUp Alex alex@example.com password1 2026-12-22"), service.calls)
         assertEquals(AccountState(AccountScreen.Code("alex@example.com", sentAt = clock)), state)
     }
 
     @Test
     fun `creating an account checks each field before asking the service`() {
         flow.show(AccountScreen.Create)
-        flow.createAccount(" ", "alex@example.com", "password1")
+        flow.createAccount(" ", "alex@example.com", "password1", agreed = true)
         assertEquals("Enter your name.", state.message)
-        flow.createAccount("Alex", "alex", "password1")
+        flow.createAccount("Alex", "alex", "password1", agreed = true)
         assertEquals("Enter a valid email address.", state.message)
-        flow.createAccount("Alex", "alex@example.com", "short")
+        flow.createAccount("Alex", "alex@example.com", "short", agreed = true)
         assertEquals("Use at least 8 characters for the password.", state.message)
+        assertEquals(AccountScreen.Create, state.screen)
+        assertTrue(service.calls.isEmpty())
+    }
+
+    @Test
+    fun `creating an account without ticking the box asks for it and sends nothing`() {
+        flow.show(AccountScreen.Create)
+        flow.createAccount("Alex", "alex@example.com", "password1", agreed = false)
+        assertEquals("Tick the box to create an account.", state.message)
         assertEquals(AccountScreen.Create, state.screen)
         assertTrue(service.calls.isEmpty())
     }
@@ -109,7 +119,7 @@ class AccountFlowTest {
     fun `an email already in use points to signing in`() {
         flow.show(AccountScreen.Create)
         service.next = AccountResult.EMAIL_TAKEN
-        flow.createAccount("Alex", "alex@example.com", "password1")
+        flow.createAccount("Alex", "alex@example.com", "password1", agreed = true)
         assertEquals("That email already has an account. Sign in instead.", state.message)
         assertEquals(AccountScreen.Create, state.screen)
     }
@@ -117,21 +127,21 @@ class AccountFlowTest {
     @Test
     fun `creating an account with no connection says a connection is needed`() {
         service.next = AccountResult.OFFLINE
-        flow.createAccount("Alex", "alex@example.com", "password1")
+        flow.createAccount("Alex", "alex@example.com", "password1", agreed = true)
         assertEquals("You need a connection for this. Check it and try again.", state.message)
     }
 
     @Test
     fun `an unexpected failure asks the parent to try again`() {
         service.next = AccountResult.FAILED
-        flow.createAccount("Alex", "alex@example.com", "password1")
+        flow.createAccount("Alex", "alex@example.com", "password1", agreed = true)
         assertEquals("Something went wrong. Please try again.", state.message)
     }
 
     @Test
     fun `too many tries asks the parent to wait`() {
         service.next = AccountResult.TOO_MANY
-        flow.createAccount("Alex", "alex@example.com", "password1")
+        flow.createAccount("Alex", "alex@example.com", "password1", agreed = true)
         assertEquals("Too many tries. Wait a few minutes and try again.", state.message)
         flow.show(AccountScreen.Forgot)
         flow.requestReset("alex@example.com")
@@ -367,7 +377,7 @@ class AccountFlowTest {
         service.hold = hold
         service.next = AccountResult.NEEDS_CONFIRMATION
         flow.show(AccountScreen.Create)
-        flow.createAccount("Alex", "alex@example.com", "password1")
+        flow.createAccount("Alex", "alex@example.com", "password1", agreed = true)
         flow.show(AccountScreen.SignIn)
         hold.complete(Unit)
         assertEquals(AccountState(AccountScreen.SignIn), state)

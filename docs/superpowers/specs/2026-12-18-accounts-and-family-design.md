@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Created | 2026-12-18 |
-| Last edited | 2026-12-18 |
+| Last edited | 2026-12-22 |
 | Status | Approved in conversation by the human partner on 2026-12-18; this write-up awaits their read |
 | Builds on | `2026-12-18-app-blueprint.md` (step 2; journeys J1, J2 and the sign-out part of J11), `2026-12-18-sync-design.md` (Access, Invitations and membership, On the phone) |
 
@@ -67,6 +67,9 @@ This is step 2 of the blueprint's build order and the first step with screens.
 - An email already in use gets "That email already has an account. Sign in instead." with a link
   to sign in.
 - Creating an account needs a connection; the form says so when there is none.
+- The form links to the terms and the privacy policy, and has one box, never ticked beforehand, to
+  agree that health information is kept. Without it no account is made. The version agreed to is
+  kept with the account. Asked for by the human partner (2026-12-22).
 
 ### Confirming the email
 

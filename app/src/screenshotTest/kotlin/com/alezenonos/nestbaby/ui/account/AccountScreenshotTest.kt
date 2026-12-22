@@ -17,14 +17,14 @@ fun WelcomeScreenshot() = NestBabyTheme { WelcomeScreen({}, {}) }
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun CreateAccountScreenshot() = NestBabyTheme { CreateAccountScreen(quiet, {}, {}) { _, _, _ -> } }
+fun CreateAccountScreenshot() = NestBabyTheme { CreateAccountScreen(quiet, {}, {}) { _, _, _, _ -> } }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun CreateAccountEmailTakenScreenshot() =
     NestBabyTheme {
-        CreateAccountScreen(FormStatus("That email already has an account. Sign in instead."), {}, {}) { _, _, _ -> }
+        CreateAccountScreen(FormStatus("That email already has an account. Sign in instead."), {}, {}) { _, _, _, _ -> }
     }
 
 @PreviewTest

@@ -12,6 +12,7 @@ private const val MILLIS_PER_SECOND = 1_000L
 private const val NEED_NAME = "Enter your name."
 private const val NEED_EMAIL = "Enter a valid email address."
 private const val NEED_PASSWORD = "Use at least 8 characters for the password."
+private const val NEED_AGREEMENT = "Tick the box to create an account."
 private const val NEED_CODE = "Enter the 6-digit code."
 private const val WRONG_PAIR = "That email and password don't match an account."
 private const val RESET_SENT = "If that address has an account, we have sent a code."
@@ -87,10 +88,12 @@ class AccountFlow(
         states.value = AccountState(screen)
     }
 
+    /** Creates an account; [agreed] is whether the parent ticked the box about health information. */
     fun createAccount(
         name: String,
         email: String,
         password: String,
+        agreed: Boolean,
     ) {
         val cleanName = cleanName(name)
         val cleanEmail = cleanEmail(email)
@@ -98,8 +101,9 @@ class AccountFlow(
             cleanName == null -> say(NEED_NAME)
             cleanEmail == null -> say(NEED_EMAIL)
             !validPassword(password) -> say(NEED_PASSWORD)
+            !agreed -> say(NEED_AGREEMENT)
             else ->
-                ask({ signUp(cleanName, cleanEmail, password) }) { result ->
+                ask({ signUp(cleanName, cleanEmail, password, POLICY_VERSION) }) { result ->
                     if (result == AccountResult.NEEDS_CONFIRMATION) {
                         show(AccountScreen.Code(cleanEmail, now()))
                     } else {

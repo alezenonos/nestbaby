@@ -61,16 +61,17 @@ internal fun CreateAccountScreen(
     status: FormStatus,
     onBack: () -> Unit,
     onSignIn: () -> Unit,
-    onSubmit: (name: String, email: String, password: String) -> Unit,
+    onSubmit: (name: String, email: String, password: String, agreed: Boolean) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var agreed by rememberSaveable { mutableStateOf(false) }
     FormScreen(
         title = "Create an account",
         onBack = onBack,
         bottom = {
-            SaveButton("Create account", enabled = !status.busy) { onSubmit(name, email, password) }
+            SaveButton("Create account", enabled = !status.busy) { onSubmit(name, email, password, agreed) }
             TextButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("I already have an account") }
         },
     ) {
@@ -85,6 +86,8 @@ internal fun CreateAccountScreen(
         )
         EmailField(email) { email = it }
         PasswordField("Password", password) { password = it }
+        HealthConsent(agreed) { agreed = it }
+        PolicyLinks()
         Text("You need a connection to create an account. We will email you a 6-digit code.", color = Muted)
         Message(status.message)
     }
