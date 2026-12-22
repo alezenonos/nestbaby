@@ -6,6 +6,11 @@ import com.alezenonos.nestbaby.BuildConfig
 import com.alezenonos.nestbaby.family.FamilyAnswer
 import com.alezenonos.nestbaby.family.FamilyResult
 import com.alezenonos.nestbaby.family.logContexts
+import com.alezenonos.nestbaby.importing.ImportBatch
+import com.alezenonos.nestbaby.importing.ImportChanges
+import com.alezenonos.nestbaby.importing.readNaraExport
+import com.alezenonos.nestbaby.importing.toRows
+import com.alezenonos.nestbaby.logbook.ANOTHER_APP
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.DoseUnit
@@ -16,12 +21,14 @@ import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.openFeeds
+import com.alezenonos.nestbaby.logbook.toEntry
 import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
@@ -54,6 +61,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.time.Duration
@@ -302,6 +310,52 @@ class TwoPhoneSyncTest {
                 Unit.takeIf { storeB.memories.value.withId(memory.id) == null }
             }
         }
+
+    // Design (2026-12-21-import-design.md): what one parent brings in shows on the other phone, in their
+    // family; undoing hides it there, and bringing it back shows it again.
+    @Test
+    fun `C5_anImportReachesTheOtherPhoneAndCanBeUndone`() =
+        runBlocking<Unit> {
+            val run = UUID.randomUUID()
+            val file =
+                "Type,Start Date/time (Epoch),Time Zone,Created By Caregiver,_activityKey,_familyKey," +
+                    "[Vaccine] Vaccine,[Baby First] Baby First\n" +
+                    "Vaccine,${System.currentTimeMillis()},Europe/Athens,Sam,$run-1,other,Import test,\n" +
+                    "Baby First,${System.currentTimeMillis()},Europe/Athens,Sam,$run-2,other,,Import test"
+            val contextA = phoneA.testContext()
+            val rows = readNaraExport(file).toRows(contextA, IMPORT_ID, unsaidMilk = null)
+            val vaccine = rows.entries.single().id
+            val first = rows.memories.single().id
+            writtenEntries += vaccine
+            writtenMemories += first
+            // Nobody may delete an import, so every run uses the same one, left undone and empty.
+            val importsA = PowerSyncImportTable(phoneA.database)
+            val earlier = importsA.batches(familyId).first().any { it.id == IMPORT_ID }
+            val batch = ImportBatch(IMPORT_ID, familyId, phoneA.userId(), Instant.now().toString())
+            try {
+                importsA.save(ImportChanges(batch.takeUnless { earlier }, rows, setOf(IMPORT_ID)))
+                val onB = waitFor("phone B to show the import") { phoneB.shownEntry(vaccine) }
+                assertEquals(listOf(ANOTHER_APP, "Import test"), listOf(onB.by, onB.detail))
+                assertEquals(familyId, phoneB.familyOfEntry(vaccine))
+                val contextB = MutableStateFlow(phoneB.testContext())
+                val memoriesB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
+                waitFor("phone B to show the memory") { memoriesB.memories.value.withId(first) }
+
+                importsA.setUndone(IMPORT_ID, Instant.now().toString())
+                waitFor("phone B to hide the import") { Unit.takeIf { phoneB.shownEntry(vaccine) == null } }
+                assertEquals("undone, not deleted", 1, phoneB.entryCount(vaccine))
+                PowerSyncImportTable(phoneB.database).setUndone(IMPORT_ID, null)
+                waitFor("phone A to show it again") { phoneA.shownEntry(vaccine) }
+            } finally {
+                importsA.setUndone(IMPORT_ID, Instant.now().toString())
+            }
+        }
+
+    private suspend fun Backend.shownEntry(id: String): Entry? =
+        PowerSyncEntryTable(database).rows(familyId, childId).first().find { it.id == id }?.toEntry(
+            testContext(),
+            ZoneId.systemDefault(),
+        )
 
     @Test
     fun anEditShowsLastChangedByOnTheOtherPhone() =
@@ -568,5 +622,6 @@ class TwoPhoneSyncTest {
         val INVITE_CODE = Regex("[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}")
         const val INVITE_HOURS = 72L
         const val SKEW_SECONDS = 60L
+        const val IMPORT_ID = "c5c5c5c5-0000-4000-8000-000000000001"
     }
 }

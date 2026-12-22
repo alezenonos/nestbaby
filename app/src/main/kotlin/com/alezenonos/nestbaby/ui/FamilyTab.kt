@@ -4,15 +4,21 @@ import com.alezenonos.nestbaby.family.FamilyView
 
 /**
  * The signed-in parent's real family, and what the Family tab can do for them. [reminders] sums up this
- * phone's reminders; [onReminders] opens their screen.
+ * phone's reminders; [open] opens the screens behind its rows.
  */
 class FamilyTab(
     val view: FamilyView,
     val invites: Invites,
     val onSignOut: () -> Unit,
     val reminders: String = "Off",
-    val onReminders: () -> Unit = {},
+    val open: Openers = Openers(),
     val membership: Membership = Membership(),
+)
+
+/** Opens the Reminders screen, or the one that brings in history from another app. */
+class Openers(
+    val onReminders: () -> Unit = {},
+    val onImport: () -> Unit = {},
 )
 
 /**

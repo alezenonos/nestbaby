@@ -18,8 +18,8 @@ class PowerSyncEntryTable(
     ): Flow<List<EntryRow>> =
         database.watch(
             "SELECT id, family_id, child_id, type, occurred_at, time_zone, details, author_id, " +
-                "updated_by, created_at, updated_at, ended_at FROM entry " +
-                "WHERE family_id = ? AND child_id = ? ORDER BY occurred_at DESC",
+                "updated_by, created_at, updated_at, ended_at, import_id FROM entry " +
+                "WHERE family_id = ? AND child_id = ? AND $NOT_UNDONE ORDER BY occurred_at DESC",
             listOf(familyId, childId),
         ) { cursor ->
             EntryRow(
@@ -35,6 +35,7 @@ class PowerSyncEntryTable(
                 createdAt = cursor.getStringOptional("created_at"),
                 updatedAt = cursor.getStringOptional("updated_at"),
                 endedAt = cursor.getStringOptional("ended_at"),
+                importId = cursor.getStringOptional("import_id"),
             )
         }
 

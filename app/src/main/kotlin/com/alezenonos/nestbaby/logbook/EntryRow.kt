@@ -13,7 +13,8 @@ import java.time.format.DateTimeFormatterBuilder
  * An entry as the phone's database keeps it. Times are text as the database stores them: [occurredAt]
  * is one moment in UTC, [timeZone] the zone of the phone that logged or last edited it; [endedAt], when
  * there is one, is a moment too: when a timed breastfeed side was stopped. [updatedBy],
- * [createdAt] and [updatedAt] are set by the server and are null until it has seen the entry.
+ * [createdAt] and [updatedAt] are set by the server and are null until it has seen the entry. [importId]
+ * is the import that brought it in from another app, or null.
  */
 data class EntryRow(
     val id: String,
@@ -28,6 +29,7 @@ data class EntryRow(
     val createdAt: String? = null,
     val updatedAt: String? = null,
     val endedAt: String? = null,
+    val importId: String? = null,
 )
 
 /** This entry as a row of [context]'s family and child, its time read on a phone in [zone]. */
@@ -55,7 +57,7 @@ fun EntryRow.toEntry(
     val at = instantOrNull(occurredAt)?.let { LocalDateTime.ofInstant(it, zone) }
     val fields = runCatching { Json.parseToJsonElement(details).jsonObject }.getOrNull()
     if (at == null || fields == null) return null
-    val by = context.nameFor(authorId)
+    val by = if (importId == null) context.nameFor(authorId) else ANOTHER_APP
     val changedBy = updatedBy?.takeIf { changedAfterCreation(createdAt, updatedAt) }?.let(context::nameFor)
     val ended = instantOrNull(endedAt)?.let { LocalDateTime.ofInstant(it, zone) }
     return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy, ended)) }.getOrNull()

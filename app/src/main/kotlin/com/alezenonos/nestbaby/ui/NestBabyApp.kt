@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
@@ -107,8 +108,8 @@ class Start(
  * Where the app keeps entries: the [store], what the header says about sync ([sync]), and messages about
  * changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
- * [memories] keeps the memories; without it the app shows the sample memories. [curves] saves which growth
- * curves the baby has.
+ * [memories] keeps the memories; without it the app shows the sample memories. [parents] is
+ * what only a parent does.
  */
 class Logging(
     val store: EntryStore,
@@ -116,7 +117,13 @@ class Logging(
     val reminders: ReminderScheduler? = null,
     val sync: StateFlow<SyncLabel?>? = null,
     val memories: MemoryStore? = null,
-    val curves: CurveChoice? = null,
+    val parents: ParentTools? = null,
+)
+
+/** What a guest cannot do: bring in history from another app, and choose the baby's growth curves. */
+class ParentTools(
+    val imports: ImportFlow,
+    val curves: CurveChoice,
 )
 
 /**
@@ -162,7 +169,7 @@ fun NestBabyApp(
     }
 
     val sync = logging?.sync?.collectAsState()?.value
-    val shown = Shown(now, book, family, sync, memories, logging?.curves)
+    val shown = Shown(now, book, family, sync, memories, logging?.parents?.curves)
     val open = form
     val entry = opened?.let(book::find)
     val memory = opened?.let(memories::withId)

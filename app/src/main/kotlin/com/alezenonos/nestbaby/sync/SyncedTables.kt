@@ -2,7 +2,7 @@ package com.alezenonos.nestbaby.sync
 
 /**
  * A table the phone keeps a copy of. Every column is stored as text; `id` is implicit.
- * [jsonColumns] hold a JSON object as text on the phone and must reach the server as JSON.
+ * [jsonColumns] hold JSON as text on the phone and must reach the server as JSON.
  */
 data class SyncedTable(
     val name: String,
@@ -43,6 +43,7 @@ object SyncedTables {
                     "created_at",
                     "updated_at",
                     "updated_by",
+                    "import_id",
                 ),
                 jsonColumns = setOf("details"),
             ),
@@ -58,7 +59,11 @@ object SyncedTables {
                     "created_at",
                     "updated_at",
                     "updated_by",
+                    "import_id",
+                    "photo_names",
                 ),
+                jsonColumns = setOf("photo_names"),
             ),
+            SyncedTable("import_batch", listOf("family_id", "created_by", "created_at", "undone_at")),
         )
 }

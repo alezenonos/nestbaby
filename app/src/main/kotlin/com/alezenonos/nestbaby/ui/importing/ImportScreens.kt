@@ -1,0 +1,248 @@
+package com.alezenonos.nestbaby.ui.importing
+
+import android.content.ContentResolver
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.importing.ImportBatch
+import com.alezenonos.nestbaby.importing.ImportFlow
+import com.alezenonos.nestbaby.importing.ImportState
+import com.alezenonos.nestbaby.importing.ImportStep
+import com.alezenonos.nestbaby.importing.ImportSummary
+import com.alezenonos.nestbaby.importing.doneText
+import com.alezenonos.nestbaby.importing.importDetail
+import com.alezenonos.nestbaby.importing.importTitle
+import com.alezenonos.nestbaby.importing.readFile
+import com.alezenonos.nestbaby.importing.recordsText
+import com.alezenonos.nestbaby.importing.saveLabel
+import com.alezenonos.nestbaby.logbook.Milk
+import com.alezenonos.nestbaby.ui.Card
+import com.alezenonos.nestbaby.ui.Choices
+import com.alezenonos.nestbaby.ui.FormScreen
+import com.alezenonos.nestbaby.ui.SaveButton
+import com.alezenonos.nestbaby.ui.SectionLabel
+import com.alezenonos.nestbaby.ui.theme.Muted
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.time.ZoneId
+
+// Some file apps give an exported CSV no type of its own, so every file is offered and the reader decides.
+private val ANY_FILE = arrayOf("*/*")
+
+/** Bringing in history over [flow], into the log of the baby called [baby]. */
+@Composable
+internal fun ImportHost(
+    flow: ImportFlow,
+    baby: String,
+    onBack: () -> Unit,
+) {
+    val state by flow.state.collectAsState()
+    val imports by flow.imports.collectAsState()
+    val resolver = LocalContext.current.contentResolver
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { flow.read { resolver.text(it) } }
+        }
+    // From the summary, back is to choosing a file; saving goes on whatever the parent does.
+    val back = {
+        val inSummary = state.step is ImportStep.Summary
+        if (state.step != ImportStep.Saving) flow.forget()
+        if (!inSummary) onBack()
+    }
+    BackHandler(onBack = back)
+    val actions =
+        ImportActions(
+            onBack = back,
+            onChoose = { picker.launch(ANY_FILE) },
+            onMilk = flow::answer,
+            onSave = flow::save,
+            onUndo = { if (it.undoneAt == null) flow.undo(it.id) else flow.bringBack(it.id) },
+        )
+    ImportScreen(state, imports, baby, actions)
+}
+
+private suspend fun ContentResolver.text(
+    uri: Uri,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+): String =
+    withContext(dispatcher) {
+        openInputStream(uri)?.use { readFile(it) } ?: throw IOException("No file at the picked place")
+    }
+
+/** What the import screen's buttons do; [onUndo] undoes an import, or brings an undone one back. */
+internal class ImportActions(
+    val onBack: () -> Unit = {},
+    val onChoose: () -> Unit = {},
+    val onMilk: (Milk) -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onUndo: (ImportBatch) -> Unit = {},
+)
+
+/** The import screen at [state]'s step, over the family's earlier [imports]. */
+@Composable
+internal fun ImportScreen(
+    state: ImportState,
+    imports: List<ImportBatch>,
+    baby: String,
+    actions: ImportActions,
+    zone: ZoneId = ZoneId.systemDefault(),
+) {
+    val step = state.step
+    FormScreen("Bring in your history", actions.onBack, bottom = { Bottom(step, actions) }) {
+        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
+        when (step) {
+            ImportStep.Choose -> Choose(imports, zone, actions.onUndo)
+            ImportStep.Reading -> Working("Reading the file…")
+            ImportStep.Saving -> Working("Saving on this phone…")
+            is ImportStep.Summary -> Summary(step.summary, baby, actions.onMilk)
+            is ImportStep.Done -> Done(step)
+        }
+    }
+}
+
+@Composable
+private fun Bottom(
+    step: ImportStep,
+    actions: ImportActions,
+) {
+    when (step) {
+        ImportStep.Choose -> SaveButton("Choose the file", onClick = actions.onChoose)
+        is ImportStep.Summary -> {
+            val summary = step.summary
+            SaveButton(saveLabel(summary.fresh, summary.comingBack), summary.canSave, actions.onSave)
+        }
+        is ImportStep.Done -> SaveButton("Done", onClick = actions.onBack)
+        ImportStep.Reading, ImportStep.Saving -> Unit
+    }
+}
+
+@Composable
+private fun Choose(
+    imports: List<ImportBatch>,
+    zone: ZoneId,
+    onUndo: (ImportBatch) -> Unit,
+) {
+    Text(
+        "In your other baby app, export your data as a CSV file and save it on this phone. Then choose it here. " +
+            "You will see what is in it before anything is saved.",
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    )
+    Quiet("The file itself stays on this phone. Choosing a newer file later adds only what is new.")
+    if (imports.isEmpty()) return
+    SectionLabel("Brought in so far")
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            imports.forEach { batch ->
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(importTitle(batch, zone), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Quiet(importDetail(batch))
+                    }
+                    val action = if (batch.undoneAt == null) "Undo" else "Bring back"
+                    TextButton(onClick = { onUndo(batch) }) { Text(action) }
+                }
+            }
+        }
+    }
+    Quiet("Undo hides what an import brought in, for the whole family. Nothing else changes.")
+}
+
+@Composable
+private fun Working(text: String) {
+    Column(modifier = Modifier.padding(top = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(text, fontSize = 16.sp)
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun Summary(
+    summary: ImportSummary,
+    baby: String,
+    onMilk: (Milk) -> Unit,
+) {
+    summary.babyInFile?.let { Text("The file is about $it. It goes into $baby's log.", fontSize = 15.sp) }
+    if (summary.counts.isNotEmpty()) Counts("New", summary.counts)
+    if (summary.alreadyHere > 0) {
+        Quiet("${recordsText(summary.alreadyHere)} already here. They stay as they are.")
+    }
+    if (summary.comingBack > 0) {
+        Quiet("${recordsText(summary.comingBack)} from an import you undid will show again.")
+    }
+    if (summary.unsaidMilk > 0) {
+        val question =
+            if (summary.unsaidMilk == 1) {
+                "1 bottle does not say which milk it held. Which was it?"
+            } else {
+                "${summary.unsaidMilk} bottles do not say which milk they held. Which was it usually?"
+            }
+        SectionLabel("Which milk?")
+        Text(question, fontSize = 15.sp)
+        Choices(Milk.entries.map { it to it.label }, summary.milk) { milk -> milk?.let(onMilk) }
+    }
+    if (summary.leftOut.isNotEmpty()) Counts("Left out", summary.leftOut)
+    if (summary.photos > 0) {
+        val photos = if (summary.photos == 1) "1 photo is" else "${summary.photos} photos are"
+        Quiet("$photos named in the file. The pictures are not in it; their names are kept so they can be added later.")
+    }
+}
+
+/** A card of names and how many there are of each. */
+@Composable
+private fun Counts(
+    title: String,
+    counts: List<Pair<String, Int>>,
+) {
+    SectionLabel(title)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            counts.forEach { (name, count) ->
+                Row {
+                    Text(name.replaceFirstChar { it.uppercase() }, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text("$count", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Done(done: ImportStep.Done) {
+    Text(doneText(done), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 32.dp))
+    if (done.added + done.broughtBack == 0) return
+    Text(
+        "You can see them in the Timeline and in Memories now. They are sent to your family's other phones while " +
+            "the app is open and online, which can take a few minutes.",
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    )
+    Quiet("Changed your mind? Open this screen again to undo it.")
+}
+
+@Composable
+private fun Quiet(text: String) = Text(text, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)

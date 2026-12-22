@@ -17,14 +17,16 @@ class SyncedTablesTest {
 
     @Test
     fun `syncs exactly the tables the server publishes`() {
+        val sql = migrations.joinToString("\n")
+        val created =
+            Regex("""create publication powersync for table\s+([^;]+);""", RegexOption.IGNORE_CASE).findAll(sql).last()
+        val added = Regex("""alter publication powersync add table public\.(\w+);""").findAll(sql, created.range.last)
         val published =
-            Regex("""create publication powersync for table\s+([^;]+);""", RegexOption.IGNORE_CASE)
-                .findAll(migrations.joinToString("\n"))
-                .last()
-                .groupValues[1]
+            created.groupValues[1]
                 .split(',')
                 .map { it.trim().removePrefix("public.") }
-                .toSet()
+                .toSet() +
+                added.map { it.groupValues[1] }
         assertEquals(published, SyncedTables.all.map { it.name }.toSet())
     }
 
@@ -46,9 +48,9 @@ class SyncedTablesTest {
                     Regex("""^\s*(\w+)\s+jsonb\b""", RegexOption.MULTILINE)
                         .findAll(table.groupValues[2])
                         .map { table.groupValues[1] to it.groupValues[1] }
-                }.toSet()
+                }.toSet() + addedColumns(sql).filter { it.third == "jsonb" }.map { it.first to it.second }
         val phone = SyncedTables.all.flatMap { table -> table.jsonColumns.map { table.name to it } }.toSet()
-        assertEquals(setOf("entry" to "details"), server)
+        assertEquals(setOf("entry" to "details", "memory" to "photo_names"), server)
         assertEquals(server, phone)
     }
 
@@ -69,9 +71,17 @@ class SyncedTablesTest {
                         .filter { it != "id" }
                         .toMutableSet()
             }
-        Regex("""alter table public\.(\w+)\s+add column (\w+)""").findAll(sql).forEach { match ->
-            columns.getOrPut(match.groupValues[1]) { mutableSetOf() } += match.groupValues[2]
-        }
+        addedColumns(sql).forEach { (table, column) -> columns.getOrPut(table) { mutableSetOf() } += column }
         return columns
     }
+
+    /** Table, name and type of each column added to a table later; one statement may add several. */
+    private fun addedColumns(sql: String): List<Triple<String, String, String>> =
+        Regex("""alter table public\.(\w+)([^;]+);""")
+            .findAll(sql)
+            .flatMap { alter ->
+                Regex("""add column (\w+) (\w+)""")
+                    .findAll(alter.groupValues[2])
+                    .map { Triple(alter.groupValues[1], it.groupValues[1], it.groupValues[2]) }
+            }.toList()
 }

@@ -3,6 +3,9 @@ package com.alezenonos.nestbaby.logbook
 /** How the signed-in parent's own entries name them. */
 const val YOU = "You"
 
+/** Who logged what an import brought in: the file's own names are not kept. */
+const val ANOTHER_APP = "Another app"
+
 /** Who is logging and where entries go: the signed-in parent, their family and its child. */
 interface LogContext {
     /** The signed-in parent's user id. */

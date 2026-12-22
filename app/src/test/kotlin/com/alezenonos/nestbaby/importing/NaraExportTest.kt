@@ -147,6 +147,20 @@ class NaraExportTest {
     }
 
     @Test
+    fun `solids without a food are read, as they were eaten`() {
+        val result = import(row("Type" to "Solid Feed", "[Solid Feed] Meal" to "LUNCH"))
+        assertEquals(Solids(emptyList(), Meal.LUNCH), result.entries.single().details)
+    }
+
+    @Test
+    fun `counts the babies the rows belong to`() {
+        val wet = arrayOf("Type" to "Diaper", "[Diaper] Type" to "Wet")
+        val first = row(*wet, "_profileKey" to "baby-1")
+        assertEquals(1, import(first, first, row(*wet)).babies)
+        assertEquals(2, import(first, row(*wet, "_profileKey" to "baby-2")).babies)
+    }
+
+    @Test
     fun `maps every nappy kind and keeps blowout, colour and texture`() {
         val kinds =
             mapOf(

@@ -23,6 +23,14 @@ class RefusalsTest {
     }
 
     @Test
+    fun `an import refusal gets the message`() {
+        assertEquals(
+            "A change couldn't be saved. It has been undone on this phone.",
+            refusalMessage(RejectedChange(table = "import_batch", id = "i1", errorCode = "42501")),
+        )
+    }
+
+    @Test
     fun `a refused change to the baby gets the message`() {
         assertEquals(
             "A change couldn't be saved. It has been undone on this phone.",

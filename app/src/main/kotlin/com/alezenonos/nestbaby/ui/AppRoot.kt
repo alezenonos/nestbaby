@@ -37,6 +37,7 @@ import com.alezenonos.nestbaby.sync.lostChangesWarning
 import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.family.FamilyHost
+import com.alezenonos.nestbaby.ui.importing.ImportHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -82,6 +83,9 @@ fun AppRoot(
                 flows.invite.forget()
                 flows.joins.forget()
                 flows.members.forget()
+                flows.logging.parents
+                    ?.imports
+                    ?.forget()
             }
             else -> Unit
         }
@@ -115,7 +119,7 @@ private const val INVITE_TICK_MILLIS = 60_000L
 
 /**
  * The tabs over the signed-in family's entries, with [view] behind the header and the Family tab, opening
- * the form each tapped reminder asks for ([taps]). The Reminders screen opens over them.
+ * the form each tapped reminder asks for ([taps]). The Reminders and import screens open over them.
  */
 @Composable
 private fun Tabs(
@@ -127,6 +131,7 @@ private fun Tabs(
     val scheduler = flows.logging.reminders
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
+    var importing by rememberSaveable { mutableStateOf(false) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
     val changes by flows.members.state.collectAsState()
     val delete = deleteFamily(view, flows)
@@ -141,14 +146,25 @@ private fun Tabs(
                     onGuest = { flows.family.show(FamilyStep.InviteGuest(it.familyId)) },
                     live = live,
                 )
-            FamilyTab(it, invites, signOut, summary, onReminders = { reminders = true }, membership)
+            val open = Openers(onReminders = { reminders = true }, onImport = { importing = true })
+            FamilyTab(it, invites, signOut, summary, open, membership)
         }
-    // A tapped reminder's form shows at once, not under the Reminders screen.
-    val routed = remember(taps) { taps.onEach { reminders = false } }
+    // A tapped reminder's form shows at once, not under the Reminders or import screen.
+    val routed =
+        remember(taps) {
+            taps.onEach {
+                reminders = false
+                importing = false
+            }
+        }
     NestBabyApp(start = Start(taps = routed), family = tab, logging = flows.logging)
     if (reminders && scheduler != null) {
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
+    }
+    val imports = flows.logging.parents?.imports
+    if (importing && imports != null && view?.isGuest == false) {
+        FullScreen { ImportHost(imports, view.childName, onBack = { importing = false }) }
     }
     view?.let { JoinedNotice(it, flows.joins) }
 }

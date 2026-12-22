@@ -44,7 +44,6 @@ import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.looking
-import com.alezenonos.nestbaby.logbook.stepAmount
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -52,9 +51,6 @@ import java.time.Duration
 import java.time.LocalDateTime
 
 private const val DEFAULT_BOTTLE_ML = 70
-
-/** Who "you" are until sign-in exists: the parent holding this phone. */
-private val quickAmounts = listOf(60, 90, 120)
 
 /** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */
 @Composable
@@ -212,7 +208,8 @@ internal fun BottleScreen(
         )
     }
     val title = if (initial == null) "Bottle" else "Edit bottle"
-    FormScreen(title, onBack, bottom = { SaveButton(enabled = amount > 0, onClick = save) }) {
+    val before = initial?.millilitres
+    FormScreen(title, onBack, bottom = { SaveButton(enabled = isBottleAmount(amount, before), onClick = save) }) {
         SectionLabel("Milk")
         Choices(Milk.entries.map { it to it.label }, milk) { milk = it }
         if (milk == Milk.FORMULA) {
@@ -221,11 +218,7 @@ internal fun BottleScreen(
                 variation = pickedVariation
             }
         }
-        SectionLabel("Amount")
-        Stepper("$amount ml") { up -> amount = stepAmount(amount, up) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            quickAmounts.forEach { ml -> OutlinedButton(onClick = { amount = ml }) { Text("$ml ml") } }
-        }
+        BottleAmount(amount, before) { amount = it }
         WhenRow(at, now, onChange = { at = it })
         OutlinedTextField(
             value = note,

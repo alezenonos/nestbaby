@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -47,12 +48,13 @@ internal fun TimelineScreen(
                 FilterChip(selected = filter == category, onClick = { filter = category }, label = { Text(label) })
             }
         }
+        // Kept while nothing changes: brought-in history is thousands of entries, and the clock redraws each second.
+        val days = remember(book, filter) { book.only(filter).byDay() }
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            val days = book.only(filter).byDay()
             if (days.isEmpty()) {
                 item(key = "empty") {
                     Text(emptyTimelineText(filter), color = Muted, modifier = Modifier.padding(top = 24.dp))

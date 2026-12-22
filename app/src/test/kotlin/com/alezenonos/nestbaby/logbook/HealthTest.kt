@@ -25,6 +25,15 @@ class HealthTest {
         assertEquals(shown, parseAmount(typed))
     }
 
+    @Test
+    fun `an edited dose may stay unknown, but not become unknown`() {
+        assertEquals("", editedAmount(" ", before = ""))
+        assertEquals("2.5", editedAmount("2,5", before = ""))
+        assertNull(editedAmount("abc", before = ""))
+        assertNull(editedAmount("", before = "2.5"))
+        assertNull(editedAmount("", before = null), "a new dose")
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["", " ", "0", "0.0", "-1", "1e3", "1.2.3", "abc", "2,5,0", ".5", "5."])
     fun `an amount that is not a number above zero is refused`(typed: String) {
