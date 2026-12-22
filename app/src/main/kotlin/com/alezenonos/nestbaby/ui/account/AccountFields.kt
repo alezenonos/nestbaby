@@ -1,22 +1,38 @@
 package com.alezenonos.nestbaby.ui.account
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.account.PRIVACY_POLICY_URL
+import com.alezenonos.nestbaby.account.TERMS_URL
+import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.Teal
 
 @Composable
 internal fun EmailField(
@@ -64,6 +80,41 @@ internal fun CodeField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** The box a parent ticks, never ticked for them, before NestBaby keeps health information. */
+@Composable
+internal fun HealthConsent(
+    agreed: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = agreed, role = Role.Checkbox, onValueChange = onChange)
+                .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Checkbox(checked = agreed, onCheckedChange = null)
+        Text("I agree to NestBaby keeping the health information I log, about the baby and about me.")
+    }
+}
+
+/** Links to the terms and the privacy policy, which open in the browser. */
+@Composable
+internal fun PolicyLinks() {
+    val look = TextLinkStyles(SpanStyle(color = Teal, textDecoration = TextDecoration.Underline))
+    Text(
+        buildAnnotatedString {
+            append("By creating an account you agree to the ")
+            withLink(LinkAnnotation.Url(TERMS_URL, look)) { append("Terms") }
+            append(". The ")
+            withLink(LinkAnnotation.Url(PRIVACY_POLICY_URL, look)) { append("Privacy policy") }
+            append(" explains how we use your data.")
+        },
+        color = Muted,
     )
 }
 

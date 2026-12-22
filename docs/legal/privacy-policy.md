@@ -1,0 +1,111 @@
+# NestBaby privacy policy
+
+Last updated: 22 December 2026
+
+NestBaby is a shared log of a baby's feeds, nappies, health, growth and memories. This policy says
+what we keep, why, who can see it and how to have it deleted. We show no ads, do not sell data, and
+have no analytics or crash reporting in the app.
+
+## Who is responsible
+
+NestBaby is run by Alexandros Zenonos, trading as Azen Research Labs, in Cyprus. For any privacy
+question or request, write to azenresearchlabs@gmail.com.
+
+## What we keep
+
+| What | Details |
+| --- | --- |
+| Your account | Name, email address, a protected form of your password, and which version of this policy and the terms you agreed to |
+| Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
+| Your baby | Name and date of birth |
+| The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
+| Memories | Title, date and note |
+| Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
+
+Reminder settings stay on your phone and are not sent to us. The app does not ask for your location,
+contacts, camera or microphone.
+
+## Why we use it, and our legal basis
+
+- **To run your account and share the log with your family.** We need this to provide the service
+  you signed up for (GDPR Article 6(1)(b)).
+- **To keep health information.** Much of the log is health data about the baby, and breastfeeding
+  entries can be health data about the person feeding. We keep it only with explicit consent
+  (Articles 6(1)(a) and 9(2)(a)), given by ticking the box when an account is created: by a parent
+  for the baby, and by you for yourself.
+- **To keep the service secure and working.** This covers technical records and limits on wrong
+  invite codes. It is our legitimate interest in protecting families' data (Article 6(1)(f)).
+
+You do not have to give us any of this by law. Without an email address, a name and consent to
+health data we cannot open an account. We make no automated decisions about you or your baby.
+
+## Who can see it
+
+- **Parents in your family** see the whole log, the memories and who logged what.
+- **Guests**, such as a grandparent or carer, see the baby's name and date of birth and the full
+  log, including health entries. They do not see memories or the names of other members.
+- **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.
+- **We** can reach the database to run, repair and back up the service. We do not read families'
+  entries unless you ask for help or a fault or security problem requires it.
+- **Our providers** below handle data for us.
+
+| Provider | What it does | Where |
+| --- | --- | --- |
+| Supabase | Accounts, sign-in emails and the main database | Database in Frankfurt, Germany. Some technical records and support access are outside the EU, including Singapore and the US |
+| PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
+| Cloudflare | Stores our encrypted backups. It does not hold the key to read them | EU storage |
+| GitHub | Runs the nightly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |
+
+Where Supabase and PowerSync handle data outside the EU, their terms use the European Commission's
+standard contractual clauses. Write to us if you want to know more. We may also have to disclose data
+when the law requires it.
+
+## How long we keep it
+
+- **Account, family and log:** until you delete them or ask us to.
+- **An entry you delete:** leaves the live database once your phone has synced. We keep only its
+  random reference number, so that it does not come back from another phone.
+- **Backups:** each copy is deleted after 40 days. Deleted data stays in these encrypted copies until
+  they expire.
+- **Providers' system logs:** for the provider's own period. Supabase may keep some for up to 365
+  days after a project is deleted.
+
+## Deleting your account
+
+Write to azenresearchlabs@gmail.com from the email address on your account. We delete the account
+within 30 days.
+
+- If you are the only parent, we delete the family, the baby's profile, the log and the memories too.
+- If another parent is in the family, your account and name go and the shared log stays with them.
+  Tell us if you want particular entries removed as well.
+
+## Your rights
+
+You can ask us for a copy of your data, including in a format you can take elsewhere. You can ask us
+to correct it, delete it or limit how we use it, and you can object to uses based on our legitimate
+interest. You can correct or delete log entries yourself in the app. As a parent you can use these
+rights for your baby.
+
+You can withdraw consent to health data at any time by writing to us. We then stop using that data
+and delete it. This does not affect what we did before.
+
+We answer within one month. If you are unhappy with our answer, you can complain to the Office of the
+Commissioner for Personal Data Protection in Cyprus
+([dataprotection.gov.cy](https://www.dataprotection.gov.cy/)) or to the authority in the EU country
+where you live.
+
+## How we protect it
+
+Data travels over encrypted connections. The database's access rules let each person read only their
+own family's records, and automatic tests check this. Backups are encrypted before they are stored.
+The log is also kept on your phone so the app works offline: it is left out of Android backups and
+cleared when you sign out. Use a screen lock on your phone.
+
+## Children
+
+Accounts are for adults. A baby has no account, and a parent decides what is logged about them.
+
+## Changes
+
+We will tell you in the app or by email before an important change takes effect. If we want to use
+health data for something new, we will ask for your consent first.

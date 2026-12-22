@@ -98,6 +98,10 @@ nestbaby holds a family's private records, so the defaults are strict:
 - Real family data, exports and keys are never committed. Tests use made-up data, and the backend
   settings stay outside the repository (see [Build and run](#build-and-run)).
 
+What the app keeps and why is in the [privacy policy](docs/legal/privacy-policy.md); the rules for using it
+are in the [terms](docs/legal/terms.md). Creating an account links to both and asks for consent to keep
+health information.
+
 To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Getting started

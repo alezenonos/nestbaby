@@ -29,8 +29,8 @@ internal fun AccountHost(
         AccountScreen.Welcome -> WelcomeScreen(onCreate = { flow.show(AccountScreen.Create) }, onSignIn = toSignIn)
         AccountScreen.Create -> {
             BackHandler(onBack = toWelcome)
-            CreateAccountScreen(status, onBack = toWelcome, onSignIn = toSignIn) { name, email, password ->
-                flow.createAccount(name, email, password)
+            CreateAccountScreen(status, onBack = toWelcome, onSignIn = toSignIn) { name, email, password, agreed ->
+                flow.createAccount(name, email, password, agreed)
             }
         }
         AccountScreen.SignIn -> {

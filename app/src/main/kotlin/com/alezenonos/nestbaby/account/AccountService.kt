@@ -46,11 +46,15 @@ fun resultForRefusal(code: String?): AccountResult =
 
 /** The sign-in service, as the account screens use it. Emails are already trimmed and lower-cased. */
 interface AccountService {
-    /** Creates an account and emails a 6-digit code. [name] is kept with the account for the family step. */
+    /**
+     * Creates an account and emails a 6-digit code. [name] is kept with the account for the family step,
+     * and [agreedPolicy], the version of the policy and terms the parent agreed to, as the record of it.
+     */
     suspend fun signUp(
         name: String,
         email: String,
         password: String,
+        agreedPolicy: String,
     ): AccountResult
 
     /** Confirms a new account's email with the emailed [code]; on [AccountResult.DONE] the parent is signed in. */
