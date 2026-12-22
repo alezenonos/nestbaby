@@ -184,7 +184,8 @@ private class Target(
         dose: Dose,
     ): Entry? {
         if (dose.amount == null) return Entry.Medicine(at, YOU, dose.name, amount = "", DoseUnit.ML)
-        val unit = DoseUnit.entries.firstOrNull { it.name == dose.unit }
+        // The file counts one drop, two drops and so on all as DROP.
+        val unit = if (dose.unit == "DROP") DoseUnit.DROPS else DoseUnit.entries.firstOrNull { it.name == dose.unit }
         val refusal =
             when {
                 unit == null -> "medicine measured in ${dose.unit}"

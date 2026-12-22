@@ -167,6 +167,12 @@ class ImportedRowsTest {
     }
 
     @Test
+    fun `C3 a dose in drops, which the file calls DROP, is kept as written`() {
+        val medicine = entries(event(Medicine(listOf(Dose("Vitamin D", 4.0, "DROP"))))).single()
+        assertEquals("4 drops", medicine.detail)
+    }
+
+    @Test
     fun `a medicine without a dose says so, and never shows one`() {
         val medicine = entries(event(Medicine(listOf(Dose("Vitamin D", null, null))))).single()
         assertEquals("dose not recorded", medicine.detail)

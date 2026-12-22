@@ -55,7 +55,7 @@ Guests do not see the row (guest accounts design).
 | Breastfeed without a length | A breastfeed that says "length not recorded" |
 | Solids | One entry naming every food, with no size or weight; without a food it says "food not recorded" |
 | Nappy | The same kind, with colour and texture (the first the app knows, the file's own words are kept); a blowout is written in the note |
-| Medicine | One entry per dose. No dose in the file: "dose not recorded". A unit the app does not have: left out, with the reason |
+| Medicine | One entry per dose. The file's `DROP` is the app's drops. No dose in the file: "dose not recorded". A unit the app does not have: left out, with the reason |
 | Temperature | To a tenth of a degree; outside what the form accepts (34 to 43 °C): left out, with the reason |
 | Vaccine | One entry per vaccine |
 | Growth | One entry for what was measured together, to the gram and the millimetre. A measurement outside what the form accepts, or a row in other units than kg and cm: left out, with the reason |
