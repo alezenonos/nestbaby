@@ -8,10 +8,13 @@ name: Release
 # Design: docs/superpowers/specs/2026-12-18-release-gate-design.md
 #
 # Unlike CI, nothing here skips quietly: a missing secret or a suite that did not run blocks the
-# release. Building, signing and uploading the app come in a later change.
+# release. Only when the gate allows it is the app built and signed with the upload key; a tag
+# then uploads it to Google Play's internal testing track.
 #
 # To check a branch without tagging it: Actions > Release > Run workflow, pick the branch and
-# give the version it would be.
+# give the version it would be. Such a run builds the signed bundle (if the gate allows) but never
+# uploads it: download it from the run page, for example for the first upload, which Play only
+# takes by hand.
 on:
   push:
     tags: ["v*"]
@@ -251,3 +254,89 @@ jobs:
           path: release-gate/
           retention-days: 90
           if-no-files-found: ignore
+
+  bundle:
+    name: Signed bundle and Play upload
+    needs: gate
+    # Only when the gate allowed the release. Stated outright rather than left to the default, so
+    # a later change to the gate job's condition cannot let a blocked release through.
+    if: needs.gate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # The bundle talks to the live backend, so it needs its settings, as the sync test does.
+      NESTBABY_SUPABASE_URL: ${{ secrets.NESTBABY_SUPABASE_URL }}
+      NESTBABY_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NESTBABY_SUPABASE_PUBLISHABLE_KEY }}
+      NESTBABY_POWERSYNC_URL: ${{ secrets.NESTBABY_POWERSYNC_URL }}
+      # Play needs a larger versionCode for every upload; the run number only grows.
+      NESTBABY_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      # A missing secret fails the job here, by name, instead of building an unsigned or
+      # unconfigured app. The Play account is needed only when a tag uploads.
+      - name: Check the secrets are set
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          NESTBABY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          NESTBABY_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          NESTBABY_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          NEEDS_PLAY: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          names=(NESTBABY_SUPABASE_URL NESTBABY_SUPABASE_PUBLISHABLE_KEY NESTBABY_POWERSYNC_URL
+            UPLOAD_KEYSTORE_BASE64 NESTBABY_UPLOAD_KEYSTORE_PASSWORD NESTBABY_UPLOAD_KEY_ALIAS
+            NESTBABY_UPLOAD_KEY_PASSWORD)
+          if [ "$NEEDS_PLAY" = "true" ]; then names+=(PLAY_SERVICE_ACCOUNT_JSON); fi
+          missing=0
+          for name in "${names[@]}"; do
+            if [ -z "${!name}" ]; then echo "::error::Secret for $name is not set"; missing=1; fi
+          done
+          exit "$missing"
+      # The key and its passwords reach only this step and the check above, not the actions;
+      # no Gradle daemon outlives the step holding them.
+      - name: Build the signed bundle
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          NESTBABY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          NESTBABY_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          NESTBABY_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          keystore="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          NESTBABY_UPLOAD_KEYSTORE="$keystore" NESTBABY_VERSION_NAME="${VERSION#v}" \
+            ./gradlew --no-daemon :app:bundleRelease
+      # Gradle leaves a release build unsigned when the key is missing; never hand that on.
+      # keytool exits 0 for an unsigned file too, so look for the signer's certificate.
+      - name: Check the bundle is signed
+        shell: bash
+        run: |
+          if ! keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab \
+            | grep -q '^Owner:'; then
+            echo "::error::The bundle is not signed"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-release-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 90
+          if-no-files-found: error
+      - name: Upload to Play internal testing
+        if: github.event_name == 'push'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.alezenonos.nestbaby
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+          # Until the adoption assessment in the plan is complete, every release says so.
+          releaseName: ${{ env.VERSION }} (not yet assessed under the framework)
