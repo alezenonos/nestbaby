@@ -47,6 +47,8 @@ class MemberChangesTest {
         override suspend fun removeMember(userId: String) = answer("remove $userId")
 
         override suspend fun leaveFamily() = answer("leave")
+
+        override suspend fun setDisplayName(name: String) = answer("name $name")
     }
 
     private val service = FakeService()
@@ -148,6 +150,20 @@ class MemberChangesTest {
         changes.leave()
         changes.forget()
         assertEquals(MemberChangeState(), state)
+    }
+
+    @Test
+    fun `changing your name asks the server`() {
+        changes.name.edit()
+        changes.name.save("Mum")
+        assertEquals(listOf("name Mum"), service.calls)
+    }
+
+    @Test
+    fun `forgetting closes a name being edited for the next person on this phone`() {
+        changes.name.edit()
+        changes.forget()
+        assertEquals(NameChangeState(), changes.name.state.value)
     }
 
     @Test

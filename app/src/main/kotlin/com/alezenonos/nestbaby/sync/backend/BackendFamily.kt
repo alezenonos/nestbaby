@@ -111,6 +111,12 @@ internal class BackendFamily(
             FamilyAnswer(FamilyResult.DONE)
         }.result
 
+    override suspend fun setDisplayName(name: String): FamilyResult =
+        attempt {
+            client.postgrest.rpc("set_display_name", buildJsonObject { put("display_name", name) })
+            FamilyAnswer(FamilyResult.DONE)
+        }.result
+
     /** The name given at sign-up; an account from before names were asked for gets a placeholder. */
     private fun displayName(): String =
         client.auth

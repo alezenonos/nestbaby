@@ -129,7 +129,9 @@ private fun Tabs(
     var reminders by rememberSaveable { mutableStateOf(false) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
     val changes by flows.members.state.collectAsState()
-    val membership = Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy)
+    val name = flows.members.name
+    val naming = Naming(name.state.collectAsState().value, name::edit, name::save, name::cancel)
+    val membership = Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy, naming)
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)

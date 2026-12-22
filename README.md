@@ -51,7 +51,8 @@ leaving that to the guest, who is then asked when joining. A parent is told when
 the family, and for a guest who they are. A guest sees Today, Timeline and Family only: no Memories
 tab, no memory in the + sheet, "Family" instead of other people's names, and Edit and Delete only
 on what they logged. A parent or guest can leave the family, and the owner can remove anyone else;
-what they logged stays. Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
+what they logged stays. Anyone in the family can change their own name by tapping it on the Family
+tab. Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
 removed member's phone had not sent, if it happened while they were a member. What a parent
 in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times

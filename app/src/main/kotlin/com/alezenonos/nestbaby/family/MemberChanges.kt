@@ -33,6 +33,9 @@ class MemberChanges(
     private val states = MutableStateFlow(MemberChangeState())
     val state: StateFlow<MemberChangeState> = states
 
+    /** The signed-in member changing their own name. */
+    val name = NameChange(scope, service::setDisplayName)
+
     // Counts requests and sign-outs, so an answer asked for before a sign-out is not written after it.
     private val turn = AtomicInteger()
 
@@ -50,6 +53,7 @@ class MemberChanges(
     fun forget() {
         turn.incrementAndGet()
         states.value = MemberChangeState()
+        name.forget()
     }
 
     private fun ask(call: suspend () -> String?) {
