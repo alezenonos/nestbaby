@@ -44,8 +44,11 @@ enum class GrowthMeasure(
     /** The value [typed] in [unit], with a point or a comma; null if it is no number, too fine or outside [range]. */
     fun parse(typed: String): Int? =
         parseAmount(typed)
-            ?.let { runCatching { BigDecimal(it).movePointRight(decimals).intValueExact() }.getOrNull() }
+            ?.let { runCatching { smallest(BigDecimal(it)).intValueExact() }.getOrNull() }
             ?.takeIf { it in range }
+
+    /** [amount] in [unit] as grams or millimetres. */
+    internal fun smallest(amount: BigDecimal): BigDecimal = amount.movePointRight(decimals)
 
     /** [value] as a plain number in [unit] with at least one decimal, "5.24". */
     fun number(value: Int): String {

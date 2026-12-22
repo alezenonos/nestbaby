@@ -111,6 +111,12 @@ internal class BackendFamily(
             FamilyAnswer(FamilyResult.DONE)
         }.result
 
+    override suspend fun deleteFamily(): FamilyResult =
+        attempt {
+            client.postgrest.rpc("delete_family")
+            FamilyAnswer(FamilyResult.DONE)
+        }.result
+
     override suspend fun setDisplayName(name: String): FamilyResult =
         attempt {
             client.postgrest.rpc("set_display_name", buildJsonObject { put("display_name", name) })
@@ -125,8 +131,6 @@ internal class BackendFamily(
             ?.text(DISPLAY_NAME_KEY)
             ?.takeIf { it.isNotBlank() } ?: "Parent"
 
-    private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
-
     private suspend fun attempt(call: suspend () -> FamilyAnswer): FamilyAnswer =
         try {
             call()
@@ -138,3 +142,5 @@ internal class BackendFamily(
             FamilyAnswer(FamilyResult.OFFLINE)
         }
 }
+
+private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull

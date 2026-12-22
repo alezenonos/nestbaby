@@ -21,6 +21,9 @@ enum class FamilyResult {
 
     /** The code is a guest's and does not say who they are: ask, then send the code again. */
     NEEDS_RELATIONSHIP,
+
+    /** The family has something logged or another member, so it cannot be deleted. */
+    NOT_EMPTY,
     OFFLINE,
     FAILED,
 }
@@ -47,6 +50,7 @@ fun resultForError(message: String?): FamilyResult =
         "already in a family" -> FamilyResult.ALREADY_IN_FAMILY
         "only the family owner can invite" -> FamilyResult.NOT_OWNER
         "the family already has two parents" -> FamilyResult.TWO_PARENTS
+        "the family is not empty" -> FamilyResult.NOT_EMPTY
         else -> FamilyResult.FAILED
     }
 
@@ -94,6 +98,12 @@ interface FamilyService {
 
     /** Takes the caller out of their family; what they logged stays. Not for the owner. */
     suspend fun leaveFamily(): FamilyResult
+
+    /**
+     * Deletes the caller's family and its baby's profile. Owner only, and only while they are alone in
+     * it with nothing logged: the way out of a family made by mistake, which an owner cannot leave.
+     */
+    suspend fun deleteFamily(): FamilyResult
 
     /** Changes the caller's own display name in their family to [name], 1 to 50 characters. */
     suspend fun setDisplayName(name: String): FamilyResult

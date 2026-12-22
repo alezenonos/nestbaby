@@ -49,8 +49,9 @@ family. The server has had a function to change it since the accounts and family
 | The server changes only the caller's own name and refuses a blank or long one | `supabase/tests/run.sh` (existing tests) | Accounts and family design | Passed | ISOLATED | PASS |
 | The dialog and the tappable row look right | Screenshot tests, two new and eight re-recorded, looked at by the agent | Only your own row is tappable | As expected | ISOLATED | PASS |
 | Style, detekt, Android Lint, coverage, debug build, backup scripts | `scripts/local-ci.sh`; the backup suite again after updating this machine's `age-keygen` | All pass | All pass | STATIC, ISOLATED | PASS |
-| Mutation strength at least 90% | `:app:pitestDebug` | 90% or more | Result on the pull request | ISOLATED | NOT_ASSESSED here |
-| A name changed on one phone shows on the other, on the live services | `TwoPhoneSyncTest.aNameChangedOnOnePhoneShowsOnTheOther`, GitHub only | The new name, then the old one again | Result on the pull request | DEPLOYED | NOT_ASSESSED here |
+| Mutation strength at least 90% | `:app:pitestDebug`, on commit `172eb7e` | 90% or more | 92% | ISOLATED | PASS |
+| A name changed on one phone shows on the other, on the live services | `TwoPhoneSyncTest.aNameChangedOnOnePhoneShowsOnTheOther`, hand-started GitHub run on `172eb7e` | The new name, then the old one again | Job passed | DEPLOYED | PASS |
+| The same after merging in the family deletion, history import and growth curves | The same suites on the merged branch | All pass | Result on the pull request | ISOLATED, DEPLOYED | NOT_ASSESSED here |
 
 ## Outstanding / next steps
 
@@ -67,3 +68,4 @@ family. The server has had a function to change it since the accounts and family
 ## Change log
 
 - 2026-12-22: created.
+- 2026-12-22: merged main (#86, #87, #88) and re-recorded the Family tab screens.

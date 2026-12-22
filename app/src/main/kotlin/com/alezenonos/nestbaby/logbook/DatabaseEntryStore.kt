@@ -111,12 +111,14 @@ class DatabaseEntryStore(
         val sameTime = before?.at == entry.at
         val old = before?.toRow(ctx, zone())
         val sameDetails = old != null && sameJson(old.details, row.details)
+        // What an import kept for later is not on the form, so an edit carries it over.
+        val kept = importedExtras(shown[entry.id]?.details.orEmpty())
         return EntryEdit(
             id = row.id,
             type = row.type,
             occurredAt = row.occurredAt.takeUnless { sameTime },
             timeZone = row.timeZone.takeUnless { sameTime },
-            details = row.details.takeUnless { sameDetails },
+            details = withImported(row.details, kept).takeUnless { sameDetails },
             updatedBy = ctx.authorId,
             updatedAt = now().toString(),
             endedAt = row.endedAt.takeUnless { it == old?.endedAt },

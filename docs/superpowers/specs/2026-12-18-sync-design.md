@@ -47,7 +47,7 @@ chosen once, up front.
 | `family` | `id`, `created_at` |
 | `family_member` | `family_id`, `user_id`, `role` (owner or parent), `status` (active or removed), `joined_at` |
 | `invitation` | `id`, `family_id`, `code_hash`, `created_by`, `expires_at`, `used_by`, `used_at`, `revoked_at` |
-| `child` | `id`, `family_id`, `name`, `birth_date` |
+| `child` | `id`, `family_id`, `name`, `birth_date`, `sex` (which growth curves to draw; empty until a parent picks) |
 | `entry` | `id`, `family_id`, `child_id`, `type`, `occurred_at`, `ended_at`, `time_zone`, `details`, `author_id`, `created_at`, `updated_at` |
 | `memory` | `id`, `family_id`, `child_id`, `title`, `occurred_on`, `note`, `author_id`, `created_at`, `updated_at` |
 

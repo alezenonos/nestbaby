@@ -13,6 +13,7 @@ import java.time.ZoneId
  * @property setAside rows of kinds nestbaby does not track yet, kept whole so they can be imported
  *   once it does.
  * @property skipped rows that could not be read, with the reason.
+ * @property babies how many babies the rows belong to, as far as they say.
  */
 data class ImportResult(
     val child: ImportedChild?,
@@ -20,6 +21,7 @@ data class ImportResult(
     val memories: List<ImportedMemory>,
     val setAside: List<SetAsideRow>,
     val skipped: List<SkippedRow>,
+    val babies: Int = 1,
 ) {
     /**
      * Compares the photos the imported entries and memories refer to with the file names the parent

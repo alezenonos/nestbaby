@@ -261,6 +261,10 @@ select guests.changes_nothing(
   format($$update public.child set name = 'Changed' where id = %L$$, guests.v('child')),
   'a guest cannot edit the baby''s profile');
 
+select guests.changes_nothing(
+  format($$update public.child set sex = 'girl' where id = %L$$, guests.v('child')),
+  'a guest cannot pick the baby''s growth curves');
+
 select guests.fails_with(
   format($$insert into public.memory (id, family_id, child_id, title, occurred_on, author_id)
             values (gen_random_uuid(), %L, %L, 'x', '2026-12-01', %L)$$,

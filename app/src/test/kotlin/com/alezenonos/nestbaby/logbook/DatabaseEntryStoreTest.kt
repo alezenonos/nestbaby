@@ -424,4 +424,29 @@ class DatabaseEntryStoreTest {
                     .at,
             )
         }
+
+    @Test
+    fun `an edit keeps what an import read but the form does not show`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val vaccine = Entry.Vaccine(at, YOU, "MMR")
+            val kept = """{"name":"MMR","imported":{"note":"Left leg"}}"""
+            table.insert(vaccine.toRow(me, nicosia).copy(details = kept, importId = "import-1"))
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            store.update(
+                store.book.value.entries
+                    .filterIsInstance<Entry.Vaccine>()
+                    .single()
+                    .copy(name = "MMR 1"),
+                by = YOU,
+            )
+            assertEquals(
+                Json.parseToJsonElement("""{"name":"MMR 1","imported":{"note":"Left leg"}}"""),
+                Json.parseToJsonElement(
+                    table.stored.value
+                        .single()
+                        .details,
+                ),
+            )
+        }
 }

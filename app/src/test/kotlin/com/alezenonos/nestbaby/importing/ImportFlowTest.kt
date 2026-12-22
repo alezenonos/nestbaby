@@ -1,0 +1,353 @@
+package com.alezenonos.nestbaby.importing
+
+import com.alezenonos.nestbaby.logbook.EntryRow
+import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.MemoryRow
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.io.IOException
+import java.time.Instant
+import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
+
+/** Choosing a file, its summary, saving, importing again and undoing. The file's rows are made up. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ImportFlowTest {
+    private data class Context(
+        override val authorId: String = "user-me",
+        override val familyId: String = "family-1",
+        override val childId: String = "child-1",
+    ) : LogContext {
+        override fun nameOf(userId: String) = "Someone"
+    }
+
+    /** Stands in for the phone's database. */
+    private class FakeTable : ImportTable {
+        val stored = MutableStateFlow(emptyList<ImportBatch>())
+        val entries = mutableListOf<EntryRow>()
+        val memories = mutableListOf<MemoryRow>()
+        var full = false
+
+        /** Holds up looking up the rows here until it is completed. */
+        var gate = CompletableDeferred(Unit)
+
+        override fun batches(familyId: String): Flow<List<ImportBatch>> {
+            val ofFamily = { all: List<ImportBatch> -> all.filter { it.familyId == familyId } }
+            return stored.map(ofFamily)
+        }
+
+        override suspend fun known(familyId: String): Map<String, String?> {
+            gate.await()
+            val undone = stored.value.filter { it.undoneAt != null }.map { it.id }
+            val rows = entries.map { it.id to it.importId } + memories.map { it.id to it.importId }
+            return rows.associate { (id, importId) -> id to importId.takeIf { it in undone } }
+        }
+
+        override suspend fun save(changes: ImportChanges) {
+            if (full) throw IOException("disk full")
+            changes.batch?.let { stored.value += it.copy(records = changes.rows.entries.size) }
+            entries += changes.rows.entries
+            memories += changes.rows.memories
+            changes.bringBack.forEach { setUndone(it, null) }
+        }
+
+        override suspend fun setUndone(
+            importId: String,
+            undoneAt: String?,
+        ) {
+            if (full) throw IOException("disk full")
+            stored.value = stored.value.map { if (it.id == importId) it.copy(undoneAt = undoneAt) else it }
+        }
+    }
+
+    private val table = FakeTable()
+    private val context = MutableStateFlow<LogContext?>(Context())
+    private var made = 0
+
+    private val now = Instant.parse("2026-12-21T20:00:00Z")
+
+    private fun CoroutineScope.flow() = ImportFlow(table, context, this, { now }, { "import-${++made}" })
+
+    private val header =
+        "Type,Start Date/time (Epoch),Time Zone,Created By Caregiver,_activityKey,Photo,Profile Name," +
+            "[Vaccine] Vaccine,[Bottle Feed] Volume,[Bottle Feed] Volume Unit,[Baby First] Baby First"
+
+    private fun line(
+        type: String,
+        key: String,
+        rest: String,
+    ) = "$type,1797538380000,Europe/Athens,Sam,$key,$rest"
+
+    private val profile = line("Profile", "p1", ",Mia,,,,")
+    private val vaccine = line("Vaccine", "k1", "leg.jpg,,MMR,,,")
+    private val first = line("Baby First", "k2", "smile.jpg,,,,,First smile")
+    private val bottle = line("Bottle Feed", "k3", ",,,80,ML,")
+    private val growth = line("Growth", "k4", ",,,,,")
+
+    private fun file(vararg lines: String) = (listOf(header) + lines).joinToString("\n")
+
+    private fun ImportFlow.summary() = (state.value.step as ImportStep.Summary).summary
+
+    private fun flowTest(body: suspend CoroutineScope.(ImportFlow) -> Unit) =
+        runTest(UnconfinedTestDispatcher()) { backgroundScope.body(backgroundScope.flow()) }
+
+    @Test
+    fun `the summary says what will come in and what will not`() =
+        flowTest { flow ->
+            flow.read { file(profile, vaccine, first, growth) }
+            val summary = flow.summary()
+            assertEquals("Mia", summary.babyInFile)
+            assertEquals(listOf("Vaccines" to 1, "Memories" to 1), summary.counts)
+            assertEquals(2, summary.fresh)
+            assertEquals(0, summary.alreadyHere)
+            assertEquals(listOf("growth, not brought in yet" to 1), summary.leftOut)
+            assertEquals(2, summary.photos)
+            assertTrue(summary.canSave)
+            assertEquals(0, table.entries.size, "nothing is saved before the parent says so")
+        }
+
+    @Test
+    fun `saving brings everything in under one import`() =
+        flowTest { flow ->
+            flow.read { file(vaccine, first) }
+            flow.save()
+            assertEquals(ImportStep.Done(added = 2, broughtBack = 0), flow.state.value.step)
+            assertEquals("import-1", table.entries.single().importId)
+            assertEquals("import-1", table.memories.single().importId)
+            val batch = flow.imports.value.single()
+            assertEquals("user-me" to "2026-12-21T20:00:00Z", batch.createdBy to batch.createdAt)
+        }
+
+    @Test
+    fun `the same file again adds nothing`() =
+        flowTest { flow ->
+            flow.read { file(vaccine, first) }
+            flow.save()
+            flow.read { file(vaccine, first) }
+            assertEquals(0 to 2, flow.summary().fresh to flow.summary().alreadyHere)
+            assertEquals(false, flow.summary().canSave)
+            flow.save()
+            assertEquals(1, flow.imports.value.size)
+        }
+
+    @Test
+    fun `a later file with more in it adds only what is new`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            flow.save()
+            flow.read { file(vaccine, first) }
+            assertEquals(1 to 1, flow.summary().fresh to flow.summary().alreadyHere)
+            flow.save()
+            assertEquals(1 to 1, table.entries.size to table.memories.size)
+            assertEquals(2, flow.imports.value.size)
+        }
+
+    @Test
+    fun `a row changed in the other app since does not change the one here`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            flow.save()
+            val before = table.entries.toList()
+            flow.read { file(vaccine.replace("MMR", "MenB"), first) }
+            flow.save()
+            assertEquals(before, table.entries)
+        }
+
+    @Test
+    fun `undo and bring back change only the import`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            flow.save()
+            flow.undo("import-1")
+            assertEquals(
+                "2026-12-21T20:00:00Z",
+                flow.imports.value
+                    .single()
+                    .undoneAt,
+            )
+            flow.bringBack("import-1")
+            assertNull(
+                flow.imports.value
+                    .single()
+                    .undoneAt,
+            )
+            assertEquals(1, table.entries.size)
+        }
+
+    @Test
+    fun `the file of an undone import brings it back and adds only the rest`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            flow.save()
+            flow.undo("import-1")
+            flow.read { file(vaccine, first) }
+            val summary = flow.summary()
+            assertEquals(Triple(1, 0, 1), Triple(summary.fresh, summary.alreadyHere, summary.comingBack))
+            flow.save()
+            assertEquals(ImportStep.Done(added = 1, broughtBack = 1), flow.state.value.step)
+            assertEquals(1, table.entries.size)
+            assertTrue(flow.imports.value.all { it.undoneAt == null })
+        }
+
+    @Test
+    fun `only bringing back makes no new import`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            flow.save()
+            flow.undo("import-1")
+            flow.read { file(vaccine) }
+            assertTrue(flow.summary().canSave)
+            flow.save()
+            assertEquals(listOf("import-1"), flow.imports.value.map { it.id })
+            assertNull(
+                flow.imports.value
+                    .single()
+                    .undoneAt,
+            )
+        }
+
+    @Test
+    fun `bottles that do not say their milk wait for the parent's answer`() =
+        flowTest { flow ->
+            flow.read { file(bottle) }
+            assertEquals(1, flow.summary().unsaidMilk)
+            assertEquals(false, flow.summary().canSave)
+            flow.save()
+            assertEquals(0, table.entries.size)
+            flow.answer(LoggedMilk.EXPRESSED)
+            assertTrue(flow.summary().canSave)
+            flow.save()
+            assertTrue("expressed" in table.entries.single().details)
+        }
+
+    @Test
+    fun `bottles already here are not asked about again`() =
+        flowTest { flow ->
+            flow.read { file(bottle) }
+            flow.answer(LoggedMilk.FORMULA)
+            flow.save()
+            flow.read { file(bottle, vaccine) }
+            assertEquals(0, flow.summary().unsaidMilk)
+        }
+
+    @Test
+    fun `another kind of file is refused in words`() =
+        flowTest { flow ->
+            flow.read { "a,b\n1,2" }
+            assertEquals(ImportState(ImportStep.Choose, NOT_AN_EXPORT), flow.state.value)
+        }
+
+    @Test
+    fun `a file that cannot be opened says so`() =
+        flowTest { flow ->
+            flow.read { throw IOException("gone") }
+            assertEquals(ImportState(ImportStep.Choose, UNREADABLE), flow.state.value)
+        }
+
+    @Test
+    fun `a phone that cannot save says so and keeps the summary`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            table.full = true
+            flow.save()
+            assertEquals(NOT_SAVED, flow.state.value.message)
+            assertTrue(flow.state.value.step is ImportStep.Summary)
+            table.full = false
+            flow.save()
+            assertEquals(ImportStep.Done(1, 0), flow.state.value.step)
+        }
+
+    @Test
+    fun `an undo the phone cannot save says so`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            flow.save()
+            table.full = true
+            flow.undo("import-1")
+            assertEquals(NOT_CHANGED, flow.state.value.message)
+            assertNull(
+                flow.imports.value
+                    .single()
+                    .undoneAt,
+            )
+        }
+
+    @Test
+    fun `C5 nothing is saved when the parent, family or baby changed since the file was read`() {
+        val me = Context()
+        val others = listOf(me.copy(authorId = "u2"), me.copy(familyId = "f2"), me.copy(childId = "c2"), null)
+        others.forEach { other ->
+            flowTest { flow ->
+                context.value = Context()
+                flow.read { file(vaccine) }
+                context.value = other
+                flow.save()
+                assertEquals(0, table.entries.size)
+                assertEquals(ImportState(ImportStep.Choose, FAMILY_CHANGED), flow.state.value)
+            }
+        }
+    }
+
+    @Test
+    fun `C5 nothing is saved when the parent signs out while it is being saved`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            table.gate = CompletableDeferred()
+            flow.save()
+            assertEquals(ImportStep.Saving, flow.state.value.step)
+            context.value = null
+            table.gate.complete(Unit)
+            assertEquals(0, table.entries.size)
+            assertEquals(ImportState(ImportStep.Choose, FAMILY_CHANGED), flow.state.value)
+        }
+
+    @Test
+    fun `C5 a file about two babies is refused, as this family has one`() =
+        flowTest { flow ->
+            val twins = listOf("$header,_profileKey", "$vaccine,baby-1", "$first,baby-2")
+            flow.read { twins.joinToString("\n") }
+            assertEquals(ImportState(ImportStep.Choose, SEVERAL_BABIES), flow.state.value)
+            flow.read { twins.take(2).joinToString("\n") }
+            assertEquals(1, flow.summary().fresh, "one baby's file is read")
+        }
+
+    @Test
+    fun `without a family nothing is read`() =
+        flowTest { flow ->
+            context.value = null
+            flow.read { file(vaccine) }
+            assertEquals(ImportState(ImportStep.Choose, FAMILY_CHANGED), flow.state.value)
+        }
+
+    @Test
+    fun `signing out while the file is read leaves nothing behind`() =
+        flowTest { flow ->
+            val opened = CompletableDeferred<String>()
+            flow.read { opened.await() }
+            assertEquals(ImportStep.Reading, flow.state.value.step)
+            flow.forget()
+            opened.complete(file(vaccine))
+            assertEquals(ImportState(), flow.state.value)
+        }
+
+    @Test
+    fun `only this family's imports are listed`() =
+        flowTest { flow ->
+            flow.read { file(vaccine) }
+            flow.save()
+            assertEquals(1, flow.imports.value.size)
+            context.value = Context(familyId = "family-2")
+            assertEquals(0, flow.imports.value.size)
+            context.value = null
+            assertEquals(0, flow.imports.value.size)
+        }
+}

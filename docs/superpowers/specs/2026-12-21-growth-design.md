@@ -38,11 +38,20 @@ Each step is its own pull request.
 
 ## Step 2: percentile curves
 
-- The curves differ for girls and boys, so the app has to know which to draw. It asks when the curves are
-  first opened, not when the baby's profile is made, and the answer is optional.
+- The curves differ for girls and boys, so the app has to know which to draw. The Growth screen offers
+  Off, Girl and Boy under the chart; it starts on Off. The answer is optional, can be taken back, and is
+  kept on the baby, so both parents see the same. A guest sees the curves but cannot pick them.
+- Five curves, the 3rd, 15th, 50th, 85th and 97th percentiles, as the publisher's own charts draw them,
+  from birth to five years. Length is measured lying to two years and standing from then on, so the
+  length curves step down slightly there, as published.
 - The source and its date are shown under the chart, with a plain line on how to read a curve. No alerts,
   no colours for "good" or "bad", no advice.
-- The published tables' reuse terms are checked before any table enters the app.
+- **Reuse terms** (checked 2026-12-21, the author's reading and not legal advice): the publisher's data
+  terms let anyone use, copy and include the tables in other products for public health purposes, free of
+  charge, with the source named. They rule out use that promotes a commercial product and any hint of
+  endorsement. A free app for the owner's family fits; **a paid or promoted release needs the publisher's
+  written permission first.**
+- The app ships an extract: every seventh day and the last, five percentiles, values unchanged.
 
 ## Not included
 
@@ -60,3 +69,4 @@ Each step is its own pull request.
 ## Change log
 
 - 2026-12-21: created.
+- 2026-12-21: step 2 made exact: the three-way pick, the five curves and the reuse terms.

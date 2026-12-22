@@ -74,7 +74,9 @@ internal fun BreastfeedScreen(
         SectionLabel("Side")
         Choices(Side.entries.map { it to it.label.replaceFirstChar { c -> c.uppercase() } }, side) { side = it }
         SectionLabel("How long")
-        Stepper("$minutes min") { up -> minutes = stepMinutes(minutes, up) }
+        // A side brought in without a length has 0 minutes; one started just now has none yet.
+        val length = if (minutes == 0 && initial?.minutes == 0) "Not recorded" else "$minutes min"
+        Stepper(length) { up -> minutes = stepMinutes(minutes, up) }
         WhenRow(at, now, onChange = { at = it })
     }
 }
@@ -101,7 +103,7 @@ internal fun SolidsScreen(
         if (initial == null) "Solids" else "Edit solids",
         onBack,
         bottom = {
-            SaveButton(enabled = food.isNotBlank()) {
+            SaveButton(enabled = food.isNotBlank() || initial?.food == "") {
                 val solids = initial ?: Entry.Solids(at, YOU, food)
                 onSave(solids.copy(at = at, food = food.trim(), size = size, grams = grams))
             }

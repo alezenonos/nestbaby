@@ -5,12 +5,19 @@ internal fun Row.details(type: String): EntryDetails =
     when (type) {
         "Bottle Feed" -> bottle()
         "Breastfeed" -> breastfeed()
-        "Solid Feed" -> Solids(lines("[Solid Feed] Food"), this["[Solid Feed] Meal"]?.let { enumOf<Meal>(it, "meal") })
+        "Solid Feed" -> solids()
         "Diaper" -> nappy()
         "Medical" -> medical()
         "Vaccine" -> Vaccine(lines("[Vaccine] Vaccine"))
         else -> throw UnreadableRow("unknown type $type")
     }
+
+/** Solids are kept even when no food was named: they were eaten. */
+private fun Row.solids() =
+    Solids(
+        this["[Solid Feed] Food"].orEmpty().nonBlankLines(),
+        this["[Solid Feed] Meal"]?.let { enumOf<Meal>(it, "meal") },
+    )
 
 /** Milk types that put breast milk or formula in the bottle, even when no amount was recorded. */
 private val BREAST_MILK_TYPES = setOf("Breast Milk", "Breast Milk Formula")

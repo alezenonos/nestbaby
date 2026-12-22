@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.Sex
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -53,6 +54,12 @@ class FamilyViewTest {
     }
 
     @Test
+    fun `the view says which growth curves the baby has, none until a parent says`() {
+        assertNull(familyView("alex", listOf(alex), listOf(child))?.sex)
+        assertEquals(Sex.BOY, familyView("alex", listOf(alex), listOf(child.copy(sex = "boy")))?.sex)
+    }
+
+    @Test
     fun `only the parent's own family and its baby are used`() {
         val other = MemberRow("other", "zoe", "owner", "active", "2026-01-01T00:00:00Z", "Zoe")
         val otherChild = ChildRow("other-child", "other", "Leo", "2026-01-01")
@@ -102,6 +109,16 @@ class FamilyViewTest {
         assertEquals(true, familyView("alex", listOf(alex, maria), listOf(child))!!.canInviteParent)
         assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canInviteParent)
         assertEquals(false, familyView("alex", listOf(alex, sam, maria), listOf(child))!!.canInviteParent)
+    }
+
+    @Test
+    fun `a family can be deleted only by its owner, alone in it, with nothing logged`() {
+        val alone = familyView("alex", listOf(alex, sam.copy(status = "removed")), listOf(child))!!
+        assertEquals(true, alone.canDelete(entries = 0, memories = 0))
+        assertEquals(false, alone.canDelete(entries = 1, memories = 0))
+        assertEquals(false, alone.canDelete(entries = 0, memories = 1))
+        assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canDelete(0, 0))
+        assertEquals(false, familyView("sam", listOf(sam), listOf(child))!!.canDelete(0, 0))
     }
 
     @Test

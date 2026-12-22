@@ -5,19 +5,26 @@ import com.alezenonos.nestbaby.family.NameChangeState
 
 /**
  * The signed-in parent's real family, and what the Family tab can do for them. [reminders] sums up this
- * phone's reminders; [onReminders] opens their screen.
+ * phone's reminders; [open] opens the screens behind its rows.
  */
 class FamilyTab(
     val view: FamilyView,
     val invites: Invites,
     val onSignOut: () -> Unit,
     val reminders: String = "Off",
-    val onReminders: () -> Unit = {},
+    val open: Openers = Openers(),
     val membership: Membership = Membership(),
 )
 
+/** Opens the Reminders screen, or the one that brings in history from another app. */
+class Openers(
+    val onReminders: () -> Unit = {},
+    val onImport: () -> Unit = {},
+)
+
 /**
- * Ending a membership: the owner removes the member with a user id, a parent or guest leaves.
+ * Ending a membership: the owner removes the member with a user id, a parent or guest leaves, or the
+ * owner deletes a family that is still empty ([onDelete], null when they cannot).
  * [message] is the line after one failed; [busy] while the server is asked. [naming] is the member's own name.
  */
 class Membership(
@@ -25,6 +32,7 @@ class Membership(
     val onLeave: () -> Unit = {},
     val message: String? = null,
     val busy: Boolean = false,
+    val onDelete: (() -> Unit)? = null,
     val naming: Naming = Naming(),
 )
 

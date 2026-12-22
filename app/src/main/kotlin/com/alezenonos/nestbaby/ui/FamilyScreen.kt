@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.family.deleteFamilyQuestion
 import com.alezenonos.nestbaby.family.leaveQuestion
 import com.alezenonos.nestbaby.family.memberLine
 import com.alezenonos.nestbaby.family.removeQuestion
@@ -68,14 +69,14 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
             // Bringing in history is for parents (guest accounts design).
             if (family?.view?.isGuest != true) {
-                Setting("Bring in your history", "Import from another baby app: coming soon")
+                Setting("Bring in your history", "From another baby app's file", onClick = family?.open?.onImport)
             }
         }
         Group("This phone") {
             if (family == null) {
                 Setting("Reminders", "Feed after 3 h · nudge after 6 h · quiet at night")
             } else {
-                Setting("Reminders", family.reminders, onClick = family.onReminders)
+                Setting("Reminders", family.reminders, onClick = family.open.onReminders)
             }
             if (family == null) {
                 Setting("Sync", "Not connected in this draft: entries stay on this phone until you close the app")
@@ -89,7 +90,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             Text("Draft build with sample data. Sign-in, sync and settings come next.", color = Muted, fontSize = 13.sp)
         } else {
             family.membership.message?.let { Text(it, color = Muted, fontSize = 13.sp) }
-            if (!family.view.isOwner) LeaveButton(family) { asking = it }
+            EndButton(family) { asking = it }
             TextButton(onClick = family.onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
         }
         asking?.let { EndingDialog(it) { asking = null } }
@@ -129,18 +130,30 @@ private fun NameDialog(
     )
 }
 
-/** "Leave this family" for a parent or guest, which asks first through [onAsk]. */
+/**
+ * "Leave this family" for a parent or guest; for an owner, deleting the family while it is still
+ * empty. Both ask first through [onAsk]. Nothing for an owner whose family is in use.
+ */
 @Composable
-private fun LeaveButton(
+private fun EndButton(
     family: FamilyTab,
     onAsk: (Ending) -> Unit,
 ) {
-    val leave = Ending(leaveQuestion(family.view.childName), "Leave", family.membership.onLeave)
+    val name = family.view.childName
+    val delete = family.membership.onDelete
+    val (label, ending) =
+        when {
+            !family.view.isOwner ->
+                "Leave this family" to Ending(leaveQuestion(name), "Leave", family.membership.onLeave)
+            delete != null ->
+                "Made by mistake? Delete this family" to Ending(deleteFamilyQuestion(name), "Delete", delete)
+            else -> return
+        }
     TextButton(
-        onClick = { onAsk(leave) },
+        onClick = { onAsk(ending) },
         enabled = !family.membership.busy,
         modifier = Modifier.fillMaxWidth(),
-    ) { Text("Leave this family") }
+    ) { Text(label) }
 }
 
 /** Asks [ending]'s question once: its action runs it, Cancel or tapping outside does nothing. */

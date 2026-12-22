@@ -24,14 +24,14 @@ The first release covers, in priority order:
 |---|---|
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
-| Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age) |
+| Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
 | Memories | Free-form moments: a first smile, a first word, any family moment |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
+| History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Importing history from another baby app and photos on memories come next. The full
-scope, including what nestbaby will not do, is in
+Photos on memories come next. The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
 
@@ -51,8 +51,9 @@ leaving that to the guest, who is then asked when joining. A parent is told when
 the family, and for a guest who they are. A guest sees Today, Timeline and Family only: no Memories
 tab, no memory in the + sheet, "Family" instead of other people's names, and Edit and Delete only
 on what they logged. A parent or guest can leave the family, and the owner can remove anyone else;
-what they logged stays. Anyone in the family can change their own name by tapping it on the Family
-tab. Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
+what they logged stays. An owner alone in a family with nothing logged can delete it, for example to
+join the family the other parent made for the same baby. Anyone in the family can change
+their own name by tapping it on the Family tab. Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
 removed member's phone had not sent, if it happened while they were a member. What a parent
 in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
@@ -70,8 +71,12 @@ Underneath the screens:
   backend; a three-phone test there follows a guest joining, logging and being removed.
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
-- The reader that turns another baby app's export file into nestbaby entries (`importing/`) is ready
-  for the screen that will use it.
+- Bringing in history (`importing/`): a parent picks the other app's export file, sees how many records
+  are new, already here or left out and why, and confirms. The file is read on the phone and its records
+  are saved in one step under one import, then sync like any other. Records already here are never
+  changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
+  file in again, shows them again. Records say "Another app" instead of a name. Growth, sleep and the
+  photos themselves are not brought in yet; photo names are kept.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
   offered first next time, on both phones; a new bottle starts on the last formula logged.

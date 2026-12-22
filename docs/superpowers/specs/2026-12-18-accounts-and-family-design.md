@@ -92,6 +92,11 @@ This is step 2 of the blueprint's build order and the first step with screens.
 - Fields: the baby's name and birth date (day-month-year; not in the future).
 - Saving creates the family and the baby together and makes this parent the owner. A parent who is
   already in a family never sees this screen.
+- Only one parent does this; the choice before it says so. The server cannot tell that two profiles
+  are the same baby, so if both parents create one there are two families.
+- To undo that, the owner can delete their family from the Family tab while they are its only member
+  and it holds no entry or memory. The server checks both. They then get the choice again, and can
+  join with the other parent's code. A family in use cannot be deleted this way.
 
 ### Invite the other parent
 

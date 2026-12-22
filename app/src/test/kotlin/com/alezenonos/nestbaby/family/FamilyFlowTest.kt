@@ -52,6 +52,8 @@ class FamilyFlowTest {
 
         override suspend fun leaveFamily() = error("not used")
 
+        override suspend fun deleteFamily() = error("not used")
+
         override suspend fun setDisplayName(name: String) = error("not used")
     }
 
@@ -339,6 +341,7 @@ class FamilyFlowTest {
         assertEquals(FamilyResult.ALREADY_IN_FAMILY, resultForError("already in a family"))
         assertEquals(FamilyResult.NOT_OWNER, resultForError("only the family owner can invite"))
         assertEquals(FamilyResult.TWO_PARENTS, resultForError("the family already has two parents"))
+        assertEquals(FamilyResult.NOT_EMPTY, resultForError("the family is not empty"))
         assertEquals(FamilyResult.FAILED, resultForError("not signed in"))
         assertEquals(FamilyResult.FAILED, resultForError(null))
     }

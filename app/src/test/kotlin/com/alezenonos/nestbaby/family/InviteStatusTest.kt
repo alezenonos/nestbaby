@@ -38,6 +38,8 @@ class InviteStatusTest {
 
         override suspend fun leaveFamily() = error("not used")
 
+        override suspend fun deleteFamily() = error("not used")
+
         override suspend fun setDisplayName(name: String) = error("not used")
 
         var hold: CompletableDeferred<Unit>? = null

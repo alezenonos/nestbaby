@@ -46,7 +46,8 @@ fun Memory.tidied(): Memory = copy(title = title.trim(), note = note.trim())
 /** Who wrote this memory and, once someone else has changed it, who changed it last: "Written by Sam". */
 fun Memory.authorLines(): List<String> {
     val other = changedBy?.takeIf { it != by }
-    return listOfNotNull("Written by $by", other?.let { "Last changed by $it" })
+    val from = if (by == ANOTHER_APP) BROUGHT_IN else "Written by $by"
+    return listOfNotNull(from, other?.let { "Last changed by $it" })
 }
 
 /** Newest date first; on one date, the one written last first. */
