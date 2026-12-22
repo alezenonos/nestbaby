@@ -104,4 +104,7 @@ interface FamilyService {
      * it with nothing logged: the way out of a family made by mistake, which an owner cannot leave.
      */
     suspend fun deleteFamily(): FamilyResult
+
+    /** Changes the caller's own display name in their family to [name], 1 to 50 characters. */
+    suspend fun setDisplayName(name: String): FamilyResult
 }

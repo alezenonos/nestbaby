@@ -464,6 +464,22 @@ class TwoPhoneSyncTest {
             goneFromTheServer(entry.id)
         }
 
+    // Issue 90: a parent changes their own name, and the other parent's phone shows it.
+    @Test
+    fun aNameChangedOnOnePhoneShowsOnTheOther() =
+        runBlocking<Unit> {
+            try {
+                assertEquals(FamilyResult.DONE, phoneB.family.setDisplayName("Μπαμπάς"))
+                waitFor<String>("phone A to show B's new name") { phoneA.nameOfB().takeIf { it == "Μπαμπάς" } }
+            } finally {
+                // The other tests, and the people who use the test family, know B by this name.
+                assertEquals(FamilyResult.DONE, phoneB.family.setDisplayName("Parent B"))
+            }
+            waitFor<String>("phone A to show B's first name again") { phoneA.nameOfB().takeIf { it == "Parent B" } }
+        }
+
+    private suspend fun Backend.nameOfB(): String? = familyView(userId()).first()?.nameOf(phoneB.userId())
+
     @Test
     fun `C7_signingOutClearsThePhonesCopy`() =
         runBlocking<Unit> {

@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.ui
 
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.family.NameChangeState
 
 /**
  * The signed-in parent's real family, and what the Family tab can do for them. [reminders] sums up this
@@ -24,7 +25,7 @@ class Openers(
 /**
  * Ending a membership: the owner removes the member with a user id, a parent or guest leaves, or the
  * owner deletes a family that is still empty ([onDelete], null when they cannot).
- * [message] is the line after one failed; [busy] while the server is asked.
+ * [message] is the line after one failed; [busy] while the server is asked. [naming] is the member's own name.
  */
 class Membership(
     val onRemove: (userId: String) -> Unit = {},
@@ -32,6 +33,15 @@ class Membership(
     val message: String? = null,
     val busy: Boolean = false,
     val onDelete: (() -> Unit)? = null,
+    val naming: Naming = Naming(),
+)
+
+/** The signed-in member changing their own name: whether the dialog is open, and what it can do. */
+class Naming(
+    val state: NameChangeState = NameChangeState(),
+    val onEdit: () -> Unit = {},
+    val onSave: (name: String) -> Unit = {},
+    val onCancel: () -> Unit = {},
 )
 
 /** What the owner can do about invites: open the screen for the other parent or for a guest. */

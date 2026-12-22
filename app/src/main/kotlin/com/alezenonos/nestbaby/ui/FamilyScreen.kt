@@ -8,20 +8,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
@@ -31,6 +35,7 @@ import com.alezenonos.nestbaby.family.memberLine
 import com.alezenonos.nestbaby.family.removeQuestion
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
+import com.alezenonos.nestbaby.ui.account.Message
 import com.alezenonos.nestbaby.ui.theme.Muted
 
 private const val NO_CODE_DETAIL = "Make a code for them to join"
@@ -89,7 +94,40 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             TextButton(onClick = family.onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
         }
         asking?.let { EndingDialog(it) { asking = null } }
+        if (family != null && family.membership.naming.state.editing) {
+            NameDialog(family.view.nameOf(family.view.userId), family.membership.naming)
+        }
     }
+}
+
+/** Asks the signed-in member for their new name, starting from the [current] one. */
+@Composable
+private fun NameDialog(
+    current: String,
+    naming: Naming,
+) {
+    var name by rememberSaveable { mutableStateOf(current) }
+    val busy = naming.state.busy
+    AlertDialog(
+        onDismissRequest = naming.onCancel,
+        title = { Text("Your name") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Name") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("It shows next to everything you log, earlier entries too.", color = Muted, fontSize = 13.sp)
+                Message(naming.state.message)
+            }
+        },
+        confirmButton = { TextButton(onClick = { naming.onSave(name) }, enabled = !busy) { Text("Save") } },
+        dismissButton = { TextButton(onClick = naming.onCancel, enabled = !busy) { Text("Cancel") } },
+    )
 }
 
 /**
@@ -177,7 +215,8 @@ private fun Guests(
 
 /**
  * The family's guests, or its parents, each with their line; "You" marks the one signed in. The
- * owner gets Remove on everyone else, which asks first through [onAsk].
+ * owner gets Remove on everyone else, which asks first through [onAsk]. Tapping your own row changes
+ * your name.
  */
 @Composable
 private fun Members(
@@ -189,7 +228,9 @@ private fun Members(
         val you = member.userId == family.view.userId
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you })
+                val naming = family.membership.naming
+                val rename = naming.onEdit.takeIf { you }
+                Setting(member.displayName, memberLine(member), trailing = "You".takeIf { you }, onClick = rename)
             }
             if (family.view.isOwner && !you) {
                 val question = removeQuestion(member.displayName, family.view.childName)

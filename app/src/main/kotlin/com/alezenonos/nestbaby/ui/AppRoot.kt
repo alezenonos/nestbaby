@@ -134,8 +134,11 @@ private fun Tabs(
     var importing by rememberSaveable { mutableStateOf(false) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
     val changes by flows.members.state.collectAsState()
+    val name = flows.members.name
+    val naming = Naming(name.state.collectAsState().value, name::edit, name::save, name::cancel)
     val delete = deleteFamily(view, flows)
-    val membership = Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy, delete)
+    val membership =
+        Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy, delete, naming)
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)

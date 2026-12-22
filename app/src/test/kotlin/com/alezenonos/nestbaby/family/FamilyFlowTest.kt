@@ -53,6 +53,8 @@ class FamilyFlowTest {
         override suspend fun leaveFamily() = error("not used")
 
         override suspend fun deleteFamily() = error("not used")
+
+        override suspend fun setDisplayName(name: String) = error("not used")
     }
 
     private val service = FakeService()

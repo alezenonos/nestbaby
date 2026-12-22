@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
+import com.alezenonos.nestbaby.family.NameChangeState
 import com.alezenonos.nestbaby.family.Relationship
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.ui.FamilyScreen
@@ -11,6 +12,7 @@ import com.alezenonos.nestbaby.ui.FamilyTab
 import com.alezenonos.nestbaby.ui.Invites
 import com.alezenonos.nestbaby.ui.LiveInvite
 import com.alezenonos.nestbaby.ui.Membership
+import com.alezenonos.nestbaby.ui.Naming
 import com.alezenonos.nestbaby.ui.account.FormStatus
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
@@ -137,6 +139,24 @@ fun FamilyTabRemoveFailedScreenshot() =
     NestBabyTheme {
         val failed = Membership(message = "You need a connection for this. Check it and try again.")
         FamilyScreen(FamilyTab(view("alex", listOf(sam, maria)), Invites({}, {}), {}, membership = failed))
+    }
+
+private fun naming(message: String? = null) =
+    Membership(naming = Naming(NameChangeState(editing = true, message = message)))
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabChangeNameScreenshot() =
+    NestBabyTheme { FamilyScreen(FamilyTab(view("alex"), Invites({}, {}), {}, membership = naming())) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabChangeNameFailedScreenshot() =
+    NestBabyTheme {
+        val failed = naming("You need a connection for this. Check it and try again.")
+        FamilyScreen(FamilyTab(view("alex"), Invites({}, {}), {}, membership = failed))
     }
 
 @PreviewTest
