@@ -23,8 +23,8 @@ The family has about 5,000 records in another app. Until they are here, nobody c
 
 - Photos (step 7). Their file names are kept, so they attach later without importing again.
 - The "Save a copy" export (step 6b).
-- Growth and sleep rows. They are counted as left out; importing the same file again after those
-  features exist adds them.
+- Sleep rows. They are counted as left out; importing the same file again after that feature exists
+  adds them. Growth rows came in this way on 2026-12-22.
 - Matching records logged by hand in nestbaby with the same event in the file.
 
 ## Anti-goals
@@ -58,6 +58,7 @@ Guests do not see the row (guest accounts design).
 | Medicine | One entry per dose. No dose in the file: "dose not recorded". A unit the app does not have: left out, with the reason |
 | Temperature | To a tenth of a degree; outside what the form accepts (34 to 43 °C): left out, with the reason |
 | Vaccine | One entry per vaccine |
+| Growth | One entry for what was measured together, to the gram and the millimetre. A measurement outside what the form accepts, or a row in other units than kg and cm: left out, with the reason |
 | First or milestone | A memory; its photo's file name is kept |
 
 Notes on kinds that have no note in the app, photo names and meals are kept inside the entry and
@@ -123,3 +124,4 @@ a database without it cannot upload an import.
 ## Change log
 
 - 2026-12-21: created and approved.
+- 2026-12-22: growth rows come in (step 3 of `2026-12-21-growth-design.md`).

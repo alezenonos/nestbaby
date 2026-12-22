@@ -50,7 +50,7 @@ private val REQUIRED_COLUMNS =
     setOf("Type", "Start Date/time (Epoch)", "Time Zone", "Created By Caregiver", "_activityKey")
 
 /** Kinds nestbaby will track later; their rows are kept whole. */
-private val SET_ASIDE_TYPES = setOf("Growth", "Sleep")
+private val SET_ASIDE_TYPES = setOf("Sleep")
 
 /** A row that cannot be imported; [reason] is shown to the parent. */
 internal class UnreadableRow(
@@ -83,7 +83,10 @@ internal class Row(
 
     fun lines(column: String): List<String> = required(column).nonBlankLines()
 
-    fun number(value: String): Double = value.toDoubleOrNull() ?: throw UnreadableRow("unreadable number $value")
+    fun number(value: String): Double {
+        val number = value.toDoubleOrNull()?.takeIf { it.isFinite() }
+        return number ?: throw UnreadableRow("unreadable number $value")
+    }
 
     inline fun <reified T : Enum<T>> enumOf(
         value: String,

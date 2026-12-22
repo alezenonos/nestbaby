@@ -79,7 +79,8 @@ class ImportFlowTest {
 
     private val header =
         "Type,Start Date/time (Epoch),Time Zone,Created By Caregiver,_activityKey,Photo,Profile Name," +
-            "[Vaccine] Vaccine,[Bottle Feed] Volume,[Bottle Feed] Volume Unit,[Baby First] Baby First"
+            "[Vaccine] Vaccine,[Bottle Feed] Volume,[Bottle Feed] Volume Unit,[Baby First] Baby First," +
+            "[Growth] Weight,[Growth] Weight Unit"
 
     private fun line(
         type: String,
@@ -91,7 +92,8 @@ class ImportFlowTest {
     private val vaccine = line("Vaccine", "k1", "leg.jpg,,MMR,,,")
     private val first = line("Baby First", "k2", "smile.jpg,,,,,First smile")
     private val bottle = line("Bottle Feed", "k3", ",,,80,ML,")
-    private val growth = line("Growth", "k4", ",,,,,")
+    private val growth = line("Growth", "k4", ",,,,,,5.24,KG")
+    private val sleep = line("Sleep", "k5", ",,,,,")
 
     private fun file(vararg lines: String) = (listOf(header) + lines).joinToString("\n")
 
@@ -103,13 +105,13 @@ class ImportFlowTest {
     @Test
     fun `the summary says what will come in and what will not`() =
         flowTest { flow ->
-            flow.read { file(profile, vaccine, first, growth) }
+            flow.read { file(profile, vaccine, first, growth, sleep) }
             val summary = flow.summary()
             assertEquals("Mia", summary.babyInFile)
-            assertEquals(listOf("Vaccines" to 1, "Memories" to 1), summary.counts)
-            assertEquals(2, summary.fresh)
+            assertEquals(listOf("Vaccines" to 1, "Growth" to 1, "Memories" to 1), summary.counts)
+            assertEquals(3, summary.fresh)
             assertEquals(0, summary.alreadyHere)
-            assertEquals(listOf("growth, not brought in yet" to 1), summary.leftOut)
+            assertEquals(listOf("sleep, not brought in yet" to 1), summary.leftOut)
             assertEquals(2, summary.photos)
             assertTrue(summary.canSave)
             assertEquals(0, table.entries.size, "nothing is saved before the parent says so")
@@ -313,7 +315,7 @@ class ImportFlowTest {
     @Test
     fun `C5 a file about two babies is refused, as this family has one`() =
         flowTest { flow ->
-            val twins = listOf("$header,_profileKey", "$vaccine,baby-1", "$first,baby-2")
+            val twins = listOf("$header,_profileKey", "$vaccine,,,baby-1", "$first,,,baby-2")
             flow.read { twins.joinToString("\n") }
             assertEquals(ImportState(ImportStep.Choose, SEVERAL_BABIES), flow.state.value)
             flow.read { twins.take(2).joinToString("\n") }

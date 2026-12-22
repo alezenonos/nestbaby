@@ -4,6 +4,7 @@ import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryRow
+import com.alezenonos.nestbaby.logbook.GrowthMeasure
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MAX_TENTHS
 import com.alezenonos.nestbaby.logbook.MEMORY_NOTE_LIMIT
@@ -132,6 +133,7 @@ private class Target(
             }
             is Medicine -> doses.map { medicine(at, it) }
             is Temperature -> listOf(temperature(at))
+            is Growth -> listOf(growth(at))
             is Vaccine -> names.map { Entry.Vaccine(at, YOU, it) }
         }
 
@@ -198,6 +200,21 @@ private class Target(
         val tenths = (celsius * TENTHS_PER_DEGREE).roundToInt()
         if (tenths in MIN_TENTHS..MAX_TENTHS) return Entry.Temperature(at, YOU, tenths)
         leaveOut("temperature outside 34 to 43 °C")
+        return null
+    }
+
+    /** What the form would accept of the measurements; null when that is none of them. */
+    private fun Growth.growth(at: LocalDateTime): Entry? {
+        val grams = GrowthMeasure.WEIGHT.accepted(kilograms)
+        val length = GrowthMeasure.LENGTH.accepted(lengthCm)
+        val head = GrowthMeasure.HEAD.accepted(headCm)
+        return if (grams == null && length == null && head == null) null else Entry.Growth(at, YOU, grams, length, head)
+    }
+
+    private fun GrowthMeasure.accepted(value: Double?): Int? {
+        val whole = value?.let { smallest(BigDecimal.valueOf(it)).toDouble().roundToInt() }
+        if (whole == null || whole in range) return whole
+        leaveOut("${label.lowercase()} outside ${text(range.first)} to ${text(range.last)}")
         return null
     }
 }

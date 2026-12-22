@@ -292,22 +292,88 @@ class NaraExportTest {
     }
 
     @Test
-    fun `sets growth and sleep aside with their fields`() {
+    fun `reads the measurements of one growth row together`() {
+        val entry =
+            import(
+                row(
+                    "Type" to "Growth",
+                    "Note" to "At the clinic",
+                    "[Growth] Weight" to "5.24",
+                    "[Growth] Weight Unit" to "KG",
+                    "[Growth] Height" to "58",
+                    "[Growth] Height Unit" to "CM",
+                    "[Growth] Head Size" to "38.5",
+                    "[Growth] Head Size Unit" to "CM",
+                ),
+            ).entries.single()
+
+        assertEquals(Growth(kilograms = 5.24, lengthCm = 58.0, headCm = 38.5), entry.details)
+        assertEquals("At the clinic", entry.note)
+    }
+
+    @Test
+    fun `reads a growth row with one measurement`() {
+        val entry =
+            import(
+                row("Type" to "Growth", "[Growth] Head Size" to "38.5", "[Growth] Head Size Unit" to "CM"),
+            ).entries.single()
+
+        assertEquals(Growth(kilograms = null, lengthCm = null, headCm = 38.5), entry.details)
+    }
+
+    @Test
+    fun `skips growth in other units, or with nothing measured`() {
         val result =
             import(
                 row(
                     "Type" to "Growth",
-                    "[Growth] Weight" to "5.2",
-                    "[Growth] Weight Unit" to "KG",
-                    "_activityKey" to "t-g",
+                    "[Growth] Weight" to "11.5",
+                    "[Growth] Weight Unit" to "LB",
+                    "_activityKey" to "t-lb",
                 ),
-                row("Type" to "Sleep", "[Sleep] Duration (Seconds)" to "3600", "_activityKey" to "t-s"),
+                row(
+                    "Type" to "Growth",
+                    "[Growth] Height" to "23",
+                    "[Growth] Height Unit" to "IN",
+                    "_activityKey" to "t-in",
+                ),
+                row("Type" to "Growth", "_activityKey" to "t-none"),
             )
 
-        assertEquals(listOf("t-g", "t-s"), result.setAside.map { it.sourceId })
-        assertEquals("Growth", result.setAside[0].type)
-        assertEquals("5.2", result.setAside[0].fields["[Growth] Weight"])
-        assertEquals(false, result.setAside[0].fields.containsKey("[Growth] Height"))
+        assertTrue(result.entries.isEmpty())
+        val expected =
+            listOf(
+                SkippedRow("t-lb", "unsupported unit LB"),
+                SkippedRow("t-in", "unsupported unit IN"),
+                SkippedRow("t-none", "growth without a measurement"),
+            )
+        assertEquals(expected, result.skipped)
+    }
+
+    @Test
+    fun `skips a number no measurement can have, and keeps going`() {
+        val weights = listOf("NaN", "Infinity", "1e309", "5.24")
+        val rows =
+            weights.map {
+                row("Type" to "Growth", "[Growth] Weight" to it, "[Growth] Weight Unit" to "KG", "_activityKey" to it)
+            }
+        val result = import(*rows.toTypedArray())
+
+        assertEquals(listOf("5.24"), result.entries.map { it.sourceId })
+        assertEquals(weights.take(3).map { SkippedRow(it, "unreadable number $it") }, result.skipped)
+    }
+
+    @Test
+    fun `sets sleep aside with its fields`() {
+        val aside =
+            import(
+                row("Type" to "Sleep", "[Sleep] Duration (Seconds)" to "3600", "_activityKey" to "t-s"),
+            ).setAside.single()
+
+        assertEquals("t-s", aside.sourceId)
+        assertEquals("Sleep", aside.type)
+        assertEquals("3600", aside.fields["[Sleep] Duration (Seconds)"])
+        assertEquals(false, aside.fields.containsKey("[Sleep] End Date/time"))
     }
 
     @Test

@@ -75,7 +75,7 @@ Underneath the screens:
   are new, already here or left out and why, and confirms. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
-  file in again, shows them again. Records say "Another app" instead of a name. Growth, sleep and the
+  file in again, shows them again. Records say "Another app" instead of a name. Sleep and the
   photos themselves are not brought in yet; photo names are kept.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
