@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.importing.ImportFlow
+import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
@@ -79,7 +80,8 @@ private const val TICK_MILLIS = 1_000L
 
 /**
  * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family,
- * what the header says about sync and the memories, newest first.
+ * what the header says about sync and the memories, newest first. [curves] saves which growth curves the
+ * baby has.
  */
 internal data class Shown(
     val now: LocalDateTime,
@@ -87,6 +89,7 @@ internal data class Shown(
     val family: FamilyTab? = null,
     val sync: SyncLabel? = null,
     val memories: List<Memory> = emptyList(),
+    val curves: CurveChoice? = null,
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
@@ -105,8 +108,8 @@ class Start(
  * Where the app keeps entries: the [store], what the header says about sync ([sync]), and messages about
  * changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
- * [memories] keeps the memories; without it the app shows the sample memories. [imports] brings in history
- * from another app.
+ * [memories] keeps the memories; without it the app shows the sample memories. [parents] is
+ * what only a parent does.
  */
 class Logging(
     val store: EntryStore,
@@ -114,7 +117,13 @@ class Logging(
     val reminders: ReminderScheduler? = null,
     val sync: StateFlow<SyncLabel?>? = null,
     val memories: MemoryStore? = null,
-    val imports: ImportFlow? = null,
+    val parents: ParentTools? = null,
+)
+
+/** What a guest cannot do: bring in history from another app, and choose the baby's growth curves. */
+class ParentTools(
+    val imports: ImportFlow,
+    val curves: CurveChoice,
 )
 
 /**
@@ -145,7 +154,7 @@ fun NestBabyApp(
     val book by active.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(start.tab) }
     var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
-    var picking by rememberSaveable { mutableStateOf(false) }
+    var over by rememberSaveable { mutableStateOf<Over?>(null) }
     var timed by rememberSaveable { mutableStateOf<String?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var editOnOpen by rememberSaveable { mutableStateOf(false) }
@@ -155,12 +164,12 @@ fun NestBabyApp(
         start.taps.collect { tap ->
             opened = null
             form = LogChoice.NAPPY.takeIf { tap == ReminderTap.NAPPY }
-            picking = tap == ReminderTap.FEED
+            over = Over.LOG_SHEET.takeIf { tap == ReminderTap.FEED }
         }
     }
 
     val sync = logging?.sync?.collectAsState()?.value
-    val shown = Shown(now, book, family, sync, memories)
+    val shown = Shown(now, book, family, sync, memories, logging?.parents?.curves)
     val open = form
     val entry = opened?.let(book::find)
     val memory = opened?.let(memories::withId)
@@ -189,8 +198,8 @@ fun NestBabyApp(
                 }
                 val feedActions = FeedCardActions(onTimer, { timer.stop(it, now) }, { openId(it.id, true) })
                 val actions =
-                    MainActions({ tab = it }, { form = it }, { openId(it, false) }, { picking = it }, feedActions)
-                MainScreen(tab, shown, picking, actions)
+                    MainActions({ tab = it }, { form = it }, { openId(it, false) }, { over = it }, feedActions)
+                MainScreen(tab, shown, over, actions)
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
@@ -288,6 +297,7 @@ private fun EditForm(
         is Entry.Medicine -> MedicineScreen(entry, now, book.medicineNames(), onBack, onSave)
         is Entry.Temperature -> TemperatureScreen(entry, now, onBack, onSave)
         is Entry.Vaccine -> VaccineScreen(entry, now, book.vaccineNames(), onBack, onSave)
+        is Entry.Growth -> GrowthFormScreen(entry, now, onBack, onSave)
     }
 }
 
@@ -317,6 +327,7 @@ private fun FormHost(
             LogChoice.MEDICINE -> MedicineScreen(null, now, book.medicineNames(), onClose) { onDone(listOf(it)) }
             LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.VACCINE -> VaccineScreen(null, now, book.vaccineNames(), onClose) { onDone(listOf(it)) }
+            LogChoice.GROWTH -> GrowthFormScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.TIMER -> TimerHost(shown, timing, onClose)
             LogChoice.MEMORY ->
                 MemoryFormScreen(null, now.toLocalDate(), onClose) {
@@ -354,14 +365,14 @@ private fun TimerHost(
 }
 
 /**
- * What the main screen's taps do: change tab, open a form, open an entry or a memory by its id, or show or
- * hide the + sheet.
+ * What the main screen's taps do: change tab, open a form, open an entry or a memory by its id, or show
+ * something over the tabs (null: hide it).
  */
 private class MainActions(
     val onTab: (Tab) -> Unit,
     val onForm: (LogChoice) -> Unit,
     val onOpen: (String) -> Unit,
-    val onPicking: (Boolean) -> Unit,
+    val onOver: (Over?) -> Unit,
     val feedActions: FeedCardActions,
 )
 
@@ -370,37 +381,43 @@ private class MainActions(
 private fun MainScreen(
     selected: Tab,
     shown: Shown,
-    picking: Boolean,
+    over: Over?,
     actions: MainActions,
 ) {
+    if (over == Over.GROWTH) {
+        val onAdd = { actions.onForm(LogChoice.GROWTH) }
+        GrowthHost(shown, GrowthActions({ actions.onOver(null) }, onAdd, actions.onOpen))
+        return
+    }
     // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.
     val tab = selected.takeUnless { shown.guest && it == Tab.MEMORIES } ?: Tab.TODAY
     val (now, book) = shown
     val onForm = actions.onForm
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
+    val onAdd = { actions.onOver(Over.LOG_SHEET) }
     Scaffold(
         topBar = { Header(tab, now, shown.family?.view, shown.sync) },
         bottomBar = { BottomBar(tab, shown.guest, actions.onTab) },
-        floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton { actions.onPicking(true) } },
+        floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton(onAdd) },
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (tab) {
-                Tab.TODAY -> TodayScreen(shown, actions.feedActions, onOpen = onOpen)
+                Tab.TODAY -> TodayScreen(shown, actions.feedActions, onOpen) { actions.onOver(Over.GROWTH) }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES -> MemoriesScreen(shown.memories, { onForm(LogChoice.MEMORY) }, { actions.onOpen(it.id) })
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }
     }
-    if (picking) {
+    if (over == Over.LOG_SHEET) {
         // Fully open: at half height the last row of choices (Vaccine) sat below the screen edge.
         ModalBottomSheet(
-            onDismissRequest = { actions.onPicking(false) },
+            onDismissRequest = { actions.onOver(null) },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.background,
         ) {
             LogSheetContent(memories = !shown.guest) { choice ->
-                actions.onPicking(false)
+                actions.onOver(null)
                 onForm(choice)
             }
         }

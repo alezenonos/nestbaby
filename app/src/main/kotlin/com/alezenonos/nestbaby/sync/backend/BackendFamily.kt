@@ -111,6 +111,12 @@ internal class BackendFamily(
             FamilyAnswer(FamilyResult.DONE)
         }.result
 
+    override suspend fun deleteFamily(): FamilyResult =
+        attempt {
+            client.postgrest.rpc("delete_family")
+            FamilyAnswer(FamilyResult.DONE)
+        }.result
+
     /** The name given at sign-up; an account from before names were asked for gets a placeholder. */
     private fun displayName(): String =
         client.auth

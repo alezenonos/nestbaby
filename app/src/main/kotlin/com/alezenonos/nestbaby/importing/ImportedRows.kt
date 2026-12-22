@@ -51,7 +51,7 @@ fun ImportResult.toRows(
     val target = Target(context, importId, unsaidMilk) { leftOut += it }
     val entryRows = entries.filter { target.recognisable(it.sourceId) }.flatMap(target::rows)
     val memoryRows = memories.filter { target.recognisable(it.sourceId) }.mapNotNull(target::row)
-    setAside.mapTo(leftOut) { "${it.type.lowercase()}, not tracked yet" }
+    setAside.mapTo(leftOut) { "${it.type.lowercase()}, not brought in yet" }
     skipped.mapTo(leftOut) { it.reason }
     // A row listed twice is one record: the second would have the first one's id.
     return ImportedRows(

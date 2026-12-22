@@ -109,7 +109,7 @@ class ImportFlowTest {
             assertEquals(listOf("Vaccines" to 1, "Memories" to 1), summary.counts)
             assertEquals(2, summary.fresh)
             assertEquals(0, summary.alreadyHere)
-            assertEquals(listOf("growth, not tracked yet" to 1), summary.leftOut)
+            assertEquals(listOf("growth, not brought in yet" to 1), summary.leftOut)
             assertEquals(2, summary.photos)
             assertTrue(summary.canSave)
             assertEquals(0, table.entries.size, "nothing is saved before the parent says so")

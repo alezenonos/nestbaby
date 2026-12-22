@@ -7,16 +7,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicInteger
 
-/** What the Family tab says after a remove or a leave failed, and whether the server is being asked. */
+/** What the Family tab says after a remove, leave or delete failed, and whether the server is being asked. */
 data class MemberChangeState(
     val message: String? = null,
     val busy: Boolean = false,
 )
 
 /**
- * Ending a membership: the owner removes a member, or a parent or guest leaves (guest accounts
- * design). Nothing is changed on the phone: the family's rows go, or the member's row goes, when
- * the next sync brings the server's answer.
+ * Ending a membership: the owner removes a member, a parent or guest leaves (guest accounts
+ * design), or the owner deletes a family that is still empty (accounts and family design). Nothing
+ * is changed on the phone: the family's rows go, or the member's row goes, when the next sync brings
+ * the server's answer.
  *
  * A leave waits while this phone has changes still to upload: the server refuses a change from
  * someone who has left, and "what you logged stays" would not hold. A member the owner removes can
@@ -46,6 +47,16 @@ class MemberChanges(
             if (waiting > 0) waitToLeave(waiting) else messageFor(service.leaveFamily())
         }
 
+    /**
+     * Deletes the signed-in owner's family while it is still empty. Like a leave it waits for this
+     * phone's changes, so the server judges "empty" on everything the parent did.
+     */
+    fun deleteFamily() =
+        ask {
+            val waiting = pending.pendingCount()
+            if (waiting > 0) waitToDelete(waiting) else messageFor(service.deleteFamily())
+        }
+
     /** Forgets what was said, for the next person to sign in on this phone. */
     fun forget() {
         turn.incrementAndGet()
@@ -70,6 +81,19 @@ fun waitToLeave(count: Int): String =
     } else {
         "$count changes have not uploaded yet. Leave once they have."
     }
+
+/** What the owner reads when deleting the family has to wait for [count] changes to upload. */
+fun waitToDelete(count: Int): String =
+    if (count == 1) {
+        "1 change has not uploaded yet. Delete the family once it has."
+    } else {
+        "$count changes have not uploaded yet. Delete the family once they have."
+    }
+
+/** What the owner is asked before deleting the still empty family of [childName]. */
+fun deleteFamilyQuestion(childName: String): String =
+    "Delete this family? $childName's profile goes for good; nothing is logged in it yet. " +
+        "You can then join the other parent with their invite code, or start again."
 
 /** What the owner is asked before removing [name] from the family of [childName]. */
 fun removeQuestion(

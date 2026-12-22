@@ -9,6 +9,7 @@ import com.alezenonos.nestbaby.family.MemberChanges
 import com.alezenonos.nestbaby.family.PhoneSeenMembers
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.importing.ImportFlow
+import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.refusalMessage
@@ -25,6 +26,7 @@ import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Logging
+import com.alezenonos.nestbaby.ui.ParentTools
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -107,7 +109,13 @@ class NestBabyApplication : Application() {
                 reminders,
                 it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = DatabaseMemoryStore(PowerSyncMemoryTable(it.database), contexts, scope),
-                imports = ImportFlow(PowerSyncImportTable(it.database), contexts, scope),
+                parents =
+                    ParentTools(
+                        ImportFlow(PowerSyncImportTable(it.database), contexts, scope),
+                        CurveChoice(contexts, scope) { child, sex ->
+                            it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
+                        },
+                    ),
             )
         }
     }

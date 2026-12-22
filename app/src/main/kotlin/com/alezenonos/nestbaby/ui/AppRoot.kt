@@ -83,7 +83,9 @@ fun AppRoot(
                 flows.invite.forget()
                 flows.joins.forget()
                 flows.members.forget()
-                flows.logging.imports?.forget()
+                flows.logging.parents
+                    ?.imports
+                    ?.forget()
             }
             else -> Unit
         }
@@ -132,7 +134,8 @@ private fun Tabs(
     var importing by rememberSaveable { mutableStateOf(false) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
     val changes by flows.members.state.collectAsState()
-    val membership = Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy)
+    val delete = deleteFamily(view, flows)
+    val membership = Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy, delete)
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
@@ -159,11 +162,29 @@ private fun Tabs(
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
     }
-    val imports = flows.logging.imports
+    val imports = flows.logging.parents?.imports
     if (importing && imports != null && view?.isGuest == false) {
         FullScreen { ImportHost(imports, view.childName, onBack = { importing = false }) }
     }
     view?.let { JoinedNotice(it, flows.joins) }
+}
+
+/** Deletes the family; null unless [view]'s member is its owner, alone in it, with nothing logged. */
+@Composable
+private fun deleteFamily(
+    view: FamilyView?,
+    flows: Flows,
+): (() -> Unit)? {
+    val book by flows.logging.store.book
+        .collectAsState()
+    val memories =
+        flows.logging.memories
+            ?.memories
+            ?.collectAsState()
+            ?.value
+            .orEmpty()
+    val canDelete = view?.canDelete(book.entries.size, memories.size) == true
+    return flows.members::deleteFamily.takeIf { canDelete }
 }
 
 /** The family's working invite code for its owner ([owned]), asked of the server and kept current. */

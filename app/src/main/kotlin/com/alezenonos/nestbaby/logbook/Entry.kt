@@ -244,6 +244,28 @@ sealed interface Entry : Serializable {
         override val title get() = "Vaccine"
         override val detail get() = name
     }
+
+    /**
+     * Measurements taken together: weight in [grams], length or height and head size in millimetres. Any
+     * of them may be missing, but not all.
+     */
+    data class Growth(
+        override val at: LocalDateTime,
+        override val by: String,
+        val grams: Int? = null,
+        val lengthMm: Int? = null,
+        val headMm: Int? = null,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
+    ) : Entry {
+        init {
+            require(grams != null || lengthMm != null || headMm != null) { "nothing measured" }
+        }
+
+        override val category = Category.HEALTH
+        override val title get() = "Growth"
+        override val detail get() = growthText { it.of(this) }.orEmpty()
+    }
 }
 
 /** How a record from an import says where it came from. */
@@ -275,6 +297,7 @@ fun Entry.changed(by: String): Entry =
         is Entry.Medicine -> copy(changedBy = by)
         is Entry.Temperature -> copy(changedBy = by)
         is Entry.Vaccine -> copy(changedBy = by)
+        is Entry.Growth -> copy(changedBy = by)
     }
 
 private fun withNote(

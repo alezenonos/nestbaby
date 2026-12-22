@@ -53,7 +53,12 @@ internal fun ChoiceScreen(
     ) {
         Spacer(Modifier.weight(1f))
         Text("You're in", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Start your baby's log, or join the one the other parent started.", fontSize = 16.sp, color = Muted)
+        Text(
+            "Only one parent creates the baby's profile. If the other parent has already started, ask them " +
+                "for an invite code.",
+            fontSize = 16.sp,
+            color = Muted,
+        )
         Spacer(Modifier.height(8.dp))
         SaveButton("Create your baby's profile", onClick = onCreate)
         SecondaryButton("I have an invite code", onClick = onJoin)

@@ -45,6 +45,7 @@ class LargeFontTest {
             "Medicine",
             "Temperature",
             "Vaccine",
+            "Growth",
             "Memory",
         )
     }

@@ -17,7 +17,7 @@ private val summary =
         counts = listOf("Bottles" to 210, "Nappies" to 340, "Vaccines" to 4, "Memories" to 12),
         alreadyHere = 0,
         comingBack = 0,
-        leftOut = listOf("sleep, not tracked yet" to 31, "growth, not tracked yet" to 9),
+        leftOut = listOf("sleep, not brought in yet" to 31, "growth, not brought in yet" to 9),
         photos = 11,
         unsaidMilk = 0,
     )

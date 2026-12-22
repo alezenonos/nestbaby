@@ -365,11 +365,12 @@ class ImportedRowsTest {
     }
 
     @Test
-    fun `kinds not tracked yet and unreadable rows are counted by reason`() {
+    fun `kinds not brought in yet and unreadable rows are counted by reason`() {
         val aside = listOf("Growth", "Sleep", "Sleep").mapIndexed { i, type -> SetAsideRow("s$i", type, emptyMap()) }
         val skipped = listOf(SkippedRow("x", "unreadable time"))
         val leftOut = result(setAside = aside, skipped = skipped).toRows(me, "i", null).leftOut
-        val expected = mapOf("growth, not tracked yet" to 1, "sleep, not tracked yet" to 2, "unreadable time" to 1)
+        val expected =
+            mapOf("growth, not brought in yet" to 1, "sleep, not brought in yet" to 2, "unreadable time" to 1)
         assertEquals(expected, leftOut)
     }
 }

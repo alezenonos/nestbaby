@@ -24,7 +24,7 @@ The first release covers, in priority order:
 |---|---|
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
-| Health | Medicine and dose, temperature and vaccines |
+| Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
 | Memories | Free-form moments: a first smile, a first word, any family moment |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
@@ -39,7 +39,8 @@ Photos on memories come next. The full scope, including what nestbaby will not d
 
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
-medicine, temperature and vaccines. Tapping an entry opens it to see who logged it and who last
+medicine, temperature, vaccines and growth. Once something was measured, a Growth card on Today opens a
+line of each measure by age. Tapping an entry opens it to see who logged it and who last
 changed it, and to edit or delete it. Without backend settings it runs over sample data held in
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
 instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
@@ -50,7 +51,8 @@ leaving that to the guest, who is then asked when joining. A parent is told when
 the family, and for a guest who they are. A guest sees Today, Timeline and Family only: no Memories
 tab, no memory in the + sheet, "Family" instead of other people's names, and Edit and Delete only
 on what they logged. A parent or guest can leave the family, and the owner can remove anyone else;
-what they logged stays. Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
+what they logged stays. An owner alone in a family with nothing logged can delete it, for example to
+join the family the other parent made for the same baby. Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
 removed member's phone had not sent, if it happened while they were a member. What a parent
 in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times

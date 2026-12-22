@@ -156,6 +156,12 @@ class EntryTest {
     }
 
     @Test
+    fun `a changed growth entry keeps its measurements`() {
+        val changed = Entry.Growth(at, "Sam", grams = 5200).changed(by = "You")
+        assertEquals(Entry.Growth(at, "Sam", grams = 5200, id = changed.id, changedBy = "You"), changed)
+    }
+
+    @Test
     fun `an entry changed only by whoever logged it does not repeat their name`() {
         val own = Entry.Vaccine(at, "You", "MMR").changed(by = "You")
         assertEquals(listOf("Logged by You"), own.authorLines())

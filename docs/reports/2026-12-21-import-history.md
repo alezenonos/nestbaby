@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date created | 2026-12-21 |
-| Last edited | 2026-12-21 |
+| Last edited | 2026-12-22 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review) |
@@ -74,7 +74,7 @@ the design.
 
 - The live database change was applied and the live sync configuration deployed on 2026-12-21, both with
   the owner's approval, before this change is merged.
-- Growth and sleep rows are counted as left out. Choosing the same file again once the app tracks
+- Growth and sleep rows are counted as left out. Choosing the same file again once the import covers
   them adds just those.
 - The real export file was not available here. The mapping was checked with made-up rows only; the
   reader was checked against the real file on 2026-12-18.
@@ -90,3 +90,5 @@ the design.
 ## Change log
 
 - 2026-12-21: created.
+- 2026-12-22: merged `main` (growth, curves, deleting an empty family). Growth rows still stay out of an
+  import, so the summary now says "not brought in yet". No change to how imports work.

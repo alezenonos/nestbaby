@@ -47,6 +47,8 @@ class MemberChangesTest {
         override suspend fun removeMember(userId: String) = answer("remove $userId")
 
         override suspend fun leaveFamily() = answer("leave")
+
+        override suspend fun deleteFamily() = answer("delete family")
     }
 
     private val service = FakeService()
@@ -99,6 +101,33 @@ class MemberChangesTest {
         changes.leave()
         assertEquals(listOf("leave"), service.calls)
         assertEquals(MemberChangeState(), state)
+    }
+
+    @Test
+    fun `deleting the family asks the server and says nothing when it worked`() {
+        changes.deleteFamily()
+        assertEquals(listOf("delete family"), service.calls)
+        assertEquals(MemberChangeState(), state)
+    }
+
+    // An entry or a delete the server has not heard of yet would make it judge "empty" on old news.
+    @Test
+    fun `deleting the family with changes still to upload does not ask the server and says to wait`() {
+        waiting = 1
+        changes.deleteFamily()
+        assertEquals(MemberChangeState("1 change has not uploaded yet. Delete the family once it has."), state)
+        waiting = 2
+        changes.deleteFamily()
+        assertEquals(MemberChangeState("2 changes have not uploaded yet. Delete the family once they have."), state)
+        assertEquals(emptyList<String>(), service.calls)
+    }
+
+    @Test
+    fun `a family the server finds is not empty is said so`() {
+        service.next = FamilyResult.NOT_EMPTY
+        changes.deleteFamily()
+        val message = "Something is logged in this family or someone else is in it, so it was not deleted."
+        assertEquals(MemberChangeState(message), state)
     }
 
     @Test
@@ -161,7 +190,7 @@ class MemberChangesTest {
     }
 
     @Test
-    fun `the questions say what removing and leaving do`() {
+    fun `the questions say what removing, leaving and deleting do`() {
         assertEquals(
             "Remove Maria from the family? They stop seeing Mia's log. What they logged stays.",
             removeQuestion("Maria", "Mia"),
@@ -170,6 +199,11 @@ class MemberChangesTest {
             "Leave this family? Mia's log goes from this phone. What you logged stays with the family. " +
                 "To come back you need a new invite.",
             leaveQuestion("Mia"),
+        )
+        assertEquals(
+            "Delete this family? Mia's profile goes for good; nothing is logged in it yet. " +
+                "You can then join the other parent with their invite code, or start again.",
+            deleteFamilyQuestion("Mia"),
         )
     }
 }

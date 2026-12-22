@@ -94,6 +94,7 @@ One converter, unit tested per entry kind with expected values written from this
 | Medicine | medicine | `{"name": "Calpol", "amount": "2.5", "unit": "ml"}` |
 | Temperature | temperature | `{"tenths": 379}` |
 | Vaccine | vaccine | `{"name": "MMR"}` |
+| Growth | growth | `{"grams": 5240, "length_mm": 580, "head_mm": 385}`, any of them left out when not measured |
 
 - The medicine `amount` is stored exactly as the form produced it (text), never as a number, so
   "2.5" cannot come back as "2.50" or "2,5".
