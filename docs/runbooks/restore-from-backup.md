@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Created | 2026-12-20 |
-| Last edited | 2026-12-20 |
+| Last edited | 2026-12-22 |
 
 The backend database is copied every night by `.github/workflows/backup.yml`, which runs
 `supabase/backup/backup.sh`. Each copy is checked by restoring it into a throwaway database before
@@ -26,8 +26,8 @@ photos arrive.
 2. **Storage.** A bucket that keeps data in the EU only, with:
    - a lock rule that refuses deletes and overwrites for 30 days, so a leaked key cannot erase
      the copies;
-   - lifecycle rules that delete `daily/` objects after 35 days and `monthly/` objects after
-     400 days;
+   - lifecycle rules that delete `daily/` and `monthly/` objects after 40 days, as the
+     [privacy policy](../legal/privacy-policy.md) says;
    - an access key that can write objects to this bucket only.
 3. **Database connection.** A connection string for the backend database that keeps one session
    open (the backup holds a snapshot while it dumps, which a transaction-pooled connection cannot do).

@@ -17,6 +17,12 @@ import kotlinx.serialization.json.put
 /** The key the parent's display name is kept under in the account's own details. */
 const val DISPLAY_NAME_KEY = "display_name"
 
+/**
+ * The key the agreed version of the policy and terms is kept under in the account's own details. The
+ * account's creation time says when.
+ */
+const val AGREED_POLICY_KEY = "agreed_policy"
+
 /** [AccountService] over the backend's sign-in service. */
 internal class BackendAccounts(
     private val client: SupabaseClient,
@@ -25,13 +31,18 @@ internal class BackendAccounts(
         name: String,
         email: String,
         password: String,
+        agreedPolicy: String,
     ): AccountResult =
         attempt {
             val user =
                 client.auth.signUpWith(Email) {
                     this.email = email
                     this.password = password
-                    data = buildJsonObject { put(DISPLAY_NAME_KEY, name) }
+                    data =
+                        buildJsonObject {
+                            put(DISPLAY_NAME_KEY, name)
+                            put(AGREED_POLICY_KEY, agreedPolicy)
+                        }
                 }
             when {
                 // Signed in at once: the service is not asking for confirmation.
