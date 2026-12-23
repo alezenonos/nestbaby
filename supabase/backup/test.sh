@@ -202,6 +202,16 @@ pass "a drill whose photo keys do not all come back fails"
 [ -z "$(psql --no-psqlrc -tA -d postgres -c "select datname from pg_database where datname like 'nestbaby_drill_%'")" ] \
   || fail "the drill leaves no database behind"
 pass "the drill leaves no database behind"
+# This server already has the sync role from the migrations above, with the rights they give it.
+psql --no-psqlrc --quiet -d postgres -c 'alter role powersync_role nobypassrls' >/dev/null
+if SOURCE_ROWS="$source_rows" SOURCE_PHOTO_KEYS=1 drill > "$work/drill7.log" 2>&1; then
+  fail "a drill that would change an existing sync role refuses to start"
+fi
+grep -q "role named powersync_role" "$work/drill7.log" || fail "the refusal names the role"
+[ "$(psql --no-psqlrc -tA -d postgres -c "select rolbypassrls from pg_roles where rolname = 'powersync_role'")" = "f" ] \
+  || fail "the refused drill leaves the existing role as it was"
+psql --no-psqlrc --quiet -d postgres -c 'alter role powersync_role bypassrls' >/dev/null
+pass "a drill that would change an existing sync role refuses to start and leaves it alone"
 
 # A real copy has the hosted accounts schema: more columns in auth.users, more auth tables.
 hosted_db="nestbaby_backup_hosted_$$"

@@ -35,11 +35,19 @@ here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
 chmod 700 "$work"
 db="nestbaby_drill_$$"
-role_existed="$(psql --no-psqlrc -tA -d postgres \
-  -c "select count(*) from pg_roles where rolname = 'powersync_role'")"
+# The migrations give the sync role server-wide rights (replication, bypassing row security, login).
+# Roles belong to the whole server, so a role of that name that lacks them would be changed for every
+# database on it: refuse instead. One that has them already is left as it is, and kept afterwards.
+role="$(psql --no-psqlrc -tA -d postgres -c "select rolreplication and rolbypassrls and rolcanlogin
+  from pg_roles where rolname = 'powersync_role'")"
+if [ "$role" = "f" ]; then
+  echo "this Postgres has a role named powersync_role that the migrations would change: run the drill on a Postgres of its own" >&2
+  rm -rf "$work"
+  exit 2
+fi
 cleanup() {
   dropdb --if-exists "$db" 2>/dev/null || true
-  if [ "$role_existed" = "0" ]; then
+  if [ -z "$role" ]; then
     psql --no-psqlrc --quiet -d postgres -c 'drop role if exists powersync_role' >/dev/null 2>&1 || true
   fi
   rm -rf "$work"
