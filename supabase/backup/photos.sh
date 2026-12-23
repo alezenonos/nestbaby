@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Keeps the photo files' backup and removes the files of deleted photos.
+# Removes the files of deleted photos and, when PHOTOS_COPIES is "on", keeps the photo files' backup.
+# Copies are off for now, on purpose (the owner's decision, 2026-12-23).
 #
 #   SOURCE_DATABASE_URL=... PHOTOS_S3_ENDPOINT=... PHOTOS_S3_REGION=... PHOTOS_S3_ACCESS_KEY_ID=... \
 #     PHOTOS_S3_SECRET_ACCESS_KEY=... BACKUP_S3_ENDPOINT=... BACKUP_S3_BUCKET=... \
-#     AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... supabase/backup/photos.sh
+#     AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... [PHOTOS_COPIES=on] supabase/backup/photos.sh
 #
 # The phones encrypted the files, so they are copied as they are.
 #
 # 1. Lists the files in the store, then the photo records and the notes that deletes leave.
-# 2. Copies every file the backup does not have, under photos/.
-# 3. Removes the files of deleted photos from the store. The backup has them all by then.
+# 2. With copies on: copies every file the backup does not have, under photos/.
+# 3. Removes the files of deleted photos from the store. With copies on, the backup has them all by then.
 # 4. Removes the copies of photos deleted more than 40 days ago from the backup.
 #
 # A file is removed only with proof: no record, and a note that the photo was deleted. A
@@ -33,11 +34,15 @@ query() {
 
 if [ -z "${PHOTOS_S3_ENDPOINT:-}" ] || [ -z "${PHOTOS_S3_REGION:-}" ] \
   || [ -z "${PHOTOS_S3_ACCESS_KEY_ID:-}" ] || [ -z "${PHOTOS_S3_SECRET_ACCESS_KEY:-}" ]; then
-  if [ "$(query 'select count(*) from public.photo')" != "0" ]; then
+  if [ "${PHOTOS_COPIES:-}" = "on" ] && [ "$(query 'select count(*) from public.photo')" != "0" ]; then
     echo "there are photos, but the PHOTOS_S3_ settings are missing: the photos have no backup" >&2
     exit 1
   fi
-  echo "no photos yet, and the PHOTOS_S3_ settings are missing: nothing to do"
+  # The privacy policy promises this clean-up, so a release with photos needs the settings.
+  if [ "$(query 'select count(*) from public.deleted_photo')" != "0" ]; then
+    echo "::warning::The PHOTOS_S3_ settings are missing: the files of deleted photos stay in the store"
+  fi
+  echo "the PHOTOS_S3_ settings are missing: nothing done"
   exit 0
 fi
 
@@ -90,9 +95,13 @@ backup list-objects-v2 --prefix photos/ --query 'Contents[].[Key]' --output text
 sed 's,^photos/,,' "$work/list" | photo_files > "$work/copied"
 
 # 2. Copies.
-LC_ALL=C comm -23 "$work/stored" "$work/copied" > "$work/new"
-each copy "$work/new"
-echo "photo files: $(count "$work/stored") in the store, $(count "$work/new") newly copied"
+if [ "${PHOTOS_COPIES:-}" = "on" ]; then
+  LC_ALL=C comm -23 "$work/stored" "$work/copied" > "$work/new"
+  each copy "$work/new"
+  echo "photo files: $(count "$work/stored") in the store, $(count "$work/new") newly copied"
+else
+  echo "photo files: $(count "$work/stored") in the store; copies are switched off"
+fi
 
 # 3. Files of deleted photos leave the store.
 in_state deleted "$work/stored" > "$work/clear"

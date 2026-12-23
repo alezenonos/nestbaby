@@ -15,9 +15,12 @@ What a copy holds: every table in `public` (families, members, babies, entries, 
 invitations, photo records) and `auth` (accounts). The families' photo keys are in a second file of the
 same night, `nestbaby-<time>.photo-keys.age`, encrypted for the same public key.
 
-Photo files are copied one by one under `photos/`, by `supabase/backup/photos.sh` in the same nightly
-run. The phones encrypted them, so they open only with the photo keys. The run also removes the files of
-deleted photos: from the store that night, and from the backup 40 days after the delete. It removes a file
+**Photo files are not copied for now** (the owner's decision, 2026-12-23): if the photo store is lost,
+the copies on the parents' phones are all there is, and no phone sends them back by itself. Ask parents not to
+sign out or remove the app, and to save a copy (Family tab). The same nightly run still removes the files of deleted photos from the store, with
+`supabase/backup/photos.sh`. To turn copying on, set `PHOTOS_COPIES: "on"` for that step in
+`.github/workflows/backup.yml` and change the privacy policy first. It then copies each file under `photos/`,
+still encrypted by the phones, and removes a copy 40 days after the photo was deleted. The script removes a file
 only when the database holds a note that the photo was deleted (`deleted_photo`).
 
 ## Setup (once)
@@ -52,7 +55,8 @@ only when the database holds a note that the photo was deleted (`deleted_photo`)
    | `PHOTOS_S3_ENDPOINT`, `PHOTOS_S3_REGION` | The photo store's S3-compatible endpoint URL and region |
    | `PHOTOS_S3_ACCESS_KEY_ID`, `PHOTOS_S3_SECRET_ACCESS_KEY` | A server-side access key of the photo store |
 
-   The photo settings can wait until there are photos. From the first photo on, a run without them fails.
+   The photo settings are needed before a release with photos: without them the files of deleted photos stay in
+   the store, which the privacy policy says they do not. Until then the run only warns.
    The photo store's access key can read and delete every stored file, so it belongs in these secrets only.
 
 5. Run the workflow once by hand (Actions > Nightly backup > Run workflow) and check a file appears
@@ -66,8 +70,8 @@ came back short (it names the tables), the upload, or the photo files:
 
 - *No record and no note of a delete*: the database may have lost rows. Nothing was removed. Find out why
   before anything else.
-- *Missing from the store*: the store lost files that the backup still has. Copy those back (Restoring,
-  step 4.6).
+- *Missing from the store* (only with copying on): the store lost files that the backup still has. Copy those
+  back (Restoring, step 4.6).
 - *Key is missing from the vault*: restore the keys (Restoring, step 4.5) from a backup that has them, within
   40 days.
 
@@ -92,7 +96,7 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
    5. Give the new vault the photo keys from the same night:
       `age -d -i nestbaby-backup-key.txt nestbaby-<time>.photo-keys.age | supabase/backup/restore-photo-keys.sh "<new database URL>"`.
       Do this before a phone connects, or the family gets a new key and older photos wait for this step.
-   6. Copy the photo files into the new project's `photos` bucket under the same names, without the
+   6. If photo files were copied: copy them into the new project's `photos` bucket under the same names, without the
       leading `photos/`: download them with `aws s3 sync "s3://<backup bucket>/photos" photos --endpoint-url <backup endpoint>`,
       then upload them with `aws s3 sync photos s3://photos --endpoint-url <photo store endpoint> --content-type application/octet-stream`
       and that store's access key. Do not run the nightly job before this is done.

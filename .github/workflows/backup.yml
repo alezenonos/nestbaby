@@ -2,8 +2,8 @@ name: Nightly backup
 
 # Every night: dump the backend database, prove the dump restores to the same rows, encrypt it for
 # the owner's public key and upload it to EU object storage that refuses deletes for 30 days. On
-# the first of each month the same file is also kept under monthly/. Then copy new photo files and
-# clear out those of deleted photos (supabase/backup/photos.sh). A failed run opens (or
+# the first of each month the same file is also kept under monthly/. Then clear out the files
+# of deleted photos (supabase/backup/photos.sh); copying photo files is off for now, on purpose. A failed run opens (or
 # comments on) an issue labelled backup-failed, so a missed night cannot go unnoticed.
 # Setup and restoring: docs/runbooks/restore-from-backup.md.
 on:
@@ -77,7 +77,7 @@ jobs:
               echo "kept as this month's copy"
             fi
           done
-      - name: Copy new photo files and clear out deleted ones
+      - name: Clear out the files of deleted photos
         # Below the job's own limit, so running out of time counts as a failure and is reported.
         timeout-minutes: 25
         env:

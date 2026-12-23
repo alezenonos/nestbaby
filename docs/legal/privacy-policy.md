@@ -60,7 +60,7 @@ health data we cannot open an account. We make no automated decisions about you 
 | --- | --- | --- |
 | Supabase | Accounts, sign-in emails, the main database, the encrypted photos and their keys | Database and photo store in Frankfurt, Germany. Its delivery network may keep an encrypted copy of a photo for a short time near where you open it. Some technical records and support access are outside the EU, including Singapore and the US |
 | PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
-| Cloudflare | Stores our encrypted backups, photos included. It does not hold the keys to read them | EU storage |
+| Cloudflare | Stores our encrypted backups, which do not include photos. It does not hold the key to read them | EU storage |
 | GitHub | Runs the nightly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |
 
 Where Supabase and PowerSync handle data outside the EU, their terms use the European Commission's
@@ -73,9 +73,9 @@ when the law requires it.
 - **An entry you delete:** leaves the live database once your phone has synced. We keep only its
   random reference number, so that it does not come back from another phone.
 - **A photo you delete:** disappears from your family's phones once they have synced. Its encrypted file is
-  removed from our photo store in the next nightly clean-up, and from the backup in the first clean-up
-  after 40 days.
-- **Backups:** each copy of the database is deleted after 40 days. Deleted data stays in these encrypted
+  removed from our photo store in the next nightly clean-up.
+- **Backups:** we do not back up photos, so save a copy of those you want to be sure to keep. Each copy of
+  the database is deleted after 40 days. Deleted data stays in these encrypted
   copies until they expire.
 - **Providers' system logs:** for the provider's own period. Supabase may keep some for up to 365
   days after a project is deleted.

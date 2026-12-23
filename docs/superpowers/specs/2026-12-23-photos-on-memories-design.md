@@ -18,7 +18,7 @@ must not lose. Photos are also the most private thing the app will hold.
 - Photos saved from the other app attach to the imported memories by file name, without a second import.
 - A parent with a new phone signs in and sees every photo.
 - Guests, other families and removed parents get neither photos nor keys.
-- A photo is never lost because one service or one phone was.
+- A photo is never lost because one service or one phone was (weaker while the backup is postponed, see Backup).
 
 ## Non-goals
 
@@ -84,6 +84,10 @@ means encrypting those again, not uploading the photos again.
 
 ## Backup
 
+**Postponed on 2026-12-23** by the human partner: parents may not want their photos backed up. The script stays,
+with copying switched off; it may come back as a choice for each family. Only the clean-up of deleted photos
+and the backup of the families' keys run.
+
 Today's nightly backup holds neither files nor usable keys. It gains:
 
 - a copy of each new encrypted file, in the backup store, under a prefix the 40-day expiry rule does not
@@ -127,8 +131,10 @@ File format details, retry timing, wording of small texts, the picker's fallback
 - The file store's delivery network keeps a copy of each file a person opened, for that person's sign-in only, until
   the sign-in token runs out. The app never asks for that copy. Someone who builds the request by hand could still
   get a file they had already opened, for that long, after it was deleted or they were removed.
-- A deleted photo's file stays in the store until the next night, unreadable to phones, and in the
-  backup for 40 days.
+- A deleted photo's file stays in the store until the next night, unreadable to phones.
+- Without a photo backup, only the parents' phones have a photo if the store loses it: in full on the phone that
+  added it and where it was opened, else the small copy. No phone sends it back by itself, and signing out,
+  removing the app or changing phones clears its copies.
 - Photos upload while the app is open. One added without signal waits for the next time it is opened with
   signal.
 - A phone that has never had the family's key needs signal once before its first photo.
@@ -139,3 +145,4 @@ File format details, retry timing, wording of small texts, the picker's fallback
 - 2026-12-23: backup part built; the sample-file check moves to the app part.
 - 2026-12-23: app part built. The small copy is 960 pixels, not 480, which looked soft across a card. The
   backup's sample-file check gets its own change.
+- 2026-12-23: the backup of photo files postponed (human partner); see Backup.

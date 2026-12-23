@@ -32,9 +32,9 @@ If you started the family, the other parent takes over managing it.
 
 ## What is kept, and for how long
 
-- **Encrypted backups** still hold the deleted data, photos included, for up to 40 days. Then they are deleted.
-- **Photo files** are encrypted. They leave our photo store in the next nightly clean-up, and the backup in
-  the first one after 40 days.
+- **Encrypted backups** still hold the deleted data for up to 40 days. Then they are deleted.
+  They do not include photos.
+- **Photo files** are encrypted. They leave our photo store in the next nightly clean-up.
 - **What you logged in a family that stays** keeps a random reference number in place of your name.
   Write to us if you want particular entries removed as well.
 - **Our providers' system logs** are kept for the providers' own periods.

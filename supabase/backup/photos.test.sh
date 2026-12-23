@@ -81,9 +81,31 @@ run() {
     PHOTOS_S3_ENDPOINT="${photos_endpoint-$endpoint}" PHOTOS_S3_REGION=eu-central-1 \
     PHOTOS_S3_ACCESS_KEY_ID="${photos_id-test}" PHOTOS_S3_SECRET_ACCESS_KEY=test \
     BACKUP_S3_ENDPOINT="$endpoint" BACKUP_S3_BUCKET=backup \
-    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=auto \
+    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=auto PHOTOS_COPIES="${copies-on}" \
     "$here/photos.sh" > "$work/run.log" 2>&1
 }
+
+# Without copies, as the nightly run is for now -----------------------------------------------------
+
+early="aaaaaaaa-0000-4000-8000-000000000045"
+add_photo "$early"
+mkdir -p "$store/$early"; echo "encrypted early" > "$store/$early/full"
+sql "delete from public.photo where id = '$early'"
+copies="" run || fail "a run without copies succeeds"
+[ -z "$(find "$work/s3/backup" -type f)" ] || fail "a run without copies sends no photo to the backup"
+pass "a run without copies sends no photo to the backup"
+[ ! -e "$store/$early/full" ] && [ -e "$store/$kept/full" ] && [ -e "$store/$gone/full" ] \
+  || fail "a run without copies clears only the files of deleted photos"
+pass "a run without copies clears only the files of deleted photos"
+photos_id="" copies="" run || fail "without copies and without the store's keys the run succeeds"
+grep -q "^::warning::" "$work/run.log" || fail "it warns that files of deleted photos stay in the store"
+[ -e "$store/$kept/full" ] || fail "it deletes nothing"
+pass "without copies and without the store's keys the run warns and succeeds"
+sql "create table public.away as select * from public.photo; truncate public.photo"
+if copies="" run; then fail "without copies, a database that lost its photo records fails the run"; fi
+[ -e "$store/$kept/full" ] || fail "without copies, a database that lost its photo records deletes nothing"
+sql "insert into public.photo select * from public.away; drop table public.away"
+pass "without copies, a database that lost its photo records fails the run and deletes nothing"
 
 # Copying -----------------------------------------------------------------------------------------
 
@@ -150,9 +172,10 @@ run || fail "a run after a family was deleted succeeds"
   || fail "a deleted family's files leave the store once the backup has them"
 pass "a deleted family's files leave the store once the backup has them"
 age_copies "$other" 41; age_note "$other" 41
-run || fail "a run 41 days after a family was deleted succeeds"
-[ ! -e "$other_backup/full" ] || fail "after 40 days a deleted family's copies are gone"
-pass "after 40 days a deleted family's copies are gone"
+# Also when copies were switched off in the meantime.
+copies="" run || fail "a run 41 days after a family was deleted succeeds"
+[ ! -e "$other_backup/full" ] || fail "after 40 days a deleted family's copies are gone, with copies off too"
+pass "after 40 days a deleted family's copies are gone, with copies off too"
 
 # The database lost its rows ------------------------------------------------------------------------
 
