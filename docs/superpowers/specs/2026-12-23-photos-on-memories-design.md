@@ -16,9 +16,8 @@ must not lose. Photos are also the most private thing the app will hold.
 - A parent adds a photo to a memory in two taps; the other parent sees it.
 - It works without signal: the photo shows at once and uploads later.
 - Photos saved from the other app attach to the imported memories by file name, without a second import.
-- A parent with a new phone signs in and sees every photo.
 - Guests, other families and removed parents get neither photos nor keys.
-- A photo is never lost because one service or one phone was (weaker while the backup is postponed, see Backup).
+- The server holds a photo no longer than it takes to reach the other parent (see Passing through).
 
 ## Non-goals
 
@@ -75,30 +74,38 @@ means encrypting those again, not uploading the photos again.
 - **Files** in a private store in the same EU region as the database: `<family>/<photo>/small` for lists
   and `<family>/<photo>/full`. A file is accepted and served only while its photo's record exists, so the
   record is always uploaded first, and a deleted photo cannot be read from that moment.
-- **Phones never delete or replace stored files.** The nightly job removes files whose record is gone, when
-  the database has a note of the delete (`deleted_photo`). This
+- **Phones never delete or replace stored files.** The hourly clean-up removes files whose record is gone, when
+  the database has a note of the delete (`deleted_photo`), and those of photos that every parent has. This
   covers deleted photos, memories, families and accounts in one place.
 - **On the phone:** small copies of every photo are downloaded in the background; the full one when it is
   first opened, then kept. They sit in the app's private storage, are left out of platform backups, and are
   cleared with the rest of the family's data.
 
-## Backup
+## Passing through
 
-**Postponed on 2026-12-23** by the human partner: parents may not want their photos backed up. The script stays,
-with copying switched off; it may come back as a choice for each family. Only the clean-up of deleted photos
-and the backup of the families' keys run.
+Decided by the human partner on 2026-12-23: we do not want to keep babies' photos, so the server is a letterbox, not
+an album.
 
-Today's nightly backup holds neither files nor usable keys. It gains:
+1. A phone uploads a photo only when the family has another active parent. Until then it waits on the phone.
+2. The other parent's phone fetches the photo in full, in the background, and tells the server it has it
+   (`photo_received`). So does the phone that added it, after the upload.
+3. Every hour the server marks the photos that every active parent has (`photo.delivered_at`, synced to the
+   phones) and removes their files. From then on the files can be neither read nor uploaded again.
+4. The photo's record and its locked key stay, so the photo still opens on the phones.
 
-- a copy of each new encrypted file, in the backup store, under a prefix the 40-day expiry rule does not
-  touch (otherwise a photo would vanish from the backup 40 days after it was added);
-- the families' keys, encrypted for the same private key and next to the database backup, so photos open
-  again in a new project;
-- removal of a file's backup copy 40 days after the delete;
-- a check that a sample file from the backup opens with the key from the backup (added with the app part,
-  which fixes the file format).
+What follows from it:
 
-Photos do not reach the family's phones before this runs.
+- The phones have the only copies. A new phone, or one where the parent signed out, starts without the photos handed
+  over earlier. "Save a copy" is how they come back, so bringing a copy back must also add photos
+  to memories that are still in the log.
+- There is no backup of photo files. The families' keys are still in the nightly backup.
+- The app warns before a sign-out that clears photos only this phone may have.
+- A guest's phone counts for nothing here: guests get no photos.
+- When a parent leaves, the remaining one is "every parent": what their account confirmed goes at the next hour.
+- Sending photos again from one phone to a parent's new phone is left out for now.
+
+Alternatives: keep the files and back them up (more than we want to hold); send them phone to phone without a server
+(both apps must be open at the same time).
 
 ## The author's calls, for the human partner to check
 
@@ -131,10 +138,7 @@ File format details, retry timing, wording of small texts, the picker's fallback
 - The file store's delivery network keeps a copy of each file a person opened, for that person's sign-in only, until
   the sign-in token runs out. The app never asks for that copy. Someone who builds the request by hand could still
   get a file they had already opened, for that long, after it was deleted or they were removed.
-- A deleted photo's file stays in the store until the next night, unreadable to phones.
-- Without a photo backup, only the parents' phones have a photo if the store loses it: in full on the phone that
-  added it and where it was opened, else the small copy. No phone sends it back by itself, and signing out,
-  removing the app or changing phones clears its copies.
+- A deleted photo's file stays in the store for up to an hour, unreadable to phones.
 - Photos upload while the app is open. One added without signal waits for the next time it is opened with
   signal.
 - A phone that has never had the family's key needs signal once before its first photo.
@@ -145,4 +149,6 @@ File format details, retry timing, wording of small texts, the picker's fallback
 - 2026-12-23: backup part built; the sample-file check moves to the app part.
 - 2026-12-23: app part built. The small copy is 960 pixels, not 480, which looked soft across a card. The
   backup's sample-file check gets its own change.
-- 2026-12-23: the backup of photo files postponed (human partner); see Backup.
+- 2026-12-23: the backup of photo files postponed (human partner).
+- 2026-12-23: photos only pass through the server (human partner); see Passing through. Server part built; the
+  app still opens a full photo only on a tap and confirms nothing, so nothing is handed over until its part is built.

@@ -2,8 +2,8 @@ name: Nightly backup
 
 # Every night: dump the backend database, prove the dump restores to the same rows, encrypt it for
 # the owner's public key and upload it to EU object storage that refuses deletes for 30 days. On
-# the first of each month the same file is also kept under monthly/. Then clear out the files
-# of deleted photos (supabase/backup/photos.sh); copying photo files is off for now, on purpose. A failed run opens (or
+# the first of each month the same file is also kept under monthly/. Then check that photos
+# only pass through the server (supabase/backup/check-photos.sh). A failed run opens (or
 # comments on) an issue labelled backup-failed, so a missed night cannot go unnoticed.
 # Setup and restoring: docs/runbooks/restore-from-backup.md.
 on:
@@ -77,15 +77,8 @@ jobs:
               echo "kept as this month's copy"
             fi
           done
-      - name: Clear out the files of deleted photos
-        # Below the job's own limit, so running out of time counts as a failure and is reported.
-        timeout-minutes: 25
-        env:
-          PHOTOS_S3_ENDPOINT: ${{ secrets.PHOTOS_S3_ENDPOINT }}
-          PHOTOS_S3_REGION: ${{ secrets.PHOTOS_S3_REGION }}
-          PHOTOS_S3_ACCESS_KEY_ID: ${{ secrets.PHOTOS_S3_ACCESS_KEY_ID }}
-          PHOTOS_S3_SECRET_ACCESS_KEY: ${{ secrets.PHOTOS_S3_SECRET_ACCESS_KEY }}
-        run: supabase/backup/photos.sh
+      - name: Check that photos only pass through the server
+        run: supabase/backup/check-photos.sh
       - name: Report a failed backup
         if: failure() && github.event_name == 'schedule'
         env:

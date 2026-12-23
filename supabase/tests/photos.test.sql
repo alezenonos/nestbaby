@@ -231,10 +231,10 @@ select t.check((select count(*) = 0 from public.photo) and (select count(*) = 0 
   'a deleted memory''s photo and its files can no longer be read');
 
 reset role;
-select t.check((select count(*) = 2 from storage.objects), 'the files wait for the nightly job');
+select t.check((select count(*) = 2 from storage.objects), 'the files wait for the clean-up');
 delete from public.family where id = t.v('family_a');
-select t.check((select count(*) = 1 from vault.secrets), 'a deleted family''s keys leave the vault');
--- The nightly job clears files only with a note of the delete, however the photo went.
+select t.check((select count(*) = 1 from vault.secrets where name like 'photo_key:%'), 'a deleted family''s keys leave the vault');
+-- The clean-up clears files only with a note of the delete, however the photo went.
 select t.check((select array_agg(id order by id) = array[t.v('photo_1'), t.v('photo_2')] from public.deleted_photo),
   'every deleted photo leaves a note that outlives its family');
 select t.check(
@@ -259,5 +259,5 @@ select t.check(
   and exists (select 1 from public.deleted_photo where id = t.v('photo_3')),
   'a family that goes later does not change the date of an earlier delete');
 select t.check((select count(*) = 0 from public.photo) and (select count(*) = 0 from public.photo_key)
-           and (select count(*) = 0 from vault.secrets),
+           and (select count(*) = 0 from vault.secrets where name like 'photo_key:%'),
   'the last parent''s account takes the photo records and the keys with it');
