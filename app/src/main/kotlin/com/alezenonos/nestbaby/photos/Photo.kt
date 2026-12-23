@@ -3,8 +3,8 @@ package com.alezenonos.nestbaby.photos
 import kotlinx.coroutines.flow.StateFlow
 import java.io.Serializable
 
-/** The most photos a memory may have. The app's limit, not the server's, so two parents adding at once are fine. */
-const val PHOTO_LIMIT = 5
+/** The most photos a memory may have. The server holds it too: of two parents adding at once, the last is refused. */
+const val PHOTO_LIMIT = 3
 
 /**
  * A photo on a memory. [here] is whether this phone has its small copy yet, and [waiting] whether it was added

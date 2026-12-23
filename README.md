@@ -25,7 +25,7 @@ The first release covers, in priority order:
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
-| Memories | Free-form moments: a first smile, a first word, any family moment, with up to five photos each |
+| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (Family tab, for parents) |
@@ -67,9 +67,9 @@ closes and shows on both phones, where either parent can switch side, stop or di
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
 changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
-backend settings keeps its sample memories, without photos. A memory can have up to five photos, picked with
-the phone's own photo picker: the first shows on the memory's card, and a tap on the memory's page opens one
-full screen. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
+backend settings keeps its sample memories, without photos. A memory has one main photo and up to two more, picked with
+the phone's own photo picker: the first shows on the memory's card and large on its page, and a tap opens one
+full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
 and signing out warns first. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents.

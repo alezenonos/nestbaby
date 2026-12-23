@@ -60,24 +60,24 @@ fun MemoriesWithPhotosScreenshot() =
         MemoriesScreen(listOf(beach, smile, steps), ShownPhotos(saved, art), {}, {})
     }
 
-/** Design: a row of photos, each with a way to take it off, and "+ Add photo". */
+/** Design: the main photo large, each photo with a way to take it off, and a button for another. */
 @PreviewTest
-@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000)
 @Composable
 fun MemoryFormPhotosScreenshot() =
     NestBabyTheme {
         MemoryFormScreen(beach, today, {}, photos = {
-            PhotoFields(photosOf(beach, 2), PhotoDraft(picked = listOf("a", "b")), art, {}) {}
+            PhotoFields(photosOf(beach, 1), PhotoDraft(picked = listOf("a")), art, {}) {}
         }) {}
     }
 
-/** Design: five photos are all a memory can have. */
+/** Design: three photos are all a memory can have. */
 @PreviewTest
-@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000)
 @Composable
 fun MemoryFormFullOfPhotosScreenshot() =
     NestBabyTheme {
-        MemoryFormScreen(beach, today, {}, photos = { PhotoFields(photosOf(beach, 5), PhotoDraft(), art, {}) {} }) {}
+        MemoryFormScreen(beach, today, {}, photos = { PhotoFields(photosOf(beach, 3), PhotoDraft(), art, {}) {} }) {}
     }
 
 @PreviewTest
@@ -85,7 +85,7 @@ fun MemoryFormFullOfPhotosScreenshot() =
 @Composable
 fun MemoryWithPhotosScreenshot() =
     NestBabyTheme {
-        MemoryScreen(beach, {}, EntryChange({}, {}), photos = { PhotoColumn(photosOf(beach, 2), art) {} })
+        MemoryScreen(beach, {}, EntryChange({}, {}), photos = { PhotoColumn(photosOf(beach, 3), art) {} })
     }
 
 /** Design, Passing through: a photo that is no longer here says how it can come back. */

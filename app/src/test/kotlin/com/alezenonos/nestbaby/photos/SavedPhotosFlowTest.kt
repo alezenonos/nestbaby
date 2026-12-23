@@ -97,7 +97,7 @@ class SavedPhotosFlowTest {
                 )
             store.photos.value =
                 mapOf(
-                    "m1" to List(4) { Photo("p$it", "m1") } + Photo(lost, "m1", here = false, gone = true),
+                    "m1" to List(2) { Photo("p$it", "m1") } + Photo(lost, "m1", here = false, gone = true),
                     "m2" to
                         listOf(
                             Photo(imported, "m2", here = false, sourceName = "smile.jpg", gone = true),
@@ -127,9 +127,9 @@ class SavedPhotosFlowTest {
         }
 
     @Test
-    fun `a memory never gets more than five photos`() =
+    fun `a memory never gets more than three photos`() =
         test {
-            store.photos.value = mapOf("m1" to List(4) { Photo("p$it", "m1") })
+            store.photos.value = mapOf("m1" to List(2) { Photo("p$it", "m1") })
             memories.rows.value = listOf(memory("m1", "Party", """["a.jpg","b.jpg"]"""))
             val flow = backgroundScope.flow()
             assertEquals(1, flow.waiting.value)
@@ -141,7 +141,7 @@ class SavedPhotosFlowTest {
     @Test
     fun `a photo that is not in the folder does not take the place of one that is`() =
         test {
-            store.photos.value = mapOf("m1" to List(4) { Photo("p$it", "m1") })
+            store.photos.value = mapOf("m1" to List(2) { Photo("p$it", "m1") })
             memories.rows.value = listOf(memory("m1", "Party", """["a.jpg","b.jpg"]"""))
             val flow = backgroundScope.flow()
             flow.choose(Folder(listOf(file("b.jpg"))))

@@ -5,8 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +56,10 @@ internal class ShownPhotos(
     fun of(memoryId: String?): List<Photo> = saved[memoryId].orEmpty()
 }
 
-/** A memory's photos on its form: those [saved] and picked, each with a button to take it off, and "+ Add photo". */
+/**
+ * A memory's photos on its form: those [saved] and picked, the first one large, each with a button to take it off,
+ * and a button to add one.
+ */
 @Composable
 internal fun PhotoFields(
     saved: List<Photo>,
@@ -66,30 +69,49 @@ internal fun PhotoFields(
     onChange: (PhotoDraft) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel("Photos")
-        val gap = Arrangement.spacedBy(10.dp)
-        FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-            draft.left(saved).forEach { photo ->
-                Removable({ onChange(draft.remove(photo.id)) }) { art.saved(photo, PhotoSize.SMALL, it) }
-            }
-            draft.picked.forEach { address ->
-                Removable({ onChange(draft.unpick(address)) }) { art.picked(address, it) }
+        SectionLabel("Photo")
+        val tiles = mutableListOf<@Composable (Modifier) -> Unit>()
+        draft.left(saved).forEach { photo ->
+            tiles += { tile ->
+                Removable(tile, { onChange(draft.remove(photo.id)) }) { art.saved(photo, PhotoSize.SMALL, it) }
             }
         }
+        draft.picked.forEach { address ->
+            tiles += { tile -> Removable(tile, { onChange(draft.unpick(address)) }) { art.picked(address, it) } }
+        }
+        MainPhotoFirst(tiles)
         if (draft.room(saved) > 0) {
-            OutlinedButton(onClick = onAdd) { Text("+ Add photo", fontSize = 16.sp) }
+            val another = if (tiles.isEmpty()) "+ Add photo" else "+ Add another photo"
+            OutlinedButton(onClick = onAdd) { Text(another, fontSize = 16.sp) }
         } else {
             Text("A memory can have up to $PHOTO_LIMIT photos.", fontSize = 14.sp, color = Muted)
         }
     }
 }
 
+/** The first of [photos] across the page, and the others small in a row under it. */
+@Composable
+private fun MainPhotoFirst(photos: List<@Composable (Modifier) -> Unit>) {
+    if (photos.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        photos.first()(Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE))
+        // More than the limit only from before it was three.
+        photos.drop(1).chunked(PHOTO_LIMIT - 1).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { it(Modifier.weight(1f).aspectRatio(PHOTO_SHAPE)) }
+                repeat(PHOTO_LIMIT - 1 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Removable(
+    modifier: Modifier,
     onRemove: () -> Unit,
     picture: @Composable (Modifier) -> Unit,
 ) {
-    Box(Modifier.size(104.dp)) {
+    Box(modifier) {
         picture(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)))
         IconButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(
@@ -102,7 +124,7 @@ private fun Removable(
     }
 }
 
-/** A memory's photos on its own page, one under the other; a tap on one calls [onOpen] with its place. */
+/** A memory's photos on its own page, the first one large; a tap on one calls [onOpen] with its place. */
 @Composable
 internal fun PhotoColumn(
     photos: List<Photo>,
@@ -111,10 +133,15 @@ internal fun PhotoColumn(
 ) {
     if (photos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        photos.forEachIndexed { place, photo ->
-            val shape = Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE).clip(RoundedCornerShape(16.dp))
-            art.saved(photo, PhotoSize.SMALL, shape.clickable(onClickLabel = "Open full screen") { onOpen(place) })
-        }
+        MainPhotoFirst(
+            photos.mapIndexed { place, photo ->
+                { modifier ->
+                    val shape = modifier.clip(RoundedCornerShape(16.dp))
+                    val open = shape.clickable(onClickLabel = "Open full screen") { onOpen(place) }
+                    art.saved(photo, PhotoSize.SMALL, open)
+                }
+            },
+        )
         WaitingLine(photos)
         GoneLine(photos)
     }

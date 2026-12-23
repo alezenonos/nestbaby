@@ -34,7 +34,7 @@ must not lose. Photos are also the most private thing the app will hold.
 ## What a parent sees
 
 - **Memory form:** a row of photos with "+ Add photo", which opens the phone's own photo picker. The app
-  asks for no photo permission. Up to 5 photos per memory; a photo can be taken off again.
+  asks for no photo permission. Up to 3 photos per memory, the first one large; a photo can be taken off again.
 - **Memories list:** the first photo across the top of the card. "Waiting to upload" until it is stored;
   nothing while there is no other parent to send it to.
 - **A memory:** all its photos; a tap opens one full screen.
@@ -111,10 +111,20 @@ What follows from it:
 Alternatives: keep the files and back them up (more than we want to hold); send them phone to phone without a server
 (both apps must be open at the same time).
 
+## Limits
+
+Set by the human partner on 2026-12-23. The server holds both, so an app that was tampered with cannot pass them.
+
+- **Three photos per memory**, one of them the main photo: the one added first.
+  - Two parents who add at the same time can go over it. The photos that arrive last are refused, and that parent
+    reads that the photo was not added and that the picture is still where they picked it from.
+  - Photos of a saved folder that do not fit are counted on the screen as left out. The folder keeps them.
+- **50 MB per family on the server at once**, about 100 photos on their way. A file over it stays on the phone as
+  "Waiting to upload" and is tried again, at least every ten minutes while the app is open. Room comes as the other
+  parent's phone gets the photos. The last file that fits may go up to 3 MB over.
+
 ## The author's calls, for the human partner to check
 
-- Up to 5 photos per memory. The app holds this limit, not the server, so two parents adding at the same
-  time are never refused.
 - Two sizes: at most 2,048 pixels on the long side, and a small one of at most 960, sharp
   enough across a card. Both are drawn afresh, which drops the location and other hidden details. About
   half a megabyte per photo is an estimate.

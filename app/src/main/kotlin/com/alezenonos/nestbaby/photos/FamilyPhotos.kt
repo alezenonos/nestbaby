@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -74,6 +75,9 @@ class FamilyPhotos(
 
     private val adding = AtomicInteger()
 
+    // A photo may take the place of one being removed, which the server must hear of first.
+    private var removing: Job? = null
+
     init {
         scope.launch { keepInStep() }
     }
@@ -98,7 +102,9 @@ class FamilyPhotos(
     ) {
         val family = current.value ?: return
         adding.addAndGet(picked.size)
+        val before = removing
         scope.launch {
+            before?.join()
             val problems =
                 picked.mapNotNull { address ->
                     val photo = SavedPhoto(memoryId, null, address)
@@ -126,7 +132,7 @@ class FamilyPhotos(
     }
 
     override fun remove(ids: Set<String>) {
-        scope.launch { ids.forEach { attempt(Unit) { table.delete(it) } } }
+        removing = scope.launch { ids.forEach { attempt(Unit) { table.delete(it) } } }
     }
 
     override suspend fun preview(picked: String): ByteArray? = attempt(null) { parts.pictures.preview(picked) }
