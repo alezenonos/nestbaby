@@ -1,8 +1,10 @@
 package com.alezenonos.nestbaby.importing
 
+import com.alezenonos.nestbaby.logbook.LogContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 
 /**
  * What an import read from another app's export, before anything is saved.
@@ -21,8 +23,19 @@ data class ImportResult(
     val memories: List<ImportedMemory>,
     val setAside: List<SetAsideRow>,
     val skipped: List<SkippedRow>,
-    val babies: Int = 1,
-) {
+    override val babies: Int = 1,
+) : ImportFile {
+    override val baby: String? get() = child?.name
+    override val photos: Int get() = matchPhotos(emptySet()).missing.size
+
+    // The other app's row ids are never this app's record ids, so what is known here changes nothing.
+    override fun rows(
+        context: LogContext,
+        importId: String,
+        unsaidMilk: LoggedMilk?,
+        known: Set<String>,
+    ): ImportedRows = toRows(context, importId, unsaidMilk)
+
     /**
      * Compares the photos the imported entries and memories refer to with the file names the parent
      * saved out of the other app.

@@ -67,9 +67,11 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         Group("Baby") {
             val name = family?.view?.childName ?: SampleBaby.NAME
             Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
-            // Bringing in history is for parents (guest accounts design).
+            // Bringing in history and saving a copy are for parents (guest accounts design).
             if (family?.view?.isGuest != true) {
-                Setting("Bring in your history", "From another baby app's file", onClick = family?.open?.onImport)
+                val source = "From another baby app's file, or a saved copy"
+                Setting("Bring in your history", source, onClick = family?.open?.onImport)
+                Setting("Save a copy", "The whole log as one file you keep", onClick = family?.open?.onCopy)
             }
         }
         Group("This phone") {
