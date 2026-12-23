@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.ui.AppRoot
 import com.alezenonos.nestbaby.ui.NestBabyApp
+import com.alezenonos.nestbaby.ui.reports.ReportsHost
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -32,12 +33,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             NestBabyTheme {
                 if (backend != null && flows != null) {
-                    AppRoot(backend, flows, tapFlow)
+                    ReportsHost(app.reports) { AppRoot(backend, flows, tapFlow) }
                 } else {
                     NestBabyApp()
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as NestBabyApplication).cameToFront()
     }
 
     /** A reminder tapped while the app is open: its form opens over the screens as they are. */

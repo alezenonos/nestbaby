@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +42,8 @@ import com.alezenonos.nestbaby.logbook.lastFeedText
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
+import com.alezenonos.nestbaby.ui.reports.LocalReports
+import com.alezenonos.nestbaby.ui.reports.ReportsCard
 import com.alezenonos.nestbaby.ui.theme.FeedTint
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
@@ -69,6 +72,13 @@ internal fun TodayScreen(
     onGrowth: () -> Unit = {},
 ) {
     val (now, book) = shown
+    val access = LocalReports.current
+    val asking =
+        access != null &&
+            !shown.guest &&
+            access.reports.state
+                .collectAsState()
+                .value.asking
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding =
@@ -84,6 +94,7 @@ internal fun TodayScreen(
             // A guest watches a feed someone else is timing; only its own can be opened or stopped.
             RunningFeedCard(feed, book.feedBegan(feed), now, feedActions.takeIf { feed.changeableBy(shown.guest) })
         }
+        if (access != null && asking) item { ReportsCard(access.onOpen, access.reports::choose) }
         item { StatGrid(book, shown.memories.takeUnless { shown.guest }, now) }
         if (book.growth().isNotEmpty()) item { GrowthCard(book, onGrowth) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }

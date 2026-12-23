@@ -71,7 +71,9 @@ import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
+import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncLabel
+import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -203,7 +205,6 @@ fun NestBabyApp(
     Box(Modifier.fillMaxSize()) {
         when {
             open != null -> {
-                BackHandler { form = null }
                 FormHost(open, shown, memoryStore, Timing(timer, timed) { timed = it }) { saved ->
                     saved.forEach(active::add)
                     if (saved.isNotEmpty()) tab = Tab.TODAY
@@ -333,6 +334,7 @@ private class Timing(
     val onTimed: (String?) -> Unit,
 )
 
+/** The form [open]. [onDone] gets the entries to save: none when it saved for itself or was left unsaved. */
 @Composable
 private fun FormHost(
     open: LogChoice,
@@ -342,7 +344,13 @@ private fun FormHost(
     onDone: (saved: List<Entry>) -> Unit,
 ) {
     val (now, book) = shown
-    val onClose = { onDone(emptyList()) }
+    val access = LocalReports.current
+    val onSaved = { onDone(emptyList()) }
+    val onClose = {
+        open.part?.let { access?.reports?.left(it) }
+        onSaved()
+    }
+    BackHandler(onBack = onClose)
     FullScreen {
         when (open) {
             LogChoice.BOTTLE -> BottleScreen(null, now, book, onClose) { onDone(listOf(it)) }
@@ -353,11 +361,11 @@ private fun FormHost(
             LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.VACCINE -> VaccineScreen(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.GROWTH -> GrowthFormScreen(null, now, shown.born, onClose) { onDone(listOf(it)) }
-            LogChoice.TIMER -> TimerHost(shown, timing, onClose)
+            LogChoice.TIMER -> TimerHost(shown, timing, onSaved)
             LogChoice.MEMORY ->
                 MemoryEditor(null, now.toLocalDate(), shown.photos, onClose) {
                     memories.add(it)
-                    onClose()
+                    onSaved()
                 }
         }
     }

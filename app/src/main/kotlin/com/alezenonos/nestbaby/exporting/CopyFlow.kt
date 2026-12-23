@@ -6,6 +6,7 @@ import com.alezenonos.nestbaby.logbook.MemoryTable
 import com.alezenonos.nestbaby.logbook.sameAs
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.photos.PhotoStore
+import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -137,6 +138,7 @@ class CopyFlow(
         } catch (
             @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
         ) {
+            HandledFailures.tell(failed)
             null
         }
 

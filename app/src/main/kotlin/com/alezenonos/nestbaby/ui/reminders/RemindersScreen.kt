@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import com.alezenonos.nestbaby.reminders.stepTime
 import com.alezenonos.nestbaby.reminders.turn
 import com.alezenonos.nestbaby.ui.Card
 import com.alezenonos.nestbaby.ui.FormScreen
+import com.alezenonos.nestbaby.ui.SwitchRow
 import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.Duration
 
@@ -195,25 +195,6 @@ private fun Interval(
 ) {
     SwitchRow(row.title, row.detail, after != null) { onTurn(row.switch, it) }
     after?.let { StepRow("After", gapText(it.toMinutes())) { up -> onAfter(stepInterval(it, up)) } }
-}
-
-@Composable
-private fun SwitchRow(
-    title: String,
-    detail: String,
-    on: Boolean,
-    onTurn: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(detail, fontSize = 13.sp, color = Muted)
-        }
-        Switch(checked = on, onCheckedChange = onTurn)
-    }
 }
 
 /** A value between − and + buttons, half an hour a step. */

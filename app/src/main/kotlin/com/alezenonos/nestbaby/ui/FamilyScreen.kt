@@ -37,6 +37,7 @@ import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.account.DeleteAccountButton
 import com.alezenonos.nestbaby.ui.account.Message
+import com.alezenonos.nestbaby.ui.reports.ReportsSetting
 import com.alezenonos.nestbaby.ui.theme.Muted
 
 private const val NO_CODE_DETAIL = "Make a code for them to join"
@@ -89,7 +90,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             }
         }
         Group("Privacy") {
-            Setting("Usage and crash reports", "Not collected")
+            ReportsSetting(family)
             Setting("Data is stored in the EU", "")
         }
         if (family == null) {
@@ -266,7 +267,7 @@ private fun Group(
 }
 
 @Composable
-private fun Setting(
+internal fun Setting(
     title: String,
     detail: String,
     trailing: String? = null,

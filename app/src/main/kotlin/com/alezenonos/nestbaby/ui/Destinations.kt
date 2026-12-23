@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui
 
 import androidx.annotation.DrawableRes
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.reports.Part
 
 /** The four tabs of the bottom bar. */
 enum class Tab(
@@ -18,15 +19,19 @@ enum class Tab(
 internal enum class Over { LOG_SHEET, GROWTH }
 
 /** The forms the + sheet opens. */
-internal enum class LogChoice {
+internal enum class LogChoice(
+    /** What closing the form without saving counts under; null when it is not counted. */
+    val part: Part? = null,
+) {
+    // Leaving the timer is not leaving a form: the feed runs on.
     TIMER,
-    BREASTFEED,
-    BOTTLE,
-    SOLIDS,
-    NAPPY,
+    BREASTFEED(Part.FEEDING),
+    BOTTLE(Part.FEEDING),
+    SOLIDS(Part.FEEDING),
+    NAPPY(Part.NAPPIES),
     MEDICINE,
     TEMPERATURE,
     VACCINE,
-    GROWTH,
-    MEMORY,
+    GROWTH(Part.GROWTH),
+    MEMORY(Part.MEMORIES),
 }

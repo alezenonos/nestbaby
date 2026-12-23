@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.importing
 
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.sameAs
+import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -127,6 +128,7 @@ class ImportFlow(
                 } catch (
                     @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
                 ) {
+                    HandledFailures.tell(failed)
                     ImportState(message = UNREADABLE)
                 }
             if (mine == turn) show(next)
@@ -172,6 +174,7 @@ class ImportFlow(
                 } catch (
                     @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
                 ) {
+                    HandledFailures.tell(failed)
                     ImportState(shown, NOT_SAVED)
                 }
             if (mine == turn) show(next)
@@ -204,6 +207,7 @@ class ImportFlow(
             } catch (
                 @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
             ) {
+                HandledFailures.tell(failed)
                 steps.update { it.copy(message = NOT_CHANGED) }
             }
         }

@@ -46,6 +46,8 @@ import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.importing.ImportHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
+import com.alezenonos.nestbaby.ui.reports.LocalReports
+import com.alezenonos.nestbaby.ui.reports.counted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -145,6 +147,7 @@ private fun Tabs(
     taps: Flow<ReminderTap>,
 ) {
     val scheduler = flows.logging.reminders
+    val access = LocalReports.current
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
     var file by rememberSaveable { mutableStateOf<FileScreen?>(null) }
@@ -175,7 +178,7 @@ private fun Tabs(
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
                     onBaby = { baby = true },
                 )
-            FamilyTab(it, invites, signOut, summary, open, membership)
+            FamilyTab(it, invites, signOut, summary, open, membership).counted(access)
         }
     // A tapped reminder's form shows at once, not under another screen.
     val routed =
@@ -184,6 +187,7 @@ private fun Tabs(
                 reminders = false
                 file = null
                 baby = false
+                access?.onClose?.invoke()
                 flows.logging.parents
                     ?.copies
                     ?.leave()

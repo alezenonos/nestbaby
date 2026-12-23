@@ -112,6 +112,10 @@ nestbaby holds a family's private records, so the defaults are strict:
 - The backend database is copied every night, checked by a test restore, encrypted for the owner's
   key and kept in EU storage that refuses deletes for 30 days
   ([setup and restore](docs/runbooks/restore-from-backup.md)).
+- Crash reports and a weekly usage summary (`reports/`) are off until a parent switches them on, never carry
+  names, notes, photos or what was logged, and can be read on the phone as they were sent
+  ([design](docs/superpowers/specs/2026-12-23-private-reports-design.md)). Guests are never asked. A build
+  without a reports key has none of it ([turning it on](docs/runbooks/turn-on-reports.md)).
 - Real family data, exports and keys are never committed. Tests use made-up data, and the backend
   settings stay outside the repository (see [Build and run](#build-and-run)).
 
@@ -147,6 +151,7 @@ service's address. Put them in `~/.gradle/gradle.properties` (never in the repo)
 `nestbaby.supabaseUrl`, `nestbaby.supabasePublishableKey` and `nestbaby.powersyncUrl`, or set the
 environment variables `NESTBABY_SUPABASE_URL`, `NESTBABY_SUPABASE_PUBLISHABLE_KEY` and
 `NESTBABY_POWERSYNC_URL`. Without them the app builds and opens straight on the draft over sample data.
+`nestbaby.reportsKey` (or `NESTBABY_REPORTS_KEY`) is optional and adds crash reports and usage summaries.
 
 The app needs Android 8.0 (API 26) or later.
 
