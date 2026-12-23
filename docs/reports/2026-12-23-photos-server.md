@@ -54,10 +54,11 @@ encrypted before upload; how the family's key is made, shared, recovered and wit
 | A parent being removed never ends up holding the key in use | `photo_keys.test.sql`, two sessions racing | no key, or a retired one | failed before the fix below; passes now | INTEGRATED | PASS |
 | The backup still works with the new tables | `supabase/backup/test.sh` | passes | passes | INTEGRATED | PASS |
 | The phone's table list matches the server's | `SyncedTablesTest` | fails before the list is changed, passes after | failed on the unlisted `photo`; passes with it | ISOLATED | PASS |
+| The app's own checks pass | `scripts/local-ci.sh`: style, lint, unit, coverage, mutation, screenshot, build | all pass | all pass; the emulator and two-phone tests did not run here | ISOLATED | PASS |
 | The hosted vault encrypts the keys | none; the provider's documentation says so | encrypted at rest | not checked by us | EXTERNAL | NOT_ASSESSED |
 | The rules hold on the real file store | none; the tests use a stand-in table | same answers | not live yet | DEPLOYED | NOT_ASSESSED |
 
-The tests ran on Postgres 16; the hosted database is version 17.
+The tests above ran on Postgres 16. The hosted database is version 17, which the pull request's own checks use.
 
 ## Review
 
