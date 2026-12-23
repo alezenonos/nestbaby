@@ -49,10 +49,11 @@ fun readImportFile(input: InputStream): ImportFile {
 }
 
 private fun readZip(zip: ZipInputStream): ImportFile {
-    // Only these two are unpacked into memory, each up to the size limit.
+    // Only these two are unpacked into memory, each up to the size limit. They come first, before any photos.
     val tables =
         generateSequence { zip.nextEntry }
             .filter { it.name == ENTRIES_FILE || it.name == MEMORIES_FILE }
+            .take(2)
             .associate { it.name to readFile(zip) }
     return SavedCopy(tables[ENTRIES_FILE].orEmpty(), tables[MEMORIES_FILE].orEmpty())
 }

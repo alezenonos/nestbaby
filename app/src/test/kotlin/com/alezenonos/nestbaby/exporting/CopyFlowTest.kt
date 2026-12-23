@@ -7,6 +7,10 @@ import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryEdit
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import com.alezenonos.nestbaby.logbook.MemoryTable
+import com.alezenonos.nestbaby.photos.Photo
+import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.photos.PhotoStore
+import com.alezenonos.nestbaby.photos.SavedPhoto
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,11 +19,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.time.LocalDate
+import java.util.zip.ZipInputStream
 
 /** Saving a copy from the parent's tap to the file: done, failed, and signed out meanwhile. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,15 +89,49 @@ class CopyFlowTest {
     ) : CopyPlace {
         override suspend fun isNew() = content?.isEmpty() == true
 
-        override suspend fun write(bytes: ByteArray) {
-            content = if (full) bytes.copyOf(1) else bytes
+        override suspend fun write(content: suspend (OutputStream) -> Unit) {
+            this.content = ByteArray(1)
             if (full) throw IOException("full")
+            this.content = ByteArrayOutputStream().also { content(it) }.toByteArray()
         }
 
         override suspend fun delete() {
             content = null
         }
     }
+
+    /** The photos of the one memory; [fetch] stands in for getting a full picture, null when that fails. */
+    private class Photos : PhotoStore {
+        override val photos = MutableStateFlow(emptyMap<String, List<Photo>>())
+        var fetch: suspend (String) -> ByteArray? = { "picture $it".toByteArray() }
+
+        override suspend fun picture(
+            id: String,
+            size: PhotoSize,
+        ) = fetch(id).also { assertEquals(PhotoSize.FULL, size) }
+
+        override fun add(
+            memoryId: String,
+            picked: List<String>,
+        ) = error("not used")
+
+        override suspend fun addSaved(photo: SavedPhoto) = error("not used")
+
+        override fun remove(ids: Set<String>) = error("not used")
+
+        override suspend fun preview(picked: String) = error("not used")
+    }
+
+    private val photos = Photos()
+    private val two = mapOf("m" to listOf(Photo("p1", "m"), Photo("p2", "m")))
+
+    private fun Place.pictures(): List<String> =
+        ZipInputStream(content!!.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }
+                .filter { it.name.startsWith("photos/") }
+                .map { zip.readBytes().decodeToString() }
+                .toList()
+        }
 
     private val context = MutableStateFlow<LogContext?>(Context())
     private val file = Place()
@@ -98,7 +140,7 @@ class CopyFlowTest {
 
     private fun flowTest(body: suspend CoroutineScope.(CopyFlow) -> Unit) =
         runTest(UnconfinedTestDispatcher()) {
-            val flow = CopyFlow(entries, memories, context, backgroundScope) { LocalDate.of(2026, 12, 19) }
+            val flow = CopyFlow(entries, memories, photos, context, backgroundScope) { LocalDate.of(2026, 12, 19) }
             backgroundScope.body(flow)
         }
 
@@ -110,6 +152,76 @@ class CopyFlowTest {
             assertEquals(done, flow.state.value)
             assertEquals(listOf("family-1" to "child-1", "family-1" to "child-1"), asked)
             assertEquals("PK", file.content?.decodeToString(0, 2))
+        }
+
+    @Test
+    fun `the full photos are in the copy, fetched one by one before the picked file is touched`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            val gates = mapOf("p1" to CompletableDeferred<Unit>(), "p2" to CompletableDeferred())
+            photos.fetch = { id -> gates.getValue(id).await().let { "picture $id".toByteArray() } }
+            flow.save(mia, file)
+            assertEquals(CopyState.Saving(photo = 1, of = 2), flow.state.value)
+            gates.getValue("p1").complete(Unit)
+            assertEquals(CopyState.Saving(photo = 2, of = 2), flow.state.value)
+            assertEquals(0, file.content?.size)
+            gates.getValue("p2").complete(Unit)
+            assertEquals(done.copy(photos = 2), flow.state.value)
+            assertEquals(listOf("picture p1", "picture p2"), file.pictures())
+        }
+
+    @Test
+    fun `a photo that cannot be fetched is counted, and the rest is saved`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            photos.fetch = { id -> "picture $id".toByteArray().takeIf { id == "p2" } }
+            flow.save(mia, file)
+            assertEquals(done.copy(photos = 1, missing = 1), flow.state.value)
+            assertEquals(1 to 1, (flow.state.value as CopyState.Done).let { it.photos to it.missing })
+            assertEquals(listOf("picture p2"), file.pictures())
+        }
+
+    @Test
+    fun `a photo whose file cannot be read is counted too, and the rest is saved`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            photos.fetch = { id -> if (id == "p1") throw IOException("unreadable") else ByteArray(1) }
+            flow.save(mia, file)
+            assertEquals(done.copy(photos = 1, missing = 1), flow.state.value)
+        }
+
+    @Test
+    fun `signing out while photos are fetched leaves an older file whole and takes a new one away`() {
+        listOf(Place(), Place("last month".toByteArray())).forEach { place ->
+            val before = place.content?.size
+            context.value = Context()
+            photos.photos.value = two
+            val gate = CompletableDeferred<Unit>()
+            photos.fetch = { gate.await().let { ByteArray(1) } }
+            flowTest { flow ->
+                flow.save(mia, place)
+                context.value = null
+                flow.forget()
+                gate.complete(Unit)
+                assertEquals(CopyState.Ready(), flow.state.value)
+                if (before == 0) assertNull(place.content) else assertEquals(before, place.content?.size)
+            }
+        }
+    }
+
+    @Test
+    fun `signing out while photos are written never leaves a copy that looks whole`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            var asked = 0
+            photos.fetch = {
+                if (++asked == 3) context.value = null
+                yield()
+                ByteArray(1)
+            }
+            flow.save(mia, file)
+            assertEquals(CopyState.Ready(NOT_COPIED), flow.state.value)
+            assertNull(file.content)
         }
 
     @Test
@@ -141,7 +253,7 @@ class CopyFlowTest {
             val new = Place()
             flowTest { flow ->
                 flow.save(mia, new)
-                assertEquals(CopyState.Saving, flow.state.value)
+                assertEquals(CopyState.Saving(), flow.state.value)
                 context.value = other
                 gate.complete(Unit)
                 assertEquals(CopyState.Ready(NOT_COPIED), flow.state.value)
@@ -166,7 +278,7 @@ class CopyFlowTest {
             gate = CompletableDeferred()
             flow.save(mia, file)
             flow.leave()
-            assertEquals(CopyState.Saving, flow.state.value)
+            assertEquals(CopyState.Saving(), flow.state.value)
             gate.complete(Unit)
             assertEquals(done, flow.state.value)
             flow.leave()

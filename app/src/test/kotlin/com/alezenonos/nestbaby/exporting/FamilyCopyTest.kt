@@ -5,6 +5,8 @@ import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import com.alezenonos.nestbaby.logbook.Sex
+import com.alezenonos.nestbaby.photos.Photo
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -51,8 +53,14 @@ class FamilyCopyTest {
         photos: String? = null,
     ) = MemoryRow("m-1", "family-1", "child-1", title, "2026-12-18", note, "user-sam", photoNames = photos)
 
-    private fun files(copy: FamilyCopy): Map<String, String> {
-        val bytes = ByteArrayOutputStream().also { copy.writeTo(it) }.toByteArray()
+    private fun files(
+        copy: FamilyCopy,
+        included: List<String> = emptyList(),
+    ): Map<String, String> {
+        val bytes =
+            ByteArrayOutputStream()
+                .also { runBlocking { copy.writeTo(it, included) { id -> "picture $id".toByteArray() } } }
+                .toByteArray()
         return ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes().toString(Charsets.UTF_8) }
         }
@@ -143,6 +151,38 @@ class FamilyCopyTest {
         val line = table(copy(memories = listOf(memory)).getValue("memories.csv")).single()
         val shown = listOf("Date", "Title", "Note", "Written by", "Photos", "Baby").map(line::get)
         assertEquals(listOf("2026-12-18", "First smile", "At the window", "Sam", "a.jpg, b.jpg", "Mia"), shown)
+    }
+
+    // Design (2026-12-22-save-a-copy-design.md): a photo's file is named in its memory, so it finds its way back.
+    @Test
+    fun `photos are in a folder of their own, under the names their memory gives them`() {
+        val memory = memory(photos = """["a.jpg","never-added.jpg"]""")
+        val photos = mapOf("m-1" to listOf(Photo("p1", "m-1", sourceName = "a.jpg"), Photo("p2", "m-1")))
+        val copy = FamilyCopy(Me, mia, emptyList(), listOf(memory), LocalDate.of(2026, 12, 19), photos)
+        assertEquals(listOf("p1", "p2"), copy.photoIds)
+        val files = files(copy, included = listOf("p1", "p2"))
+        assertEquals("picture p1", files["photos/2026-12-18-p1.jpg"])
+        assertEquals("picture p2", files["photos/2026-12-18-p2.jpg"])
+        val line = table(files.getValue("memories.csv")).single()
+        assertEquals("2026-12-18-p1.jpg, never-added.jpg, 2026-12-18-p2.jpg", line["Photos"])
+        assertTrue("photos" in files.getValue("read-me.txt"))
+    }
+
+    @Test
+    fun `a photo that could not be fetched is still named, but has no file`() {
+        val photos = mapOf("m-1" to listOf(Photo("p1", "m-1"), Photo("p2", "m-1")))
+        val copy = FamilyCopy(Me, mia, emptyList(), listOf(memory()), LocalDate.of(2026, 12, 19), photos)
+        val files = files(copy, included = listOf("p2"))
+        assertEquals(listOf("photos/2026-12-18-p2.jpg"), files.keys.filter { it.startsWith("photos/") })
+        val line = table(files.getValue("memories.csv")).single()
+        assertEquals("2026-12-18-p1.jpg, 2026-12-18-p2.jpg", line["Photos"])
+    }
+
+    @Test
+    fun `photos of a memory that is not in the copy are left out`() {
+        val photos = mapOf("gone" to listOf(Photo("p1", "gone")))
+        val copy = FamilyCopy(Me, mia, emptyList(), listOf(memory()), LocalDate.of(2026, 12, 19), photos)
+        assertEquals(emptyList<String>(), copy.photoIds)
     }
 
     @Test

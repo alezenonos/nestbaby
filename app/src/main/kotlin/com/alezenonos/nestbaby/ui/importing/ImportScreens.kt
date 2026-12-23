@@ -238,8 +238,8 @@ private fun Summary(
     if (summary.photos > 0) {
         val photos = if (summary.photos == 1) "1 photo is" else "${summary.photos} photos are"
         Quiet(
-            "$photos named in the file. The pictures are not in it. Once this is saved, open this screen again to " +
-                "add them.",
+            "$photos named in the file. The pictures come in a second step: once this is saved, open this screen " +
+                "again to add them from a folder.",
         )
     }
 }
