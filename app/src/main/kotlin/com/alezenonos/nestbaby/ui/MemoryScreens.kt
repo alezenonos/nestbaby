@@ -35,7 +35,7 @@ import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.LocalDate
 
 /** The question Delete asks before removing a memory. */
-internal const val DELETE_MEMORY_QUESTION = "Delete this memory? This removes it for both of you."
+internal const val DELETE_MEMORY_QUESTION = "Delete this memory? This removes it for everyone in the family."
 
 /**
  * Writes a memory: a title, the date (today at first, never later than [today]) and an optional note.
@@ -79,7 +79,7 @@ internal fun MemoryFormScreen(
         )
     }
     if (picking) {
-        DateDialog(date, today, confirm = "Done", onDismiss = { picking = false }) {
+        DateDialog(date, LocalDate.MIN..today, confirm = "Done", onDismiss = { picking = false }) {
             date = it
             picking = false
         }

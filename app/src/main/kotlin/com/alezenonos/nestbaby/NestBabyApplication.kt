@@ -4,6 +4,7 @@ import android.app.Application
 import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.exporting.CopyFlow
 import com.alezenonos.nestbaby.family.AccountDeletion
+import com.alezenonos.nestbaby.family.BabyCorrection
 import com.alezenonos.nestbaby.family.FamilyFlow
 import com.alezenonos.nestbaby.family.InviteStatus
 import com.alezenonos.nestbaby.family.JoinNotices
@@ -120,6 +121,13 @@ class NestBabyApplication : Application() {
                             it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
                         },
                         CopyFlow(table, memories, contexts, scope),
+                        BabyCorrection(contexts, scope, LocalDate::now) { child, name, born ->
+                            it.database.execute(
+                                "UPDATE child SET name = COALESCE(?, name), birth_date = COALESCE(?, birth_date) " +
+                                    "WHERE id = ?",
+                                listOf(name, born?.toString(), child),
+                            )
+                        },
                     ),
             )
         }

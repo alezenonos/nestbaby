@@ -90,6 +90,12 @@ interface FamilyService {
      */
     suspend fun inviteStatus(familyId: String): FamilyAnswer
 
+    /**
+     * Whom [familyId]'s live invite is for: "parent", "guest", or the [Relationship.key] its guest code
+     * carries; no value when there is none. Owner only.
+     */
+    suspend fun inviteFor(familyId: String): FamilyAnswer
+
     /** Withdraws [familyId]'s unused invite. Owner only. */
     suspend fun cancelInvite(familyId: String): FamilyResult
 

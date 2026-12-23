@@ -199,7 +199,7 @@ fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(tab("sam")) }
 @Composable
 fun FamilyTabLiveInviteScreenshot() =
     NestBabyTheme {
-        val invite = LiveInvite("Invite code active · ends in 2 days", message = null, onCancel = {})
+        val invite = LiveInvite("Invite code for a guest (grandmother) · ends in 2 days", message = null, onCancel = {})
         FamilyScreen(tab("alex", invite, others = emptyList()))
     }
 
@@ -232,3 +232,10 @@ fun DeleteAccountAndLogScreenshot() =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1100)
 @Composable
 fun FamilyTabWholeScreenshot() = NestBabyTheme { FamilyScreen(tab("alex")) }
+
+/** Issue 103: a parent corrects the baby's name and birth date. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BabyDialogScreenshot() =
+    NestBabyTheme { BabyDialog("Mia", LocalDate.of(2026, 10, 16), LocalDate.of(2026, 12, 18), {}) { _, _ -> } }

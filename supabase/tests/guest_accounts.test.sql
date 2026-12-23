@@ -124,6 +124,9 @@ select guests.fails_with(
 
 -- A phone that does not know about guests sends no role and no relationship.
 insert into guests.vars values ('code_bob', public.create_invitation(guests.v('family')::uuid));
+select guests.check(
+  public.invitation_for(guests.v('family')::uuid) = 'parent',
+  'an invitation made for a parent says so');
 select guests.sign_in(:'bob');
 select guests.check(
   (select family_id = guests.v('family')::uuid and refusal is null
@@ -283,6 +286,9 @@ select guests.fails_with(
 select guests.fails_with(
   format('select public.invitation_status(%L)', guests.v('family')),
   'P0001', 'a guest cannot ask whether an invitation is live');
+select guests.fails_with(
+  format('select public.invitation_for(%L)', guests.v('family')),
+  'P0001', 'a guest cannot ask whom an invitation is for');
 select guests.fails_with(
   format('select public.cancel_invitation(%L)', guests.v('family')),
   'P0001', 'a guest cannot withdraw an invitation');

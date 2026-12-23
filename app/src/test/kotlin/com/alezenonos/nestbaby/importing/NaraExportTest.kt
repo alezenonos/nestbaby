@@ -219,6 +219,34 @@ class NaraExportTest {
         assertEquals(Temperature(37.4), entry.details)
     }
 
+    // Issue 106: 98.6 °F is 37 °C and 212 °F is 100 °C by definition of the scales.
+    @Test
+    fun `converts a temperature in Fahrenheit`() {
+        fun read(fahrenheit: String) =
+            import(
+                row(
+                    "Type" to "Medical",
+                    "[Medical] Temperature" to fahrenheit,
+                    "[Medical] Temperature Unit" to "F",
+                ),
+            ).entries.single().details as Temperature
+
+        assertEquals(37.0, read("98.6").celsius, 0.0001)
+        assertEquals(100.0, read("212").celsius, 0.0001)
+    }
+
+    @Test
+    fun `skips a temperature in a unit it does not know`() {
+        val row =
+            row(
+                "Type" to "Medical",
+                "[Medical] Temperature" to "310",
+                "[Medical] Temperature Unit" to "K",
+                "_activityKey" to "t-k",
+            )
+        assertEquals(listOf(SkippedRow("t-k", "unsupported unit K")), import(row).skipped)
+    }
+
     @Test
     fun `skips a medical row with neither medicine nor temperature`() {
         val result = import(row("Type" to "Medical", "_activityKey" to "t-empty"))

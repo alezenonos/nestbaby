@@ -13,12 +13,14 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The family's live invite as the owner's phone last heard: when it ends, a line if a cancel failed,
- * and whether the server has answered at all since the parent signed in.
+ * whether the server has answered at all since the parent signed in, and [forWhom] the code is, as
+ * [FamilyService.inviteFor] says it; null when the server did not say.
  */
 data class InviteState(
     val endsAt: Instant? = null,
     val message: String? = null,
     val heard: Boolean = false,
+    val forWhom: String? = null,
 )
 
 /**
@@ -42,8 +44,11 @@ class InviteStatus(
         val mine = turn.get()
         scope.launch {
             val answer = service.inviteStatus(familyId)
-            val heard = answer.result == FamilyResult.DONE && turn.get() == mine
-            if (heard) states.value = InviteState(endOf(answer.value), heard = true)
+            if (answer.result != FamilyResult.DONE) return@launch
+            val ends = endOf(answer.value)
+            // The code works whether or not the server can say whom it is for.
+            val whom = ends?.let { service.inviteFor(familyId).value }
+            if (turn.get() == mine) states.value = InviteState(ends, heard = true, forWhom = whom)
         }
     }
 
@@ -74,10 +79,14 @@ class InviteStatus(
 
 private const val HOURS_IN_DAY = 24L
 
-/** The line on the owner's Family tab while an invite works; null once it has ended. */
+/**
+ * The line on the owner's Family tab while an invite works; null once it has ended. [forWhom] is who can
+ * use the code ([InviteState.forWhom]).
+ */
 fun inviteLine(
     endsAt: Instant,
     now: Instant,
+    forWhom: String? = null,
 ): String? {
     val left = Duration.between(now, endsAt)
     val hours = left.toHours()
@@ -91,5 +100,13 @@ fun inviteLine(
             hours == 1L -> "1 hour"
             else -> "under an hour"
         }
-    return "Invite code active · ends in $time"
+    val guest = relationshipLabel(forWhom)?.lowercase()
+    val whom =
+        when {
+            forWhom == "parent" -> "for the other parent"
+            forWhom == "guest" -> "for a guest"
+            guest != null -> "for a guest ($guest)"
+            else -> "active"
+        }
+    return "Invite code $whom · ends in $time"
 }

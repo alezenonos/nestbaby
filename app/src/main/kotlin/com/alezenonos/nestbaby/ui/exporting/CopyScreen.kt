@@ -102,7 +102,7 @@ internal fun CopyScreen(
                 Body("One file with everything in $baby's log on this phone: every entry and every memory.")
                 Body("Anyone who has the file can read it, so keep it somewhere private.")
                 Quiet("Next, your phone asks where to put it: a cloud drive, for example, or this phone.")
-                Quiet("It opens in any spreadsheet app, and Bring in your history can read it back.")
+                Quiet("It is a .zip holding two spreadsheet files, and Bring in your history can read it back.")
             }
             CopyState.Saving -> Working("Saving the copy…")
             is CopyState.Done -> {

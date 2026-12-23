@@ -109,10 +109,14 @@ internal fun ByBadge(by: String) {
     )
 }
 
-/** One entry as a list row: icon, title and detail, time and who logged it. [onClick] opens it. */
+/**
+ * One entry as a list row: icon, title and detail, time and who logged it, with its [day] where the list
+ * does not say it. [onClick] opens it.
+ */
 @Composable
 internal fun EntryRow(
     entry: Entry,
+    day: String? = null,
     onClick: () -> Unit = {},
 ) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open", onClick = onClick)) {
@@ -128,6 +132,7 @@ internal fun EntryRow(
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(timeText(entry.at), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                day?.let { Text(it, fontSize = 12.sp, color = Muted) }
                 ByBadge(entry.by)
             }
         }

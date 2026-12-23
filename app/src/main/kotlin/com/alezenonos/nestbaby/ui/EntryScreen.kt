@@ -28,7 +28,7 @@ import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.ui.theme.Muted
 
 /** The question Delete asks before removing an entry. */
-internal const val DELETE_QUESTION = "Delete this entry? This removes it for both of you."
+internal const val DELETE_QUESTION = "Delete this entry? This removes it for everyone in the family."
 
 /** What Edit and Delete do on an entry's own screen. */
 internal class EntryChange(

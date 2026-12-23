@@ -46,6 +46,8 @@ class FamilyFlowTest {
 
         override suspend fun inviteStatus(familyId: String) = answer("inviteStatus $familyId")
 
+        override suspend fun inviteFor(familyId: String) = error("not used")
+
         override suspend fun cancelInvite(familyId: String) = answer("cancelInvite $familyId").result
 
         override suspend fun removeMember(userId: String) = error("not used")

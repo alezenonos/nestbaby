@@ -84,6 +84,8 @@ data class FamilyView(
      */
     override fun nameOf(userId: String): String =
         members.firstOrNull { it.userId == userId }?.displayName ?: if (isGuest) "Family" else "Someone"
+
+    override fun memberNamed(name: String): String? = members.singleOrNull { it.displayName == name }?.userId
 }
 
 /**

@@ -67,7 +67,10 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         }
         Group("Baby") {
             val name = family?.view?.childName ?: SampleBaby.NAME
-            Setting(name, "Born ${dateText(family?.view?.birthDate ?: SampleBaby.born)}")
+            // Only a parent can correct the baby's profile; the server refuses a guest.
+            val correct = family?.takeUnless { it.view.isGuest }?.open?.onBaby
+            val born = dateText(family?.view?.birthDate ?: SampleBaby.born)
+            Setting(name, "Born $born", onClick = correct)
             // Bringing in history and saving a copy are for parents (guest accounts design).
             if (family?.view?.isGuest != true) {
                 val source = "From another baby app's file, or a saved copy"
@@ -86,7 +89,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             }
         }
         Group("Privacy") {
-            Setting("Usage and crash reports", "Off until you opt in")
+            Setting("Usage and crash reports", "Not collected")
             Setting("Data is stored in the EU", "")
         }
         if (family == null) {
@@ -212,7 +215,7 @@ private fun Guests(
             Setting("Invite a guest", inviteDetail(family), onClick = family.invites.onGuest)
         }
     }
-    // One code works at a time and the server does not say whom it is for, so it has its own group
+    // One code works at a time, whether it is for a parent or a guest, so it has its own group
     // instead of sitting under the parents or the guests.
     family.invites.live?.let { live -> Group("Invite code") { InviteRow(live) } }
 }
