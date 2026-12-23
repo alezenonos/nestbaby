@@ -2,10 +2,16 @@ package com.alezenonos.nestbaby.logbook
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** Where a row's details keep what an import read but no form shows. */
 private const val IMPORTED = "imported"
+
+/** The field that keeps the user id of who logged a record brought back from this app's own copy. */
+private const val LOGGED_BY = "by"
 
 /** The [details] text with [extras] from an import kept under their own name; unchanged when there are none. */
 internal fun withImported(
@@ -20,3 +26,21 @@ internal fun withImported(
 internal fun importedExtras(details: String): JsonObject =
     runCatching { Json.parseToJsonElement(details).jsonObject[IMPORTED]?.jsonObject }.getOrNull()
         ?: JsonObject(emptyMap())
+
+/**
+ * The [details] text of a record brought back from a copy, logged by the member with [userId]; null takes
+ * out one kept before. The id and never the name: guests get entries but no names, and a member who deletes
+ * their account leaves no name behind.
+ */
+internal fun withLogger(
+    details: String,
+    userId: String?,
+): String {
+    val extras = importedExtras(details) - LOGGED_BY + listOfNotNull(userId?.let { LOGGED_BY to JsonPrimitive(it) })
+    val plain = JsonObject(Json.parseToJsonElement(details).jsonObject - IMPORTED).toString()
+    return withImported(plain, JsonObject(extras))
+}
+
+/** The user id of who logged a record brought back from this app's own copy, or null. */
+internal fun importedLogger(details: String): String? =
+    runCatching { importedExtras(details)[LOGGED_BY]?.jsonPrimitive?.contentOrNull }.getOrNull()

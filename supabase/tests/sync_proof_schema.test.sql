@@ -405,19 +405,35 @@ select tests.fails_with(
 select tests.fails_with(
   format('select public.cancel_invitation(%L)', (select value from tests.vars where name = 'family')),
   'P0001', 'only the owner can withdraw the invitation');
+select tests.fails_with(
+  format('select public.invitation_for(%L)', (select value from tests.vars where name = 'family')),
+  'P0001', 'only the owner can ask whom an invitation is for');
 select set_config('request.jwt.claims', json_build_object('sub', :'alice')::text, false);
 select tests.check(
   public.invitation_status((select value::uuid from tests.vars where name = 'family')) is null,
   'a used or expired invitation is not live');
+select tests.check(
+  public.invitation_for((select value::uuid from tests.vars where name = 'family')) is null,
+  'a used or expired invitation is for nobody');
 select public.create_invitation((select value::uuid from tests.vars where name = 'family'), 'guest');
 select tests.check(
   public.invitation_status((select value::uuid from tests.vars where name = 'family'))
     between now() + interval '71 hours 59 minutes' and now() + interval '72 hours',
   'a live invitation answers with when it ends, 72 hours after it was made');
+select tests.check(
+  public.invitation_for((select value::uuid from tests.vars where name = 'family')) = 'guest',
+  'an invitation made for a guest says so');
+select public.create_invitation((select value::uuid from tests.vars where name = 'family'), 'guest', 'grandmother');
+select tests.check(
+  public.invitation_for((select value::uuid from tests.vars where name = 'family')) = 'grandmother',
+  'an invitation that carries who the guest is answers with that, not with the one it replaced');
 select public.cancel_invitation((select value::uuid from tests.vars where name = 'family'));
 select tests.check(
   public.invitation_status((select value::uuid from tests.vars where name = 'family')) is null,
   'a withdrawn invitation is not live');
+select tests.check(
+  public.invitation_for((select value::uuid from tests.vars where name = 'family')) is null,
+  'a withdrawn invitation is for nobody');
 reset role;
 select tests.check(
   (select count(*) = 0 from public.invitation

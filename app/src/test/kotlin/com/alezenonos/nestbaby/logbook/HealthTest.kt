@@ -75,4 +75,66 @@ class HealthTest {
         assertEquals(listOf("Paracetamol", "Ibuprofen"), book.medicineNames())
         assertEquals(listOf("MMR"), book.vaccineNames())
     }
+
+    // Issue 104. The limits are the ones put to the owner: they catch typing slips and advise nothing.
+    @ParameterizedTest(name = "{0} {1} is saved without a question")
+    @CsvSource(
+        "20, ML",
+        "500, MG",
+        "50, DROPS",
+        "5, SACHET",
+        "5, TABLET",
+        "0.01, ML",
+        "2.5, ML",
+        "0.25, TABLET",
+        "'', ML",
+    )
+    fun `an everyday dose asks nothing`(
+        amount: String,
+        unit: DoseUnit,
+    ) = assertNull(doseQuestion(amount, unit))
+
+    @ParameterizedTest(name = "C3 {0} {1} asks first")
+    @CsvSource(
+        "20.1, ML, 20.1 ml is a lot. Is that right?",
+        "25, ML, 25 ml is a lot. Is that right?",
+        "501, MG, 501 mg is a lot. Is that right?",
+        "51, DROPS, 51 drops is a lot. Is that right?",
+        "6, SACHET, 6 sachets is a lot. Is that right?",
+        "99999999, TABLET, 99999999 tablets is a lot. Is that right?",
+        "0.001, ML, 0.001 ml is very little. Is that right?",
+        "0.009, TABLET, 0.009 tablets is very little. Is that right?",
+    )
+    fun `an unusual dose asks before it is saved`(
+        amount: String,
+        unit: DoseUnit,
+        question: String,
+    ) = assertEquals(question, doseQuestion(amount, unit))
+
+    @Test
+    fun `C3 a dose already logged is not asked about again, unless its amount or unit changes`() {
+        val logged = Entry.Medicine(LocalDateTime.of(2026, 12, 18, 9, 0), YOU, "Syrup", "25", DoseUnit.ML)
+        assertNull(doseQuestion("25", DoseUnit.ML, logged))
+        assertEquals("26 ml is a lot. Is that right?", doseQuestion("26", DoseUnit.ML, logged))
+        assertEquals("25 tablets is a lot. Is that right?", doseQuestion("25", DoseUnit.TABLET, logged))
+    }
+
+    @ParameterizedTest(name = "C3 {0} {1} reads {2}")
+    @CsvSource(
+        "1, TABLET, 1 tablet",
+        "2, TABLET, 2 tablets",
+        "0.5, TABLET, 0.5 tablets",
+        "1.0, SACHET, 1.0 sachet",
+        "2, SACHET, 2 sachets",
+        "1, DROPS, 1 drop",
+        "3, DROPS, 3 drops",
+        "1, ML, 1 ml",
+        "2.50, ML, 2.50 ml",
+        "120, MG, 120 mg",
+    )
+    fun `C3 a dose reads in the singular only for one`(
+        amount: String,
+        unit: DoseUnit,
+        text: String,
+    ) = assertEquals(text, Entry.Medicine(LocalDateTime.of(2026, 12, 18, 9, 0), YOU, "Syrup", amount, unit).detail)
 }

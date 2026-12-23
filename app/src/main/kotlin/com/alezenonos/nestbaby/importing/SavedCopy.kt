@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.importing
 import com.alezenonos.nestbaby.exporting.BABY
 import com.alezenonos.nestbaby.exporting.DATA
 import com.alezenonos.nestbaby.exporting.ENDED
+import com.alezenonos.nestbaby.exporting.LOGGED_BY
 import com.alezenonos.nestbaby.exporting.MEMORY_DATE
 import com.alezenonos.nestbaby.exporting.MEMORY_NOTE
 import com.alezenonos.nestbaby.exporting.MEMORY_PHOTOS
@@ -24,6 +25,7 @@ import com.alezenonos.nestbaby.logbook.optional
 import com.alezenonos.nestbaby.logbook.text
 import com.alezenonos.nestbaby.logbook.toEntry
 import com.alezenonos.nestbaby.logbook.toMemory
+import com.alezenonos.nestbaby.logbook.withLogger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -37,7 +39,7 @@ private const val UNREADABLE_RECORD = "record this app cannot read"
 
 /**
  * A copy saved from this app, from the text of its two tables. Only the columns that hold the records
- * exactly are read; the ones for people are not.
+ * exactly are read, and of the ones for people only who logged an entry.
  *
  * @throws IllegalArgumentException if either is not such a table.
  */
@@ -109,7 +111,10 @@ private class Restore(
                 (entry as? Entry.Breastfeed)?.running == true && id !in known -> "breastfeed that was still being timed"
                 else -> null
             }
-        return record.unless(reason)
+        // The server only takes records written by whoever sends them, so who logged it goes in the details.
+        val logger = row[LOGGED_BY]?.let(context::memberNamed)
+        val named = record.copy(details = if (reason == null) withLogger(record.details, logger) else record.details)
+        return named.unless(reason)
     }
 
     fun memory(row: Map<String, String>): MemoryRow? {

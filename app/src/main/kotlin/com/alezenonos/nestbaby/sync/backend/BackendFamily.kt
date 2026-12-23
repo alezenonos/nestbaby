@@ -37,7 +37,7 @@ internal class BackendFamily(
                             put("child_id", UUID.randomUUID().toString())
                             put("child_name", childName)
                             put("birth_date", birthDate.toString())
-                            put("display_name", displayName())
+                            put("display_name", client.displayName())
                         },
                     ).decodeList<JsonObject>()
                     .single()
@@ -76,7 +76,7 @@ internal class BackendFamily(
                         "accept_invitation",
                         buildJsonObject {
                             put("code", code)
-                            put("display_name", displayName())
+                            put("display_name", client.displayName())
                             put("relationship", relationship)
                         },
                     ).decodeList<JsonObject>()
@@ -91,6 +91,15 @@ internal class BackendFamily(
                     .rpc("invitation_status", buildJsonObject { put("target_family", familyId) })
                     .decodeAs<String?>()
             FamilyAnswer(FamilyResult.DONE, ends)
+        }
+
+    override suspend fun inviteFor(familyId: String): FamilyAnswer =
+        attempt {
+            val whom =
+                client.postgrest
+                    .rpc("invitation_for", buildJsonObject { put("target_family", familyId) })
+                    .decodeAs<String?>()
+            FamilyAnswer(FamilyResult.DONE, whom)
         }
 
     override suspend fun cancelInvite(familyId: String): FamilyResult =
@@ -123,14 +132,6 @@ internal class BackendFamily(
             FamilyAnswer(FamilyResult.DONE)
         }.result
 
-    /** The name given at sign-up; an account from before names were asked for gets a placeholder. */
-    private fun displayName(): String =
-        client.auth
-            .currentUserOrNull()
-            ?.userMetadata
-            ?.text(DISPLAY_NAME_KEY)
-            ?.takeIf { it.isNotBlank() } ?: "Parent"
-
     private suspend fun attempt(call: suspend () -> FamilyAnswer): FamilyAnswer =
         try {
             call()
@@ -144,3 +145,11 @@ internal class BackendFamily(
 }
 
 private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
+/** The name given at sign-up; an account from before names were asked for gets a placeholder. */
+private fun SupabaseClient.displayName(): String =
+    auth
+        .currentUserOrNull()
+        ?.userMetadata
+        ?.text(DISPLAY_NAME_KEY)
+        ?.takeIf { it.isNotBlank() } ?: "Parent"

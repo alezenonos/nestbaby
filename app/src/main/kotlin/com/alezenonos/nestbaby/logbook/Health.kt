@@ -26,6 +26,35 @@ fun editedAmount(
     before: String?,
 ): String? = parseAmount(typed) ?: "".takeIf { typed.isBlank() && before == "" }
 
+/** A dose in words, "2.5 ml" or "2 tablets", with the [amount] exactly as it was typed. */
+fun doseText(
+    amount: String,
+    unit: DoseUnit,
+): String = "$amount ${if (amount.toBigDecimalOrNull()?.compareTo(BigDecimal.ONE) == 0) unit.one else unit.many}"
+
+private val LEAST_DOSE = BigDecimal("0.01")
+
+/**
+ * What to ask before saving a dose so large or small that it may be a slip of the keyboard, such as 25 for
+ * 2.5; null for any other, and for the dose already [logged]. The limits only catch typing: they say nothing
+ * about what is safe for a baby.
+ */
+fun doseQuestion(
+    amount: String,
+    unit: DoseUnit,
+    logged: Entry.Medicine? = null,
+): String? {
+    val size = amount.toBigDecimalOrNull()
+    val odd =
+        when {
+            size == null || (amount == logged?.amount && unit == logged.unit) -> null
+            size > BigDecimal(unit.most) -> "a lot"
+            size < LEAST_DOSE -> "very little"
+            else -> null
+        }
+    return odd?.let { "${doseText(amount, unit)} is $it. Is that right?" }
+}
+
 /** Where the temperature stepper starts: 37.0 °C, in tenths of a degree. */
 const val START_TENTHS = 370
 

@@ -32,9 +32,9 @@ import com.alezenonos.nestbaby.logbook.GrowthCurve
 import com.alezenonos.nestbaby.logbook.GrowthMeasure
 import com.alezenonos.nestbaby.logbook.GrowthTable
 import com.alezenonos.nestbaby.logbook.Logbook
-import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.beforeBirth
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.growth
 import com.alezenonos.nestbaby.logbook.growthPoints
@@ -45,13 +45,15 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * Logs weight, length and head size, any of them on its own, and the day they were taken. Save stays off
- * until one is filled in and every filled one reads as a number. With [initial] it edits that entry.
+ * Logs weight, length and head size, any of them on its own, and when they were taken. Save stays off until
+ * one is filled in, every filled one reads as a number, and the day is not before the baby was [born].
+ * With [initial] it edits that entry.
  */
 @Composable
 internal fun GrowthFormScreen(
     initial: Entry.Growth?,
     now: LocalDateTime,
+    born: LocalDate,
     onBack: () -> Unit,
     onSave: (Entry.Growth) -> Unit,
 ) {
@@ -64,7 +66,8 @@ internal fun GrowthFormScreen(
     val headMm = GrowthMeasure.HEAD.parse(head)
     val fields = listOf(weight to grams, length to lengthMm, head to headMm)
     val readable = fields.all { (typed, value) -> typed.isBlank() || value != null }
-    val canSave = readable && listOfNotNull(grams, lengthMm, headMm).isNotEmpty()
+    val measured = listOfNotNull(grams, lengthMm, headMm).isNotEmpty()
+    val canSave = readable && measured && beforeBirth(at, born) == null
     FormScreen(
         if (initial == null) "Growth" else "Edit growth",
         onBack,
@@ -79,7 +82,7 @@ internal fun GrowthFormScreen(
         MeasureField(GrowthMeasure.WEIGHT, weight) { weight = it }
         MeasureField(GrowthMeasure.LENGTH, length) { length = it }
         MeasureField(GrowthMeasure.HEAD, head) { head = it }
-        WhenRow(at, now, onChange = { at = it }, pickDate = true)
+        WhenRow(at, now, onChange = { at = it }, born = born)
     }
 }
 
@@ -91,17 +94,14 @@ private fun MeasureField(
     typed: String,
     onTyped: (String) -> Unit,
 ) {
-    val wrong = typed.isNotBlank() && measure.parse(typed) == null
-    val (low, high) = measure.range.first to measure.range.last
+    val problem = measure.problem(typed)
     OutlinedTextField(
         value = typed,
         onValueChange = onTyped,
         label = { Text("${measure.label} (${measure.unit})") },
         singleLine = true,
-        isError = wrong,
-        supportingText = {
-            if (wrong) Text("Enter ${measure.unit} from ${measure.number(low)} to ${measure.number(high)}")
-        },
+        isError = problem != null,
+        supportingText = { problem?.let { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -132,7 +132,7 @@ internal fun GrowthHost(
     val pick = { sex: Sex? -> shown.curves?.choose(sex) ?: run { sample = sex } }
     val sex = if (family == null) sample else family.view.sex
     val curves = Curves(sex, pick.takeUnless { shown.guest })
-    FullScreen { GrowthScreen(shown.book, family?.view?.birthDate ?: SampleBaby.born, actions, curves) }
+    FullScreen { GrowthScreen(shown.book, shown.born, actions, curves) }
 }
 
 /** Every measurement of the baby [born] then: one measure at a time as a line by age, and all as a list. */

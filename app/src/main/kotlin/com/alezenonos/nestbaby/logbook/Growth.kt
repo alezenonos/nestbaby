@@ -47,6 +47,18 @@ enum class GrowthMeasure(
             ?.let { runCatching { smallest(BigDecimal(it)).intValueExact() }.getOrNull() }
             ?.takeIf { it in range }
 
+    /** What is wrong with [typed], in words for under the field; null when nothing is, or nothing was typed. */
+    fun problem(typed: String): String? {
+        if (typed.isBlank() || parse(typed) != null) return null
+        val value = parseAmount(typed)?.let { smallest(BigDecimal(it)) }
+        val tooFine = value != null && value >= BigDecimal(range.first) && value <= BigDecimal(range.last)
+        return if (tooFine) {
+            "Use at most $decimals decimal${if (decimals == 1) "" else "s"}"
+        } else {
+            "Enter $unit from ${number(range.first)} to ${number(range.last)}"
+        }
+    }
+
     /** [amount] in [unit] as grams or millimetres. */
     internal fun smallest(amount: BigDecimal): BigDecimal = amount.movePointRight(decimals)
 

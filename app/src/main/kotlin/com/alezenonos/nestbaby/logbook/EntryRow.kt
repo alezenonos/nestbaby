@@ -57,11 +57,19 @@ fun EntryRow.toEntry(
     val at = instantOrNull(occurredAt)?.let { LocalDateTime.ofInstant(it, zone) }
     val fields = runCatching { Json.parseToJsonElement(details).jsonObject }.getOrNull()
     if (at == null || fields == null) return null
-    val by = if (importId == null) context.nameFor(authorId) else ANOTHER_APP
+    val by = if (importId == null) context.nameFor(authorId) else context.loggerOf(details)
     val changedBy = updatedBy?.takeIf { changedAfterCreation(createdAt, updatedAt) }?.let(context::nameFor)
     val ended = instantOrNull(endedAt)?.let { LocalDateTime.ofInstant(it, zone) }
-    return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy, ended)) }.getOrNull()
+    return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy, ended)) }.getOrNull().let {
+        if (it is Entry.Breastfeed) it.copy(imported = importId != null) else it
+    }
 }
+
+/**
+ * Who logged a record that was brought in with these [details]. Never [YOU]: the record belongs to the parent
+ * who brought it in, and the server lets a guest change only their own.
+ */
+internal fun LogContext.loggerOf(details: String): String = importedLogger(details)?.let(::nameOf) ?: ANOTHER_APP
 
 /** "You" for the signed-in parent, otherwise the family member's name. */
 internal fun LogContext.nameFor(userId: String) = if (userId == authorId) YOU else nameOf(userId)

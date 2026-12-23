@@ -264,6 +264,9 @@ select isolation.fails_with(format(
   $$select public.invitation_status(%L)$$, isolation.v('family_a')), 'P0001',
   'C2 carol cannot see family A''s invitation status');
 select isolation.fails_with(format(
+  $$select public.invitation_for(%L)$$, isolation.v('family_a')), 'P0001',
+  'C2 carol cannot see whom family A''s invitation is for');
+select isolation.fails_with(format(
   $$select public.cancel_invitation(%L)$$, isolation.v('family_a')), 'P0001',
   'C2 carol cannot withdraw family A''s invitation');
 select isolation.fails_with(format(

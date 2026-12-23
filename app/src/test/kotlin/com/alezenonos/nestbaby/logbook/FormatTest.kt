@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.logbook
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -51,10 +52,27 @@ class FormatTest {
     }
 
     @Test
-    fun `a form's time says today, or gives the date`() {
+    fun `a day reads today, yesterday or its date`() {
         val today = LocalDate.of(2026, 12, 18)
-        assertEquals("Today, 14:05", whenText(today.atTime(14, 5), today))
-        assertEquals("17-12-2026, 09:30", whenText(LocalDate.of(2026, 12, 17).atTime(9, 30), today))
+        assertEquals("Today", dayText(today, today))
+        assertEquals("Yesterday", dayText(LocalDate.of(2026, 12, 17), today))
+        assertEquals("16-12-2026", dayText(LocalDate.of(2026, 12, 16), today))
+    }
+
+    // Issue 101, with its own example: fed at 23:50, looked at 00:30.
+    @Test
+    fun `the last feed says how long ago it was, whichever day it was on`() {
+        val now = LocalDate.of(2026, 12, 19).atTime(0, 30)
+        assertEquals("Last 40 min ago", lastFeedText(LocalDate.of(2026, 12, 18).atTime(23, 50), now))
+        assertEquals("Last 24 h 30 min ago", lastFeedText(LocalDate.of(2026, 12, 18).atTime(0, 0), now))
+        assertEquals("Last on 17-12-2026", lastFeedText(LocalDate.of(2026, 12, 17).atTime(23, 59), now))
+        assertEquals("None yet", lastFeedText(null, now))
+    }
+
+    @Test
+    fun `a feed logged a little ahead of the clock was just now`() {
+        val now = LocalDate.of(2026, 12, 19).atTime(12, 0)
+        assertEquals("Last 0 min ago", lastFeedText(now.plusMinutes(10), now))
     }
 
     @Test
@@ -85,5 +103,40 @@ class FormatTest {
         val formDay = now.toLocalDate()
         assertEquals(LocalDate.of(2026, 12, 18).atTime(23, 50), timeOnDay(formDay, 23, 50, now))
         assertEquals(LocalDate.of(2026, 12, 19).atTime(0, 5), timeOnDay(formDay, 0, 5, now))
+    }
+
+    // Issue 102: Monday's medicine, remembered on Wednesday.
+    @Test
+    fun `C3 picking an earlier day keeps the time`() {
+        val now = LocalDate.of(2026, 12, 23).atTime(9, 0)
+        val monday = LocalDate.of(2026, 12, 21)
+        assertEquals(monday.atTime(9, 0), onDay(monday, now, now))
+        assertEquals(monday.atTime(22, 30), onDay(monday, LocalDate.of(2026, 12, 22).atTime(22, 30), now))
+    }
+
+    @Test
+    fun `C3 picking today for a time still to come gives now, never the future`() {
+        val now = LocalDate.of(2026, 12, 23).atTime(9, 0)
+        val lastNight = LocalDate.of(2026, 12, 22).atTime(22, 30)
+        assertEquals(now, onDay(now.toLocalDate(), lastNight, now))
+        assertEquals(now.plusHours(1), onDay(now.toLocalDate(), lastNight.withHour(10).withMinute(0), now))
+    }
+
+    @Test
+    fun `C3 a time still to come on a day that was picked gives now, not the day before`() {
+        val now = LocalDate.of(2026, 12, 23).atTime(9, 0)
+        val today = now.toLocalDate()
+        assertEquals(now, pickedTime(today, opened = today, 14, 0, now))
+        assertEquals(today.minusDays(2).atTime(14, 0), pickedTime(today.minusDays(2), opened = today, 14, 0, now))
+        assertEquals(today.minusDays(1).atTime(14, 0), pickedTime(null, opened = today, 14, 0, now))
+    }
+
+    // Issue 105.
+    @Test
+    fun `a time before the birth date is refused with the date, the day itself is not`() {
+        val born = LocalDate.of(2026, 10, 16)
+        val why = "This is before the birth date, 16-10-2026."
+        assertEquals(why, beforeBirth(LocalDate.of(2026, 10, 15).atTime(23, 59), born))
+        assertNull(beforeBirth(born.atStartOfDay(), born))
     }
 }

@@ -14,7 +14,6 @@ data class Day(
 data class DaySummary(
     val feeds: Int,
     val bottleMillilitres: Int,
-    val lastFeed: LocalDateTime?,
     val nappies: Int,
     val wet: Int,
     val dirty: Int,
@@ -52,16 +51,24 @@ class Logbook(
         return Logbook(entries.filter { it.category == category })
     }
 
+    /** When the newest feed of any day began, or null when none was ever logged. */
+    fun lastFeed(): LocalDateTime? = entries.firstOrNull(::isFeed)?.at
+
+    // A side that continues a feed (switched breast) is part of that feed, not a feed of its own.
+    private fun isFeed(entry: Entry) =
+        when (entry) {
+            is Entry.Breastfeed -> startsAFeed(entry)
+            else -> entry.category == Category.FEED
+        }
+
     /** The counts for [date]. */
     fun summary(date: LocalDate): DaySummary {
         val day = entries.filter { it.at.toLocalDate() == date }
-        // A side that continues a feed (switched breast) is part of that feed, not a feed of its own.
-        val feeds = day.filter { it.category == Category.FEED && (it !is Entry.Breastfeed || startsAFeed(it)) }
+        val feeds = day.filter(::isFeed)
         val nappies = day.filterIsInstance<Entry.Nappy>()
         return DaySummary(
             feeds = feeds.size,
             bottleMillilitres = day.filterIsInstance<Entry.Bottle>().sumOf { it.millilitres },
-            lastFeed = feeds.maxOfOrNull { it.at },
             nappies = nappies.size,
             wet = nappies.count { it.kind == NappyKind.WET || it.kind == NappyKind.BOTH },
             dirty = nappies.count { it.kind == NappyKind.DIRTY || it.kind == NappyKind.BOTH },

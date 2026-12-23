@@ -136,4 +136,16 @@ class GrowthTest {
         assertEquals(listOf(0, 12, 24, 36, 48, 60), ageAxisMonths(1700))
         assertEquals(listOf(0, 24, 48, 72), ageAxisMonths(2000))
     }
+
+    // Issue 106: a weight with too many decimals was answered with the range, which was not the problem.
+    @Test
+    fun `what is wrong with a typed measurement is said`() {
+        assertNull(GrowthMeasure.WEIGHT.problem("7.85"))
+        assertNull(GrowthMeasure.WEIGHT.problem(" "), "nothing typed yet")
+        assertEquals("Use at most 3 decimals", GrowthMeasure.WEIGHT.problem("7.8567"))
+        assertEquals("Use at most 1 decimal", GrowthMeasure.LENGTH.problem("58,25"))
+        assertEquals("Enter kg from 0.3 to 40.0", GrowthMeasure.WEIGHT.problem("7856"))
+        assertEquals("Enter kg from 0.3 to 40.0", GrowthMeasure.WEIGHT.problem("7856.1234"))
+        assertEquals("Enter cm from 15.0 to 60.0", GrowthMeasure.HEAD.problem("abc"))
+    }
 }

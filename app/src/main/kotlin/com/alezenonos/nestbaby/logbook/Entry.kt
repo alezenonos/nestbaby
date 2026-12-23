@@ -74,15 +74,21 @@ enum class Side(
     RIGHT("right"),
 }
 
-/** The unit a medicine dose is measured in, in the order the form offers them. */
+/**
+ * The unit a medicine dose is measured in, in the order the form offers them. [one] and [many] are its
+ * words after an amount. More than [most] in one dose is asked about before it is saved ([doseQuestion]).
+ */
 enum class DoseUnit(
     val label: String,
+    val most: Int,
+    val one: String = label,
+    val many: String = label,
 ) {
-    ML("ml"),
-    MG("mg"),
-    DROPS("drops"),
-    SACHET("sachet"),
-    TABLET("tablet"),
+    ML("ml", most = 20),
+    MG("mg", most = 500),
+    DROPS("drops", most = 50, one = "drop"),
+    SACHET("sachet", most = 5, many = "sachets"),
+    TABLET("tablet", most = 5, many = "tablets"),
 }
 
 /**
@@ -128,7 +134,7 @@ sealed interface Entry : Serializable {
     /**
      * A breastfeed of [minutes] on one [side]. While it is being timed [minutes] is null; a timed side keeps
      * the moment the timer [ended] it, which a breastfeed logged by hand does not have. One brought in without
-     * a length has 0 minutes and no end.
+     * a length has 0 minutes and no end, and is [imported].
      */
     data class Breastfeed(
         override val at: LocalDateTime,
@@ -138,6 +144,7 @@ sealed interface Entry : Serializable {
         override val id: String = newId(),
         override val changedBy: String? = null,
         val ended: LocalDateTime? = null,
+        val imported: Boolean = false,
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Breastfeed · ${side.label}"
@@ -215,7 +222,7 @@ sealed interface Entry : Serializable {
     ) : Entry {
         override val category = Category.HEALTH
         override val title get() = "Medicine · $name"
-        override val detail get() = if (amount.isBlank()) "dose not recorded" else "$amount ${unit.label}"
+        override val detail get() = if (amount.isBlank()) "dose not recorded" else doseText(amount, unit)
         override val brief get() = "$name $detail"
     }
 

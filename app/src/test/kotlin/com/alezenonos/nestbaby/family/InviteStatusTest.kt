@@ -16,6 +16,7 @@ class InviteStatusTest {
     private class FakeService : FamilyService {
         var status = FamilyAnswer(FamilyResult.DONE)
         var cancel = FamilyResult.DONE
+        var forWhom = FamilyAnswer(FamilyResult.FAILED)
         val calls = mutableListOf<String>()
 
         override suspend fun createFamily(
@@ -51,6 +52,11 @@ class InviteStatusTest {
             return mine
         }
 
+        override suspend fun inviteFor(familyId: String): FamilyAnswer {
+            calls += "inviteFor $familyId"
+            return forWhom
+        }
+
         override suspend fun cancelInvite(familyId: String): FamilyResult {
             calls += "cancelInvite $familyId"
             return cancel
@@ -71,7 +77,7 @@ class InviteStatusTest {
     fun `a live invite shows when it ends, as the server writes the time`() {
         service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
         invite.check("fam")
-        assertEquals(listOf("inviteStatus fam"), service.calls)
+        assertEquals(listOf("inviteStatus fam", "inviteFor fam"), service.calls)
         assertEquals(InviteState(endsAt = ends, heard = true), state)
     }
 
@@ -112,7 +118,7 @@ class InviteStatusTest {
         service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
         invite.check("fam")
         invite.cancel("fam")
-        assertEquals(listOf("inviteStatus fam", "cancelInvite fam"), service.calls)
+        assertEquals(listOf("inviteStatus fam", "inviteFor fam", "cancelInvite fam"), service.calls)
         assertEquals(InviteState(heard = true), state)
     }
 
@@ -174,6 +180,41 @@ class InviteStatusTest {
         assertEquals("Invite code active · ends in 23 hours", line(Duration.ofHours(23).plusMinutes(59)))
         assertEquals("Invite code active · ends in 1 hour", line(Duration.ofHours(1)))
         assertEquals("Invite code active · ends in under an hour", line(Duration.ofMinutes(59)))
+    }
+
+    // Issue 106: the line did not say whom the code is for.
+    @Test
+    fun `the line says whom the code is for, once the server has said`() {
+        fun line(forWhom: String?) = inviteLine(ends, ends.minus(Duration.ofHours(48)), forWhom)
+        assertEquals("Invite code for the other parent · ends in 2 days", line("parent"))
+        assertEquals("Invite code for a guest · ends in 2 days", line("guest"))
+        assertEquals("Invite code for a guest (grandmother) · ends in 2 days", line("grandmother"))
+        assertEquals("Invite code active · ends in 2 days", line(null))
+        assertEquals("Invite code active · ends in 2 days", line("someone new"))
+    }
+
+    @Test
+    fun `a live invite is asked whom it is for`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        service.forWhom = FamilyAnswer(FamilyResult.DONE, "guest")
+        invite.check("fam")
+        assertEquals(InviteState(ends, heard = true, forWhom = "guest"), state)
+        assertEquals(listOf("inviteStatus fam", "inviteFor fam"), service.calls)
+    }
+
+    @Test
+    fun `a server that cannot say whom the invite is for still shows it`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, "2026-12-22T10:00:00+00:00")
+        service.forWhom = FamilyAnswer(FamilyResult.FAILED)
+        invite.check("fam")
+        assertEquals(InviteState(ends, heard = true), state)
+    }
+
+    @Test
+    fun `without an invite nobody asks whom it is for`() {
+        service.status = FamilyAnswer(FamilyResult.DONE, null)
+        invite.check("fam")
+        assertEquals(listOf("inviteStatus fam"), service.calls)
     }
 
     @Test

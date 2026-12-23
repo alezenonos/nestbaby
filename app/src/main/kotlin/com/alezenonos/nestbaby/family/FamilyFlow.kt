@@ -8,8 +8,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 
-private const val NEED_NAME = "Enter your baby's name."
-private const val NEED_DATE = "Pick the birth date. It can't be in the future."
 private const val BAD_CODE = "This code doesn't work. Ask for a new one."
 private const val IN_FAMILY = "You are already in a family."
 
@@ -114,19 +112,15 @@ class FamilyFlow(
         name: String,
         born: LocalDate?,
     ) {
-        val cleanName = cleanBabyName(name)
-        when {
-            cleanName == null -> say(NEED_NAME)
-            born == null || born.isAfter(today()) -> say(NEED_DATE)
-            else ->
-                ask({ createFamily(cleanName, born) }) { answer ->
-                    val familyId = answer.value
-                    if (answer.result == FamilyResult.DONE && familyId != null) {
-                        show(FamilyStep.Invite(familyId, code = null, firstTime = true))
-                    } else {
-                        say(messageFor(answer.result))
-                    }
-                }
+        val problem = babyProblem(name, born, today())
+        if (problem != null || born == null) return say(problem)
+        ask({ createFamily(name.trim(), born) }) { answer ->
+            val familyId = answer.value
+            if (answer.result == FamilyResult.DONE && familyId != null) {
+                show(FamilyStep.Invite(familyId, code = null, firstTime = true))
+            } else {
+                say(messageFor(answer.result))
+            }
         }
     }
 

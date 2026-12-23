@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.exporting.CopyFlow
+import com.alezenonos.nestbaby.family.BabyCorrection
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
@@ -65,7 +66,6 @@ import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.medicineNames
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
-import com.alezenonos.nestbaby.logbook.vaccineNames
 import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
@@ -76,6 +76,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 private const val TICK_MILLIS = 1_000L
@@ -96,6 +97,9 @@ internal data class Shown(
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
+
+    /** When the baby was born. */
+    val born: LocalDate get() = family?.view?.birthDate ?: SampleBaby.born
 }
 
 /**
@@ -127,13 +131,14 @@ class Logging(
 }
 
 /**
- * What a guest cannot do: bring in history, choose the baby's growth curves, save a copy of the log, and keep
- * [photos] on memories.
+ * What a guest cannot do: bring in history, choose the growth curves, save a copy of the log, correct the
+ * baby's profile, and keep [photos] on memories.
  */
 class ParentTools(
     val imports: ImportFlow,
     val curves: CurveChoice,
     val copies: CopyFlow,
+    val baby: BabyCorrection,
     val photos: PhotoStore?,
 ) {
     /** Leaves nothing of the last parent's files for the next one. */
@@ -313,8 +318,8 @@ private fun EditForm(
         is Entry.Nappy -> NappyScreen(entry, now, onBack, onSave)
         is Entry.Medicine -> MedicineScreen(entry, now, book.medicineNames(), onBack, onSave)
         is Entry.Temperature -> TemperatureScreen(entry, now, onBack, onSave)
-        is Entry.Vaccine -> VaccineScreen(entry, now, book.vaccineNames(), onBack, onSave)
-        is Entry.Growth -> GrowthFormScreen(entry, now, onBack, onSave)
+        is Entry.Vaccine -> VaccineScreen(entry, shown, onBack, onSave)
+        is Entry.Growth -> GrowthFormScreen(entry, now, shown.born, onBack, onSave)
     }
 }
 
@@ -343,8 +348,8 @@ private fun FormHost(
             LogChoice.SOLIDS -> SolidsScreen(null, now, book, onClose) { onDone(listOf(it)) }
             LogChoice.MEDICINE -> MedicineScreen(null, now, book.medicineNames(), onClose) { onDone(listOf(it)) }
             LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
-            LogChoice.VACCINE -> VaccineScreen(null, now, book.vaccineNames(), onClose) { onDone(listOf(it)) }
-            LogChoice.GROWTH -> GrowthFormScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.VACCINE -> VaccineScreen(null, shown, onClose) { onDone(listOf(it)) }
+            LogChoice.GROWTH -> GrowthFormScreen(null, now, shown.born, onClose) { onDone(listOf(it)) }
             LogChoice.TIMER -> TimerHost(shown, timing, onClose)
             LogChoice.MEMORY ->
                 MemoryEditor(null, now.toLocalDate(), shown.photos, onClose) {

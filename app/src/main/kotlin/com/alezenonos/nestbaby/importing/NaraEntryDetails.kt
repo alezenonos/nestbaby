@@ -92,11 +92,15 @@ private fun Row.medical(): EntryDetails {
     }
 }
 
-private fun Row.temperature(value: String): Temperature {
-    val unit = this["[Medical] Temperature Unit"]
-    if (unit != "C") throw UnreadableRow("unsupported unit $unit")
-    return Temperature(number(value))
-}
+private fun Row.temperature(value: String): Temperature =
+    when (val unit = this["[Medical] Temperature Unit"]) {
+        "C" -> Temperature(number(value))
+        "F" -> Temperature((number(value) - FREEZING_FAHRENHEIT) / FAHRENHEIT_PER_CELSIUS)
+        else -> throw UnreadableRow("unsupported unit $unit")
+    }
+
+private const val FREEZING_FAHRENHEIT = 32
+private const val FAHRENHEIT_PER_CELSIUS = 1.8
 
 private fun Row.growth(): Growth {
     val kilograms = measured("[Growth] Weight", "KG")

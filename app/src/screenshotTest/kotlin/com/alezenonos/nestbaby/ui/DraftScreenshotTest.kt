@@ -23,6 +23,7 @@ import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.changed
+import com.alezenonos.nestbaby.logbook.doseQuestion
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.alezenonos.nestbaby.sync.SyncLabel
@@ -189,7 +190,7 @@ fun TemperatureScreenshot() = NestBabyTheme { TemperatureScreen(null, now, {}) {
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun VaccineScreenshot() = NestBabyTheme { VaccineScreen(null, now, emptyList(), {}) {} }
+fun VaccineScreenshot() = NestBabyTheme { VaccineScreen(null, Shown(now, Logbook(emptyList())), {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -306,13 +307,13 @@ private val growthBook =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun GrowthFormScreenshot() = NestBabyTheme { GrowthFormScreen(null, now, {}) {} }
+fun GrowthFormScreenshot() = NestBabyTheme { GrowthFormScreen(null, now, born, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun GrowthEditScreenshot() =
-    NestBabyTheme { GrowthFormScreen(Entry.Growth(now, YOU, grams = 5240, headMm = 385), now, {}) {} }
+    NestBabyTheme { GrowthFormScreen(Entry.Growth(now, YOU, grams = 5240, headMm = 385), now, born, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -348,3 +349,47 @@ fun GrowthOnePointScreenshot() =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun TodayGrowthScreenshot() = NestBabyTheme { TodayScreen(Shown(now, growthBook), FeedCardActions({}, {}, {}), {}) }
+
+private val night = LocalDateTime.of(2026, 12, 19, 0, 20)
+
+/** Issue 101: after midnight the last feed is still last night's, and rows from another day name it. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayAfterMidnightScreenshot() =
+    NestBabyTheme {
+        val book =
+            Logbook(
+                listOf(
+                    Entry.Nappy(night.minusMinutes(8), YOU, NappyKind.WET, rash = false),
+                    Entry.Bottle(night.minusMinutes(42), "Sam", 120, Milk.FORMULA),
+                    Entry.Medicine(night.minusDays(2), YOU, "Vitamin D", "2", DoseUnit.DROPS),
+                ),
+            )
+        TodayScreen(Shown(night, book), FeedCardActions({}, {}, {}), {})
+    }
+
+/** Issue 106: a long memory title takes two lines of its card, not the whole screen. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayLongMemoryScreenshot() {
+    val title = "The first time we all went to the sea together and she laughed at every single wave until bedtime"
+    App(Tab.TODAY, memories = InMemoryMemoryStore(listOf(Memory(title, now.toLocalDate(), "Sam", ""))))
+}
+
+/** Issue 104: a dose far above the usual asks before it is saved. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MedicineUnusualDoseScreenshot() =
+    NestBabyTheme { ConfirmDose(checkNotNull(doseQuestion("250", DoseUnit.ML)), {}) {} }
+
+/** Issue 105: a measurement from before the birth says why it cannot be saved. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun GrowthBeforeBirthScreenshot() =
+    NestBabyTheme {
+        GrowthFormScreen(Entry.Growth(born.minusDays(3).atTime(9, 0), YOU, grams = 3350), now, born, {}) {}
+    }
