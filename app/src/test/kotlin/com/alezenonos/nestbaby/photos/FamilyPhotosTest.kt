@@ -158,6 +158,7 @@ class FamilyPhotosTest {
             table.stored.value = listOf(row("p1"))
             val photos = backgroundScope.photos()
             assertEquals(listOf(Photo("p1", "m1", here = false)), photos.photos.value["m1"])
+            assertEquals(listOf(false), photos.photos.value["m1"]!!.map { it.here })
             assertNull(photos.picture("p1", PhotoSize.SMALL))
             assertNull(photos.picture("p1", PhotoSize.FULL))
             assertNull(photos.picture("no such photo", PhotoSize.SMALL))
@@ -204,6 +205,16 @@ class FamilyPhotosTest {
             assertEquals(0, photos.waitingCount())
             table.unsent.remove(table.unsent.first())
             assertEquals(1, photos.waitingCount())
+        }
+
+    @Test
+    fun `a phone that has the family's key adds a photo without asking the server`() =
+        test {
+            val photos = backgroundScope.photos()
+            val before = server.tries
+            photos.add("m1", listOf("beach"))
+            assertEquals(1, table.stored.value.size)
+            assertEquals(before, server.tries)
         }
 
     @Test

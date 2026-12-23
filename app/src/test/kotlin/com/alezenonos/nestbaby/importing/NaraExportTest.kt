@@ -128,6 +128,7 @@ class NaraExportTest {
             ).entries.single()
 
         assertEquals(Breastfeed(Side.RIGHT, Side.LEFT, leftSeconds = 240, rightSeconds = 600), entry.details)
+        assertEquals(Side.LEFT, (entry.details as Breastfeed).lastSide)
     }
 
     @Test

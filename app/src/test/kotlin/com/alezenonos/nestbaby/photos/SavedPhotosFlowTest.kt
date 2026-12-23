@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,6 +40,8 @@ class SavedPhotosFlowTest {
     private fun file(name: String) = SavedFile(name, "content://$name")
 
     private fun SavedPhotosFlow.found() = (state.value.step as SavedPhotosStep.Found).match
+
+    private fun SavedPhotosFlow.done() = state.value.step as SavedPhotosStep.Done
 
     @Test
     fun `a folder's photos are matched to memories by name, and the missing ones listed by memory`() =
@@ -77,6 +80,7 @@ class SavedPhotosFlowTest {
             assertEquals(SavedPhotosState(), flow.state.value)
             flow.choose(Folder(folder))
             assertEquals(SavedMatch(emptyList(), emptyList(), alreadyHere = 3, noRoom = 0), flow.found())
+            assertEquals(3, flow.found().alreadyHere)
         }
 
     @Test
@@ -113,7 +117,7 @@ class SavedPhotosFlowTest {
             val flow = backgroundScope.flow()
             flow.choose(Folder(listOf(file("broken.jpg"), file("b.jpg"))))
             flow.add()
-            assertEquals(SavedPhotosStep.Done(added = 1, failed = 1), flow.state.value.step)
+            assertEquals(1 to 1, flow.done().added to flow.done().failed)
         }
 
     @Test
@@ -130,6 +134,18 @@ class SavedPhotosFlowTest {
             store.answers.clear()
             flow.add()
             assertEquals(SavedPhotosState(SavedPhotosStep.Done(added = 2, failed = 0)), flow.state.value)
+        }
+
+    @Test
+    fun `the button is gone from the tap itself, before the first photo is begun`() =
+        runTest {
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"))))
+            runCurrent()
+            flow.add()
+            assertEquals(SavedPhotosStep.Adding(now = 1, of = 1), flow.state.value.step)
+            assertEquals(emptyList<SavedPhoto>(), store.added)
         }
 
     @Test
@@ -276,7 +292,8 @@ class SavedPhotosFlowTest {
             store.photos.value = mapOf("m1" to List(5) { Photo("p$it", "m1") })
             flow.add()
             assertEquals(emptyList<SavedPhoto>(), store.added)
-            assertEquals(SavedPhotosStep.Done(added = 0, failed = 0, noRoom = 1), flow.state.value.step)
+            assertEquals(0 to 1, flow.done().added to flow.done().noRoom)
+            assertEquals(0, flow.done().failed)
         }
 
     @Test

@@ -50,6 +50,23 @@ class PhotoKeysTest {
     }
 
     @Test
+    fun `the phone's key storage, which is slow, opens the keys once and not for each photo`() {
+        var opened = 0
+        val counting =
+            object : KeySafe by TestSafe {
+                override fun open(sealed: ByteArray): ByteArray? = TestSafe.open(sealed).also { opened++ }
+            }
+        files.clear()
+        val one = keys(counting)
+        one.save("fam1", listOf(current), files.turn)
+        assertEquals("k2", one.inUse("fam1")?.id)
+        assertEquals(0, opened, "just saved, so still in memory")
+        val restarted = keys(counting)
+        repeat(3) { assertEquals("k2", restarted.inUse("fam1")?.id) }
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun `keys the phone can no longer open count as none`() {
         keys().save("fam1", listOf(current), files.turn)
         val lost =

@@ -57,6 +57,17 @@ class ImportTextTest {
     }
 
     @Test
+    fun `a pause while the file arrives is not its end`() {
+        val pausing =
+            object : ByteArrayInputStream("12345".toByteArray()) {
+                private var paused = false
+
+                override fun read(buffer: ByteArray): Int = if (paused) super.read(buffer) else 0.also { paused = true }
+            }
+        assertEquals("12345", readFile(pausing, limit = 5))
+    }
+
+    @Test
     fun `a file over the limit is refused, one at the limit is read`() {
         assertEquals("12345", readFile(ByteArrayInputStream("12345".toByteArray()), limit = 5))
         assertThrows(IOException::class.java) { readFile(ByteArrayInputStream("123456".toByteArray()), limit = 5) }

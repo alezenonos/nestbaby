@@ -207,6 +207,14 @@ class ImportedRowsTest {
     }
 
     @Test
+    fun `the smallest and largest measurements the form takes are kept`() {
+        val least = entries(event(Growth(0.3, 20.0, 15.0))).single() as Entry.Growth
+        assertEquals(Triple(300, 200, 150), Triple(least.grams, least.lengthMm, least.headMm))
+        val most = entries(event(Growth(40.0, 130.0, 60.0))).single() as Entry.Growth
+        assertEquals(Triple(40_000, 1_300, 600), Triple(most.grams, most.lengthMm, most.headMm))
+    }
+
+    @Test
     fun `measurements taken together stay one growth entry, to the gram and the millimetre`() {
         val growth = entries(event(Growth(5.24, 58.0, 38.5))).single() as Entry.Growth
         assertEquals(Triple(5240, 580, 385), Triple(growth.grams, growth.lengthMm, growth.headMm))

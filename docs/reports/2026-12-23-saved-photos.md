@@ -56,6 +56,9 @@ had in the other app (`source_name`). Nothing used either.
 | A deleted photo's file is refused | same test, failing on `main` before the fix | nothing comes back | not run in this container | DEPLOYED | NOT_ASSESSED |
 | A folder of photos really saved from the other app | by hand on a phone | each photo on its memory | not run | DEPLOYED | NOT_ASSESSED |
 
+Mutation testing first failed at 89%. The added assertions bring it to 90.1%, just over the bar. About half of what
+survives is code Kotlin generates for background work, which no test can catch.
+
 ## Review
 
 The review before the pull request found eight points, all fixed. The last has no unit test.
@@ -78,6 +81,8 @@ The review before the pull request found eight points, all fixed. The last has n
 - A photo a parent removed comes back if the folder is chosen again.
 - Photos on nappies and other entries are not brought in (the design leaves them out for now).
 - If the phone closes the app while photos are being added, choose the folder again: the rest are added.
+- Mutation testing has almost no room left. Leaving Kotlin's generated `throwOnFailure` calls out of it, as its null
+  checks already are, is a change to the gate and so the human partner's decision.
 - Part 5: the policy pages and their version, and photos in "Save a copy", before a release with photos.
 
 ## References
