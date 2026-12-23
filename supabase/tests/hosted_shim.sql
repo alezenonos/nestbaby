@@ -51,3 +51,37 @@ $$;
 grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
+
+-- The vault, with the hosted function's and view's names. Nothing is encrypted here: the tests
+-- check who can reach a key, not the hosted encryption.
+create schema if not exists vault;
+create table if not exists vault.secrets (
+  id     uuid primary key default gen_random_uuid(),
+  name   text unique,
+  secret text not null
+);
+create or replace view vault.decrypted_secrets as
+  select id, name, secret, secret as decrypted_secret from vault.secrets;
+create or replace function vault.create_secret(new_secret text, new_name text default null,
+  new_description text default '', new_key_id uuid default null) returns uuid
+language sql
+as $$ insert into vault.secrets (name, secret) values (new_name, new_secret) returning id $$;
+
+-- File storage: the columns the access rules use, with the client role's hosted grants.
+create schema if not exists storage;
+create table if not exists storage.buckets (
+  id                 text primary key,
+  name               text not null,
+  public             boolean default false,
+  file_size_limit    bigint,
+  allowed_mime_types text[]
+);
+create table if not exists storage.objects (
+  id        uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name      text,
+  unique (bucket_id, name)
+);
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
