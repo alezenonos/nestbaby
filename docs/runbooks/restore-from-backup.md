@@ -116,6 +116,20 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
 
 ## Restore drill (every three months)
 
-Restore the latest copy into a scratch database (step 4, against a throwaway Postgres), compare the
-row counts with that night's log, and note the date and result in a task report. An untested backup
-does not count.
+Restore the latest copy into a scratch database, compare the row counts with that night's log, and
+note the date and result in a task report. An untested backup does not count.
+
+`supabase/backup/drill.sh` does it on your own computer, which needs a local Postgres of the
+backend's major version or newer and age 1.3 or newer. Download that night's `.dump.age` and
+`.photo-keys.age` (step 1), copy the `source rows: ...` and `photo keys: N` lines from that night's
+run log, then:
+
+```bash
+SOURCE_ROWS='<the line, without "source rows: ">' SOURCE_PHOTO_KEYS=<N> \
+  supabase/backup/drill.sh nestbaby-<time>.dump.age nestbaby-backup-key.txt nestbaby-<time>.photo-keys.age
+```
+
+It builds a throwaway database from the migrations, loads the copy's data as step 4 does, compares
+every table's count (a table missing from either side fails too), and restores the photo keys,
+checking all N come back. It ends with `DRILL PASSED` or names the tables that
+differ, and deletes the database and the decrypted copy either way. It does not copy photo files.
