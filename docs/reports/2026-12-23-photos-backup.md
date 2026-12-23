@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review and the photo store's access key) |
-| Related | Branch `claude/project-thread-xn3qn6`, PR 99 (server part) |
+| Related | PR 100, branch `claude/project-thread-xn3qn6`, PR 99 (server part) |
 
 ## Task
 
