@@ -1,6 +1,6 @@
 # Delete your NestBaby account
 
-Last updated: 23 December 2026
+Last updated: 24 December 2026
 
 You can delete your NestBaby account and its data in the app, or ask us to do it without the app.
 
@@ -25,14 +25,16 @@ address to check it is you, then delete the account within 30 days of your reque
 | | Another parent is in the family | You are the only parent | You are a guest, or in no family |
 | --- | --- | --- | --- |
 | Your account: name, email address and password | Deleted | Deleted | Deleted |
-| The baby's profile, the log and the memories | Stay with the other parent | Deleted, for your guests too | Stay with the family |
+| The baby's profile, the log, the memories and their photos | Stay with the other parent | Deleted, for your guests too | Stay with the family |
 | Your name next to what you logged | Deleted; it shows "Someone" | Deleted with the log | Deleted; it shows "Someone" |
 
 If you started the family, the other parent takes over managing it.
 
 ## What is kept, and for how long
 
-- **Encrypted backups** still hold the deleted data for up to 40 days. Then they are deleted.
+- **Encrypted backups** still hold the deleted data, photos included, for up to 40 days. Then they are deleted.
+- **Photo files** are encrypted. They leave our photo store in the next nightly clean-up, and the backup in
+  the first one after 40 days.
 - **What you logged in a family that stays** keeps a random reference number in place of your name.
   Write to us if you want particular entries removed as well.
 - **Our providers' system logs** are kept for the providers' own periods.
