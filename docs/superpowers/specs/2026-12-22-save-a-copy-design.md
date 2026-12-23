@@ -50,7 +50,10 @@ It holds what is on this phone. Records hidden by undoing an import are not in i
   bringing the copy in twice adds nothing. The old id cannot be used again: the server never takes back
   the id of a deleted record, and another family may still have it.
 - Family, baby and author are the signed-in parent's, never the file's (C5). As with any import, the
-  records say "Another app": the names in the file must not reach guests.
+  records say "Another app": the names in the file must not reach guests. Changed
+  2026-12-23 (issue 106): when exactly one member of the family has the name in "Logged by", the entry
+  keeps that member's id (never the name) and shows who it was; guests still read "Family". Memories
+  still say "Another app".
 - A breastfeed that was still being timed is left out, so its timer does not start again.
 - Whatever cannot be read, or the server would refuse, is counted in the summary.
 

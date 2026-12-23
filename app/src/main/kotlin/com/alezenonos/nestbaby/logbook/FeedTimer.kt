@@ -130,7 +130,9 @@ fun Logbook.sideBefore(
     seen: Set<String> = setOf(next.id),
 ): Entry.Breastfeed? =
     entries.filterIsInstance<Entry.Breastfeed>().firstOrNull {
-        it.id !in seen && it.ended == next.at && (it.changedBy ?: it.by) == next.by && it.side != next.side
+        // A saved copy does not say who switched, so two sides brought in are joined without it.
+        val switchedByNext = (it.changedBy ?: it.by) == next.by || (it.imported && next.imported)
+        it.id !in seen && it.ended == next.at && switchedByNext && it.side != next.side
     }
 
 /**

@@ -42,6 +42,8 @@ class MemberChangesTest {
 
         override suspend fun inviteStatus(familyId: String) = error("not used")
 
+        override suspend fun inviteFor(familyId: String) = error("not used")
+
         override suspend fun cancelInvite(familyId: String) = error("not used")
 
         override suspend fun removeMember(userId: String) = answer("remove $userId")

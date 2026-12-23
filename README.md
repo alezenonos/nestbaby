@@ -41,7 +41,9 @@ Early development; there is no release yet. The app is a clickable draft: Today,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
 medicine, temperature, vaccines and growth. Once something was measured, a Growth card on Today opens a
 line of each measure by age. Tapping an entry opens it to see who logged it and who last
-changed it, and to edit or delete it. Without backend settings it runs over sample data held in
+changed it, and to edit or delete it. Every form takes the day as well as the time, so an entry can be added
+for an earlier day; an unusually large or small medicine dose is asked about before it is saved, and a
+measurement or vaccine from before the birth is refused. Without backend settings it runs over sample data held in
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
 instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
 creates the baby's profile or joins with an invite code, and the Family tab shows the real parents
@@ -52,8 +54,9 @@ the family, and for a guest who they are. A guest sees Today, Timeline and Famil
 tab, no memory in the + sheet, "Family" instead of other people's names, and Edit and Delete only
 on what they logged. A parent or guest can leave the family, and the owner can remove anyone else;
 what they logged stays. An owner alone in a family with nothing logged can delete it, for example to
-join the family the other parent made for the same baby. Anyone in the family can change
-their own name by tapping it on the Family tab, and delete their account from the bottom of it: the log
+join the family the other parent made for the same baby. A parent can
+correct the baby's name and birth date by tapping the baby on the Family tab. Anyone in the family can change
+their own name by tapping it there, and delete their account from the bottom of it: the log
 stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
 Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
 removed member's phone had not sent, if it happened while they were a member. What a parent

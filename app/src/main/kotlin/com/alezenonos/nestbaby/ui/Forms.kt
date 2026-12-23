@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -263,10 +262,7 @@ internal fun NappyScreen(
             SectionLabel("Colour (optional)")
             OptionalChoices(Colour.entries.map { it to it.label.capitalised() }, colour) { colour = it }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Nappy rash", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Switch(checked = rash, onCheckedChange = { rash = it })
-        }
+        RashRow(rash) { rash = it }
         WhenRow(at, now, onChange = { at = it })
         OutlinedTextField(
             value = note,

@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.logbook
 
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -42,14 +43,33 @@ fun dateText(date: LocalDate): String = date.format(DATE)
 /** A time on the 24-hour clock, "09:05". */
 fun timeText(at: LocalDateTime): String = at.format(TIME)
 
-/** When a form's entry happened: "Today, 14:05", or "17-12-2026, 09:30" on another day. */
-fun whenText(
-    at: LocalDateTime,
+/** A day as a parent says it: "Today", "Yesterday", or its date. */
+fun dayText(
+    day: LocalDate,
     today: LocalDate,
-): String {
-    val day = if (at.toLocalDate() == today) "Today" else dateText(at.toLocalDate())
-    return "$day, ${timeText(at)}"
-}
+): String =
+    when (day) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> dateText(day)
+    }
+
+/** How long ago the [last] feed was, "Last 40 min ago"; its date when it was before yesterday. */
+fun lastFeedText(
+    last: LocalDateTime?,
+    now: LocalDateTime,
+): String =
+    when {
+        last == null -> "None yet"
+        last.toLocalDate() < now.toLocalDate().minusDays(1) -> "Last on ${dateText(last.toLocalDate())}"
+        else -> "Last ${gapText(Duration.between(last, now).toMinutes().coerceAtLeast(0))} ago"
+    }
+
+/** Why [at] cannot be when something happened to the baby [born] then; null when it can. */
+fun beforeBirth(
+    at: LocalDateTime,
+    born: LocalDate,
+): String? = "This is before the birth date, ${dateText(born)}.".takeIf { at.toLocalDate() < born }
 
 /** The baby's age: days in the first week, whole weeks after. */
 fun ageText(
@@ -68,20 +88,3 @@ private fun plural(
     count: Long,
     unit: String,
 ) = if (count == 1L) "1 $unit" else "$count ${unit}s"
-
-private const val HOURS_AHEAD_ALLOWED = 1L
-
-/**
- * [hour]:[minute] on [day], as picked on a form's time picker. A time more than an hour after
- * [now] cannot have happened yet, so it is taken as the day before: at 00:10, "23:50" is last night.
- * [day] is the day the form opened on, not the last time picked, so a correction can come back to it.
- */
-fun timeOnDay(
-    day: LocalDate,
-    hour: Int,
-    minute: Int,
-    now: LocalDateTime,
-): LocalDateTime {
-    val picked = day.atTime(hour, minute)
-    return if (picked.isAfter(now.plusHours(HOURS_AHEAD_ALLOWED))) picked.minusDays(1) else picked
-}

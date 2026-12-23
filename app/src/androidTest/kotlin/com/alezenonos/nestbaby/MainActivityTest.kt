@@ -1,6 +1,8 @@
 package com.alezenonos.nestbaby
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -34,6 +36,35 @@ class MainActivityTest {
         composeRule.onNodeWithText("Nappy · dry").assertIsDisplayed()
     }
 
+    // Issue 106: only the small switch reacted, not the words beside it.
+    @Test
+    fun tappingTheWordsNappyRashTurnsItOn() {
+        composeRule.onNodeWithContentDescription("Log something").performClick()
+        composeRule.onNodeWithText("Nappy").performClick()
+        composeRule
+            .onNodeWithText("Nappy rash")
+            .assertIsOff()
+            .performClick()
+            .assertIsOn()
+    }
+
+    // Issue 104: 25 typed for 2.5 was saved without a word.
+    @Test
+    fun `C3_anUnusualDoseIsAskedAboutAndSavedOnceConfirmed`() {
+        composeRule.onNodeWithContentDescription("Log something").performClick()
+        composeRule.onNodeWithText("Medicine").performClick()
+        composeRule.onNodeWithText("Name").performTextInput("Calpol test")
+        composeRule.onNodeWithText("Amount").performTextInput("25")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("25 ml is a lot. Is that right?").assertIsDisplayed()
+        composeRule.onNodeWithText("Change it").performClick()
+        composeRule.onNodeWithText("Medicine · Calpol test").assertDoesNotExist()
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Yes, save").performClick()
+        composeRule.onNodeWithText("Medicine · Calpol test").assertIsDisplayed()
+        composeRule.onNodeWithText("25 ml").assertIsDisplayed()
+    }
+
     @Test
     fun aHalfFilledMedicineFormSurvivesRotation() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
@@ -57,7 +88,7 @@ class MainActivityTest {
         composeRule.onNodeWithText("2.5 ml").assertIsDisplayed()
         composeRule.onNodeWithText("Logged by You").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").performClick()
-        composeRule.onNodeWithText("Delete this entry? This removes it for both of you.").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete this entry? This removes it for everyone in the family.").assertIsDisplayed()
         composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
         composeRule.onNodeWithText("Medicine · Calpol test").assertDoesNotExist()
     }

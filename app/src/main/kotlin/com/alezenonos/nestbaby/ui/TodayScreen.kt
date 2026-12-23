@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
@@ -33,9 +34,10 @@ import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.askStillFeeding
 import com.alezenonos.nestbaby.logbook.changeableBy
+import com.alezenonos.nestbaby.logbook.dayText
 import com.alezenonos.nestbaby.logbook.feedBegan
-import com.alezenonos.nestbaby.logbook.gapText
 import com.alezenonos.nestbaby.logbook.growth
+import com.alezenonos.nestbaby.logbook.lastFeedText
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
@@ -85,7 +87,11 @@ internal fun TodayScreen(
         item { StatGrid(book, shown.memories.takeUnless { shown.guest }, now) }
         if (book.growth().isNotEmpty()) item { GrowthCard(book, onGrowth) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
-        items(book.entries.take(LATEST_COUNT), key = { it.id }) { EntryRow(it) { onOpen(it) } }
+        items(book.entries.take(LATEST_COUNT), key = { it.id }) { entry ->
+            // Without its day, last night's "23:38" reads like tonight.
+            val day = entry.at.toLocalDate().takeIf { it != now.toLocalDate() }
+            EntryRow(entry, day?.let { dayText(it, now.toLocalDate()) }) { onOpen(entry) }
+        }
     }
 }
 
@@ -99,24 +105,18 @@ private fun StatGrid(
     val todaysMemories = memories?.filter { it.date == now.toLocalDate() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val last =
-                summary.lastFeed
-                    ?.let { "Last ${gapText(Duration.between(it, now).toMinutes())} ago" }
-                    ?: "None yet"
             StatCard(
                 "Feeds",
                 R.drawable.ic_bottle,
                 FeedTint,
                 summary.feeds,
-                "$last\nBottles ${summary.bottleMillilitres} ml",
-            )
+            ) { Detail("${lastFeedText(book.lastFeed(), now)}\nBottles ${summary.bottleMillilitres} ml") }
             StatCard(
                 "Nappies",
                 R.drawable.ic_nappy,
                 NappyTint,
                 summary.nappies,
-                "${summary.wet} wet · ${summary.dirty} dirty",
-            )
+            ) { Detail("${summary.wet} wet · ${summary.dirty} dirty") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val health =
@@ -128,8 +128,7 @@ private fun StatGrid(
                 R.drawable.ic_medicine,
                 HealthTint,
                 summary.health,
-                health?.let { "${it.brief} ${timeText(it.at)}" } ?: "Nothing logged",
-            )
+            ) { Detail(health?.let { "${it.brief} ${timeText(it.at)}" } ?: "Nothing logged") }
             if (todaysMemories == null) {
                 // A guest gets no memories: the space stays so the Health card keeps its width.
                 Spacer(Modifier.weight(1f))
@@ -139,8 +138,7 @@ private fun StatGrid(
                     R.drawable.ic_star,
                     MemoryTint,
                     todaysMemories.size,
-                    todaysMemories.firstOrNull()?.title ?: "None today",
-                )
+                ) { Detail(todaysMemories.firstOrNull()?.title ?: "None today", maxLines = 2) }
             }
         }
     }
@@ -232,7 +230,7 @@ private fun androidx.compose.foundation.layout.RowScope.StatCard(
     @DrawableRes icon: Int,
     tint: Tint,
     count: Int,
-    detail: String,
+    detail: @Composable () -> Unit,
 ) {
     Card(modifier = Modifier.weight(1f)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -241,7 +239,22 @@ private fun androidx.compose.foundation.layout.RowScope.StatCard(
                 Text(label, fontWeight = FontWeight.SemiBold, maxLines = 1, autoSize = fitOnOneLine(14.sp))
             }
             Text(count.toString(), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-            Text(detail, fontSize = 13.sp, color = Muted, lineHeight = 18.sp, minLines = 2)
+            detail()
         }
     }
 }
+
+/** What a [StatCard] says under its count, cut short after [maxLines]. */
+@Composable
+private fun Detail(
+    text: String,
+    maxLines: Int = Int.MAX_VALUE,
+) = Text(
+    text,
+    fontSize = 13.sp,
+    color = Muted,
+    lineHeight = 18.sp,
+    minLines = 2,
+    maxLines = maxLines,
+    overflow = TextOverflow.Ellipsis,
+)

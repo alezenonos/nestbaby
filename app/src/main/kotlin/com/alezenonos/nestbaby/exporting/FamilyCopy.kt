@@ -6,6 +6,7 @@ import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.instantOrNull
+import com.alezenonos.nestbaby.logbook.loggerOf
 import com.alezenonos.nestbaby.logbook.toEntry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -69,7 +70,7 @@ class FamilyCopy(
             shown?.detail.orEmpty(),
             shown?.amount.orEmpty(),
             shown?.note.orEmpty(),
-            writer(row.authorId, row.importId),
+            if (row.importId == null) context.nameOf(row.authorId) else context.loggerOf(row.details),
             baby.name,
             row.timeZone,
             row.id,
@@ -93,7 +94,7 @@ class FamilyCopy(
             row.occurredOn,
             row.title,
             row.note.orEmpty(),
-            writer(row.authorId, row.importId),
+            if (row.importId == null) context.nameOf(row.authorId) else ANOTHER_APP,
             photos.orEmpty().mapNotNull(::name).joinToString(", "),
             baby.name,
             row.id,
@@ -102,11 +103,6 @@ class FamilyCopy(
     }
 
     private fun name(photo: JsonElement): String? = runCatching { photo.jsonPrimitive.contentOrNull }.getOrNull()
-
-    private fun writer(
-        authorId: String,
-        importId: String?,
-    ) = if (importId == null) context.nameOf(authorId) else ANOTHER_APP
 
     private fun readMe(): String {
         val sex = baby.sex?.let { " (${it.label.lowercase()})" }.orEmpty()
@@ -124,14 +120,15 @@ class FamilyCopy(
             |
             |To put the records back into nestbaby, open the Family tab, tap "Bring in your history" and choose
             |the whole .zip file. Records that are still there stay as they are. The app reads the columns from
-            |"$RECORD_ID" on, so a change made in the other columns does not come back with them.
+            |"$RECORD_ID" on, so a change made in the other columns does not come back with them. Only "$LOGGED_BY"
+            |is read as well: an entry comes back under that name while someone in the family has it.
             |
             """.trimMargin().replace("\n", "\r\n")
     }
 
     private companion object {
         val ENTRY_COLUMNS =
-            listOf("Date", "Time", "Kind", "Detail", "Amount", "Note", "Logged by", BABY, TIME_ZONE) +
+            listOf("Date", "Time", "Kind", "Detail", "Amount", "Note", LOGGED_BY, BABY, TIME_ZONE) +
                 listOf(RECORD_ID, RECORD_TYPE, MOMENT, ENDED, DATA)
         val MEMORY_COLUMNS = listOf("Date", "Title", "Note", "Written by", "Photos", BABY, RECORD_ID, DATA)
     }

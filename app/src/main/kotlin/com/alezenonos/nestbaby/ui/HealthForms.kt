@@ -2,8 +2,10 @@ package com.alezenonos.nestbaby.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,18 +14,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.START_TENTHS
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.beforeBirth
+import com.alezenonos.nestbaby.logbook.doseQuestion
 import com.alezenonos.nestbaby.logbook.editedAmount
 import com.alezenonos.nestbaby.logbook.stepTemperature
 import com.alezenonos.nestbaby.logbook.temperatureText
+import com.alezenonos.nestbaby.logbook.vaccineNames
 import java.time.LocalDateTime
 
 /**
  * Logs a dose of medicine: name (names used before offered first), amount and unit, and the time
- * given. The amount is saved exactly as typed. With [initial] it edits that dose.
+ * given. The amount is saved exactly as typed; an unusual one is asked about first, unless it is the one
+ * already logged. With [initial] it edits that dose.
  */
 @Composable
 internal fun MedicineScreen(
@@ -39,16 +46,19 @@ internal fun MedicineScreen(
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
     val amount = editedAmount(typed, initial?.amount)
     val canSave = name.isNotBlank() && amount != null
+    val question = amount?.let { doseQuestion(it, unit, initial) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val save = {
+        if (amount != null) {
+            val dose = initial ?: Entry.Medicine(at, YOU, name, amount, unit)
+            onSave(dose.copy(at = at, name = name.trim(), amount = amount, unit = unit))
+        }
+    }
     FormScreen(
         if (initial == null) "Medicine" else "Edit medicine",
         onBack,
         bottom = {
-            SaveButton(enabled = canSave) {
-                if (amount != null) {
-                    val dose = initial ?: Entry.Medicine(at, YOU, name, amount, unit)
-                    onSave(dose.copy(at = at, name = name.trim(), amount = amount, unit = unit))
-                }
-            }
+            SaveButton(enabled = canSave) { if (question == null) save() else asking = true }
         },
     ) {
         SectionLabel("Medicine")
@@ -67,6 +77,27 @@ internal fun MedicineScreen(
         Choices(DoseUnit.entries.map { it to it.label }, unit) { unit = it }
         WhenRow(at, now, onChange = { at = it })
     }
+    if (asking && question != null) {
+        ConfirmDose(question, onDismiss = { asking = false }) {
+            asking = false
+            save()
+        }
+    }
+}
+
+/** Asks an unusual dose's [question]: a dose that was really given can still be saved. */
+@Composable
+internal fun ConfirmDose(
+    question: String,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(question, fontSize = 16.sp) },
+        confirmButton = { TextButton(onClick = onSave) { Text("Yes, save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Change it") } },
+    )
 }
 
 /** Logs a temperature in °C with a stepper by tenths. With [initial] it edits that reading. */
@@ -95,29 +126,31 @@ internal fun TemperatureScreen(
     }
 }
 
-/** Logs a vaccine by name and the date it was given. With [initial] it edits that vaccine. */
+/**
+ * Logs a vaccine by name (names used in the [shown] log offered first) and when it was given, not before
+ * the birth. With [initial] it edits that vaccine.
+ */
 @Composable
 internal fun VaccineScreen(
     initial: Entry.Vaccine?,
-    now: LocalDateTime,
-    usedNames: List<String>,
+    shown: Shown,
     onBack: () -> Unit,
     onSave: (Entry.Vaccine) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
-    var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
+    var at by rememberSaveable { mutableStateOf(initial?.at ?: shown.now) }
     FormScreen(
         if (initial == null) "Vaccine" else "Edit vaccine",
         onBack,
         bottom = {
-            SaveButton(enabled = name.isNotBlank()) {
+            SaveButton(enabled = name.isNotBlank() && beforeBirth(at, shown.born) == null) {
                 val vaccine = initial ?: Entry.Vaccine(at, YOU, name)
                 onSave(vaccine.copy(at = at, name = name.trim()))
             }
         },
     ) {
         SectionLabel("Vaccine")
-        NameField("Which vaccine", name, usedNames) { name = it }
-        WhenRow(at, now, onChange = { at = it }, pickDate = true)
+        NameField("Which vaccine", name, shown.book.vaccineNames()) { name = it }
+        WhenRow(at, shown.now, onChange = { at = it }, born = shown.born)
     }
 }

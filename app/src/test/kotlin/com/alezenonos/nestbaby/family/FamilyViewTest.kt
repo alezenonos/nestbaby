@@ -143,5 +143,9 @@ class FamilyViewTest {
         val view = familyView("alex", listOf(alex, sam), listOf(child))!!
         assertEquals("Sam", view.nameOf("sam"))
         assertEquals("Someone", view.nameOf("gone"))
+        assertEquals("sam", view.memberNamed("Sam"))
+        assertNull(view.memberNamed("Kim"))
+        val twins = view.copy(members = view.members + view.members.map { it.copy(userId = "other-${it.userId}") })
+        assertNull(twins.memberNamed("Sam"), "two members share the name, so neither can be told")
     }
 }

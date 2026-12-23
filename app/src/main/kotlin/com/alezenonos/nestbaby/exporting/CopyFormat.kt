@@ -7,6 +7,7 @@ internal const val ENTRIES_FILE = "entries.csv"
 internal const val MEMORIES_FILE = "memories.csv"
 internal const val READ_ME_FILE = "read-me.txt"
 
+internal const val LOGGED_BY = "Logged by"
 internal const val BABY = "Baby"
 internal const val RECORD_ID = "Record id"
 internal const val RECORD_TYPE = "Record type"

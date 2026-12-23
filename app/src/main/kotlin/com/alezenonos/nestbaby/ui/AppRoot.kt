@@ -22,6 +22,7 @@ import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
 import com.alezenonos.nestbaby.exporting.CopiedBaby
 import com.alezenonos.nestbaby.family.AccountDeletion
+import com.alezenonos.nestbaby.family.BabyCorrection
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FamilyView
@@ -41,6 +42,7 @@ import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.DeleteAccountDialog
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.exporting.CopyHost
+import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.importing.ImportHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
@@ -146,6 +148,7 @@ private fun Tabs(
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
     var file by rememberSaveable { mutableStateOf<FileScreen?>(null) }
+    var baby by rememberSaveable { mutableStateOf(false) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
     val members = flows.leaving.members
     val changes by members.state.collectAsState()
@@ -170,6 +173,7 @@ private fun Tabs(
                     onImport = { file = FileScreen.IMPORT },
                     onCopy = { file = FileScreen.COPY },
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
+                    onBaby = { baby = true },
                 )
             FamilyTab(it, invites, signOut, summary, open, membership)
         }
@@ -179,6 +183,7 @@ private fun Tabs(
             taps.onEach {
                 reminders = false
                 file = null
+                baby = false
                 flows.logging.parents
                     ?.copies
                     ?.leave()
@@ -190,8 +195,25 @@ private fun Tabs(
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
     }
     val tools = flows.logging.parents
-    if (tools != null && view?.isGuest == false) file?.let { FileHost(it, tools, view) { file = null } }
+    if (tools != null && view?.isGuest == false) {
+        file?.let { FileHost(it, tools, view) { file = null } }
+        if (baby) BabyHost(tools.baby, view) { baby = false }
+    }
     view?.let { JoinedNotice(it, flows.joins) }
+}
+
+/** The dialog that corrects [view]'s baby; closed once saved, when the phone already shows the change. */
+@Composable
+private fun BabyHost(
+    correction: BabyCorrection,
+    view: FamilyView,
+    onDone: () -> Unit,
+) {
+    // As they were when it opened: the other parent's phone may correct them meanwhile.
+    val before by rememberSaveable { mutableStateOf(view.childName to view.birthDate) }
+    BabyDialog(before.first, before.second, correction.today(), onDone) { name, born ->
+        if (correction.save(before, name, born)) onDone()
+    }
 }
 
 /** The screens a parent moves the log in or out as a file on. */
@@ -249,7 +271,7 @@ private fun liveInvite(
     val code = (familyState.step as? FamilyStep.Invite)?.code
     val again = now.takeUnless { invite.heard }
     LaunchedEffect(owned.familyId, owned.members.size, code, again) { flows.invite.check(owned.familyId) }
-    return invite.endsAt?.let { ends -> inviteLine(ends, now) }?.let { line ->
+    return invite.endsAt?.let { ends -> inviteLine(ends, now, invite.forWhom) }?.let { line ->
         LiveInvite(line, invite.message) { flows.invite.cancel(owned.familyId) }
     }
 }

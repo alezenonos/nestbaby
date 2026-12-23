@@ -108,7 +108,7 @@ internal fun BabyProfileScreen(
         Message(status.message)
     }
     if (picking) {
-        DateDialog(born ?: today, today, confirm = "Done", onDismiss = { picking = false }) {
+        DateDialog(born ?: today, LocalDate.MIN..today, confirm = "Done", onDismiss = { picking = false }) {
             born = it
             picking = false
         }
