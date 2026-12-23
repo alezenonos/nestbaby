@@ -26,7 +26,7 @@ data class ImportResult(
     override val babies: Int = 1,
 ) : ImportFile {
     override val baby: String? get() = child?.name
-    override val photos: Int get() = matchPhotos(emptySet()).missing.size
+    override val photos: Int get() = memories.count { it.photo != null }
 
     // The other app's row ids are never this app's record ids, so what is known here changes nothing.
     override fun rows(
@@ -35,22 +35,7 @@ data class ImportResult(
         unsaidMilk: LoggedMilk?,
         known: Set<String>,
     ): ImportedRows = toRows(context, importId, unsaidMilk)
-
-    /**
-     * Compares the photos the imported entries and memories refer to with the file names the parent
-     * saved out of the other app.
-     */
-    fun matchPhotos(available: Set<String>): PhotoMatch {
-        val wanted = (entries.mapNotNull { it.photo } + memories.mapNotNull { it.photo }).toSet()
-        return PhotoMatch(found = wanted intersect available, missing = wanted - available)
-    }
 }
-
-/** Photos referred to by an import, split by whether a file with that name was supplied. */
-data class PhotoMatch(
-    val found: Set<String>,
-    val missing: Set<String>,
-)
 
 /** The baby profile from an export. [sex] is kept as the export wrote it. */
 data class ImportedChild(

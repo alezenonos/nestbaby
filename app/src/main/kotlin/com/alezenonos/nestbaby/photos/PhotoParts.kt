@@ -4,7 +4,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * A photo's record as the phone's database keeps it. [keyId] is the family's key that [lockedKey], the
- * photo's own key, is locked with. The server sets the author and the time again when it saves the record.
+ * photo's own key, is locked with. [sourceName] is the file name it had in another app, if any. The server
+ * sets the author and the time again when it saves the record.
  */
 data class PhotoRow(
     val id: String,
@@ -14,6 +15,7 @@ data class PhotoRow(
     val lockedKey: String,
     val authorId: String,
     val createdAt: String,
+    val sourceName: String? = null,
 )
 
 /** The phone's table of photo records. */

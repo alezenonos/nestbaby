@@ -31,7 +31,8 @@ class MemoryTest {
     }
 
     @Test
-    fun `a title can be 200 characters but not 201`() {
+    fun `a title can be 1 to 200 characters but not 201`() {
+        assertTrue(memory(title = "a").canSave(today))
         assertTrue(memory(title = "a".repeat(200)).canSave(today))
         assertFalse(memory(title = "a".repeat(201)).canSave(today))
     }

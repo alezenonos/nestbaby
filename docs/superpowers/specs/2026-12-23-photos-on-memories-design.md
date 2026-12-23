@@ -124,6 +124,9 @@ File format details, retry timing, wording of small texts, the picker's fallback
 - A removed parent's phone clears its copies when it next connects. A screenshot cannot be taken back.
 - A photo added without signal in the moment before the other parent is removed still uses the old key.
   The server keeps the files from the removed parent all the same.
+- The file store's delivery network keeps a copy of each file a person opened, for that person's sign-in only, until
+  the sign-in token runs out. The app never asks for that copy. Someone who builds the request by hand could still
+  get a file they had already opened, for that long, after it was deleted or they were removed.
 - A deleted photo's file stays in the store until the next night, unreadable to phones, and in the
   backup for 40 days.
 - Photos upload while the app is open. One added without signal waits for the next time it is opened with

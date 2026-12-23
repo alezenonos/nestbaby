@@ -227,7 +227,7 @@ private fun FileHost(
     onBack: () -> Unit,
 ) = FullScreen {
     when (screen) {
-        FileScreen.IMPORT -> ImportHost(tools.imports, view.childName, onBack)
+        FileScreen.IMPORT -> ImportHost(tools.imports, tools.savedPhotos, view.childName, onBack)
         FileScreen.COPY -> CopyHost(tools.copies, CopiedBaby(view.childName, view.birthDate, view.sex), onBack)
     }
 }

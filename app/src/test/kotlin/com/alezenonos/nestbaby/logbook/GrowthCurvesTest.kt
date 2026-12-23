@@ -66,6 +66,7 @@ class GrowthCurvesTest {
     @Test
     fun `a curve is cut at the first point that reaches the end of the chart`() {
         val curve = GrowthCurve(50, listOf(0, 7, 14, 21).map { GrowthPoint(it, 100 + it) })
+        assertEquals(listOf(0), curve.until(0.0).points.map { it.ageDays })
         assertEquals(listOf(0, 7, 14), curve.until(14.0).points.map { it.ageDays })
         assertEquals(listOf(0, 7, 14, 21), curve.until(14.5).points.map { it.ageDays })
         assertEquals(listOf(0, 7, 14, 21), curve.until(900.0).points.map { it.ageDays })

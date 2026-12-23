@@ -1,0 +1,418 @@
+package com.alezenonos.nestbaby.photos
+
+import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.MemoryEdit
+import com.alezenonos.nestbaby.logbook.MemoryRow
+import com.alezenonos.nestbaby.logbook.MemoryTable
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.io.IOException
+
+/** Design (2026-12-23-photos-on-memories-design.md): saved photos attach to imported memories by file name. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SavedPhotosFlowTest {
+    private data class Parent(
+        override val authorId: String = "user-me",
+        override val familyId: String = "fam1",
+        override val childId: String = "child1",
+    ) : LogContext {
+        override fun nameOf(userId: String) = "Someone"
+    }
+
+    private val context = MutableStateFlow<LogContext?>(Parent())
+    private val memories = FakeMemories()
+    private val store = FakeStore()
+
+    private fun CoroutineScope.flow() = SavedPhotosFlow(memories, store, context, this)
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher(), testBody = body)
+
+    private fun file(name: String) = SavedFile(name, "content://$name")
+
+    private fun SavedPhotosFlow.found() = (state.value.step as SavedPhotosStep.Found).match
+
+    private fun SavedPhotosFlow.done() = state.value.step as SavedPhotosStep.Done
+
+    @Test
+    fun `a folder's photos are matched to memories by name, and the missing ones listed by memory`() =
+        test {
+            memories.rows.value =
+                listOf(
+                    memory("m1", "First smile", """["smile.jpg"]"""),
+                    memory("m2", "First word", """["word.jpg"]"""),
+                    memory("m3", "At the beach", null),
+                )
+            val flow = backgroundScope.flow()
+            assertEquals(2, flow.waiting.value)
+            flow.choose(Folder(listOf(file("SMILE.JPG"), file("unrelated.jpg"))))
+            val match = flow.found()
+            assertEquals(listOf(SavedPhoto("m1", "smile.jpg", "content://SMILE.JPG")), match.toAdd)
+            assertEquals(listOf("First word"), match.missing)
+            assertEquals(0, match.alreadyHere)
+            assertEquals(emptyList<SavedPhoto>(), store.added, "nothing is added before the parent agrees")
+        }
+
+    @Test
+    fun `after a tap the photos are added, and the folder chosen again has nothing new`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "First smile", """["a.jpg","b.jpg"]"""), memory("m2", "Word", """["c.jpg"]"""))
+            val flow = backgroundScope.flow()
+            val folder = listOf(file("a.jpg"), file("b.jpg"), file("c.jpg"))
+            flow.choose(Folder(folder))
+            flow.add()
+            assertEquals(SavedPhotosStep.Done(added = 3, failed = 0), flow.state.value.step)
+            val added = store.added.map { it.memoryId to it.name }
+            assertEquals(listOf("m1" to "a.jpg", "m1" to "b.jpg", "m2" to "c.jpg"), added)
+            assertEquals(0, flow.waiting.value)
+
+            flow.forget()
+            assertEquals(SavedPhotosState(), flow.state.value)
+            flow.choose(Folder(folder))
+            assertEquals(SavedMatch(emptyList(), emptyList(), alreadyHere = 3, noRoom = 0), flow.found())
+            assertEquals(3, flow.found().alreadyHere)
+        }
+
+    @Test
+    fun `a memory never gets more than five photos`() =
+        test {
+            store.photos.value = mapOf("m1" to List(4) { Photo("p$it", "m1") })
+            memories.rows.value = listOf(memory("m1", "Party", """["a.jpg","b.jpg"]"""))
+            val flow = backgroundScope.flow()
+            assertEquals(1, flow.waiting.value)
+            flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"))))
+            assertEquals(listOf("a.jpg"), flow.found().toAdd.map { it.name })
+            assertEquals(1, flow.found().noRoom)
+        }
+
+    @Test
+    fun `a photo that is not in the folder does not take the place of one that is`() =
+        test {
+            store.photos.value = mapOf("m1" to List(4) { Photo("p$it", "m1") })
+            memories.rows.value = listOf(memory("m1", "Party", """["a.jpg","b.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("b.jpg"))))
+            assertEquals(listOf("b.jpg"), flow.found().toAdd.map { it.name })
+            assertEquals(emptyList<String>(), flow.found().missing, "it would not fit any more")
+            assertEquals(1, flow.found().noRoom)
+        }
+
+    @Test
+    fun `a photo the other parent added meanwhile is not added twice`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "Smile", """["a.jpg"]"""), memory("m2", "Word", """["b.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"))))
+            store.photos.value = mapOf("m1" to listOf(Photo("theirs", "m1", sourceName = "a.jpg")))
+            flow.add()
+            assertEquals(listOf("b.jpg"), store.added.map { it.name })
+            assertEquals(SavedPhotosStep.Done(added = 1, failed = 0), flow.state.value.step)
+        }
+
+    @Test
+    fun `a file that is not a picture is counted, and the others are added`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "Smile", """["broken.jpg"]"""), memory("m2", "Word", """["b.jpg"]"""))
+            store.answers["broken.jpg"] = NOT_ADDED
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("broken.jpg"), file("b.jpg"))))
+            flow.add()
+            assertEquals(1 to 1, flow.done().added to flow.done().failed)
+        }
+
+    @Test
+    fun `without the family's key it stops at once and says so, and can be tried again`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "Smile", """["a.jpg"]"""), memory("m2", "Word", """["b.jpg"]"""))
+            store.answers["a.jpg"] = NO_KEY_YET
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"))))
+            flow.add()
+            assertEquals(NO_KEY_YET, flow.state.value.message)
+            assertEquals(2, flow.found().toAdd.size)
+            store.answers.clear()
+            flow.add()
+            assertEquals(SavedPhotosState(SavedPhotosStep.Done(added = 2, failed = 0)), flow.state.value)
+        }
+
+    @Test
+    fun `the button is gone from the tap itself, before the first photo is begun`() =
+        runTest {
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"))))
+            runCurrent()
+            flow.add()
+            assertEquals(SavedPhotosStep.Adding(now = 1, of = 1), flow.state.value.step)
+            assertEquals(emptyList<SavedPhoto>(), store.added)
+        }
+
+    @Test
+    fun `progress counts the photo being added`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "Smile", """["a.jpg"]"""), memory("m2", "Word", """["b.jpg"]"""))
+            val gate = CompletableDeferred<Unit>()
+            store.before = { if (it.name == "b.jpg") gate.await() }
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"))))
+            flow.add()
+            assertEquals(SavedPhotosStep.Adding(now = 2, of = 2), flow.state.value.step)
+            gate.complete(Unit)
+            assertEquals(SavedPhotosStep.Done(added = 2, failed = 0), flow.state.value.step)
+        }
+
+    @Test
+    fun `signing out while photos are added stops the rest and shows nothing`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "Smile", """["a.jpg"]"""), memory("m2", "Word", """["b.jpg"]"""))
+            val gate = CompletableDeferred<Unit>()
+            store.before = { gate.await() }
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"))))
+            flow.add()
+            flow.forget()
+            gate.complete(Unit)
+            assertEquals(listOf("a.jpg"), store.added.map { it.name })
+            assertEquals(SavedPhotosState(), flow.state.value)
+        }
+
+    @Test
+    fun `another family's phone gets none of the rest`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "Smile", """["a.jpg"]"""), memory("m2", "Word", """["b.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"))))
+            store.before = {
+                context.value = Parent(familyId = "fam2")
+                yield()
+            }
+            flow.add()
+            assertEquals(listOf("a.jpg"), store.added.map { it.name })
+            assertEquals(SavedPhotosState(), flow.state.value)
+        }
+
+    @Test
+    fun `a folder that cannot be opened says so`() =
+        test {
+            val flow = backgroundScope.flow()
+            flow.choose(Folder { throw IOException("gone") })
+            assertEquals(SavedPhotosState(message = FOLDER_UNREADABLE), flow.state.value)
+        }
+
+    @Test
+    fun `leaving while the folder is read shows nothing afterwards`() =
+        test {
+            val gate = CompletableDeferred<Unit>()
+            val flow = backgroundScope.flow()
+            val folder =
+                Folder {
+                    gate.await()
+                    emptyList()
+                }
+            flow.choose(folder)
+            assertEquals(SavedPhotosStep.Looking, flow.state.value.step)
+            flow.forget()
+            gate.complete(Unit)
+            assertEquals(SavedPhotosState(), flow.state.value)
+        }
+
+    @Test
+    fun `a second tap on the button adds nothing twice`() =
+        test {
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            val gate = CompletableDeferred<Unit>()
+            store.before = { gate.await() }
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"))))
+            flow.add()
+            flow.add()
+            gate.complete(Unit)
+            assertEquals(1, store.added.size)
+        }
+
+    @Test
+    fun `what a folder has for one family is not shown to, or added for, another`() =
+        test {
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"))))
+            context.value = Parent(familyId = "fam2")
+            assertEquals(SavedPhotosState(), flow.state.value)
+            flow.add()
+            assertEquals(emptyList<SavedPhoto>(), store.added)
+        }
+
+    @Test
+    fun `memories that arrive while the folder is read are matched too`() =
+        test {
+            context.value = null
+            val gate = CompletableDeferred<Unit>()
+            val flow = backgroundScope.flow()
+            val folder =
+                Folder {
+                    gate.await()
+                    listOf(file("a.jpg"))
+                }
+            flow.choose(folder)
+            gate.complete(Unit)
+            assertEquals(SavedPhotosStep.Looking, flow.state.value.step, "the family is not known yet")
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            context.value = Parent()
+            assertEquals(1, flow.found().toAdd.size)
+        }
+
+    @Test
+    fun `a photo whose memory was deleted meanwhile is not counted as added`() =
+        test {
+            memories.rows.value =
+                listOf(
+                    memory("m1", "Smile", """["a.jpg"]"""),
+                    memory("m2", "Word", """["b.jpg"]"""),
+                    memory("m3", "Walk", """["c.jpg"]"""),
+                )
+            store.answers["b.jpg"] = MEMORY_GONE
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"), file("c.jpg"))))
+            memories.rows.value = memories.rows.value.filterNot { it.id == "m1" }
+            flow.add()
+            assertEquals(listOf("c.jpg"), store.added.map { it.name })
+            assertEquals(SavedPhotosStep.Done(added = 1, failed = 0), flow.state.value.step)
+        }
+
+    @Test
+    fun `a memory that filled up meanwhile is left as it is, and that is said`() =
+        test {
+            memories.rows.value = listOf(memory("m1", "Party", """["a.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a.jpg"))))
+            store.photos.value = mapOf("m1" to List(5) { Photo("p$it", "m1") })
+            flow.add()
+            assertEquals(emptyList<SavedPhoto>(), store.added)
+            assertEquals(0 to 1, flow.done().added to flow.done().noRoom)
+            assertEquals(0, flow.done().failed)
+        }
+
+    @Test
+    fun `the folder is given back once it is no longer needed`() =
+        test {
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            val flow = backgroundScope.flow()
+            val first = Folder(listOf(file("a.jpg")))
+            val second = Folder(listOf(file("a.jpg")))
+            flow.choose(first)
+            assertEquals(0, first.closed)
+            flow.choose(second)
+            assertEquals(1, first.closed)
+            flow.add()
+            assertEquals(1, second.closed)
+            val third = Folder(emptyList())
+            flow.choose(third)
+            flow.forget()
+            assertEquals(1, third.closed)
+            val broken = Folder { throw IOException("gone") }
+            flow.choose(broken)
+            assertEquals(1, broken.closed)
+        }
+
+    @Test
+    fun `names that cannot be read, and nobody signed in, ask for nothing`() =
+        test {
+            memories.rows.value = listOf(memory("m1", "Smile", "not a list"), memory("m2", "Word", "[1,null]"))
+            val flow = backgroundScope.flow()
+            assertEquals(0, flow.waiting.value)
+            context.value = null
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            assertEquals(0, flow.waiting.value)
+            flow.add()
+            assertEquals(SavedPhotosState(), flow.state.value)
+        }
+
+    @Test
+    fun `the texts count in plain words`() {
+        assertEquals("1 photo", photosText(1))
+        assertEquals("12 photos", photosText(12))
+        assertEquals("1 photo added", addedText(SavedPhotosStep.Done(added = 1, failed = 0)))
+        assertEquals("No photos added", addedText(SavedPhotosStep.Done(added = 0, failed = 2)))
+    }
+
+    private fun memory(
+        id: String,
+        title: String,
+        names: String?,
+    ) = MemoryRow(id, "fam1", "child1", title, "2026-12-01", null, "user-me", photoNames = names)
+}
+
+private class Folder(
+    private val list: suspend () -> List<SavedFile>,
+) : PhotoFolder {
+    constructor(files: List<SavedFile>) : this({ files })
+
+    var closed = 0
+
+    override suspend fun files() = list()
+
+    override fun close() {
+        closed++
+    }
+}
+
+private class FakeMemories : MemoryTable {
+    val rows = MutableStateFlow(emptyList<MemoryRow>())
+
+    override fun rows(
+        familyId: String,
+        childId: String,
+    ) = rows.map { all -> all.filter { it.familyId == familyId && it.childId == childId } }
+
+    override suspend fun insert(row: MemoryRow) = error("not used")
+
+    override suspend fun update(edit: MemoryEdit) = error("not used")
+
+    override suspend fun delete(id: String) = error("not used")
+}
+
+private class FakeStore : PhotoStore {
+    override val photos = MutableStateFlow(emptyMap<String, List<Photo>>())
+    val added = mutableListOf<SavedPhoto>()
+    val answers = mutableMapOf<String, String>()
+    var before: suspend (SavedPhoto) -> Unit = {}
+
+    override suspend fun addSaved(photo: SavedPhoto): String? {
+        before(photo)
+        answers[photo.name]?.let { return it }
+        added += photo
+        val shown = Photo("new-${photo.name}", photo.memoryId, sourceName = photo.name)
+        photos.value += photo.memoryId to photos.value[photo.memoryId].orEmpty() + shown
+        return null
+    }
+
+    override fun add(
+        memoryId: String,
+        picked: List<String>,
+    ) = error("not used")
+
+    override fun remove(ids: Set<String>) = error("not used")
+
+    override suspend fun picture(
+        id: String,
+        size: PhotoSize,
+    ) = null
+
+    override suspend fun preview(picked: String) = null
+}

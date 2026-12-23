@@ -19,7 +19,6 @@ import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MEMORY_NOTE_LIMIT
 import com.alezenonos.nestbaby.logbook.MEMORY_TITLE_LIMIT
 import com.alezenonos.nestbaby.logbook.MemoryRow
-import com.alezenonos.nestbaby.logbook.importedExtras
 import com.alezenonos.nestbaby.logbook.instantOrNull
 import com.alezenonos.nestbaby.logbook.optional
 import com.alezenonos.nestbaby.logbook.text
@@ -56,9 +55,7 @@ internal class SavedCopy(
     override val babies = 1
 
     override val photos: Int
-        get() =
-            entries.count { "photo" in importedExtras(it[DATA].orEmpty()) } +
-                memories.sumOf { row -> photoNames(json(row)).orEmpty().size }
+        get() = memories.sumOf { row -> photoNames(json(row)).orEmpty().size }
 
     override fun rows(
         context: LogContext,

@@ -36,6 +36,10 @@ import com.alezenonos.nestbaby.importing.readImportFile
 import com.alezenonos.nestbaby.importing.recordsText
 import com.alezenonos.nestbaby.importing.saveLabel
 import com.alezenonos.nestbaby.logbook.Milk
+import com.alezenonos.nestbaby.photos.PhoneFolder
+import com.alezenonos.nestbaby.photos.SavedPhotosFlow
+import com.alezenonos.nestbaby.photos.SavedPhotosState
+import com.alezenonos.nestbaby.photos.SavedPhotosStep
 import com.alezenonos.nestbaby.ui.Card
 import com.alezenonos.nestbaby.ui.Choices
 import com.alezenonos.nestbaby.ui.FormScreen
@@ -51,20 +55,35 @@ import java.time.ZoneId
 // Some file apps give an exported CSV no type of its own, so every file is offered and the reader decides.
 private val ANY_FILE = arrayOf("*/*")
 
-/** Bringing in history over [flow], into the log of the baby called [baby]. */
+/** Bringing in history over [flow], and its saved photos over [saved], into the log of the baby called [baby]. */
 @Composable
 internal fun ImportHost(
     flow: ImportFlow,
+    saved: SavedPhotosFlow?,
     baby: String,
     onBack: () -> Unit,
 ) {
     val state by flow.state.collectAsState()
     val imports by flow.imports.collectAsState()
     val resolver = LocalContext.current.contentResolver
+    val app = LocalContext.current.applicationContext
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { flow.read { resolver.read(it) } }
         }
+    val folder =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            uri?.let { saved?.choose(PhoneFolder(app.contentResolver, it)) }
+        }
+    val photos = saved?.state?.collectAsState()?.value ?: SavedPhotosState()
+    val waiting = saved?.waiting?.collectAsState()?.value ?: 0
+    if (saved != null && photos.step != SavedPhotosStep.Idle) {
+        // Photos being added go on whatever the parent does.
+        val leave = { if (photos.step is SavedPhotosStep.Adding) onBack() else saved.forget() }
+        BackHandler(onBack = leave)
+        SavedPhotosScreen(photos, SavedPhotosActions(leave, { folder.launch(null) }, saved::add))
+        return
+    }
     // From the summary, back is to choosing a file; saving goes on whatever the parent does.
     val back = {
         val inSummary = state.step is ImportStep.Summary
@@ -79,6 +98,7 @@ internal fun ImportHost(
             onMilk = flow::answer,
             onSave = flow::save,
             onUndo = { if (it.undoneAt == null) flow.undo(it.id) else flow.bringBack(it.id) },
+            photos = PhotosOffer(waiting, photos.message) { folder.launch(null) },
         )
     ImportScreen(state, imports, baby, actions)
 }
@@ -91,13 +111,17 @@ private suspend fun ContentResolver.read(
         openInputStream(uri)?.use(::readImportFile) ?: throw IOException("No file at the picked place")
     }
 
-/** What the import screen's buttons do; [onUndo] undoes an import, or brings an undone one back. */
+/**
+ * What the import screen's buttons do; [onUndo] undoes an import, or brings an undone one back, and [photos]
+ * offers to add saved photos.
+ */
 internal class ImportActions(
     val onBack: () -> Unit = {},
     val onChoose: () -> Unit = {},
     val onMilk: (Milk) -> Unit = {},
     val onSave: () -> Unit = {},
     val onUndo: (ImportBatch) -> Unit = {},
+    val photos: PhotosOffer? = null,
 )
 
 /** The import screen at [state]'s step, over the family's earlier [imports]. */
@@ -113,7 +137,10 @@ internal fun ImportScreen(
     FormScreen("Bring in your history", actions.onBack, bottom = { Bottom(step, actions) }) {
         state.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
         when (step) {
-            ImportStep.Choose -> Choose(imports, zone, actions.onUndo)
+            ImportStep.Choose -> {
+                Choose(imports, zone, actions.onUndo)
+                actions.photos?.let { SavedPhotosOffer(it) }
+            }
             ImportStep.Reading -> Working("Reading the file…")
             ImportStep.Saving -> Working("Saving on this phone…")
             is ImportStep.Summary -> Summary(step.summary, baby, actions.onMilk)
@@ -210,7 +237,10 @@ private fun Summary(
     if (summary.leftOut.isNotEmpty()) Counts("Left out", summary.leftOut)
     if (summary.photos > 0) {
         val photos = if (summary.photos == 1) "1 photo is" else "${summary.photos} photos are"
-        Quiet("$photos named in the file. The pictures are not in it; their names are kept so they can be added later.")
+        Quiet(
+            "$photos named in the file. The pictures are not in it. Once this is saved, open this screen again to " +
+                "add them.",
+        )
     }
 }
 

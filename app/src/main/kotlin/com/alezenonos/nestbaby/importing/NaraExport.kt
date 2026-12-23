@@ -10,7 +10,7 @@ import java.time.ZoneId
  *
  * Each row becomes an entry, a memory, the baby profile, a row set aside for a later feature, or a
  * skipped row with its reason; one unreadable row never stops the rest. Photos are referred to by file
- * name only, as the export holds no image data (see [ImportResult.matchPhotos]).
+ * name only, as the export holds no image data.
  *
  * @throws IllegalArgumentException if [csv] is not this export.
  */

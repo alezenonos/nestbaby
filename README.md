@@ -31,8 +31,7 @@ The first release covers, in priority order:
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Photos saved from another app cannot be attached to imported memories yet, and "Save a copy" leaves photos
-out. A release with photos waits for the privacy policy to cover them. The full scope, including what nestbaby will not do, is in
+"Save a copy" leaves photos out for now. A release with photos waits for the privacy policy to cover them. The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
 
@@ -83,8 +82,9 @@ Underneath the screens:
   are new, already here or left out and why, and confirms. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
-  file in again, shows them again. Records say "Another app" instead of a name. Sleep and the
-  photos themselves are not brought in yet; photo names are kept.
+  file in again, shows them again. Records say "Another app" instead of a name. Sleep
+  is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
+  the photos in, and each goes to the memory that names it. Photos already here are skipped.
 - Photos (`photos/`): the phone draws a picked picture again in two sizes, which drops the place it was
   taken, encrypts both and keeps them on the phone and in the file store. The family's key comes from the
   server, so whoever runs the server could open them. Files upload while the app is open.

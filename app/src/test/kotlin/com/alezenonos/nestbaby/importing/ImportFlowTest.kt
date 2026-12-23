@@ -116,7 +116,7 @@ class ImportFlowTest {
             assertEquals(3, summary.fresh)
             assertEquals(0, summary.alreadyHere)
             assertEquals(listOf("sleep, not brought in yet" to 1), summary.leftOut)
-            assertEquals(2, summary.photos)
+            assertEquals(1, summary.photos, "the vaccine's photo is not brought in")
             assertTrue(summary.canSave)
             assertEquals(0, table.entries.size, "nothing is saved before the parent says so")
         }

@@ -3,7 +3,6 @@ package com.alezenonos.nestbaby.photos
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -56,6 +55,7 @@ class PhotoFilesTest {
         one.saveKeys(some)
         val before = one.turn
         one.clear()
+        assertTrue(one.turn > before, "it goes up when everything is cleared")
         assertEquals(emptyList<File>(), folder.walk().filter { it.isFile }.toList())
         assertFalse(one.save("p1", PhotoSize.SMALL, some, before))
         assertFalse(one.saveKeys(some, before))
@@ -85,7 +85,7 @@ class PhotoFilesTest {
             )
         steps.forEach { step ->
             step()
-            assertNotEquals(seen.last(), one.changes.value)
+            assertTrue(one.changes.value > seen.last(), "it goes up with every change")
             seen += one.changes.value
         }
         // Nothing to remove: nothing to say.

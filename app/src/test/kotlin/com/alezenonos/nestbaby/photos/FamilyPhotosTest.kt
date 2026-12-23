@@ -123,12 +123,42 @@ class FamilyPhotosTest {
         }
 
     @Test
+    fun `a saved photo keeps its name in the other app, and says when it cannot be added`() =
+        test {
+            val photos = backgroundScope.photos()
+            var during = -1
+            pictures.meanwhile = { during = runBlocking { photos.waitingCount() } }
+            assertNull(photos.addSaved(SavedPhoto("m1", "smile.jpg", "beach")))
+            assertEquals(1, during, "leaving meanwhile would lose it")
+            assertEquals(
+                "smile.jpg",
+                table.stored.value
+                    .single()
+                    .sourceName,
+            )
+            assertEquals(
+                "smile.jpg",
+                photos.photos.value["m1"]!!
+                    .single()
+                    .sourceName,
+            )
+            assertEquals(NOT_ADDED, photos.addSaved(SavedPhoto("m1", "b.jpg", "broken")))
+            table.memoryComes = false
+            assertEquals(MEMORY_GONE, photos.addSaved(SavedPhoto("m2", "c.jpg", "beach")))
+            context.value = null
+            assertEquals(NOT_ADDED, photos.addSaved(SavedPhoto("m1", "c.jpg", "beach")))
+            assertEquals(1, table.stored.value.size)
+            assertEquals(0, photos.waitingCount())
+        }
+
+    @Test
     fun `a photo whose file has not arrived is a placeholder, and is asked for again`() =
         test {
             server.known = listOf(server.key)
             table.stored.value = listOf(row("p1"))
             val photos = backgroundScope.photos()
             assertEquals(listOf(Photo("p1", "m1", here = false)), photos.photos.value["m1"])
+            assertEquals(listOf(false), photos.photos.value["m1"]!!.map { it.here })
             assertNull(photos.picture("p1", PhotoSize.SMALL))
             assertNull(photos.picture("p1", PhotoSize.FULL))
             assertNull(photos.picture("no such photo", PhotoSize.SMALL))
@@ -175,6 +205,16 @@ class FamilyPhotosTest {
             assertEquals(0, photos.waitingCount())
             table.unsent.remove(table.unsent.first())
             assertEquals(1, photos.waitingCount())
+        }
+
+    @Test
+    fun `a phone that has the family's key adds a photo without asking the server`() =
+        test {
+            val photos = backgroundScope.photos()
+            val before = server.tries
+            photos.add("m1", listOf("beach"))
+            assertEquals(1, table.stored.value.size)
+            assertEquals(before, server.tries)
         }
 
     @Test
@@ -261,9 +301,12 @@ class FamilyPhotosTest {
             val files = phone()
             table.memoryComes = false
             val photos = backgroundScope.photos(files)
+            val said = mutableListOf<String>()
+            backgroundScope.launch { photos.problems.collect { said += it } }
             photos.add("m1", listOf("beach"))
             assertEquals(emptyList<PhotoRow>(), table.stored.value)
             assertEquals(emptySet<String>(), files.here())
+            assertEquals(emptyList<String>(), said)
         }
 
     @Test

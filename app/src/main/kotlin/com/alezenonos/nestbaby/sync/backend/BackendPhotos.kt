@@ -18,6 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.IOException
 import java.util.Base64
+import java.util.UUID
 
 /** [PhotoServer] over the backend's file store and its key function. */
 class BackendPhotos(
@@ -51,7 +52,10 @@ class BackendPhotos(
             true
         }
 
-    override suspend fun download(path: String): ByteArray? = attempt({ null }) { bucket.downloadAuthenticated(path) }
+    // The delivery network keeps a copy per sign-in and hands it out without asking the access rules, so a photo
+    // deleted since would still come back. A new address each time makes it ask.
+    override suspend fun download(path: String): ByteArray? =
+        attempt({ null }) { bucket.downloadAuthenticated(path) { cacheNonce = UUID.randomUUID().toString() } }
 
     private suspend fun <T> attempt(
         refused: (FileAnswer) -> T,
