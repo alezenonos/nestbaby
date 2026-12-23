@@ -30,6 +30,9 @@ const val NO_KEY_YET = "Connect to the internet once to add your first photo, th
 /** What the parent reads when a picked picture could not be read. */
 const val NOT_ADDED = "A photo couldn't be added. Try picking it again."
 
+/** A photo's memory was never saved, or is deleted. Not said to a parent who just wrote the memory. */
+const val MEMORY_GONE = "The photo's memory is no longer here."
+
 /**
  * The family's photos on this phone: adds and removes them at once, with or without signal, and brings the
  * files in step with the store in the background. A file is uploaded once the server has the photo's record.
@@ -101,7 +104,7 @@ class FamilyPhotos(
                     val photo = SavedPhoto(memoryId, null, address)
                     attempt(NOT_ADDED) { addOne(family, photo) }.also { adding.decrementAndGet() }
                 }
-            problems.firstOrNull()?.let(said::trySend)
+            problems.firstOrNull { it != MEMORY_GONE }?.let(said::trySend)
         }
     }
 
@@ -146,7 +149,7 @@ class FamilyPhotos(
         return when {
             familyKey == null -> NO_KEY_YET
             picture == null -> NOT_ADDED
-            !table.awaitMemory(photo.memoryId) -> null
+            !table.awaitMemory(photo.memoryId) -> MEMORY_GONE
             save(Adding(family, photo, familyKey, began), picture) -> null
             // Signed out meanwhile: nobody to tell.
             else -> NOT_ADDED.takeIf { began == files.turn }

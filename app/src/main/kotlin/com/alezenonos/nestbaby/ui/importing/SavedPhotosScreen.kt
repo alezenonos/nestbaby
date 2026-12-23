@@ -1,8 +1,5 @@
 package com.alezenonos.nestbaby.ui.importing
 
-import android.content.ContentResolver
-import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.alezenonos.nestbaby.photos.SavedFile
+import com.alezenonos.nestbaby.photos.PHOTO_LIMIT
 import com.alezenonos.nestbaby.photos.SavedMatch
 import com.alezenonos.nestbaby.photos.SavedPhotosState
 import com.alezenonos.nestbaby.photos.SavedPhotosStep
@@ -24,31 +21,6 @@ import com.alezenonos.nestbaby.ui.Card
 import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.SectionLabel
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.IOException
-
-/** The files in the folder at [tree], as the phone's folder picker gave it; not those in folders inside it. */
-internal suspend fun ContentResolver.filesIn(
-    tree: Uri,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
-): List<SavedFile> =
-    withContext(dispatcher) {
-        val folder = DocumentsContract.getTreeDocumentId(tree)
-        val columns =
-            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
-        val cursor = query(children, columns, null, null, null) ?: throw IOException("No folder at the picked place")
-        cursor.use {
-            buildList {
-                while (it.moveToNext()) {
-                    val address = DocumentsContract.buildDocumentUriUsingTree(tree, it.getString(0))
-                    if (!it.isNull(1)) add(SavedFile(it.getString(1), address.toString()))
-                }
-            }
-        }
-    }
 
 /** The [waiting] photos the memories name, to add from a folder; [message] says why the last folder did not work. */
 internal class PhotosOffer(
@@ -121,7 +93,7 @@ private fun Found(match: SavedMatch) {
     Title(if (found == 0) "Nothing new in this folder" else "${photosText(found)} found")
     if (found > 0) Quiet("Each goes to the memory it belongs to. The place it was taken is left out.")
     if (match.alreadyHere > 0) Quiet("${photosText(match.alreadyHere)} already here.")
-    if (match.noRoom > 0) Quiet("${photosText(match.noRoom)} left out: a memory holds up to five.")
+    if (match.noRoom > 0) Quiet(noRoomText(match.noRoom))
     if (match.missing.isEmpty()) return
     SectionLabel("Not in this folder")
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -132,10 +104,13 @@ private fun Found(match: SavedMatch) {
     Quiet("These memories name a photo the folder doesn't have. You can add them later.")
 }
 
+private fun noRoomText(count: Int) = "${photosText(count)} left out: a memory holds up to $PHOTO_LIMIT."
+
 @Composable
 private fun Added(done: SavedPhotosStep.Done) {
     Title(addedText(done))
     if (done.failed > 0) Quiet("${photosText(done.failed)} left out: the file couldn't be read as a picture.")
+    if (done.noRoom > 0) Quiet(noRoomText(done.noRoom))
     if (done.added == 0) return
     Text(
         "You can see them in Memories now. They are sent to the other parent's phone while the app is open and " +

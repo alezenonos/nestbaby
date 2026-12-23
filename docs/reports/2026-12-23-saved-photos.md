@@ -33,10 +33,11 @@ had in the other app (`source_name`). Nothing used either.
 
 ## What was done
 
-- `photos/SavedPhotos.kt`: matching and adding, one photo at a time.
+- `photos/SavedPhotos.kt`: matching and adding, one photo at a time. `photos/PhoneFolder.kt`: reading the folder.
 - `FamilyPhotos.addSaved`, and `source_name` on the photo's record on the phone.
 - `ui/importing/SavedPhotosScreen.kt`: the offer on the import screen, what was found, progress and result.
-- The import summary says how to add the photos afterwards.
+- The import summary says how to add the photos afterwards, and counts only photos of memories: those on nappies
+  and vaccines are not brought in. `matchPhotos`, which only that count used, is gone.
 - The two-phone photo test adds its photo this way, so it also checks that the name reaches the other phone.
 
 ## Verification / evidence
@@ -47,16 +48,29 @@ had in the other app (`source_name`). Nothing used either.
 | Choosing the folder again adds nothing twice, also when the other parent added a photo meanwhile | same | skipped | as expected | ISOLATED | PASS |
 | Signing out or changing family stops the rest | same | none added after it | as expected | ISOLATED | PASS |
 | The screens look as designed | five new screenshot tests, looked at one by one | the design's list | as expected | ISOLATED | PASS |
-| The files in a folder are read through the phone's folder contract | `PhotoFolderTest` on an emulator | each named file, with an address | not run in this container | INTEGRATED | NOT_ASSESSED |
+| The files in a folder are read through the phone's folder contract | `PhoneFolderTest` on an emulator | each named file, with an address | not run in this container | INTEGRATED | NOT_ASSESSED |
 | The name reaches the other phone | `C1_aPhotoAddedOnOnePhoneOpensOnTheOther` | the same name | not run in this container | DEPLOYED | NOT_ASSESSED |
 | A folder of photos really saved from the other app | by hand on a phone | each photo on its memory | not run | DEPLOYED | NOT_ASSESSED |
+
+## Review
+
+The review before the pull request found eight points, all fixed. The last has no unit test.
+
+- A quick second tap on "Add" could add every photo twice.
+- What a folder had for one family could be shown to the next one on the same phone.
+- Memories arriving while the folder was read were missed.
+- A photo whose memory was deleted meanwhile counted as added.
+- A memory could get a sixth photo when it filled up meanwhile.
+- Signing out at the wrong moment could leave the progress screen up for good.
+- The summary promised to add photos of nappies, which are not brought in.
+- Closing the app's screen ended its access to the folder, so the remaining photos failed.
 
 ## Outstanding / next steps
 
 - Try it once on a real phone with the family's own saved photos.
 - Two parents adding the same folder at the same moment, before their phones sync, can leave doubles.
 - A photo a parent removed comes back if the folder is chosen again.
-- Photos on nappies are not brought in (the design leaves them out for now).
+- Photos on nappies and other entries are not brought in (the design leaves them out for now).
 - If the phone closes the app while photos are being added, choose the folder again: the rest are added.
 - Part 5: the policy pages and their version, and photos in "Save a copy", before a release with photos.
 

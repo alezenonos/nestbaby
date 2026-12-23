@@ -13,8 +13,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -63,6 +66,7 @@ sealed interface SavedPhotosStep {
     data class Done(
         val added: Int,
         val failed: Int,
+        val noRoom: Int = 0,
     ) : SavedPhotosStep
 }
 
@@ -71,6 +75,15 @@ data class SavedPhotosState(
     val step: SavedPhotosStep = SavedPhotosStep.Idle,
     val message: String? = null,
 )
+
+/** The folder the parent chose. */
+interface PhotoFolder {
+    /** The files in it; throws when it cannot be read. */
+    suspend fun files(): List<SavedFile>
+
+    /** Gives up the app's access to it. */
+    fun close()
+}
 
 /**
  * Attaches a folder of photos saved from another app to the memories brought in from it, by file name. Lives as
@@ -86,69 +99,160 @@ class SavedPhotosFlow(
     private val steps = MutableStateFlow(SavedPhotosState())
     val state: StateFlow<SavedPhotosState> = steps.asStateFlow()
 
+    private class Memories(
+        val family: LogContext,
+        val rows: List<MemoryRow>,
+    )
+
     private val current: StateFlow<LogContext?> = context.stateIn(scope, SharingStarted.Eagerly, null)
-    private val rows: StateFlow<List<MemoryRow>> =
+
+    // Null until the family and its memories are known.
+    private val known: StateFlow<Memories?> =
         current
-            .flatMapLatest { it?.let { of -> memories.rows(of.familyId, of.childId) } ?: flowOf(emptyList()) }
-            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+            .flatMapLatest { family ->
+                if (family == null) {
+                    flowOf(null)
+                } else {
+                    memories.rows(family.familyId, family.childId).map { rows -> Memories(family, rows) }
+                }
+            }.stateIn(scope, SharingStarted.Eagerly, null)
 
     /** How many photos the memories name that are not here yet and still fit. */
     val waiting: StateFlow<Int> =
-        combine(rows, store.photos) { rows, photos -> match(rows, photos, emptyList()).missing.size }
+        combine(known, store.photos) { known, photos -> match(known?.rows.orEmpty(), photos, emptyList()).missing.size }
             .stateIn(scope, SharingStarted.Eagerly, 0)
 
-    // Goes up when the parent leaves or signs out, so work begun before that stops.
-    @Volatile private var turn = 0
+    // The work the screen shows: a new object each time, so older work stops. Changed only under the lock,
+    // together with the step.
+    private class Work(
+        val folder: PhotoFolder,
+    ) {
+        var family: LogContext? = null
+    }
 
-    /** Shows what the folder that [list] reads has for the memories. */
-    fun choose(list: suspend () -> List<SavedFile>) {
-        val mine = ++turn
-        steps.value = SavedPhotosState(SavedPhotosStep.Looking)
+    private var work: Work? = null
+
+    init {
+        // What a folder has for one family is never shown to the next.
+        scope.launch { current.collect { family -> if (family != null) forgetUnless(family) } }
+    }
+
+    /** Shows what [folder] has for the memories. */
+    fun choose(folder: PhotoFolder) {
+        val mine = Work(folder)
+        start(mine, SavedPhotosState(SavedPhotosStep.Looking))
         scope.launch {
-            val next =
-                try {
-                    SavedPhotosState(SavedPhotosStep.Found(match(rows.value, store.photos.value, list())))
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
-                ) {
-                    SavedPhotosState(message = FOLDER_UNREADABLE)
-                }
-            if (mine == turn) steps.value = next
+            try {
+                val files = folder.files()
+                val memories = known.filterNotNull().first()
+                val match = match(memories.rows, store.photos.value, files)
+                show(mine, SavedPhotosState(SavedPhotosStep.Found(match)), memories.family)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
+            ) {
+                end(mine, SavedPhotosState(message = FOLDER_UNREADABLE))
+            }
         }
     }
 
-    /** Adds the photos that were found, one at a time: each is a large picture. */
+    /** Adds the photos that were found. */
     fun add() {
-        val found = state.value.step as? SavedPhotosStep.Found ?: return
-        val family = current.value ?: return
-        val mine = turn
+        val (mine, found) = begin() ?: return
         scope.launch {
-            var added = 0
-            var failed = 0
+            var done = SavedPhotosStep.Done(added = 0, failed = 0)
             for ((index, photo) in found.match.toAdd.withIndex()) {
-                if (mine != turn) return@launch
-                if (!family.sameAs(current.value)) return@launch forget()
-                steps.value = SavedPhotosState(SavedPhotosStep.Adding(index + 1, found.match.toAdd.size))
-                if (store.photos.value.has(photo.memoryId, photo.name)) continue
-                when (store.addSaved(photo)) {
-                    null -> added++
-                    NO_KEY_YET -> {
-                        if (mine == turn) steps.value = SavedPhotosState(found, NO_KEY_YET)
+                val adding = SavedPhotosStep.Adding(index + 1, found.match.toAdd.size)
+                if (!show(mine, SavedPhotosState(adding), mine.family)) return@launch
+                when (addOne(photo)) {
+                    Added.YES -> done = done.copy(added = done.added + 1)
+                    Added.FAILED -> done = done.copy(failed = done.failed + 1)
+                    Added.NO_ROOM -> done = done.copy(noRoom = done.noRoom + 1)
+                    Added.NOT_NEEDED -> Unit
+                    Added.NO_KEY -> {
+                        show(mine, SavedPhotosState(found, NO_KEY_YET), mine.family)
                         return@launch
                     }
-                    else -> failed++
                 }
             }
-            if (mine == turn) steps.value = SavedPhotosState(SavedPhotosStep.Done(added, failed))
+            end(mine, SavedPhotosState(done))
+        }
+    }
+
+    private enum class Added { YES, FAILED, NO_ROOM, NOT_NEEDED, NO_KEY }
+
+    // Looked at again for each: the other parent's changes may have arrived since the folder was matched.
+    private suspend fun addOne(photo: SavedPhoto): Added {
+        val here = store.photos.value[photo.memoryId].orEmpty()
+        val needed =
+            known.value
+                ?.rows
+                .orEmpty()
+                .any { it.id == photo.memoryId } &&
+                !here.named(photo.name)
+        return when {
+            !needed -> Added.NOT_NEEDED
+            here.size >= PHOTO_LIMIT -> Added.NO_ROOM
+            else ->
+                when (store.addSaved(photo)) {
+                    null -> Added.YES
+                    MEMORY_GONE -> Added.NOT_NEEDED
+                    NO_KEY_YET -> Added.NO_KEY
+                    else -> Added.FAILED
+                }
         }
     }
 
     /** Back to the start: when the parent leaves the screen, or signs out. */
-    fun forget() {
-        turn++
-        steps.value = SavedPhotosState()
+    fun forget() = start(null, SavedPhotosState())
+
+    @Synchronized
+    private fun forgetUnless(family: LogContext) {
+        if (work?.family?.sameAs(family) == false) forget()
+    }
+
+    @Synchronized
+    private fun start(
+        next: Work?,
+        state: SavedPhotosState,
+    ) {
+        work?.folder?.close()
+        work = next
+        steps.value = state
+    }
+
+    /** Takes what was found, once: a second tap finds it already being added. */
+    @Synchronized
+    private fun begin(): Pair<Work, SavedPhotosStep.Found>? {
+        val found = steps.value.step as? SavedPhotosStep.Found
+        val mine = work
+        if (found == null || mine == null) return null
+        steps.value = SavedPhotosState(SavedPhotosStep.Adding(1, found.match.toAdd.size))
+        return mine to found
+    }
+
+    /** Shows [state] of [mine]; false when the parent has left it or the family is no longer [family]. */
+    @Synchronized
+    private fun show(
+        mine: Work,
+        state: SavedPhotosState,
+        family: LogContext?,
+    ): Boolean {
+        val current = mine === work && family != null && family.sameAs(current.value)
+        if (current) {
+            mine.family = family
+            steps.value = state
+        }
+        return current
+    }
+
+    @Synchronized
+    private fun end(
+        mine: Work,
+        state: SavedPhotosState,
+    ) {
+        if (mine === work) start(null, state)
     }
 }
 
@@ -171,7 +275,7 @@ private fun match(
     var alreadyHere = 0
     var noRoom = 0
     for (memory in memories) {
-        val (here, wanted) = memory.names().partition { photos.has(memory.id, it) }
+        val (here, wanted) = memory.names().partition { photos[memory.id].orEmpty().named(it) }
         alreadyHere += here.size
         val fitting = wanted.take((PHOTO_LIMIT - photos[memory.id].orEmpty().size).coerceAtLeast(0))
         noRoom += wanted.size - fitting.size
@@ -183,10 +287,7 @@ private fun match(
     return SavedMatch(toAdd, missing, alreadyHere, noRoom)
 }
 
-private fun Map<String, List<Photo>>.has(
-    memoryId: String,
-    name: String?,
-) = this[memoryId].orEmpty().any { it.sourceName == name }
+private fun List<Photo>.named(name: String?) = any { it.sourceName == name }
 
 private fun MemoryRow.names(): List<String> {
     val names = photoNames?.let { runCatching { Json.parseToJsonElement(it).jsonArray }.getOrNull() }.orEmpty()

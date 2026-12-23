@@ -29,7 +29,7 @@ interface PhotoStore {
         picked: List<String>,
     )
 
-    /** Adds a photo saved from another app; what to tell the parent when that cannot be done, else null. */
+    /** Adds a photo saved from another app; null once it is saved, else [NO_KEY_YET], [NOT_ADDED] or [MEMORY_GONE]. */
     suspend fun addSaved(photo: SavedPhoto): String?
 
     /** Removes the photos with these [ids] for both parents. */

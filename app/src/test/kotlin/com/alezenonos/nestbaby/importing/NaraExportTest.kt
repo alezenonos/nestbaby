@@ -414,7 +414,7 @@ class NaraExportTest {
     }
 
     @Test
-    fun `lists which photos were found in the saved folder and which are missing`() {
+    fun `counts the photos its memories name, not those on nappies, which are not brought in`() {
         val result =
             import(
                 row("Type" to "Diaper", "[Diaper] Type" to "Wet", "Photo" to "a.jpg"),
@@ -422,10 +422,7 @@ class NaraExportTest {
                 row("Type" to "Diaper", "[Diaper] Type" to "Wet"),
             )
 
-        assertEquals(
-            PhotoMatch(found = setOf("a.jpg"), missing = setOf("b.jpg")),
-            result.matchPhotos(setOf("a.jpg", "other.jpg")),
-        )
+        assertEquals(1, result.photos)
     }
 
     private fun import(vararg rows: String): ImportResult {

@@ -17,7 +17,7 @@ interface ImportFile {
     /** How many babies the records belong to, as far as they say. */
     val babies: Int
 
-    /** How many photos the file names. */
+    /** How many photos the file's memories name; those on entries are not brought in. */
     val photos: Int
 
     /**

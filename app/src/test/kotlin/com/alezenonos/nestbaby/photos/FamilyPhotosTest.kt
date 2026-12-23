@@ -143,6 +143,8 @@ class FamilyPhotosTest {
                     .sourceName,
             )
             assertEquals(NOT_ADDED, photos.addSaved(SavedPhoto("m1", "b.jpg", "broken")))
+            table.memoryComes = false
+            assertEquals(MEMORY_GONE, photos.addSaved(SavedPhoto("m2", "c.jpg", "beach")))
             context.value = null
             assertEquals(NOT_ADDED, photos.addSaved(SavedPhoto("m1", "c.jpg", "beach")))
             assertEquals(1, table.stored.value.size)
@@ -288,9 +290,12 @@ class FamilyPhotosTest {
             val files = phone()
             table.memoryComes = false
             val photos = backgroundScope.photos(files)
+            val said = mutableListOf<String>()
+            backgroundScope.launch { photos.problems.collect { said += it } }
             photos.add("m1", listOf("beach"))
             assertEquals(emptyList<PhotoRow>(), table.stored.value)
             assertEquals(emptySet<String>(), files.here())
+            assertEquals(emptyList<String>(), said)
         }
 
     @Test

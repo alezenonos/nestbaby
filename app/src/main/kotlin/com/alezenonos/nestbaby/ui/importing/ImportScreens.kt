@@ -36,6 +36,7 @@ import com.alezenonos.nestbaby.importing.readImportFile
 import com.alezenonos.nestbaby.importing.recordsText
 import com.alezenonos.nestbaby.importing.saveLabel
 import com.alezenonos.nestbaby.logbook.Milk
+import com.alezenonos.nestbaby.photos.PhoneFolder
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.photos.SavedPhotosState
 import com.alezenonos.nestbaby.photos.SavedPhotosStep
@@ -65,13 +66,14 @@ internal fun ImportHost(
     val state by flow.state.collectAsState()
     val imports by flow.imports.collectAsState()
     val resolver = LocalContext.current.contentResolver
+    val app = LocalContext.current.applicationContext
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { flow.read { resolver.read(it) } }
         }
     val folder =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-            uri?.let { saved?.choose { resolver.filesIn(it) } }
+            uri?.let { saved?.choose(PhoneFolder(app.contentResolver, it)) }
         }
     val photos = saved?.state?.collectAsState()?.value ?: SavedPhotosState()
     val waiting = saved?.waiting?.collectAsState()?.value ?: 0

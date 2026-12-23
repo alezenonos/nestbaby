@@ -123,7 +123,7 @@ class SavedCopyTest {
     @Test
     fun `the summary's facts are the baby's name and how many photos are named`() {
         val file = read(every, listOf(smile))
-        assertEquals(Triple("Mia", 1, 3), Triple(file.baby, file.babies, file.photos))
+        assertEquals(Triple("Mia", 1, 2), Triple(file.baby, file.babies, file.photos))
         assertEquals("Mia", read(memories = listOf(smile)).baby)
         assertNull(read().baby)
     }
@@ -226,7 +226,7 @@ class SavedCopyTest {
                 "Profile Name,[Vaccine] Vaccine\n" +
                 "Profile,1,Europe/Athens,Sam,p,,Mia,\nVaccine,1797538380000,Europe/Athens,Sam,k1,leg.jpg,,MMR"
         val file = readImportFile(csv.byteInputStream())
-        assertEquals(Triple("Mia", 0, 1), Triple(file.baby, file.babies, file.photos))
+        assertEquals(Triple("Mia", 0, 0), Triple(file.baby, file.babies, file.photos))
         assertEquals(
             "vaccine",
             file

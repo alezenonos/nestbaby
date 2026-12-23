@@ -7,7 +7,6 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.DocumentsContract
-import com.alezenonos.nestbaby.ui.importing.filesIn
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -15,14 +14,14 @@ import org.junit.Test
 import java.io.IOException
 
 /** A folder is read through the phone's own folder contract, as its picker gives it. */
-class PhotoFolderTest {
+class PhoneFolderTest {
     private val tree = DocumentsContract.buildTreeDocumentUri("com.example.files", "root:Saved")
 
     @Test
     fun everyNamedFileInTheFolderIsListedWithAnAddressInsideIt() =
         runBlocking<Unit> {
             val rows = listOf("root:Saved/a.jpg" to "a.jpg", "root:Saved/x" to null)
-            val files = ContentResolver.wrap(Folder(rows)).filesIn(tree)
+            val files = PhoneFolder(ContentResolver.wrap(Folder(rows)), tree).files()
             val address = DocumentsContract.buildDocumentUriUsingTree(tree, "root:Saved/a.jpg").toString()
             assertEquals(listOf(SavedFile("a.jpg", address)), files)
         }
@@ -30,7 +29,7 @@ class PhotoFolderTest {
     @Test
     fun aFolderThatIsGoneIsAnError() {
         assertThrows(IOException::class.java) {
-            runBlocking { ContentResolver.wrap(Folder(null)).filesIn(tree) }
+            runBlocking { PhoneFolder(ContentResolver.wrap(Folder(null)), tree).files() }
         }
     }
 
