@@ -30,7 +30,7 @@ import com.alezenonos.nestbaby.ui.theme.Muted
 /** The question Delete asks before removing an entry. */
 internal const val DELETE_QUESTION = "Delete this entry? This removes it for both of you."
 
-/** What Edit and Delete do on an entry's own screen. */
+/** What Edit and Delete do on an entry's or a memory's own screen. */
 internal class EntryChange(
     val onEdit: () -> Unit,
     val onDelete: () -> Unit,

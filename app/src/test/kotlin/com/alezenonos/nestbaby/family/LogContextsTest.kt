@@ -59,6 +59,17 @@ class LogContextsTest {
         }
 
     @Test
+    fun `photos are for a parent, not for a guest`() =
+        runTest {
+            val guest = view.copy(members = listOf(FamilyMember("sam", "Sam", "guest", LocalDate.of(2026, 10, 17))))
+            val nobodyKnown =
+                object : LogContext by view {
+                    override fun nameOf(userId: String) = "Someone"
+                }
+            assertEquals(listOf(view, null), flowOf(view, guest, nobodyKnown).forParents().toList())
+        }
+
+    @Test
     fun `a session that fails to refresh offline keeps the signed-in parent's log open`() =
         runTest {
             val auth = flowOf(AuthState.SignedIn("sam"), AuthState.Unknown)

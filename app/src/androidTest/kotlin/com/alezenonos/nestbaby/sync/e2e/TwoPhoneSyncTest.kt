@@ -23,13 +23,22 @@ import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.toEntry
 import com.alezenonos.nestbaby.logbook.withId
+import com.alezenonos.nestbaby.photos.FamilyPhotos
+import com.alezenonos.nestbaby.photos.KeystoreSafe
+import com.alezenonos.nestbaby.photos.PhotoFiles
+import com.alezenonos.nestbaby.photos.PhotoParts
+import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.photos.Picture
+import com.alezenonos.nestbaby.photos.PictureReader
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.backend.Backend
+import com.alezenonos.nestbaby.sync.backend.BackendPhotos
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncPhotoTable
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -57,6 +66,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -310,6 +320,54 @@ class TwoPhoneSyncTest {
                 Unit.takeIf { storeB.memories.value.withId(memory.id) == null }
             }
         }
+
+    // Design (2026-12-23-photos-on-memories-design.md): a photo added on one phone opens on the other, and only
+    // encrypted files are in the store. Deleting the memory removes the photo for both; the nightly job then
+    // removes its files.
+    @Test
+    fun `C1_aPhotoAddedOnOnePhoneOpensOnTheOther`() =
+        runBlocking<Unit> {
+            val memory = Memory("Photo sync test", LocalDate.now(), YOU)
+            writtenMemories += memory.id
+            val photosA = phoneA.photos("a")
+            val photosB = phoneB.photos("b")
+            val contextA = MutableStateFlow(phoneA.testContext())
+            val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
+            storeA.add(memory)
+            photosA.add(memory.id, listOf("picked"))
+            val added = waitFor("phone A to show its photo") { photosA.photos.value[memory.id]?.single() }
+            waitFor("phone A to upload the photo") { Unit.takeIf { photosA.of(memory.id)?.waiting == false } }
+
+            waitFor("phone B to show the photo") { photosB.of(memory.id)?.takeIf { it.here } }
+            assertEquals("the small copy", photosB.picture(added.id, PhotoSize.SMALL)?.let(::String))
+            assertEquals("the full copy", photosB.picture(added.id, PhotoSize.FULL)?.let(::String))
+            val stored = BackendPhotos(phoneB.client).download("$familyId/${added.id}/full")
+            assertTrue("the store has only the encrypted file", stored != null && !String(stored).contains("full copy"))
+
+            storeA.delete(memory.id)
+            waitFor("phone B to lose the photo") { Unit.takeIf { photosB.of(memory.id) == null } }
+            val gone = BackendPhotos(phoneB.client).download("$familyId/${added.id}/full")
+            assertEquals("a deleted photo's file is not served", null, gone)
+        }
+
+    private fun FamilyPhotos.of(memoryId: String) = photos.value[memoryId]?.singleOrNull()
+
+    /** This phone's photos, in a folder of its own, with a picker that always gives the same picture. */
+    private suspend fun Backend.photos(name: String): FamilyPhotos {
+        val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "photos-$name")
+        folder.deleteRecursively()
+        val picker =
+            object : PictureReader {
+                private val picture = Picture("the small copy".toByteArray(), "the full copy".toByteArray())
+
+                override suspend fun read(address: String) = picture
+
+                override suspend fun preview(address: String): ByteArray? = null
+            }
+        val parts =
+            PhotoParts(PowerSyncPhotoTable(database), BackendPhotos(client), PhotoFiles(folder), KeystoreSafe(), picker)
+        return FamilyPhotos(parts, MutableStateFlow(testContext()), scope)
+    }
 
     // Design (2026-12-21-import-design.md): what one parent brings in shows on the other phone, in their
     // family; undoing hides it there, and bringing it back shows it again.

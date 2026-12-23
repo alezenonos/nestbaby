@@ -9,22 +9,31 @@ import com.alezenonos.nestbaby.family.InviteStatus
 import com.alezenonos.nestbaby.family.JoinNotices
 import com.alezenonos.nestbaby.family.MemberChanges
 import com.alezenonos.nestbaby.family.PhoneSeenMembers
+import com.alezenonos.nestbaby.family.forParents
 import com.alezenonos.nestbaby.family.logContexts
 import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.refusalMessage
+import com.alezenonos.nestbaby.photos.FamilyPhotos
+import com.alezenonos.nestbaby.photos.KeystoreSafe
+import com.alezenonos.nestbaby.photos.PhonePictures
+import com.alezenonos.nestbaby.photos.PhotoFiles
+import com.alezenonos.nestbaby.photos.PhotoParts
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
 import com.alezenonos.nestbaby.reminders.ReminderPrefs
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
+import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.backend.Backend
+import com.alezenonos.nestbaby.sync.backend.BackendPhotos
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncPhotoTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Leaving
@@ -32,12 +41,17 @@ import com.alezenonos.nestbaby.ui.Logging
 import com.alezenonos.nestbaby.ui.ParentTools
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -53,12 +67,16 @@ class NestBabyApplication : Application() {
         BackendConfig
             .from(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, BuildConfig.POWERSYNC_URL)
             ?.let { config ->
-                Backend(this, config).also {
+                Backend(this, config, onCleared = photoFiles::clear).also {
                     it.start(scope)
                     followForReminders(it)
+                    followForPhotos(it)
                 }
             }
     }
+
+    /** The phone's copies of the family's photos, encrypted, kept apart from the synced database. */
+    private val photoFiles: PhotoFiles by lazy { PhotoFiles(File(filesDir, "photos")) }
 
     /** This phone's reminder settings and what it has shown, kept apart from the family's data. */
     private val reminderPrefs: ReminderPrefs by lazy {
@@ -80,6 +98,34 @@ class NestBabyApplication : Application() {
         scope.launch(Dispatchers.Main) { backend.lastSyncedAt.collect { reminders.synced(it) } }
         scope.launch(Dispatchers.Main) {
             backend.authState.filter { it == AuthState.SignedOut }.collect { reminders.clear() }
+        }
+    }
+
+    /** Removes the photos from a phone whose parent was removed from the family while still signed in. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun followForPhotos(backend: Backend) {
+        scope.launch {
+            backend.authState
+                .flatMapLatest { if (it is AuthState.SignedIn) backend.inFamily(it.userId) else emptyFlow() }
+                .filter { it == false }
+                .collect { photoFiles.clear() }
+        }
+    }
+
+    /** The family's photos on their memories; null without a [backend]. */
+    private val photos: FamilyPhotos? by lazy {
+        backend?.let {
+            FamilyPhotos(
+                PhotoParts(
+                    PowerSyncPhotoTable(it.database),
+                    BackendPhotos(it.client),
+                    photoFiles,
+                    KeystoreSafe(),
+                    PhonePictures(contentResolver),
+                ),
+                logContexts(it.authState, it::familyView).forParents(),
+                scope,
+            )
         }
     }
 
@@ -107,9 +153,12 @@ class NestBabyApplication : Application() {
             Logging(
                 store,
                 // Once each: the backend replays its recent refusals to every new listener.
-                it.rejectedChanges.events
-                    .mapNotNull(::refusalMessage)
-                    .deliveredOnce(scope),
+                merge(
+                    it.rejectedChanges.events
+                        .mapNotNull(::refusalMessage)
+                        .deliveredOnce(scope),
+                    photos?.problems ?: emptyFlow(),
+                ),
                 reminders,
                 it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = DatabaseMemoryStore(memories, contexts, scope),
@@ -120,6 +169,7 @@ class NestBabyApplication : Application() {
                             it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
                         },
                         CopyFlow(table, memories, contexts, scope),
+                        photos,
                     ),
             )
         }
@@ -133,10 +183,13 @@ class NestBabyApplication : Application() {
         val family = familyFlow ?: return@lazy null
         val entries = logging ?: return@lazy null
         val joins = JoinNotices(PhoneSeenMembers(this))
+        // A photo is not safe with its record alone: its files upload after it.
+        val pending = PendingUploads { backend.pendingCount() + (photos?.waitingCount() ?: 0) }
         val leaving =
             Leaving(
-                MemberChanges(service, backend, scope),
-                AccountDeletion(backend, scope, backend.accounts::deleteAccount),
+                MemberChanges(service, pending, scope),
+                AccountDeletion(pending, scope, backend.accounts::deleteAccount),
+                pending,
             )
         Flows(account, family, entries, InviteStatus(service, scope), joins, leaving)
     }

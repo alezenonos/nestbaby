@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
 
 /**
@@ -27,3 +28,7 @@ fun logContexts(
         .flatMapLatest { state ->
             if (state is AuthState.SignedIn) familyOf(state.userId) else flowOf(null)
         }.distinctUntilChanged()
+
+/** Only a parent's family; null for a guest, who gets no memories and no photos. */
+fun Flow<LogContext?>.forParents(): Flow<LogContext?> =
+    map { context -> (context as? FamilyView)?.takeUnless { it.isGuest } }.distinctUntilChanged()

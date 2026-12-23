@@ -49,7 +49,6 @@ only when the database holds a note that the photo was deleted (`deleted_photo`)
    | `BACKUP_S3_ENDPOINT` | The bucket's S3-compatible endpoint URL |
    | `BACKUP_S3_BUCKET` | The bucket name |
    | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | The access key from step 2 |
-
    | `PHOTOS_S3_ENDPOINT`, `PHOTOS_S3_REGION` | The photo store's S3-compatible endpoint URL and region |
    | `PHOTOS_S3_ACCESS_KEY_ID`, `PHOTOS_S3_SECRET_ACCESS_KEY` | A server-side access key of the photo store |
 
@@ -72,8 +71,7 @@ came back short (it names the tables), the upload, or the photo files:
 - *Key is missing from the vault*: restore the keys (Restoring, step 4.5) from a backup that has them, within
   40 days.
 
- Fix the cause and run the workflow by hand;
-close the issue once a run succeeds.
+Fix the cause and run the workflow by hand; close the issue once a run succeeds.
 
 ## Restoring
 

@@ -77,7 +77,7 @@ The finer ordering inside that is the author's call.
 | 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 | Built |
 | 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Built (design `2026-12-21-import-design.md`) |
 | 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 | Built (design `2026-12-22-save-a-copy-design.md`) |
-| 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Started (design `2026-12-23-photos-on-memories-design.md`); the server part and the photo backup are built |
+| 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Started (design `2026-12-23-photos-on-memories-design.md`); the server part, the photo backup and the app's screens are built; attaching saved photos is next |
 | 8. Leaving | Remove a parent, delete an account | J11 (the rest) | Built (design `2026-12-22-delete-account-design.md`) |
 
 Step 5 before step 6 is the author's call: reminders are small and depend only on logging. Step 8
