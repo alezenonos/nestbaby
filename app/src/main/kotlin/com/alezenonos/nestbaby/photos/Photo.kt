@@ -1,0 +1,67 @@
+package com.alezenonos.nestbaby.photos
+
+import kotlinx.coroutines.flow.StateFlow
+import java.io.Serializable
+
+/** The most photos a memory may have. The app's limit, not the server's, so two parents adding at once are fine. */
+const val PHOTO_LIMIT = 5
+
+/**
+ * A photo on a memory. [here] is whether this phone has its small copy yet, and [waiting] whether it was added
+ * on this phone and is not in the store yet.
+ */
+data class Photo(
+    val id: String,
+    val memoryId: String,
+    val here: Boolean = true,
+    val waiting: Boolean = false,
+)
+
+/** The family's photos, as the screens use them. */
+interface PhotoStore {
+    /** Every memory's photos by the memory's id, the one added first in front. */
+    val photos: StateFlow<Map<String, List<Photo>>>
+
+    /** Adds the pictures at [picked], the addresses the phone's photo picker gave, to a memory being saved. */
+    fun add(
+        memoryId: String,
+        picked: List<String>,
+    )
+
+    /** Removes the photos with these [ids] for both parents. */
+    fun remove(ids: Set<String>)
+
+    /** The picture as an image file, or null when it is not here and cannot be fetched now. */
+    suspend fun picture(
+        id: String,
+        size: PhotoSize,
+    ): ByteArray?
+
+    /** A small picture of one just picked, before it is saved. */
+    suspend fun preview(picked: String): ByteArray?
+}
+
+/** The changes to a memory's photos on its form, not saved yet: addresses [picked] and photos [removed] by id. */
+data class PhotoDraft(
+    val picked: List<String> = emptyList(),
+    val removed: Set<String> = emptySet(),
+) : Serializable {
+    /** The [saved] photos still on the memory. */
+    fun left(saved: List<Photo>): List<Photo> = saved.filterNot { it.id in removed }
+
+    /** How many more photos fit. */
+    fun room(saved: List<Photo>): Int = (PHOTO_LIMIT - left(saved).size - picked.size).coerceAtLeast(0)
+
+    fun pick(
+        more: List<String>,
+        saved: List<Photo>,
+    ): PhotoDraft = copy(picked = picked + (more - picked.toSet()).distinct().take(room(saved)))
+
+    fun unpick(address: String): PhotoDraft = copy(picked = picked - address)
+
+    fun remove(id: String): PhotoDraft = copy(removed = removed + id)
+
+    private companion object {
+        private const val serialVersionUID = 1L
+    }
+}

@@ -30,6 +30,7 @@ import com.alezenonos.nestbaby.logbook.authorLines
 import com.alezenonos.nestbaby.logbook.canSave
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.tidied
+import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.LocalDate
@@ -39,13 +40,14 @@ internal const val DELETE_MEMORY_QUESTION = "Delete this memory? This removes it
 
 /**
  * Writes a memory: a title, the date (today at first, never later than [today]) and an optional note.
- * With [initial] it edits that memory. Save stays off until the memory can be saved.
+ * With [initial] it edits that memory. Save stays off until the memory can be saved. [photos] are its photos.
  */
 @Composable
 internal fun MemoryFormScreen(
     initial: Memory?,
     today: LocalDate,
     onBack: () -> Unit,
+    photos: @Composable () -> Unit = {},
     onSave: (Memory) -> Unit,
 ) {
     var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
@@ -77,6 +79,7 @@ internal fun MemoryFormScreen(
             label = { Text("Note (optional)") },
             modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
         )
+        photos()
     }
     if (picking) {
         DateDialog(date, today, confirm = "Done", onDismiss = { picking = false }) {
@@ -86,20 +89,20 @@ internal fun MemoryFormScreen(
     }
 }
 
-/** One memory on its own: title, date, note, who wrote and last changed it, with Edit and Delete. */
+/** One memory on its own: title, date, note, [photos], who wrote and last changed it, with Edit and Delete. */
 @Composable
 internal fun MemoryScreen(
     memory: Memory,
     onBack: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    change: EntryChange,
     startAsking: Boolean = false,
+    photos: @Composable () -> Unit = {},
 ) {
     var asking by rememberSaveable { mutableStateOf(startAsking) }
     FormScreen(
         "Memory",
         onBack,
-        bottom = { EditAndDelete(onEdit, onAskDelete = { asking = true }) },
+        bottom = { EditAndDelete(change.onEdit, onAskDelete = { asking = true }) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(R.drawable.ic_star, MemoryTint)
@@ -109,6 +112,7 @@ internal fun MemoryScreen(
             }
         }
         if (memory.note.isNotEmpty()) Text(memory.note, fontSize = 16.sp, lineHeight = 22.sp)
+        photos()
         Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             memory.authorLines().forEach { Text(it, fontSize = 15.sp, color = Muted) }
         }
@@ -116,39 +120,57 @@ internal fun MemoryScreen(
     if (asking) {
         ConfirmDelete(DELETE_MEMORY_QUESTION, onDismiss = { asking = false }) {
             asking = false
-            onDelete()
+            change.onDelete()
         }
     }
 }
 
-/** An opened memory: its own screen, or its form while it is being edited. [onClose] goes back to the tabs. */
+/**
+ * An opened memory with its [photos]: its own screen, one of its photos over the whole screen, or its form
+ * while it is being edited. [onClose] goes back to the tabs.
+ */
 @Composable
 internal fun MemoryHost(
     memory: Memory,
     today: LocalDate,
     store: MemoryStore,
+    photos: ShownPhotos?,
     onClose: () -> Unit,
 ) {
     var editing by rememberSaveable(memory.id) { mutableStateOf(false) }
     // The memory as the edit began, so only what this parent changed is saved, kept across rotation so a
     // change the other parent synced meanwhile is not written over.
     var original by rememberSaveable(memory.id) { mutableStateOf<Memory?>(null) }
+    // By its id, not its place: a photo that is deleted while it is open does not give its place to another.
+    var viewing by rememberSaveable(memory.id) { mutableStateOf<String?>(null) }
+    val added = photos?.of(memory.id).orEmpty()
+    val viewed = added.indexOfFirst { it.id == viewing }
+    if (photos != null && viewed >= 0) {
+        BackHandler { viewing = null }
+        PhotoViewer(added, viewed, photos.art) { viewing = null }
+        return
+    }
     FullScreen {
         if (editing) {
             BackHandler { editing = false }
-            MemoryFormScreen(original ?: memory, today, onBack = { editing = false }) { edited ->
+            MemoryEditor(original ?: memory, today, photos, onBack = { editing = false }) { edited ->
                 store.update(edited, by = YOU, original = original)
                 editing = false
             }
         } else {
             BackHandler(onBack = onClose)
-            MemoryScreen(memory, onBack = onClose, onEdit = {
-                original = memory
-                editing = true
-            }, onDelete = {
-                store.delete(memory.id)
-                onClose()
-            })
+            val change =
+                EntryChange(onEdit = {
+                    original = memory
+                    editing = true
+                }, onDelete = {
+                    store.delete(memory.id)
+                    photos?.change(memory.id, PhotoDraft(removed = added.map { it.id }.toSet()))
+                    onClose()
+                })
+            MemoryScreen(memory, onBack = onClose, change = change) {
+                photos?.let { PhotoColumn(added, it.art) { place -> viewing = added[place].id } }
+            }
         }
     }
 }

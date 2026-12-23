@@ -6,6 +6,7 @@ import com.alezenonos.nestbaby.family.FamilyFlow
 import com.alezenonos.nestbaby.family.InviteStatus
 import com.alezenonos.nestbaby.family.JoinNotices
 import com.alezenonos.nestbaby.family.MemberChanges
+import com.alezenonos.nestbaby.sync.PendingUploads
 
 /**
  * The signed-out screens' state, the family screens' state, the family's saved entries, the owner's
@@ -21,8 +22,12 @@ class Flows(
     val leaving: Leaving,
 )
 
-/** What takes someone out of the family: removing a member or leaving, and deleting the account. */
+/**
+ * What takes someone out of the family: removing a member or leaving, and deleting the account. [pending] is
+ * what this phone has not uploaded, photos included, which signing out would lose.
+ */
 class Leaving(
     val members: MemberChanges,
     val deletion: AccountDeletion,
+    val pending: PendingUploads,
 )

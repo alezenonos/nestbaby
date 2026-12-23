@@ -100,8 +100,9 @@ Photos do not reach the family's phones before this runs.
 
 - Up to 5 photos per memory. The app holds this limit, not the server, so two parents adding at the same
   time are never refused.
-- Two sizes: at most 2,048 pixels on the long side, and a small one of about 480. Both are drawn afresh, which
-  drops the location and other hidden details. About half a megabyte per photo is an estimate.
+- Two sizes: at most 2,048 pixels on the long side, and a small one of at most 960, sharp
+  enough across a card. Both are drawn afresh, which drops the location and other hidden details. About
+  half a megabyte per photo is an estimate.
 - No video. No photos on nappies for now.
 - Stay on the free plan (1 GB of files) and look again when 700 MB is used.
 - The privacy policy, its version, and "Save a copy" change before photos are released.
@@ -125,8 +126,13 @@ File format details, retry timing, wording of small texts, the picker's fallback
   The server keeps the files from the removed parent all the same.
 - A deleted photo's file stays in the store until the next night, unreadable to phones, and in the
   backup for 40 days.
+- Photos upload while the app is open. One added without signal waits for the next time it is opened with
+  signal.
+- A phone that has never had the family's key needs signal once before its first photo.
 
 ## Change log
 
 - 2026-12-23: created and approved.
 - 2026-12-23: backup part built; the sample-file check moves to the app part.
+- 2026-12-23: app part built. The small copy is 960 pixels, not 480, which looked soft across a card. The
+  backup's sample-file check gets its own change.

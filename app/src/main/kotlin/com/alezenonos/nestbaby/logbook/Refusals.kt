@@ -8,4 +8,4 @@ const val REFUSED_MESSAGE = "A change couldn't be saved. It has been undone on t
 /** The message to show for [change], or null when it is about something else. */
 fun refusalMessage(change: RejectedChange): String? = REFUSED_MESSAGE.takeIf { change.table in SHOWN_TABLES }
 
-private val SHOWN_TABLES = setOf("entry", "memory", "import_batch", "child")
+private val SHOWN_TABLES = setOf("entry", "memory", "import_batch", "child", "photo")
