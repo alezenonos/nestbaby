@@ -2,9 +2,10 @@ package com.alezenonos.nestbaby.photos
 
 import com.alezenonos.nestbaby.logbook.LogContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,13 +33,15 @@ const val NOT_ADDED = "A photo couldn't be added. Try picking it again."
 /**
  * The family's photos on this phone: adds and removes them at once, with or without signal, and brings the
  * files in step with the store in the background. A file is uploaded once the server has the photo's record.
- * [context] is the signed-in parent's family; null while there is none, or for a guest.
+ * [context] is the signed-in parent's family; null while there is none, or for a guest. [worker] is where a
+ * picture is read and decrypted, never on the screen's thread.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FamilyPhotos(
     private val parts: PhotoParts,
     context: Flow<LogContext?>,
     private val scope: CoroutineScope,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
     private val now: () -> Instant = Instant::now,
 ) : PhotoStore {
     private val table = parts.table
@@ -112,8 +115,7 @@ class FamilyPhotos(
         size: PhotoSize,
     ): ByteArray? {
         val row = known.value?.rows?.firstOrNull { it.id == id } ?: return null
-        // Off the screen's thread: the caller draws.
-        return withContext(scope.coroutineContext.minusKey(Job)) {
+        return withContext(worker) {
             // Fetched when it is not here, or is here but damaged.
             transfer.here(row, size) ?: attempt(null) {
                 transfer.fetch(row, size)

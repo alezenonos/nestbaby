@@ -19,11 +19,13 @@ import java.io.IOException
 
 /**
  * Reads pictures through [resolver] and draws them again as JPEG files, the right way up. Drawing them
- * again is what leaves out the place, the camera and everything else the original file says.
+ * again is what leaves out the place, the camera and everything else the original file says. [older] uses the
+ * decoder Android 8 has, which tests also ask for on newer phones.
  */
 class PhonePictures(
     private val resolver: ContentResolver,
     private val worker: CoroutineDispatcher = Dispatchers.IO,
+    private val older: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.P,
 ) : PictureReader {
     override suspend fun read(address: String): Picture? =
         withContext(worker) {
@@ -41,7 +43,11 @@ class PhonePictures(
     ): Bitmap? =
         try {
             val uri = address.toUri()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decoded(uri, size) else olderDecoded(uri, size)
+            if (older || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                olderDecoded(uri, size)
+            } else {
+                decoded(uri, size)
+            }
         } catch (_: IOException) {
             null
         } catch (_: SecurityException) {
@@ -70,13 +76,19 @@ class PhonePictures(
         val options = BitmapFactory.Options().apply { inSampleSize = 1 }
         val longest = maxOf(bounds.outWidth, bounds.outHeight)
         while (longest / (options.inSampleSize * 2) >= size.longSide) options.inSampleSize *= 2
-        val turn = resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
+        val upright = resolver.openInputStream(uri)?.use { upright(ExifInterface(it)) } ?: Matrix()
         val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-        return bitmap?.within(size)?.turned(turn)
+        return bitmap?.within(size)?.drawnWith(upright)
     }
 
-    private fun Bitmap.turned(degrees: Int): Bitmap =
-        Bitmap.createBitmap(this, 0, 0, width, height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+    /** What makes a picture with this [exif] upright: a flip from side to side first, then a turn. */
+    private fun upright(exif: ExifInterface) =
+        Matrix().apply {
+            if (exif.isFlipped) postScale(-1f, 1f)
+            postRotate(exif.rotationDegrees.toFloat())
+        }
+
+    private fun Bitmap.drawnWith(change: Matrix): Bitmap = Bitmap.createBitmap(this, 0, 0, width, height, change, true)
 
     private fun Bitmap.within(size: PhotoSize): Bitmap {
         val fit = PictureSize(width, height).within(size.longSide)

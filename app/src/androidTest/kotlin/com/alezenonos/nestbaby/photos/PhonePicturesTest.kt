@@ -25,6 +25,7 @@ class PhonePicturesTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val file = File(context.cacheDir, "picked.jpg")
     private val pictures = PhonePictures(context.contentResolver)
+    private val onAndroid8 = PhonePictures(context.contentResolver, older = true)
 
     @After
     fun tidy() {
@@ -47,11 +48,10 @@ class PhonePicturesTest {
             }
             assertNotNull("the picture starts with a place", ExifInterface(file).latLong)
 
-            val picture = requireNotNull(pictures.read(Uri.fromFile(file).toString()))
-            for ((bytes, width, height) in listOf(
-                Triple(picture.full, 1024, 2048),
-                Triple(picture.small, 480, 960),
-            )) {
+            val read = listOf(pictures, onAndroid8).map { requireNotNull(it.read(Uri.fromFile(file).toString())) }
+            for ((bytes, width, height) in read.flatMap {
+                listOf(Triple(it.full, 1024, 2048), Triple(it.small, 480, 960))
+            }) {
                 val drawn = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 assertEquals(listOf(width, height), listOf(drawn.width, drawn.height))
                 assertTrue("red on top", Color.red(drawn.getPixel(width / 2, height / 8)) > 200)
@@ -60,6 +60,37 @@ class PhonePicturesTest {
                 assertNull(kept.latLong)
                 assertNull(kept.getAttribute(ExifInterface.TAG_MAKE))
                 assertTrue("under the store's 3 MB", bytes.size < 3_000_000)
+            }
+        }
+
+    @Test
+    fun aMirroredPhotoIsDrawnTheWayTheGalleryShowsIt() =
+        runBlocking<Unit> {
+            // Stored red on the left and blue on the right. By the EXIF standard, a flip from side to side puts
+            // red on the right; "transpose" swaps rows and columns, which puts red on top.
+            val bitmap = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.BLUE)
+            bitmap.setPixels(IntArray(200 * 400) { Color.RED }, 0, 200, 0, 0, 200, 400)
+            val red =
+                mapOf(
+                    ExifInterface.ORIENTATION_FLIP_HORIZONTAL to (350 to 200),
+                    ExifInterface.ORIENTATION_FLIP_VERTICAL to (50 to 200),
+                    ExifInterface.ORIENTATION_TRANSPOSE to (200 to 50),
+                    ExifInterface.ORIENTATION_TRANSVERSE to (200 to 350),
+                )
+            for ((orientation, place) in red) {
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+                ExifInterface(file).run {
+                    setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+                    saveAttributes()
+                }
+                for ((name, reader) in mapOf("this phone" to pictures, "Android 8" to onAndroid8)) {
+                    val bytes = requireNotNull(reader.read(Uri.fromFile(file).toString())).full
+                    val drawn = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    val (x, y) = place
+                    assertTrue("red with $orientation on $name", Color.red(drawn.getPixel(x, y)) > 200)
+                    assertTrue("blue across", Color.blue(drawn.getPixel(399 - x, 399 - y)) > 200)
+                }
             }
         }
 

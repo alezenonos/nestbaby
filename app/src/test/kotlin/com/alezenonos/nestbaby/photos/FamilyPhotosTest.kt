@@ -1,7 +1,9 @@
 package com.alezenonos.nestbaby.photos
 
 import com.alezenonos.nestbaby.logbook.LogContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.time.Instant
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FamilyPhotosTest {
@@ -44,7 +47,8 @@ class FamilyPhotosTest {
     private fun CoroutineScope.photos(
         files: PhotoFiles = phone(),
         from: PhotoTable = table,
-    ) = FamilyPhotos(PhotoParts(from, server, files, TestSafe, pictures), context, this) {
+        worker: CoroutineDispatcher = Dispatchers.Unconfined,
+    ) = FamilyPhotos(PhotoParts(from, server, files, TestSafe, pictures), context, this, worker) {
         Instant.parse("2026-12-23T10:00:00Z")
     }
 
@@ -91,6 +95,31 @@ class FamilyPhotosTest {
             assertArrayEquals("full beach".toByteArray(), theirs.picture(id, PhotoSize.FULL))
             server.offline = true
             assertArrayEquals("full beach".toByteArray(), theirs.picture(id, PhotoSize.FULL), "kept once opened")
+        }
+
+    @Test
+    fun `a picture is read on the worker, not on the screen's thread`() =
+        test {
+            table.sendAtOnce = true
+            var steps = 0
+            val worker =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        steps++
+                        block.run()
+                    }
+                }
+            val photos = backgroundScope.photos(worker = worker)
+            photos.add("m1", listOf("beach"))
+            val id =
+                table.stored.value
+                    .single()
+                    .id
+            assertArrayEquals("small beach".toByteArray(), photos.picture(id, PhotoSize.SMALL))
+            assertTrue(steps > 0)
         }
 
     @Test

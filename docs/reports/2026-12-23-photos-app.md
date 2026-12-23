@@ -69,6 +69,11 @@ test first, and leaving the family, the phone's key storage and the photo on sho
 - After signing in again, the family's key was not asked for until it was needed, which could be offline.
 - A photo that arrived while the parent was writing could open over the form and lose the text.
 
+The automated review on the pull request found two more, both fixed:
+
+- Saved photos were read and decrypted on the screen's thread, which could make scrolling stutter.
+- On Android 8 a mirrored photo stayed mirrored. The emulator tests now also run that older path.
+
 ## Outstanding / next steps
 
 - **Before the two-phone test can pass:** the sync setting that sends photo records to phones must be live.
