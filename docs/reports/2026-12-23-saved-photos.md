@@ -56,8 +56,8 @@ had in the other app (`source_name`). Nothing used either.
 | A deleted photo's file is refused | same test, failing on `main` before the fix | nothing comes back | not run in this container | DEPLOYED | NOT_ASSESSED |
 | A folder of photos really saved from the other app | by hand on a phone | each photo on its memory | not run | DEPLOYED | NOT_ASSESSED |
 
-Mutation testing first failed at 89%. The added assertions bring it to 90.1%, just over the bar. About half of what
-survives is code Kotlin generates for background work, which no test can catch.
+Mutation testing first failed at 89%. The added assertions bring it to 90.1%, just over the bar. About two thirds of
+what survives is code Kotlin generates for background work, which no test can catch.
 
 ## Review
 
