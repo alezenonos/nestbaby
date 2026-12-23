@@ -75,7 +75,8 @@ means encrypting those again, not uploading the photos again.
 - **Files** in a private store in the same EU region as the database: `<family>/<photo>/small` for lists
   and `<family>/<photo>/full`. A file is accepted and served only while its photo's record exists, so the
   record is always uploaded first, and a deleted photo cannot be read from that moment.
-- **Phones never delete or replace stored files.** The nightly job removes files whose record is gone. This
+- **Phones never delete or replace stored files.** The nightly job removes files whose record is gone, when
+  the database has a note of the delete (`deleted_record`, or `deleted_family` for a whole family). This
   covers deleted photos, memories, families and accounts in one place.
 - **On the phone:** small copies of every photo are downloaded in the background; the full one when it is
   first opened, then kept. They sit in the app's private storage, are left out of platform backups, and are
@@ -87,9 +88,11 @@ Today's nightly backup holds neither files nor usable keys. It gains:
 
 - a copy of each new encrypted file, in the backup store, under a prefix the 40-day expiry rule does not
   touch (otherwise a photo would vanish from the backup 40 days after it was added);
-- the families' keys, inside the encrypted database backup, so photos open again in a new project;
-- removal of a file's backup copy 40 days after the job first sees that its record is gone;
-- a check that a sample file from the backup opens with the key from the backup.
+- the families' keys, encrypted for the same private key and next to the database backup, so photos open
+  again in a new project;
+- removal of a file's backup copy 40 days after the delete;
+- a check that a sample file from the backup opens with the key from the backup (added with the app part,
+  which fixes the file format).
 
 Photos do not reach the family's phones before this runs.
 
@@ -126,3 +129,4 @@ File format details, retry timing, wording of small texts, the picker's fallback
 ## Change log
 
 - 2026-12-23: created and approved.
+- 2026-12-23: backup part built; the sample-file check moves to the app part.

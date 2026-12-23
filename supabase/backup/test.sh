@@ -42,7 +42,10 @@ select gen_random_uuid(), family_id, 'aaaaaaaa-0000-4000-8000-000000000001', 'bo
        now() - n * interval '3 hours', 'Europe/Nicosia', '{"amount_ml": 120}',
        '00000000-0000-0000-0000-0000000000a1'
   from public.family_member, generate_series(1, 25) n;
+select key_id from public.family_member m, public.photo_keys(m.family_id) \g /dev/null
 SQL
+photo_key="$(psql --no-psqlrc -tA -d "$source_db" -c "select secret from vault.secrets")"
+[ "${#photo_key}" -eq 44 ] || fail "the source has a photo key"
 
 # A post-quantum key, the kind age-keygen -pq makes and the owner's key is.
 age-keygen -pq -o "$work/identity.txt" 2>/dev/null \
@@ -59,15 +62,16 @@ pass "a backup of a healthy database succeeds"
 
 shopt -s nullglob
 files=("$work"/out/*)
-[ "${#files[@]}" -eq 1 ] && [[ "${files[0]}" == *.dump.age ]] \
-  || fail "the backup leaves exactly one encrypted file and no plain copy (found: ${files[*]})"
-pass "the backup leaves exactly one encrypted file and no plain copy"
+[ "${#files[@]}" -eq 2 ] && [[ "${files[0]}" == *.dump.age ]] && [[ "${files[1]}" == *.photo-keys.age ]] \
+  || fail "the backup leaves the database and the photo keys, encrypted, and no plain copy (found: ${files[*]})"
+pass "the backup leaves the database and the photo keys, encrypted, and no plain copy"
 backup="${files[0]}"
+backup_keys="${files[1]}"
 
-if grep -a -q "Zoeprivatename" "$backup"; then
-  fail "the backup file does not contain family data in readable form"
+if grep -a -q -F -e "Zoeprivatename" -e "$photo_key" "$backup" "$backup_keys"; then
+  fail "the backup files do not contain family data or keys in readable form"
 fi
-pass "the backup file does not contain family data in readable form"
+pass "the backup files do not contain family data or keys in readable form"
 
 # Restoring with the private key gives back every row.
 age -d -i "$work/identity.txt" -o "$work/restored.dump" "$backup" \
@@ -109,6 +113,17 @@ query="select string_agg(id::text || created_at::text || author_id::text, ',' or
 [ "$(psql --no-psqlrc -tA -d "$source_db" -c "$query")" = "$(psql --no-psqlrc -tA -d "$recovery_db" -c "$query")" ] \
   || fail "the recovery path keeps each entry's server-set time and author"
 pass "the recovery path keeps each entry's server-set time and author"
+age -d -i "$work/identity.txt" "$backup_keys" | "$here/restore-photo-keys.sh" "postgresql:///$recovery_db" \
+  > "$work/keys.log" 2>&1 || { cat "$work/keys.log"; fail "the photo keys restore"; }
+[ "$(psql --no-psqlrc -qtA -d "$recovery_db" -c "set request.jwt.claims = '{\"sub\": \"00000000-0000-0000-0000-0000000000a1\"}'" \
+      -c "select k.secret from public.family_member m, public.photo_keys(m.family_id) k where k.in_use")" = "$photo_key" ] \
+  || fail "after a recovery a parent gets the same photo key as before"
+pass "after a recovery a parent gets the same photo key as before"
+echo '[{"id": "bbbbbbbb-0000-4000-8000-0000000000ee", "secret": "of a deleted family"}]' \
+  | "$here/restore-photo-keys.sh" "postgresql:///$recovery_db" >> "$work/keys.log" 2>&1
+[ "$(psql --no-psqlrc -tA -d "$recovery_db" -c "select count(*) from vault.secrets")" = "1" ] \
+  || fail "a key of a family that is not there is not restored"
+pass "a key of a family that is not there is not restored"
 [ "$(psql --no-psqlrc -tA -d "$recovery_db" -c "select
       not has_table_privilege('authenticated', 'public.deleted_record', 'truncate')
       and not has_table_privilege('authenticated', 'public.invitation_attempt', 'select')
@@ -154,8 +169,8 @@ grep -q "public.entry" "$work/run4.log" || fail "the failure names the table tha
 [ ! -e "$work/out4" ] || [ -z "$(ls -A "$work/out4")" ] || fail "a backup whose test restore is missing rows writes nothing"
 pass "a backup whose test restore is missing rows fails, names the table and writes nothing"
 
-grep -q "Zoeprivatename" "$work/run.log" "$work/run2.log" "$work/run3.log" "$work/run4.log" \
-  && fail "the backup's output never shows family data"
+grep -q -F -e "Zoeprivatename" -e "$photo_key" "$work/run.log" "$work/run2.log" "$work/run3.log" \
+  "$work/run4.log" "$work/keys.log" && fail "the backup's output never shows family data"
 pass "the backup's output never shows family data"
 
 echo "All backup checks passed."
