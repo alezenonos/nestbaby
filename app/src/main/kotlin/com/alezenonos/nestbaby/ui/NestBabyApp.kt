@@ -67,6 +67,7 @@ import com.alezenonos.nestbaby.logbook.medicineNames
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
+import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.sync.SyncLabel
@@ -83,7 +84,7 @@ private const val TICK_MILLIS = 1_000L
 /**
  * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family,
  * what the header says about sync and the memories, newest first. [curves] saves which growth curves the
- * baby has.
+ * baby has. [photos] are the memories' photos; null hides photos.
  */
 internal data class Shown(
     val now: LocalDateTime,
@@ -92,6 +93,7 @@ internal data class Shown(
     val sync: SyncLabel? = null,
     val memories: List<Memory> = emptyList(),
     val curves: CurveChoice? = null,
+    val photos: ShownPhotos? = null,
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
@@ -123,17 +125,21 @@ class Logging(
     val sync: StateFlow<SyncLabel?>? = null,
     val memories: MemoryStore? = null,
     val parents: ParentTools? = null,
-)
+) {
+    /** The memories' photos; null hides photos. */
+    val photos get() = parents?.photos
+}
 
 /**
- * What a guest cannot do: bring in history, choose the growth curves, save a copy of the log, and correct
- * the baby's profile.
+ * What a guest cannot do: bring in history, choose the growth curves, save a copy of the log, correct the
+ * baby's profile, and keep [photos] on memories.
  */
 class ParentTools(
     val imports: ImportFlow,
     val curves: CurveChoice,
     val copies: CopyFlow,
     val baby: BabyCorrection,
+    val photos: PhotoStore?,
 ) {
     /** Leaves nothing of the last parent's files for the next one. */
     fun forget() {
@@ -185,7 +191,7 @@ fun NestBabyApp(
     }
 
     val sync = logging?.sync?.collectAsState()?.value
-    val shown = Shown(now, book, family, sync, memories, logging?.parents?.curves)
+    val shown = Shown(now, book, family, sync, memories, logging?.parents?.curves, shownPhotos(logging?.photos))
     val open = form
     val entry = opened?.let(book::find)
     val memory = opened?.let(memories::withId)
@@ -202,7 +208,7 @@ fun NestBabyApp(
                 }
             }
             entry != null -> EntryHost(entry, shown, active, editOnOpen) { opened = null }
-            memory != null -> MemoryHost(memory, now.toLocalDate(), memoryStore) { opened = null }
+            memory != null -> MemoryHost(memory, now.toLocalDate(), memoryStore, shown.photos) { opened = null }
             else -> {
                 val openId = { id: String, edit: Boolean ->
                     opened = id
@@ -346,7 +352,7 @@ private fun FormHost(
             LogChoice.GROWTH -> GrowthFormScreen(null, now, shown.born, onClose) { onDone(listOf(it)) }
             LogChoice.TIMER -> TimerHost(shown, timing, onClose)
             LogChoice.MEMORY ->
-                MemoryFormScreen(null, now.toLocalDate(), onClose) {
+                MemoryEditor(null, now.toLocalDate(), shown.photos, onClose) {
                     memories.add(it)
                     onClose()
                 }
@@ -420,7 +426,8 @@ private fun MainScreen(
             when (tab) {
                 Tab.TODAY -> TodayScreen(shown, actions.feedActions, onOpen) { actions.onOver(Over.GROWTH) }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
-                Tab.MEMORIES -> MemoriesScreen(shown.memories, { onForm(LogChoice.MEMORY) }, { actions.onOpen(it.id) })
+                Tab.MEMORIES ->
+                    MemoriesScreen(shown.memories, shown.photos, { onForm(LogChoice.MEMORY) }) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }

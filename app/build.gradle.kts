@@ -108,6 +108,8 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    // Which way up a picture was taken, on Android 8, whose own decoder does not turn it.
+    implementation(libs.androidx.exifinterface)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
@@ -121,6 +123,7 @@ dependencies {
     implementation(libs.powersync.connector.supabase)
     implementation(libs.supabase.auth)
     implementation(libs.supabase.postgrest)
+    implementation(libs.supabase.storage)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlinx.coroutines.test)

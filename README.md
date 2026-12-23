@@ -25,14 +25,14 @@ The first release covers, in priority order:
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
-| Memories | Free-form moments: a first smile, a first word, any family moment |
+| Memories | Free-form moments: a first smile, a first word, any family moment, with up to five photos each |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-Photos on memories are being built: the server can hold them, but the app cannot add them yet. The full
-scope, including what nestbaby will not do, is in
+Photos saved from another app cannot be attached to imported memories yet, and "Save a copy" leaves photos
+out. A release with photos waits for the privacy policy to cover them. The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
 
@@ -68,7 +68,9 @@ closes and shows on both phones, where either parent can switch side, stop or di
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
 changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
-backend settings keeps its sample memories. A guest logs and sees the log, but the server gives them
+backend settings keeps its sample memories, without photos. A memory can have up to five photos, picked with
+the phone's own photo picker: the first shows on the memory's card, and a tap on the memory's page opens one
+full screen. A photo added without signal shows at once and says "Waiting to upload". A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents.
 
 Underneath the screens:
@@ -83,6 +85,9 @@ Underneath the screens:
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Records say "Another app" instead of a name. Sleep and the
   photos themselves are not brought in yet; photo names are kept.
+- Photos (`photos/`): the phone draws a picked picture again in two sizes, which drops the place it was
+  taken, encrypts both and keeps them on the phone and in the file store. The family's key comes from the
+  server, so whoever runs the server could open them. Files upload while the app is open.
 - Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries and
   memories that open in a spreadsheet) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,

@@ -271,12 +271,12 @@ fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, now
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, {}, {}) }
+fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {})) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, {}, {}, startAsking = true) }
+fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {}), startAsking = true) }
 
 /** Issue #48: a signed-in family with no memories yet sees none, not the draft's sample memories. */
 @PreviewTest

@@ -29,6 +29,7 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.storage.Storage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -45,18 +46,21 @@ import java.time.ZoneId
  *
  * @param databaseFile the on-device database's file name; tests give each simulated phone its own.
  * @param sessionManager where the signed-in session is kept; null keeps it in the app's settings.
+ * @param onCleared clears what the phone keeps outside the [database], each time the database is cleared.
  */
 class Backend(
     context: Context,
     config: BackendConfig,
     databaseFile: String = "nestbaby.db",
     sessionManager: SessionManager? = null,
+    onCleared: () -> Unit = {},
 ) : PendingUploads,
     SessionEnder {
     val client: SupabaseClient =
         createSupabaseClient(config.backendUrl, config.publishableKey) {
             install(Auth) { sessionManager?.let { this.sessionManager = it } }
             install(Postgrest)
+            install(Storage)
         }
 
     val database: PowerSyncDatabase =
@@ -86,6 +90,7 @@ class Backend(
 
             override suspend fun disconnectAndClear() {
                 database.disconnectAndClear()
+                onCleared()
             }
         }
 

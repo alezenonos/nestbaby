@@ -33,6 +33,7 @@ import com.alezenonos.nestbaby.family.overTabs
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
 import com.alezenonos.nestbaby.sync.AuthState
+import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.SignOutResult
 import com.alezenonos.nestbaby.sync.backend.Backend
@@ -72,7 +73,7 @@ fun AppRoot(
     val inFamily by remember(userId) { userId?.let(backend::inFamily) ?: flowOf(null) }.collectAsState(null)
     val view by remember(userId) { userId?.let(backend::familyView) ?: flowOf(null) }.collectAsState(null)
     val family by flows.family.state.collectAsState()
-    val signOut = signOutWithWarning(backend)
+    val signOut = signOutWithWarning(backend, flows.leaving.pending)
 
     val landing = landing(auth, inFamily, familyReady = view != null)
     // Once signed in, start from the welcome screen the next time this phone is signed out. Not
@@ -301,9 +302,12 @@ private fun JoinedNotice(
  * design, "On the phone").
  */
 @Composable
-private fun signOutWithWarning(backend: Backend): () -> Unit {
+private fun signOutWithWarning(
+    backend: Backend,
+    pending: PendingUploads,
+): () -> Unit {
     val scope = rememberCoroutineScope()
-    val guard = remember(backend) { SignOutGuard(backend, backend) }
+    val guard = remember(backend, pending) { SignOutGuard(pending, backend) }
     var waiting by remember { mutableStateOf<Int?>(null) }
     waiting?.let { count ->
         AlertDialog(
