@@ -64,6 +64,18 @@ object SyncedTables {
                 ),
                 jsonColumns = setOf("photo_names"),
             ),
+            SyncedTable(
+                "photo",
+                listOf(
+                    "family_id",
+                    "memory_id",
+                    "key_id",
+                    "locked_key",
+                    "source_name",
+                    "author_id",
+                    "created_at",
+                ),
+            ),
             SyncedTable("import_batch", listOf("family_id", "created_by", "created_at", "undone_at")),
         )
 }

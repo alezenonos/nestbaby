@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Created | 2026-12-18 |
-| Last edited | 2026-12-19 |
+| Last edited | 2026-12-23 |
 | Status | Approved by the human partner on 2026-12-18 |
 | Builds on | `2026-12-18-product-scope.md`, `2026-12-18-sync-design.md`, `2026-12-18-food-catalogue-design.md` |
 
@@ -77,7 +77,7 @@ The finer ordering inside that is the author's call.
 | 5. Reminders | Feed, nappy and "forgot to log?" reminders, set per phone | J8 | Built |
 | 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Built (design `2026-12-21-import-design.md`) |
 | 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 | Built (design `2026-12-22-save-a-copy-design.md`) |
-| 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Not started |
+| 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Started (design `2026-12-23-photos-on-memories-design.md`); the server part is built |
 | 8. Leaving | Remove a parent, delete an account | J11 (the rest) | Sign out built; the rest not started |
 
 Step 5 before step 6 is the author's call: reminders are small and depend only on logging. Step 8
@@ -248,6 +248,8 @@ sequenceDiagram
 
 ### Photos (step 7, outline only)
 
+The design is in `2026-12-23-photos-on-memories-design.md`.
+
 - A photo belongs to a memory. The memory row holds references; the file itself lives in file
   storage in the EU and in a cache on each phone.
 - Local first still holds: the photo shows at once on the phone that added it and uploads in the
@@ -334,3 +336,4 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - 2026-12-21: import built; importing a file again after undo brings the old import back instead of
   moving its rows, and there is no separate `source` column (import design).
 - 2026-12-22: "Save a copy" built (design `2026-12-22-save-a-copy-design.md`); its open item closed.
+- 2026-12-23: photos designed; the server keeps the family's key (human partner, 2026-12-22).
