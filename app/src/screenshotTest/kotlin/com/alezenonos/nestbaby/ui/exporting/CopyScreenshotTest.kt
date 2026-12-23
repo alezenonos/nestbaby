@@ -25,3 +25,14 @@ fun CopyFailedScreenshot() = Screen(CopyState.Ready(NOT_COPIED))
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun CopyDoneScreenshot() = Screen(CopyState.Done(1240, LocalDate.of(2026, 12, 22)))
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun CopyGettingPhotosScreenshot() = Screen(CopyState.Saving(photo = 3, of = 12))
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun CopyDoneWithPhotosScreenshot() =
+    Screen(CopyState.Done(1240, LocalDate.of(2026, 12, 22), photos = 11, missing = 1))

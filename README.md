@@ -31,7 +31,7 @@ The first release covers, in priority order:
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
-"Save a copy" leaves photos out for now. A release with photos waits for the privacy policy to cover them. The full scope, including what nestbaby will not do, is in
+A release with photos waits for the privacy policy to cover them. The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
 [the app blueprint](docs/superpowers/specs/2026-12-18-app-blueprint.md).
 
@@ -89,9 +89,10 @@ Underneath the screens:
   taken, encrypts both and keeps them on the phone and in the file store. The family's key comes from the
   server, so whoever runs the server could open them. Files upload while the app is open.
 - Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries and
-  memories that open in a spreadsheet) wherever the phone's save screen can put it. The file is not
+  memories that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,
-  what is gone returns.
+  what is gone returns. Its photos come back in a second step: unzip the file, then choose its `photos`
+  folder. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
   offered first next time, on both phones; a new bottle starts on the last formula logged.

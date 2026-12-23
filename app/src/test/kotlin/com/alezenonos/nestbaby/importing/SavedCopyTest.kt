@@ -8,6 +8,8 @@ import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.toEntry
+import com.alezenonos.nestbaby.photos.Photo
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -80,7 +82,7 @@ class SavedCopyTest {
     ): ByteArray {
         val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
         val copy = FamilyCopy(old, baby, entries, memories, LocalDate.of(2026, 12, 19))
-        return ByteArrayOutputStream().also { copy.writeTo(it) }.toByteArray()
+        return ByteArrayOutputStream().also { runBlocking { copy.writeTo(it) } }.toByteArray()
     }
 
     private fun read(
@@ -177,7 +179,8 @@ class SavedCopyTest {
                 .copy(occurredAt = "2026-12-19 04:52:09.5+00", authorId = "user-sam")
         val file = ByteArrayOutputStream()
         val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
-        FamilyCopy(two, baby, listOf(left, right), emptyList(), LocalDate.of(2026, 12, 19)).writeTo(file)
+        val copy = FamilyCopy(two, baby, listOf(left, right), emptyList(), LocalDate.of(2026, 12, 19))
+        runBlocking { copy.writeTo(file) }
         val back = readImportFile(file.toByteArray().inputStream()).into(two).entries
         val book = Logbook(back.map { it.toEntry(two, UTC)!! })
         assertEquals(setOf("Alex", "Sam"), book.entries.map { it.by }.toSet())
@@ -212,6 +215,17 @@ class SavedCopyTest {
                 .single()
                 .photoNames,
         )
+    }
+
+    @Test
+    fun `a memory comes back naming its photos as the files in the copy are named`() {
+        val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
+        val photos = mapOf("m-1" to listOf(Photo("p1", "m-1", sourceName = "a.jpg")))
+        val copy = FamilyCopy(old, baby, emptyList(), listOf(smile), LocalDate.of(2026, 12, 19), photos)
+        val out = ByteArrayOutputStream()
+        runBlocking { copy.writeTo(out, copy.photoIds) { "picture".toByteArray() } }
+        val back = readImportFile(out.toByteArray().inputStream()).into(new).memories.single()
+        assertEquals("""["2026-12-18-p1.jpg","b.jpg"]""", back.photoNames)
     }
 
     @Test

@@ -38,7 +38,7 @@ internal fun SavedPhotosOffer(offer: PhotosOffer) {
     val lead = if (waiting == 1) "1 photo is" else "$waiting photos are"
     Text(
         "$lead named in your memories but not here yet. In your other app, save them all into one folder on this " +
-            "phone. Then choose the folder here.",
+            "phone. Then choose the folder here. For a saved copy, unzip the file and choose its photos folder.",
         fontSize = 15.sp,
         lineHeight = 22.sp,
     )

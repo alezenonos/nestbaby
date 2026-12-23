@@ -170,7 +170,7 @@ class NestBabyApplication : Application() {
                         CurveChoice(contexts, scope) { child, sex ->
                             it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
                         },
-                        CopyFlow(table, memories, contexts, scope),
+                        CopyFlow(table, memories, photos, contexts, scope),
                         BabyCorrection(contexts, scope, LocalDate::now) { child, name, born ->
                             it.database.execute(
                                 "UPDATE child SET name = COALESCE(?, name), birth_date = COALESCE(?, birth_date) " +

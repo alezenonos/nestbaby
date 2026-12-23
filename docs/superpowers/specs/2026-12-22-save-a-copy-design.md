@@ -31,7 +31,8 @@ Either parent can do it. Guests cannot (guest accounts design).
 
 - `entries.csv`: Date, Time, Kind, Detail, Amount, Note, Logged by, Baby, Time zone, then for bringing
   it back: Record id, Record type, Moment, Ended, Data.
-- `memories.csv`: Date, Title, Note, Written by, Photos (names only), Baby, then Record id, Data.
+- `memories.csv`: Date, Title, Note, Written by, Photos (file names), Baby, then Record id, Data.
+- `photos/`: each memory's photos in full size, named by the memory's day and the photo's id.
 - `read-me.txt`: whose log it is, what the columns mean, how to put it back.
 
 The first columns are for people. `Data` holds the record exactly as stored, so nothing is lost by
@@ -67,7 +68,10 @@ It holds what is on this phone. Records hidden by undoing an import are not in i
 
 ## Known limits
 
-- Photos are not in the file: the app has none yet (step 7). They get their own folder in it.
+- Photos come back in a second step: unzip the file, then choose its `photos` folder where saved photos from
+  another app are added. Only memories that came back from the copy get theirs; one that is still here and lost a
+  photo does not.
+- A full photo that is not on the phone is fetched first. One that cannot be is left out, and the app says so.
 - A copy brought into a family whose phone has not yet received the other parent's latest records can
   bring in a second one of those.
 - A record that was brought back, then deleted, does not come back a second time.
@@ -80,3 +84,4 @@ It holds what is on this phone. Records hidden by undoing an import are not in i
 ## Change log
 
 - 2026-12-22: created.
+- 2026-12-23: photos are in the file.

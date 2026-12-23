@@ -4,6 +4,8 @@ import com.alezenonos.nestbaby.logbook.EntryTable
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryTable
 import com.alezenonos.nestbaby.logbook.sameAs
+import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.photos.PhotoStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.time.LocalDate
 
 const val NOT_COPIED = "The copy couldn't be saved there. You can try again, or pick another place."
@@ -27,8 +29,8 @@ interface CopyPlace {
     /** Whether it holds nothing yet; false also when the phone cannot tell. */
     suspend fun isNew(): Boolean
 
-    /** Replaces whatever is in it with [bytes]. */
-    suspend fun write(bytes: ByteArray)
+    /** Replaces whatever is in it with what [content] writes. */
+    suspend fun write(content: suspend (OutputStream) -> Unit)
 
     suspend fun delete()
 }
@@ -40,21 +42,29 @@ sealed interface CopyState {
         val message: String? = null,
     ) : CopyState
 
-    data object Saving : CopyState
+    /** Busy; getting photo number [photo] while there are any to get. */
+    data class Saving(
+        val photo: Int = 0,
+        val of: Int = 0,
+    ) : CopyState
 
+    /** Saved with [photos] photos; [missing] more could not be fetched. */
     data class Done(
         val records: Int,
         val on: LocalDate,
+        val photos: Int = 0,
+        val missing: Int = 0,
     ) : CopyState
 }
 
 /**
- * Saves a copy of the signed-in parent's family log, as it is on this phone, wherever they pick. Lives as
- * long as the app, so turning the phone does not stop it.
+ * Saves a copy of the signed-in parent's family log, as it is on this phone, wherever they pick, with the full
+ * [photos] that can be fetched. Lives as long as the app, so turning the phone does not stop it.
  */
 class CopyFlow(
     private val entries: EntryTable,
     private val memories: MemoryTable,
+    private val photos: PhotoStore?,
     context: Flow<LogContext?>,
     private val scope: CoroutineScope,
     private val today: () -> LocalDate = LocalDate::now,
@@ -76,23 +86,47 @@ class CopyFlow(
         place: CopyPlace,
     ) {
         val mine = ++turn
-        steps.value = CopyState.Saving
+        steps.value = CopyState.Saving()
+        val family = current.value
         scope.launch {
-            val copy = attempt { copyOf(baby) }
-            // Made whole before the picked file is touched: an older copy there is emptied only for a good one.
-            val bytes = copy?.let { attempt { ByteArrayOutputStream().also(it::writeTo).toByteArray() } }
+            // All fetched before the picked file is touched: an older copy there is emptied only for a good one.
+            val copy = family?.let { attempt { copyOf(it, baby) } }
+            val fetched = copy?.let { fetched(it.photoIds, mine) }.orEmpty()
+            val ready = copy?.takeIf { mine == turn && family.sameAs(current.value) }
             val new = attempt { place.isNew() } == true
-            val written = bytes?.let { attempt { place.write(it) } } != null
+            val written =
+                ready != null && attempt { place.write { ready.writeTo(it, fetched, pictures(family, mine)) } } != null
             if (!written && new) attempt { place.delete() }
             val next =
                 when {
-                    copy != null && written -> CopyState.Done(copy.size, today())
-                    bytes == null || new -> CopyState.Ready(NOT_COPIED)
+                    ready != null && written ->
+                        CopyState.Done(ready.size, today(), fetched.size, ready.photoIds.size - fetched.size)
+                    ready == null || new -> CopyState.Ready(NOT_COPIED)
                     else -> CopyState.Ready(NOT_REPLACED)
                 }
             if (mine == turn) steps.value = next
         }
     }
+
+    /** Those of the photos [ids] that this phone now has in full; the encrypted files stay on it. */
+    private suspend fun fetched(
+        ids: List<String>,
+        mine: Int,
+    ): List<String> =
+        ids.filterIndexed { index, id ->
+            if (mine == turn) steps.value = CopyState.Saving(index + 1, ids.size)
+            mine == turn && photos?.picture(id, PhotoSize.FULL) != null
+        }
+
+    /** Gives the photos of [family], and fails once it has signed out: half a copy must not pass for one. */
+    private fun pictures(
+        family: LogContext,
+        mine: Int,
+    ): suspend (String) -> ByteArray =
+        { id ->
+            val picture = photos?.picture(id, PhotoSize.FULL)
+            checkNotNull(picture.takeIf { mine == turn && family.sameAs(current.value) }) { "No longer here" }
+        }
 
     /** What [step] gives, or null when it fails. */
     private suspend fun <T> attempt(step: suspend () -> T): T? =
@@ -106,16 +140,17 @@ class CopyFlow(
             null
         }
 
-    /** Null without a family, or when it changed while its records were read: they may be half gone. */
-    private suspend fun copyOf(baby: CopiedBaby): FamilyCopy? {
-        val family = current.value ?: return null
+    private suspend fun copyOf(
+        family: LogContext,
+        baby: CopiedBaby,
+    ): FamilyCopy {
         val logged = entries.rows(family.familyId, family.childId).first()
         val remembered = memories.rows(family.familyId, family.childId).first()
-        return FamilyCopy(family, baby, logged, remembered, today()).takeIf { family.sameAs(current.value) }
+        return FamilyCopy(family, baby, logged, remembered, today(), photos?.photos?.value.orEmpty())
     }
 
     /** Back to the start when the screen closes, unless a copy is being saved: its result shows next time. */
-    fun leave() = steps.update { if (it == CopyState.Saving) it else CopyState.Ready() }
+    fun leave() = steps.update { if (it is CopyState.Saving) it else CopyState.Ready() }
 
     /** Back to the start whatever is going on: when the parent signs out. */
     fun forget() {
