@@ -38,6 +38,9 @@ had in the other app (`source_name`). Nothing used either.
 - `ui/importing/SavedPhotosScreen.kt`: the offer on the import screen, what was found, progress and result.
 - The import summary says how to add the photos afterwards, and counts only photos of memories: those on nappies
   and vaccines are not brought in. `matchPhotos`, which only that count used, is gone.
+- A fix to the photos already in the app: `BackendPhotos.download` asks for a new address each time. The two-phone
+  test on `main` showed a deleted photo's file still coming back, from the delivery network's copy rather than from
+  the store. It is in this change because the same test covers both.
 - The two-phone photo test adds its photo this way, so it also checks that the name reaches the other phone.
 
 ## Verification / evidence
@@ -50,6 +53,7 @@ had in the other app (`source_name`). Nothing used either.
 | The screens look as designed | five new screenshot tests, looked at one by one | the design's list | as expected | ISOLATED | PASS |
 | The files in a folder are read through the phone's folder contract | `PhoneFolderTest` on an emulator | each named file, with an address | not run in this container | INTEGRATED | NOT_ASSESSED |
 | The name reaches the other phone | `C1_aPhotoAddedOnOnePhoneOpensOnTheOther` | the same name | not run in this container | DEPLOYED | NOT_ASSESSED |
+| A deleted photo's file is refused | same test, failing on `main` before the fix | nothing comes back | not run in this container | DEPLOYED | NOT_ASSESSED |
 | A folder of photos really saved from the other app | by hand on a phone | each photo on its memory | not run | DEPLOYED | NOT_ASSESSED |
 
 ## Review
@@ -67,6 +71,8 @@ The review before the pull request found eight points, all fixed. The last has n
 
 ## Outstanding / next steps
 
+- The delivery network still holds a copy for the person who opened it, until their sign-in token runs out. The app
+  does not use it; a request built by hand could. Accepting this is the human partner's decision.
 - Try it once on a real phone with the family's own saved photos.
 - Two parents adding the same folder at the same moment, before their phones sync, can leave doubles.
 - A photo a parent removed comes back if the folder is chosen again.
