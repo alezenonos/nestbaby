@@ -1,0 +1,54 @@
+package com.alezenonos.nestbaby.photos
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+class PhotosOwnerTest {
+    @TempDir lateinit var folder: File
+    private val files by lazy {
+        PhotoFiles(File(folder, "photos")).also { it.save("p1", PhotoSize.FULL, byteArrayOf(1)) }
+    }
+    private val here get() = files.here(PhotoSize.FULL)
+
+    // A new one each time, as after the app restarts.
+    private val owner get() = PhotosOwner(File(folder, "owner"), files)
+
+    @Test
+    fun `when the server ends the session the photos stay for the same parent`() {
+        owner.use("mia")
+        owner.phoneCleared()
+        owner.use("mia")
+        assertEquals(setOf("p1"), here)
+    }
+
+    @Test
+    fun `when the parent signs out the photos go`() {
+        owner.use("mia")
+        owner.letGo()
+        assertEquals(setOf("p1"), here, "not before the phone is cleared")
+        owner.phoneCleared()
+        assertEquals(emptySet<String>(), here)
+    }
+
+    @Test
+    fun `another parent on this phone does not get the photos`() {
+        owner.use("mia")
+        owner.phoneCleared()
+        owner.use("sam")
+        assertEquals(emptySet<String>(), here)
+    }
+
+    @Test
+    fun `photos nobody is noted for go when the phone is cleared`() {
+        owner.phoneCleared()
+        assertEquals(emptySet<String>(), here)
+    }
+
+    @Test
+    fun `photos added before the note was kept stay with who is signed in`() {
+        owner.use("mia")
+        assertEquals(setOf("p1"), here)
+    }
+}

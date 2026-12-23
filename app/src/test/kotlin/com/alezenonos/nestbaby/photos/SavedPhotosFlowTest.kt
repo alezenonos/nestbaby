@@ -84,6 +84,49 @@ class SavedPhotosFlowTest {
         }
 
     @Test
+    fun `a saved copy's folder brings back the photos this phone no longer has`() =
+        test {
+            val lost = "aaaaaaaa-0000-4000-8000-000000000041"
+            val imported = "aaaaaaaa-0000-4000-8000-000000000042"
+            val nowhere = "aaaaaaaa-0000-4000-8000-000000000043"
+            memories.rows.value =
+                listOf(
+                    memory("m1", "First walk", null),
+                    memory("m2", "First smile", """["smile.jpg","word.jpg"]"""),
+                    memory("m3", "At the beach", null),
+                )
+            store.photos.value =
+                mapOf(
+                    "m1" to List(4) { Photo("p$it", "m1") } + Photo(lost, "m1", here = false, gone = true),
+                    "m2" to
+                        listOf(
+                            Photo(imported, "m2", here = false, sourceName = "smile.jpg", gone = true),
+                            Photo("p9", "m2", sourceName = "word.jpg"),
+                        ),
+                    "m3" to
+                        listOf(
+                            Photo(nowhere, "m3", here = false, gone = true),
+                            Photo("arriving", "m3", here = false),
+                        ),
+                )
+            val flow = backgroundScope.flow()
+            assertEquals(3, flow.waiting.value)
+            val folder = listOf(file("2026-12-06-$lost.jpg"), file("smile.jpg"), file("2026-12-06-arriving.jpg"))
+            flow.choose(Folder(folder))
+            val found = flow.found()
+            assertEquals(listOf(lost, imported), found.toAdd.map { it.id })
+            val addresses = found.toAdd.map { it.address }
+            assertEquals(listOf("content://2026-12-06-$lost.jpg", "content://smile.jpg"), addresses)
+            assertEquals(listOf("At the beach"), found.missing)
+            assertEquals(listOf(1, 0), listOf(found.alreadyHere, found.noRoom))
+
+            store.before = { store.photos.value = mapOf("m1" to store.photos.value["m1"].orEmpty()) }
+            flow.add()
+            assertEquals(listOf(lost), store.added.map { it.id }, "the other one was deleted meanwhile")
+            assertEquals(SavedPhotosStep.Done(added = 1, failed = 0), flow.state.value.step)
+        }
+
+    @Test
     fun `a memory never gets more than five photos`() =
         test {
             store.photos.value = mapOf("m1" to List(4) { Photo("p$it", "m1") })

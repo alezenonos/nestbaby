@@ -50,15 +50,15 @@ health data we cannot open an account. We make no automated decisions about you 
 - **Guests**, such as a grandparent or carer, see the baby's name and date of birth and the full
   log, including health entries. They do not see memories, photos or the names of other members.
 - **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.
-- **We** can reach the database to run, repair and back up the service. Photos are stored encrypted, but our
-  server keeps the key, so that a new phone or a second parent can open them. This means we could open them
-  too. We do not read families' entries or open their photos unless you ask for help or a fault or security
+- **We** can reach the database to run, repair and back up the service. A photo passes through our server
+  encrypted and leaves it once both parents have it (see below). Our server keeps the key, so that the other
+  parent can open it. This means we could open a photo while it is with us. We do not read families' entries or open their photos unless you ask for help or a fault or security
   problem requires it.
 - **Our providers** below handle data for us.
 
 | Provider | What it does | Where |
 | --- | --- | --- |
-| Supabase | Accounts, sign-in emails, the main database, the encrypted photos and their keys | Database and photo store in Frankfurt, Germany. Its delivery network may keep an encrypted copy of a photo for a short time near where you open it. Some technical records and support access are outside the EU, including Singapore and the US |
+| Supabase | Accounts, sign-in emails, the main database, encrypted photos on their way to the other parent, and the keys of photos | Database and photo store in Frankfurt, Germany. Its delivery network may keep an encrypted copy of a photo for a short time near where you open it. Some technical records and support access are outside the EU, including Singapore and the US |
 | PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
 | Cloudflare | Stores our encrypted backups, which do not include photos. It does not hold the key to read them | EU storage |
 | GitHub | Runs the nightly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |
@@ -72,11 +72,17 @@ when the law requires it.
 - **Account, family and log:** until you delete them or ask us to.
 - **An entry you delete:** leaves the live database once your phone has synced. We keep only its
   random reference number, so that it does not come back from another phone.
-- **A photo you delete:** disappears from your family's phones once they have synced. Its encrypted file is
-  removed from our photo store in the next nightly clean-up.
-- **Backups:** we do not back up photos, so save a copy of those you want to be sure to keep. Each copy of
-  the database is deleted after 40 days. Deleted data stays in these encrypted
-  copies until they expire.
+- **Photos:** we do not keep them. A photo stays on your phone until there is another parent in the family.
+  Then an encrypted copy goes to our server, and we remove it within about an hour after both parents' phones
+  have the photo. It stays with us longer only while the other parent's phone has not fetched it. We keep a record of the photo: who added it,
+  when, its file name in another app if it had one, and the key that opens it.
+- **A photo you delete:** disappears from your family's phones once they have synced. If its encrypted file is
+  still with us, we remove it within about an hour.
+- **Your phones have the only copies of your photos.** If you sign out, remove the app or change phones, the
+  photos on that phone go. If your sign-in ends by itself, they stay on the phone, encrypted, until you sign in
+  again or another parent signs in there. Save a copy of those you want to be sure to keep.
+- **Backups:** we do not back up photos. Each copy of the database is deleted after 40 days. Deleted data
+  stays in these encrypted copies until they expire.
 - **Providers' system logs:** for the provider's own period. Supabase may keep some for up to 365
   days after a project is deleted.
 

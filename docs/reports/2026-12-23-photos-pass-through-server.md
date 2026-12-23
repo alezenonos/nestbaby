@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | Date created | 2026-12-23 |
-| Last edited | 2026-12-23 |
+| Last edited | 2026-12-24 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review) |
-| Related | branch `claude/project-thread-xn3qn6`, PR 113 (the photo backup postponed) |
+| Related | branch `claude/project-thread-xn3qn6`, PR 115, PR 113 (the photo backup postponed) |
 
 ## Task
 
@@ -45,13 +45,11 @@ wouldn't require re-architecting it?"
 | What each phone syncs still matches the access rules, with the new column | `sync_parity.py`, part of the same run | same rows | same rows | ISOLATED | PASS |
 | The clean-up goes on until all is gone, and fails when the store removes nothing | `node --test supabase/functions/clear-photos/clear.test.mjs` | 5 tests pass | 5 passed | ISOLATED | PASS |
 | The nightly check reports files that should have left, files without a record and lost keys | `supabase/backup/check-photos.test.sh` | reported, connection string hidden | as expected | ISOLATED | PASS |
-| The schedule, the call and the function work on the live backend | after the owner applies the migration and agrees to the deployment | leftovers of deleted test photos go | not run yet | DEPLOYED | NOT_ASSESSED |
+| The schedule, the call and the function work on the live backend | after the owner applies the migration and agrees to the deployment | leftovers of deleted test photos go | started once by hand on 2026-12-24: status 200, 28 files removed, none left | DEPLOYED | PASS |
 | The extensions `pg_cron` and `pg_net` behave like the tests' stand-ins | same | the function is called every hour | not run yet | DEPLOYED | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
-- Live, before merging: apply the migration, deploy the function, put its address in the vault (runbook). The next
-  nightly run would otherwise report the leftovers of deleted test photos.
 - App part: fetch full photos in the background, confirm them, hold uploads while there is one parent, warn before a
   sign-out. Until then no phone confirms, so only deleted photos are removed.
 - "Save a copy" must bring photos back to memories that are still in the log.
@@ -64,3 +62,4 @@ wouldn't require re-architecting it?"
 ## Change log
 
 - 2026-12-23: created.
+- 2026-12-24: live on the backend.

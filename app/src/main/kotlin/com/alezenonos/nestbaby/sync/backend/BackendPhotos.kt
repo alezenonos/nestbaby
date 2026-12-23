@@ -12,10 +12,12 @@ import io.github.jan.supabase.storage.storage
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.http.ContentType
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import java.io.IOException
 import java.util.Base64
 import java.util.UUID
@@ -56,6 +58,15 @@ class BackendPhotos(
     // deleted since would still come back. A new address each time makes it ask.
     override suspend fun download(path: String): ByteArray? =
         attempt({ null }) { bucket.downloadAuthenticated(path) { cacheNonce = UUID.randomUUID().toString() } }
+
+    override suspend fun received(ids: List<String>): Boolean =
+        attempt({ false }) {
+            client.postgrest.rpc(
+                "photo_received",
+                buildJsonObject { putJsonArray("photo_ids") { ids.forEach { add(it) } } },
+            )
+            true
+        }
 
     private suspend fun <T> attempt(
         refused: (FileAnswer) -> T,

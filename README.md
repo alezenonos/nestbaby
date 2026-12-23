@@ -69,7 +69,9 @@ and an optional note) from the Memories tab or the + sheet, opens it to see who 
 changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
 backend settings keeps its sample memories, without photos. A memory can have up to five photos, picked with
 the phone's own photo picker: the first shows on the memory's card, and a tap on the memory's page opens one
-full screen. A photo added without signal shows at once and says "Waiting to upload". A guest logs and sees the log, but the server gives them
+full screen. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
+to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
+and signing out warns first. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents.
 
 Underneath the screens:
@@ -86,13 +88,15 @@ Underneath the screens:
   is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
   the photos in, and each goes to the memory that names it. Photos already here are skipped.
 - Photos (`photos/`): the phone draws a picked picture again in two sizes, which drops the place it was
-  taken, encrypts both and keeps them on the phone and in the file store. The family's key comes from the
-  server, so whoever runs the server could open them. Files upload while the app is open.
+  taken, encrypts both and keeps them on the phone. The file store only passes them on: they upload, while the app is open,
+  once the family has another parent, whose phone fetches them by itself. When both phones have said that they have a
+  photo, an hourly clean-up on the server removes its files (`supabase/functions/clear-photos/`). The family's key comes
+  from the server, so whoever runs it could open a photo on its way.
 - Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries and
   memories that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,
   what is gone returns. Its photos come back in a second step: unzip the file, then choose its `photos`
-  folder. A photo that could not be fetched is left out of the copy, and the app says how many.
+  folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
   offered first next time, on both phones; a new bottle starts on the last formula logged.

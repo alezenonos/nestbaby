@@ -34,7 +34,6 @@ import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
 import com.alezenonos.nestbaby.reports.Reports
 import com.alezenonos.nestbaby.sync.AuthState
-import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.SignOutResult
 import com.alezenonos.nestbaby.sync.backend.Backend
@@ -78,7 +77,7 @@ fun AppRoot(
     val inFamily by remember(userId) { userId?.let(backend::inFamily) ?: flowOf(null) }.collectAsState(null)
     val view by remember(userId) { userId?.let(backend::familyView) ?: flowOf(null) }.collectAsState(null)
     val family by flows.family.state.collectAsState()
-    val signOut = signOutWithWarning(backend, flows.leaving.pending)
+    val signOut = signOutWithWarning(backend, flows.leaving)
 
     val landing = landing(auth, inFamily, familyReady = view != null)
     // Once signed in, start from the welcome screen the next time this phone is signed out. Not
@@ -305,22 +304,22 @@ private fun JoinedNotice(
 }
 
 /**
- * Signs the parent out, asking first when changes that have not uploaded would be lost (sync
+ * Signs the parent out, asking first when changes that have not uploaded, or photos, would be lost (sync
  * design, "On the phone").
  */
 @Composable
 private fun signOutWithWarning(
     backend: Backend,
-    pending: PendingUploads,
+    leaving: Leaving,
 ): () -> Unit {
     val scope = rememberCoroutineScope()
-    val guard = remember(backend, pending) { SignOutGuard(pending, backend) }
-    var waiting by remember { mutableStateOf<Int?>(null) }
-    waiting?.let { count ->
+    val guard = remember(backend, leaving) { SignOutGuard(leaving.changes, leaving.photos, backend) }
+    var waiting by remember { mutableStateOf<SignOutResult.WouldLose?>(null) }
+    waiting?.let { lost ->
         AlertDialog(
             onDismissRequest = { waiting = null },
             title = { Text("Sign out?") },
-            text = { Text(lostChangesWarning(count)) },
+            text = { Text(lostChangesWarning(lost)) },
             confirmButton = {
                 TextButton(onClick = {
                     waiting = null
@@ -333,7 +332,7 @@ private fun signOutWithWarning(
     return {
         scope.launch {
             val result = guard.signOut(discardPending = false)
-            if (result is SignOutResult.WouldLose) waiting = result.count
+            if (result is SignOutResult.WouldLose) waiting = result
         }
     }
 }

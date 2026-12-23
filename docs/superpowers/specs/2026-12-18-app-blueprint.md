@@ -250,8 +250,8 @@ sequenceDiagram
 
 The design is in `2026-12-23-photos-on-memories-design.md`.
 
-- A photo belongs to a memory. The memory row holds references; the file itself lives in file
-  storage in the EU and in a cache on each phone.
+- A photo belongs to a memory. The memory row holds references; the file itself lives on the parents'
+  phones, and in file storage in the EU only until both have it.
 - Local first still holds: the photo shows at once on the phone that added it and uploads in the
   background.
 - Photos are encrypted on the phone before upload (principle 8). Both parents' phones must be able to
@@ -339,3 +339,4 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - 2026-12-22: step 8 built and the owner question settled (design `2026-12-22-delete-account-design.md`).
 - 2026-12-23: the folder of saved photos is chosen after the import, not during it, on the same screen.
 - 2026-12-23: photos designed; the server keeps the family's key (human partner, 2026-12-22).
+- 2026-12-23: photos only pass through the server (human partner).

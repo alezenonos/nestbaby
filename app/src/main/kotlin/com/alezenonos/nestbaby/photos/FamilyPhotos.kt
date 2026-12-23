@@ -17,12 +17,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
 /** What the parent reads when a photo needs the family's key and this phone never had it. */
@@ -36,7 +33,8 @@ const val MEMORY_GONE = "The photo's memory is no longer here."
 
 /**
  * The family's photos on this phone: adds and removes them at once, with or without signal, and brings the
- * files in step with the store in the background. A file is uploaded once the server has the photo's record.
+ * files in step with the store in the background. The store only passes them on: a file is uploaded once the server
+ * has the photo's record and there is another parent to get it, and is gone once both phones said they have it.
  * [context] is the signed-in parent's family; null while there is none, or for a guest. [worker] is where a
  * picture is read and decrypted, never on the screen's thread.
  */
@@ -46,17 +44,13 @@ class FamilyPhotos(
     context: Flow<LogContext?>,
     private val scope: CoroutineScope,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
-    private val now: () -> Instant = Instant::now,
+    now: () -> Instant = Instant::now,
 ) : PhotoStore {
     private val table = parts.table
     private val files = parts.files
     private val keys = PhotoKeys(files, parts.safe)
     private val transfer = PhotoTransfer(parts, keys)
-
-    private class Known(
-        val family: LogContext,
-        val rows: List<PhotoRow>,
-    )
+    private val saver = PhotoSaver(parts, keys, transfer, now)
 
     private val current: StateFlow<LogContext?> = context.stateIn(scope, SharingStarted.Eagerly, null)
     private val known: StateFlow<Known?> =
@@ -70,16 +64,13 @@ class FamilyPhotos(
             }.stateIn(scope, SharingStarted.Eagerly, null)
 
     override val photos: StateFlow<Map<String, List<Photo>>> =
-        combine(known, files.changes) { known, _ -> files.shown(known?.rows.orEmpty()) }
+        combine(known, files.changes) { known, _ -> files.shown(known) }
             .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     private val said = Channel<String>(Channel.BUFFERED)
 
     /** Messages for the parent about photos that could not be added, each once. */
     val problems: Flow<String> = said.receiveAsFlow()
-
-    // Held while a photo's files and record are saved together, so the clean-up never sees one without the other.
-    private val saving = Mutex()
 
     private val adding = AtomicInteger()
 
@@ -88,10 +79,18 @@ class FamilyPhotos(
     }
 
     /**
-     * How many photos would be lost if this phone were cleared now, besides those whose record still waits to
-     * upload: the phone counts those among its other changes. Pictures still being made ready count too.
+     * How many photos still have to upload for the other parent, besides those whose record waits too: the phone
+     * counts those among its other changes. Pictures still being made ready count as well.
      */
-    suspend fun waitingCount(): Int = adding.get() + (files.waiting().intersect(table.ids()) - table.unsentIds()).size
+    suspend fun waitingCount(): Int {
+        val waiting = if (current.value?.hasOtherParent == true) files.waiting() else emptySet()
+        return adding.get() + saved(waiting)
+    }
+
+    /** How many photos this phone would lose if it were cleared now, counted in the same way. */
+    suspend fun leavingCount(): Int = adding.get() + saved(files.here(PhotoSize.FULL))
+
+    private suspend fun saved(ids: Set<String>) = (ids.intersect(table.ids()) - table.unsentIds()).size
 
     override fun add(
         memoryId: String,
@@ -103,7 +102,7 @@ class FamilyPhotos(
             val problems =
                 picked.mapNotNull { address ->
                     val photo = SavedPhoto(memoryId, null, address)
-                    attempt(NOT_ADDED) { addOne(family, photo) }.also { adding.decrementAndGet() }
+                    attempt(NOT_ADDED) { saver.add(family, photo) }.also { adding.decrementAndGet() }
                 }
             problems.firstOrNull { it != MEMORY_GONE }?.let(said::trySend)
         }
@@ -113,7 +112,14 @@ class FamilyPhotos(
         val family = current.value ?: return NOT_ADDED
         adding.incrementAndGet()
         try {
-            return attempt(NOT_ADDED) { addOne(family, photo) }
+            return attempt(NOT_ADDED) {
+                if (photo.id == null) {
+                    saver.add(family, photo)
+                } else {
+                    val row = known.value?.rows?.firstOrNull { it.id == photo.id }
+                    if (row == null) MEMORY_GONE else saver.bringBack(family, row, photo.address)
+                }
+            }
         } finally {
             adding.decrementAndGet()
         }
@@ -133,73 +139,11 @@ class FamilyPhotos(
         return withContext(worker) {
             // Fetched when it is not here, or is here but damaged.
             transfer.here(row, size) ?: attempt(null) {
-                transfer.fetch(row, size)
+                if (row.deliveredAt == null) transfer.fetch(row, size)
                 transfer.here(row, size)
             }
         }
     }
-
-    /** Adds one picture; what to tell the parent when that cannot be done, else null. */
-    private suspend fun addOne(
-        family: LogContext,
-        photo: SavedPhoto,
-    ): String? {
-        val began = files.turn
-        val familyKey = keys.inUse(family.familyId) ?: askedKey(family)
-        val picture = familyKey?.let { parts.pictures.read(photo.address) }
-        return when {
-            familyKey == null -> NO_KEY_YET
-            picture == null -> NOT_ADDED
-            !table.awaitMemory(photo.memoryId) -> MEMORY_GONE
-            save(Adding(family, photo, familyKey, began), picture) -> null
-            // Signed out meanwhile: nobody to tell.
-            else -> NOT_ADDED.takeIf { began == files.turn }
-        }
-    }
-
-    private suspend fun askedKey(family: LogContext): FamilyKey? {
-        attempt(Unit) { transfer.askKeys(family) }
-        return keys.inUse(family.familyId)
-    }
-
-    private class Adding(
-        val family: LogContext,
-        val photo: SavedPhoto,
-        val familyKey: FamilyKey,
-        val began: Int,
-    )
-
-    private suspend fun save(
-        adding: Adding,
-        picture: Picture,
-    ): Boolean =
-        saving.withLock {
-            val id = UUID.randomUUID().toString()
-            val key = PhotoLock.newKey()
-            val family = adding.family
-            val copies = listOf(PhotoSize.SMALL to picture.small, PhotoSize.FULL to picture.full)
-            val whole =
-                copies.all { (size, bytes) ->
-                    files.save(id, size, PhotoLock.lock(bytes, key, size.nameFor(id)), adding.began)
-                } &&
-                    files.setWaiting(id, true)
-            if (whole) {
-                val locked = PhotoLock.lockKey(key, adding.familyKey.secret, id)
-                table.insert(
-                    PhotoRow(
-                        id = id,
-                        familyId = family.familyId,
-                        memoryId = adding.photo.memoryId,
-                        keyId = adding.familyKey.id,
-                        lockedKey = locked,
-                        authorId = family.authorId,
-                        createdAt = now().toString(),
-                        sourceName = adding.photo.name,
-                    ),
-                )
-            }
-            whole
-        }
 
     // Runs again whenever the records change; while something is left to do, also after a wait that doubles.
     private suspend fun keepInStep() {
@@ -221,11 +165,15 @@ class FamilyPhotos(
     private suspend fun inStep(): Boolean {
         val known = known.value ?: return true
         return attempt(false) {
-            saving.withLock { files.keepOnly(table.ids()) }
+            parts.owner.use(known.family.authorId)
+            saver.tidy()
             transfer.refreshKeys(known.family, known.rows)
-            val sent = transfer.sendWaiting(known.rows)
-            val fetched = known.rows.filterNot { it.id in files.here() }.map { transfer.fetch(it, PhotoSize.SMALL) }
-            sent && fetched.all { it }
+            // With one parent there is nobody to pass a photo on to.
+            val sent = !known.family.hasOtherParent || transfer.sendWaiting(known.rows)
+            // The small ones first: they are what the lists show.
+            val fetched = PhotoSize.entries.map { size -> transfer.fetchMissing(known.rows, size) }
+            val told = transfer.confirm(known.family, known.rows)
+            sent && told && fetched.all { it }
         }
     }
 
@@ -235,18 +183,29 @@ class FamilyPhotos(
     }
 }
 
-/** The photos of [rows] by memory, in the order they were added. */
-private fun PhotoFiles.shown(rows: List<PhotoRow>): Map<String, List<Photo>> {
+private class Known(
+    val family: LogContext,
+    val rows: List<PhotoRow>,
+)
+
+/** The photos [known] by memory, in the order they were added. */
+private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
     val here = here()
-    val waiting = waiting()
-    return rows
+    val shared = known?.family?.hasOtherParent == true
+    val waiting = if (shared) waiting() else emptySet()
+    return known
+        ?.rows
+        .orEmpty()
         .sortedWith(compareBy({ it.createdAt }, { it.id }))
-        .map { Photo(it.id, it.memoryId, it.id in here, it.id in waiting, it.sourceName) }
-        .groupBy { it.memoryId }
+        .map { row ->
+            // An only parent's photos were never sent anywhere, so nothing is on its way.
+            val gone = row.id !in here && (row.deliveredAt != null || !shared)
+            Photo(row.id, row.memoryId, row.id in here, row.id in waiting, row.sourceName, gone)
+        }.groupBy { it.memoryId }
 }
 
 /** What [step] gives, or [otherwise] when it fails: no signal, or the phone's own database refused it. */
-private suspend fun <T> attempt(
+internal suspend fun <T> attempt(
     otherwise: T,
     step: suspend () -> T,
 ): T =

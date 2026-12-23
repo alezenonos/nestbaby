@@ -22,7 +22,7 @@ import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.SectionLabel
 
-/** The [waiting] photos the memories name, to add from a folder; [message] says why the last folder did not work. */
+/** The [waiting] photos the memories miss, to add from a folder; [message] says why the last folder did not work. */
 internal class PhotosOffer(
     val waiting: Int,
     val message: String? = null,
@@ -37,8 +37,8 @@ internal fun SavedPhotosOffer(offer: PhotosOffer) {
     offer.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
     val lead = if (waiting == 1) "1 photo is" else "$waiting photos are"
     Text(
-        "$lead named in your memories but not here yet. In your other app, save them all into one folder on this " +
-            "phone. Then choose the folder here. For a saved copy, unzip the file and choose its photos folder.",
+        "$lead missing from your memories on this phone. Choose a folder that has them: the photos folder of a saved " +
+            "copy, once you unzip the file, or one where you saved all the photos from your other app.",
         fontSize = 15.sp,
         lineHeight = 22.sp,
     )
@@ -113,7 +113,7 @@ private fun Added(done: SavedPhotosStep.Done) {
     if (done.noRoom > 0) Quiet(noRoomText(done.noRoom))
     if (done.added == 0) return
     Text(
-        "You can see them in Memories now. They are sent to the other parent's phone while the app is open and " +
+        "You can see them in Memories now. New ones are sent to the other parent's phone while the app is open and " +
             "online, which can take a while.",
         fontSize = 15.sp,
         lineHeight = 22.sp,

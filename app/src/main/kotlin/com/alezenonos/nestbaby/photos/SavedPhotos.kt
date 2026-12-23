@@ -33,14 +33,18 @@ data class SavedFile(
     val address: String,
 )
 
-/** A picture for a memory. [name] is the file name it had in another app; null when it was just picked. */
+/**
+ * A picture for a memory. [name] is the file name it had in another app; null when it was just picked. [id] is the
+ * family's photo it is a copy of; null for a new one.
+ */
 data class SavedPhoto(
     val memoryId: String,
     val name: String?,
     val address: String,
+    val id: String? = null,
 )
 
-/** A folder set against the photos the memories name; [missing] holds the titles of memories without theirs. */
+/** A folder set against the photos the memories name or lost; [missing] holds the titles of memories without theirs. */
 data class SavedMatch(
     val toAdd: List<SavedPhoto>,
     val missing: List<String>,
@@ -87,8 +91,9 @@ interface PhotoFolder {
 }
 
 /**
- * Attaches a folder of photos saved from another app to the memories brought in from it, by file name. Lives as
- * long as the app, so leaving the screen does not stop photos already agreed to.
+ * Attaches a folder of photos saved from another app to the memories brought in from it, by file name, and brings
+ * back photos this phone no longer has from the folder of a saved copy. Lives as long as the app, so leaving the
+ * screen does not stop photos already agreed to.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPhotosFlow(
@@ -118,7 +123,7 @@ class SavedPhotosFlow(
                 }
             }.stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** How many photos the memories name that are not here yet and still fit. */
+    /** How many photos the memories name that are not here yet and still fit, or that this phone lost. */
     val waiting: StateFlow<Int> =
         combine(known, store.photos) { known, photos -> match(known?.rows.orEmpty(), photos, emptyList()).missing.size }
             .stateIn(scope, SharingStarted.Eagerly, 0)
@@ -187,15 +192,16 @@ class SavedPhotosFlow(
     // Looked at again for each: the other parent's changes may have arrived since the folder was matched.
     private suspend fun addOne(photo: SavedPhoto): Added {
         val here = store.photos.value[photo.memoryId].orEmpty()
-        val needed =
+        val remembered =
             known.value
                 ?.rows
                 .orEmpty()
-                .any { it.id == photo.memoryId } &&
-                !here.named(photo.name)
+                .any { it.id == photo.memoryId }
+        val lost = here.any { it.gone && it.id == photo.id }
+        val needed = if (photo.id == null) !here.named(photo.name) else lost
         return when {
-            !needed -> Added.NOT_NEEDED
-            here.size >= PHOTO_LIMIT -> Added.NO_ROOM
+            !remembered || !needed -> Added.NOT_NEEDED
+            !lost && here.size >= PHOTO_LIMIT -> Added.NO_ROOM
             else ->
                 when (store.addSaved(photo)) {
                     null -> Added.YES
@@ -272,14 +278,25 @@ private fun match(
     files: List<SavedFile>,
 ): SavedMatch {
     val byName = files.associateBy { it.name.lowercase() }
+    val byId = files.associateBy { it.name.removeSuffix(".jpg").takeLast(ID_LENGTH) }
     val toAdd = mutableListOf<SavedPhoto>()
     val missing = mutableListOf<String>()
     var alreadyHere = 0
     var noRoom = 0
     for (memory in memories) {
-        val (here, wanted) = memory.names().partition { photos[memory.id].orEmpty().named(it) }
-        alreadyHere += here.size
-        val room = (PHOTO_LIMIT - photos[memory.id].orEmpty().size).coerceAtLeast(0)
+        val saved = photos[memory.id].orEmpty()
+        val gone = saved.filter { it.gone }
+        for (photo in gone) {
+            val file = byId[photo.id] ?: byName[photo.sourceName?.lowercase()]
+            if (file == null) {
+                missing += memory.title
+            } else {
+                toAdd += SavedPhoto(memory.id, file.name, file.address, photo.id)
+            }
+        }
+        val (here, wanted) = memory.names().partition { saved.named(it) }
+        alreadyHere += here.count { !gone.named(it) }
+        val room = (PHOTO_LIMIT - saved.size).coerceAtLeast(0)
         // The photos in the folder first: one that is missing does not take their place.
         val (inFolder, absent) = wanted.partition { it.lowercase() in byName }
         val fitting = (inFolder + absent).take(room)
@@ -291,6 +308,9 @@ private fun match(
     }
     return SavedMatch(toAdd, missing, alreadyHere, noRoom)
 }
+
+// "Save a copy" ends a photo's file name with its id.
+private const val ID_LENGTH = 36
 
 private fun List<Photo>.named(name: String?) = any { it.sourceName == name }
 

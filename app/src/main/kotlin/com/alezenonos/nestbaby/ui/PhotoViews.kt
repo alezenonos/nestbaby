@@ -116,7 +116,22 @@ internal fun PhotoColumn(
             art.saved(photo, PhotoSize.SMALL, shape.clickable(onClickLabel = "Open full screen") { onOpen(place) })
         }
         WaitingLine(photos)
+        GoneLine(photos)
     }
+}
+
+/** Says how a photo of [photos] that is no longer on this phone can come back. */
+@Composable
+private fun GoneLine(photos: List<Photo>) {
+    val gone = photos.count { it.gone }
+    if (gone == 0) return
+    val (lead, them) = if (gone == 1) "1 photo is" to "it" else "$gone photos are" to "them"
+    Text(
+        "$lead not on this phone, and we don't keep photos on our server. To bring $them back, open \"Bring in " +
+            "your history\" on the Family tab, with a copy you saved or one from the other parent's phone.",
+        fontSize = 13.sp,
+        color = Muted,
+    )
 }
 
 /** Says that a photo of [photos] is still only on this phone. */

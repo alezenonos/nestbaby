@@ -88,6 +88,16 @@ fun MemoryWithPhotosScreenshot() =
         MemoryScreen(beach, {}, EntryChange({}, {}), photos = { PhotoColumn(photosOf(beach, 2), art) {} })
     }
 
+/** Design, Passing through: a photo that is no longer here says how it can come back. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000)
+@Composable
+fun MemoryWithPhotoGoneScreenshot() =
+    NestBabyTheme {
+        val photos = photosOf(beach, 1) + Photo("p2", beach.id, here = false, gone = true)
+        MemoryScreen(beach, {}, EntryChange({}, {}), photos = { PhotoColumn(photos, art) {} })
+    }
+
 @PreviewTest
 @Preview(widthDp = 390, heightDp = 844)
 @Composable

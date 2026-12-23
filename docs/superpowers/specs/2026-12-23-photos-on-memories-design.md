@@ -35,9 +35,14 @@ must not lose. Photos are also the most private thing the app will hold.
 
 - **Memory form:** a row of photos with "+ Add photo", which opens the phone's own photo picker. The app
   asks for no photo permission. Up to 5 photos per memory; a photo can be taken off again.
-- **Memories list:** the first photo across the top of the card. "Waiting to upload" until it is stored.
+- **Memories list:** the first photo across the top of the card. "Waiting to upload" until it is stored;
+  nothing while there is no other parent to send it to.
 - **A memory:** all its photos; a tap opens one full screen.
-- **Not here yet:** a photo whose file has not arrived shows a plain placeholder, never an error.
+- **Not here yet:** a photo whose file has not arrived shows a plain placeholder, never an error. If the server no
+  longer has it either, or there is no other parent it could come from, the memory's page says how a saved copy brings it back.
+- **Signing out** says how many photos leave the phone and may not come back, and to save a copy first.
+- **When the server ends the sign-in** (after a password change on another phone, for example) nobody was warned, so
+  the encrypted photos stay on the phone until the same parent signs in again. Another parent signing in removes them.
 - **Import screen:** "Add saved photos" asks for a folder, then shows how many were found and which are
   missing, and adds them after a tap. Choosing the folder again skips photos already added.
 - **Deleting** a photo, or its memory, removes it for both parents.
@@ -77,8 +82,7 @@ means encrypting those again, not uploading the photos again.
 - **Phones never delete or replace stored files.** The hourly clean-up removes files whose record is gone, when
   the database has a note of the delete (`deleted_photo`), and those of photos that every parent has. This
   covers deleted photos, memories, families and accounts in one place.
-- **On the phone:** small copies of every photo are downloaded in the background; the full one when it is
-  first opened, then kept. They sit in the app's private storage, are left out of platform backups, and are
+- **On the phone:** both copies of every photo are downloaded in the background, the small ones first. They sit in the app's private storage, are left out of platform backups, and are
   cleared with the rest of the family's data.
 
 ## Passing through
@@ -96,8 +100,8 @@ an album.
 What follows from it:
 
 - The phones have the only copies. A new phone, or one where the parent signed out, starts without the photos handed
-  over earlier. "Save a copy" is how they come back, so bringing a copy back must also add photos
-  to memories that are still in the log.
+  over earlier. "Save a copy" is how they come back, so bringing a copy back also adds photos
+  to memories that are still in the log: the id in the file's name says which photo it is.
 - There is no backup of photo files. The families' keys are still in the nightly backup.
 - The app warns before a sign-out that clears photos only this phone may have.
 - A guest's phone counts for nothing here: guests get no photos.
@@ -150,5 +154,5 @@ File format details, retry timing, wording of small texts, the picker's fallback
 - 2026-12-23: app part built. The small copy is 960 pixels, not 480, which looked soft across a card. The
   backup's sample-file check gets its own change.
 - 2026-12-23: the backup of photo files postponed (human partner).
-- 2026-12-23: photos only pass through the server (human partner); see Passing through. Server part built; the
-  app still opens a full photo only on a tap and confirms nothing, so nothing is handed over until its part is built.
+- 2026-12-23: photos only pass through the server (human partner); see Passing through. Server and app parts
+  built.

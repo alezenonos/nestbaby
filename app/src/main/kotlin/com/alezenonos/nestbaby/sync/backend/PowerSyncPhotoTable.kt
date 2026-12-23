@@ -16,8 +16,8 @@ class PowerSyncPhotoTable(
 ) : PhotoTable {
     override fun rows(familyId: String): Flow<List<PhotoRow>> =
         database.watch(
-            "SELECT id, family_id, memory_id, key_id, locked_key, author_id, created_at, source_name FROM photo " +
-                "WHERE family_id = ?",
+            "SELECT id, family_id, memory_id, key_id, locked_key, author_id, created_at, source_name, " +
+                "delivered_at FROM photo WHERE family_id = ?",
             listOf(familyId),
         ) { cursor ->
             PhotoRow(
@@ -29,6 +29,7 @@ class PowerSyncPhotoTable(
                 authorId = cursor.getStringOptional("author_id").orEmpty(),
                 createdAt = cursor.getStringOptional("created_at").orEmpty(),
                 sourceName = cursor.getStringOptional("source_name"),
+                deliveredAt = cursor.getStringOptional("delivered_at"),
             )
         }
 
