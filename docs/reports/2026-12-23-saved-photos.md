@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review) |
-| Related | branch `claude/project-thread-xn3qn6`, PR 108 (photos in the app) |
+| Related | PR 109, branch `claude/project-thread-xn3qn6`, PR 108 (photos in the app) |
 
 ## Task
 
