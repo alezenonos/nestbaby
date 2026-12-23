@@ -172,9 +172,10 @@ run || fail "a run after a family was deleted succeeds"
   || fail "a deleted family's files leave the store once the backup has them"
 pass "a deleted family's files leave the store once the backup has them"
 age_copies "$other" 41; age_note "$other" 41
-run || fail "a run 41 days after a family was deleted succeeds"
-[ ! -e "$other_backup/full" ] || fail "after 40 days a deleted family's copies are gone"
-pass "after 40 days a deleted family's copies are gone"
+# Also when copies were switched off in the meantime.
+copies="" run || fail "a run 41 days after a family was deleted succeeds"
+[ ! -e "$other_backup/full" ] || fail "after 40 days a deleted family's copies are gone, with copies off too"
+pass "after 40 days a deleted family's copies are gone, with copies off too"
 
 # The database lost its rows ------------------------------------------------------------------------
 

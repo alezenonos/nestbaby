@@ -11,7 +11,7 @@
 # 1. Lists the files in the store, then the photo records and the notes that deletes leave.
 # 2. With copies on: copies every file the backup does not have, under photos/.
 # 3. Removes the files of deleted photos from the store. With copies on, the backup has them all by then.
-# 4. With copies on: removes the copies of photos deleted more than 40 days ago from the backup.
+# 4. Removes the copies of photos deleted more than 40 days ago from the backup.
 #
 # A file is removed only with proof: no record, and a note that the photo was deleted. A
 # file with neither record nor note means the database lost rows. It stays, and the run fails, as it
@@ -91,12 +91,8 @@ photo_files < "$work/list" > "$work/stored"
 query "select 'photo', id, '' from public.photo
        union all select 'gone', id, (deleted_at < now() - interval '40 days')::text from public.deleted_photo" \
   | sed 's/ true$/ t/' > "$work/facts"
-if [ "${PHOTOS_COPIES:-}" = "on" ]; then
-  backup list-objects-v2 --prefix photos/ --query 'Contents[].[Key]' --output text > "$work/list"
-  sed 's,^photos/,,' "$work/list" | photo_files > "$work/copied"
-else
-  : > "$work/copied"
-fi
+backup list-objects-v2 --prefix photos/ --query 'Contents[].[Key]' --output text > "$work/list"
+sed 's,^photos/,,' "$work/list" | photo_files > "$work/copied"
 
 # 2. Copies.
 if [ "${PHOTOS_COPIES:-}" = "on" ]; then
