@@ -8,6 +8,7 @@ alter table public.photo add column delivered_at timestamptz;
 create table public.photo_receipt (
   photo_id uuid not null references public.photo (id) on delete cascade,
   user_id  uuid not null references auth.users (id) on delete cascade,
+  received_at timestamptz not null default now(),
   primary key (photo_id, user_id)
 );
 
@@ -31,6 +32,21 @@ $$;
 revoke all on function public.photo_received(uuid[]) from public, anon;
 grant execute on function public.photo_received(uuid[]) to authenticated;
 
+-- Since when every active parent of [family] has [photo]; null while one of them does not.
+create function public.photo_with_all_since(photo uuid, family uuid) returns timestamptz
+language sql stable
+set search_path = ''
+as $$
+  select max(r.received_at) from public.photo_receipt r
+   where r.photo_id = photo
+     and not exists (
+       select 1 from public.family_member m
+        where m.family_id = family and m.status = 'active' and m.role <> 'guest'
+          and not exists (select 1 from public.photo_receipt o where o.photo_id = photo and o.user_id = m.user_id))
+$$;
+
+revoke all on function public.photo_with_all_since(uuid, uuid) from public, anon, authenticated;
+
 -- The names of the files to delete, at most 1,000 at a time: of photos that every active parent has, and of
 -- deleted photos. Asked for by the clean-up function with the token in the vault. A name is given again until
 -- its file is gone. A file with neither a record nor a note of a delete stays: the database may have lost rows.
@@ -44,12 +60,7 @@ begin
     raise exception 'wrong token' using errcode = 'P0001';
   end if;
   update public.photo p set delivered_at = now()
-   where p.delivered_at is null
-     and exists (select 1 from public.photo_receipt r where r.photo_id = p.id)
-     and not exists (
-       select 1 from public.family_member m
-        where m.family_id = p.family_id and m.status = 'active' and m.role <> 'guest'
-          and not exists (select 1 from public.photo_receipt r where r.photo_id = p.id and r.user_id = m.user_id));
+   where p.delivered_at is null and public.photo_with_all_since(p.id, p.family_id) is not null;
   return query
     select o.name from storage.objects o
      where o.bucket_id = 'photos'

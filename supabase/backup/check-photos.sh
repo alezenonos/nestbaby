@@ -17,7 +17,9 @@ with file as (
      and o.name ~ '^[0-9a-f-]{36}/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/(small|full)$'
 ), known as (
   select f.name, p.id is not null as recorded, d.id is not null as deleted,
-         coalesce(p.delivered_at, case when p.id is null then d.deleted_at end) as done_at
+         -- Not only what the clean-up noted: one that has stopped notes nothing.
+         coalesce(p.delivered_at, public.photo_with_all_since(p.id, p.family_id),
+                  case when p.id is null then d.deleted_at end) as done_at
     from file f
     left join public.photo p on p.id::text = f.photo_id
     left join public.deleted_photo d on d.id::text = f.photo_id

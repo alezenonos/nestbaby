@@ -60,6 +60,16 @@ sql "update public.photo set delivered_at = now() - interval '2 hours' where id 
      delete from public.photo where id = '$gone'"
 passes "files that the next hour clears are fine"
 
+# The clean-up itself notes the hand-over, so a stopped one leaves no note: only what the phones said shows it.
+parent="00000000-0000-0000-0000-0000000000a1"
+sql "insert into public.family_member (family_id, user_id, role, display_name)
+       values ('$family', '$parent', 'owner', 'Sam');
+     insert into public.photo_receipt (photo_id, user_id) values ('$waiting', '$parent')"
+passes "a photo that every parent has since a moment ago is fine"
+sql "update public.photo_receipt set received_at = now() - interval '25 hours'"
+stops_with "1 photo file(s) should have left" "a photo that every parent has for a day is reported, noted or not"
+sql "delete from public.photo_receipt"
+
 sql "update public.photo set delivered_at = now() - interval '25 hours' where id = '$delivered'"
 stops_with "1 photo file(s) should have left" "a delivered photo that stays for a day is reported"
 sql "delete from storage.objects where name like '%$delivered%'"
