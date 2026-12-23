@@ -16,3 +16,7 @@ interface LogContext {
     /** A family member's display name; an id the family does not know gives "Someone". */
     fun nameOf(userId: String): String
 }
+
+/** Whether [other] is the same parent in the same family, with the same baby. */
+internal fun LogContext.sameAs(other: LogContext?): Boolean =
+    other != null && authorId == other.authorId && familyId == other.familyId && childId == other.childId

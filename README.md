@@ -79,6 +79,10 @@ Underneath the screens:
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Records say "Another app" instead of a name. Sleep and the
   photos themselves are not brought in yet; photo names are kept.
+- Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries and
+  memories that open in a spreadsheet) wherever the phone's save screen can put it. The file is not
+  encrypted, which the app says first. Bringing in history reads it back: what is still here stays,
+  what is gone returns.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
   offered first next time, on both phones; a new bottle starts on the last formula logged.

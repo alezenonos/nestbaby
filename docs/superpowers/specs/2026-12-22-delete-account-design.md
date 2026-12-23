@@ -43,7 +43,7 @@ same page.
 - "Delete my account" under "Sign out": on the Family tab, and on the first screen of someone without a
   family.
 - A dialog that says what goes and what stays in their case, and asks for the password. An only parent's
-  title names the log.
+  title names the log, and the text says to save a copy first to keep it.
 - Entries still to upload for a log that stays are sent first; until then the dialog says to wait.
 - Afterwards the phone's copy is cleared and the welcome screen shows, as after signing out.
 
@@ -70,7 +70,6 @@ same page.
 
 - Photos: files are not removed by deleting database rows, so that work needs a clean-up of files whose
   family no longer exists. It then also covers `delete_family`.
-- "Save a copy": the only parent's warning should offer it first.
 
 ## Change log
 

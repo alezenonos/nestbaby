@@ -20,6 +20,7 @@ import com.alezenonos.nestbaby.account.AccountScreen
 import com.alezenonos.nestbaby.account.Landing
 import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
+import com.alezenonos.nestbaby.exporting.CopiedBaby
 import com.alezenonos.nestbaby.family.AccountDeletion
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
@@ -38,6 +39,7 @@ import com.alezenonos.nestbaby.sync.lostChangesWarning
 import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.DeleteAccountDialog
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
+import com.alezenonos.nestbaby.ui.exporting.CopyHost
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.importing.ImportHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
@@ -86,9 +88,7 @@ fun AppRoot(
                 flows.joins.forget()
                 flows.leaving.members.forget()
                 flows.leaving.deletion.forget()
-                flows.logging.parents
-                    ?.imports
-                    ?.forget()
+                flows.logging.parents?.forget()
             }
             else -> Unit
         }
@@ -132,7 +132,7 @@ private const val INVITE_TICK_MILLIS = 60_000L
 
 /**
  * The tabs over the signed-in family's entries, with [view] behind the header and the Family tab, opening
- * the form each tapped reminder asks for ([taps]). The Reminders and import screens open over them.
+ * the form each tapped reminder asks for ([taps]). The Reminders, import and copy screens open over them.
  */
 @Composable
 private fun Tabs(
@@ -144,15 +144,15 @@ private fun Tabs(
     val scheduler = flows.logging.reminders
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
-    var importing by rememberSaveable { mutableStateOf(false) }
+    var file by rememberSaveable { mutableStateOf<FileScreen?>(null) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
-    val changes by flows.leaving.members.state
-        .collectAsState()
-    val name = flows.leaving.members.name
+    val members = flows.leaving.members
+    val changes by members.state.collectAsState()
+    val name = members.name
     val naming = Naming(name.state.collectAsState().value, name::edit, name::save, name::cancel)
     val delete = deleteFamily(view, flows)
     val membership =
-        Membership(flows.leaving.members::remove, flows.leaving.members::leave, changes.message, changes.busy, delete, naming)
+        Membership(members::remove, members::leave, changes.message, changes.busy, delete, naming)
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
@@ -166,17 +166,21 @@ private fun Tabs(
             val open =
                 Openers(
                     onReminders = { reminders = true },
-                    onImport = { importing = true },
+                    onImport = { file = FileScreen.IMPORT },
+                    onCopy = { file = FileScreen.COPY },
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
                 )
             FamilyTab(it, invites, signOut, summary, open, membership)
         }
-    // A tapped reminder's form shows at once, not under the Reminders or import screen.
+    // A tapped reminder's form shows at once, not under another screen.
     val routed =
         remember(taps) {
             taps.onEach {
                 reminders = false
-                importing = false
+                file = null
+                flows.logging.parents
+                    ?.copies
+                    ?.leave()
             }
         }
     NestBabyApp(start = Start(taps = routed), family = tab, logging = flows.logging)
@@ -184,11 +188,25 @@ private fun Tabs(
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
     }
-    val imports = flows.logging.parents?.imports
-    if (importing && imports != null && view?.isGuest == false) {
-        FullScreen { ImportHost(imports, view.childName, onBack = { importing = false }) }
-    }
+    val tools = flows.logging.parents
+    if (tools != null && view?.isGuest == false) file?.let { FileHost(it, tools, view) { file = null } }
     view?.let { JoinedNotice(it, flows.joins) }
+}
+
+/** The screens a parent moves the log in or out as a file on. */
+private enum class FileScreen { IMPORT, COPY }
+
+@Composable
+private fun FileHost(
+    screen: FileScreen,
+    tools: ParentTools,
+    view: FamilyView,
+    onBack: () -> Unit,
+) = FullScreen {
+    when (screen) {
+        FileScreen.IMPORT -> ImportHost(tools.imports, view.childName, onBack)
+        FileScreen.COPY -> CopyHost(tools.copies, CopiedBaby(view.childName, view.birthDate, view.sex), onBack)
+    }
 }
 
 /** Deletes the family; null unless [view]'s member is its owner, alone in it, with nothing logged. */

@@ -45,7 +45,8 @@ fun deletionQuestion(view: FamilyView?): DeletionQuestion {
                 "You are the only parent, so $baby's profile, everything logged and every memory go for good, " +
                     "with your account."
             val guests = if (view.members.any { it.isGuest }) " Your guests lose the log too." else ""
-            DeletionQuestion("Delete your account and $baby's log?", "$goes$guests $noUndo", deletesLog = true)
+            val text = "$goes$guests To keep the log, save a copy first. $noUndo"
+            DeletionQuestion("Delete your account and $baby's log?", text, deletesLog = true)
         }
         view.isOwner -> {
             val stays =
@@ -121,7 +122,11 @@ class AccountDeletion(
         states.value = DeletionState()
     }
 
-    private fun said(result: AccountResult): String? = if (result == AccountResult.WRONG_PAIR) NOT_YOUR_PASSWORD else messageFor(result)
+    private fun said(result: AccountResult): String? =
+        when (result) {
+            AccountResult.WRONG_PAIR -> NOT_YOUR_PASSWORD
+            else -> messageFor(result)
+        }
 }
 
 private fun waitToDeleteAccount(count: Int): String =

@@ -1,5 +1,7 @@
 package com.alezenonos.nestbaby.importing
 
+import com.alezenonos.nestbaby.exporting.CopiedBaby
+import com.alezenonos.nestbaby.exporting.FamilyCopy
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
@@ -15,8 +17,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.Instant
+import java.time.LocalDate
 import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 
 /** Choosing a file, its summary, saving, importing again and undoing. The file's rows are made up. */
@@ -95,7 +99,7 @@ class ImportFlowTest {
     private val growth = line("Growth", "k4", ",,,,,,5.24,KG")
     private val sleep = line("Sleep", "k5", ",,,,,")
 
-    private fun file(vararg lines: String) = (listOf(header) + lines).joinToString("\n")
+    private fun nara(vararg lines: String) = readNaraExport((listOf(header) + lines).joinToString("\n"))
 
     private fun ImportFlow.summary() = (state.value.step as ImportStep.Summary).summary
 
@@ -105,7 +109,7 @@ class ImportFlowTest {
     @Test
     fun `the summary says what will come in and what will not`() =
         flowTest { flow ->
-            flow.read { file(profile, vaccine, first, growth, sleep) }
+            flow.read { nara(profile, vaccine, first, growth, sleep) }
             val summary = flow.summary()
             assertEquals("Mia", summary.babyInFile)
             assertEquals(listOf("Vaccines" to 1, "Growth" to 1, "Memories" to 1), summary.counts)
@@ -120,7 +124,7 @@ class ImportFlowTest {
     @Test
     fun `saving brings everything in under one import`() =
         flowTest { flow ->
-            flow.read { file(vaccine, first) }
+            flow.read { nara(vaccine, first) }
             flow.save()
             assertEquals(ImportStep.Done(added = 2, broughtBack = 0), flow.state.value.step)
             assertEquals("import-1", table.entries.single().importId)
@@ -132,9 +136,9 @@ class ImportFlowTest {
     @Test
     fun `the same file again adds nothing`() =
         flowTest { flow ->
-            flow.read { file(vaccine, first) }
+            flow.read { nara(vaccine, first) }
             flow.save()
-            flow.read { file(vaccine, first) }
+            flow.read { nara(vaccine, first) }
             assertEquals(0 to 2, flow.summary().fresh to flow.summary().alreadyHere)
             assertEquals(false, flow.summary().canSave)
             flow.save()
@@ -144,9 +148,9 @@ class ImportFlowTest {
     @Test
     fun `a later file with more in it adds only what is new`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             flow.save()
-            flow.read { file(vaccine, first) }
+            flow.read { nara(vaccine, first) }
             assertEquals(1 to 1, flow.summary().fresh to flow.summary().alreadyHere)
             flow.save()
             assertEquals(1 to 1, table.entries.size to table.memories.size)
@@ -156,10 +160,10 @@ class ImportFlowTest {
     @Test
     fun `a row changed in the other app since does not change the one here`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             flow.save()
             val before = table.entries.toList()
-            flow.read { file(vaccine.replace("MMR", "MenB"), first) }
+            flow.read { nara(vaccine.replace("MMR", "MenB"), first) }
             flow.save()
             assertEquals(before, table.entries)
         }
@@ -167,7 +171,7 @@ class ImportFlowTest {
     @Test
     fun `undo and bring back change only the import`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             flow.save()
             flow.undo("import-1")
             assertEquals(
@@ -188,10 +192,10 @@ class ImportFlowTest {
     @Test
     fun `the file of an undone import brings it back and adds only the rest`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             flow.save()
             flow.undo("import-1")
-            flow.read { file(vaccine, first) }
+            flow.read { nara(vaccine, first) }
             val summary = flow.summary()
             assertEquals(Triple(1, 0, 1), Triple(summary.fresh, summary.alreadyHere, summary.comingBack))
             flow.save()
@@ -203,10 +207,10 @@ class ImportFlowTest {
     @Test
     fun `only bringing back makes no new import`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             flow.save()
             flow.undo("import-1")
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             assertTrue(flow.summary().canSave)
             flow.save()
             assertEquals(listOf("import-1"), flow.imports.value.map { it.id })
@@ -220,7 +224,7 @@ class ImportFlowTest {
     @Test
     fun `bottles that do not say their milk wait for the parent's answer`() =
         flowTest { flow ->
-            flow.read { file(bottle) }
+            flow.read { nara(bottle) }
             assertEquals(1, flow.summary().unsaidMilk)
             assertEquals(false, flow.summary().canSave)
             flow.save()
@@ -234,17 +238,17 @@ class ImportFlowTest {
     @Test
     fun `bottles already here are not asked about again`() =
         flowTest { flow ->
-            flow.read { file(bottle) }
+            flow.read { nara(bottle) }
             flow.answer(LoggedMilk.FORMULA)
             flow.save()
-            flow.read { file(bottle, vaccine) }
+            flow.read { nara(bottle, vaccine) }
             assertEquals(0, flow.summary().unsaidMilk)
         }
 
     @Test
     fun `another kind of file is refused in words`() =
         flowTest { flow ->
-            flow.read { "a,b\n1,2" }
+            flow.read { readImportFile("a,b\n1,2".byteInputStream()) }
             assertEquals(ImportState(ImportStep.Choose, NOT_AN_EXPORT), flow.state.value)
         }
 
@@ -258,7 +262,7 @@ class ImportFlowTest {
     @Test
     fun `a phone that cannot save says so and keeps the summary`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             table.full = true
             flow.save()
             assertEquals(NOT_SAVED, flow.state.value.message)
@@ -271,7 +275,7 @@ class ImportFlowTest {
     @Test
     fun `an undo the phone cannot save says so`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             flow.save()
             table.full = true
             flow.undo("import-1")
@@ -290,7 +294,7 @@ class ImportFlowTest {
         others.forEach { other ->
             flowTest { flow ->
                 context.value = Context()
-                flow.read { file(vaccine) }
+                flow.read { nara(vaccine) }
                 context.value = other
                 flow.save()
                 assertEquals(0, table.entries.size)
@@ -302,7 +306,7 @@ class ImportFlowTest {
     @Test
     fun `C5 nothing is saved when the parent signs out while it is being saved`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             table.gate = CompletableDeferred()
             flow.save()
             assertEquals(ImportStep.Saving, flow.state.value.step)
@@ -316,9 +320,9 @@ class ImportFlowTest {
     fun `C5 a file about two babies is refused, as this family has one`() =
         flowTest { flow ->
             val twins = listOf("$header,_profileKey", "$vaccine,,,baby-1", "$first,,,baby-2")
-            flow.read { twins.joinToString("\n") }
+            flow.read { readNaraExport(twins.joinToString("\n")) }
             assertEquals(ImportState(ImportStep.Choose, SEVERAL_BABIES), flow.state.value)
-            flow.read { twins.take(2).joinToString("\n") }
+            flow.read { readNaraExport(twins.take(2).joinToString("\n")) }
             assertEquals(1, flow.summary().fresh, "one baby's file is read")
         }
 
@@ -326,30 +330,56 @@ class ImportFlowTest {
     fun `without a family nothing is read`() =
         flowTest { flow ->
             context.value = null
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             assertEquals(ImportState(ImportStep.Choose, FAMILY_CHANGED), flow.state.value)
         }
 
     @Test
     fun `signing out while the file is read leaves nothing behind`() =
         flowTest { flow ->
-            val opened = CompletableDeferred<String>()
+            val opened = CompletableDeferred<ImportFile>()
             flow.read { opened.await() }
             assertEquals(ImportStep.Reading, flow.state.value.step)
             flow.forget()
-            opened.complete(file(vaccine))
+            opened.complete(nara(vaccine))
             assertEquals(ImportState(), flow.state.value)
         }
 
     @Test
     fun `only this family's imports are listed`() =
         flowTest { flow ->
-            flow.read { file(vaccine) }
+            flow.read { nara(vaccine) }
             flow.save()
             assertEquals(1, flow.imports.value.size)
             context.value = Context(familyId = "family-2")
             assertEquals(0, flow.imports.value.size)
             context.value = null
             assertEquals(0, flow.imports.value.size)
+        }
+
+    /** Export design, "Bringing a copy back": what is here stays, what was deleted returns, twice adds nothing. */
+    @Test
+    fun `a saved copy brings back only what is gone`() =
+        flowTest { flow ->
+            flow.read { nara(vaccine, bottle, first) }
+            flow.answer(LoggedMilk.FORMULA)
+            flow.save()
+            val saved = ByteArrayOutputStream()
+            val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
+            FamilyCopy(Context(), baby, table.entries.toList(), table.memories.toList(), LocalDate.of(2026, 12, 21))
+                .writeTo(saved)
+            table.entries.removeAll { it.type == "vaccine" }
+            table.memories.clear()
+
+            flow.read { readImportFile(saved.toByteArray().inputStream()) }
+            assertEquals("Mia", flow.summary().babyInFile)
+            assertEquals(listOf("Vaccines" to 1, "Memories" to 1), flow.summary().counts)
+            assertEquals(1, flow.summary().alreadyHere)
+            flow.save()
+            assertEquals(ImportStep.Done(added = 2, broughtBack = 0), flow.state.value.step)
+            assertEquals(2 to 1, table.entries.size to table.memories.size)
+
+            flow.read { readImportFile(saved.toByteArray().inputStream()) }
+            assertEquals(0 to 3, flow.summary().fresh to flow.summary().alreadyHere)
         }
 }

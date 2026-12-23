@@ -84,10 +84,11 @@ azenresearchlabs@gmail.com from the email address on your account, and we delete
 
 ## Your rights
 
-You can ask us for a copy of your data, including in a format you can take elsewhere. You can ask us
-to correct it, delete it or limit how we use it, and you can object to uses based on our legitimate
-interest. You can correct or delete log entries yourself in the app. As a parent you can use these
-rights for your baby.
+A parent can save a copy of the family's log from the Family tab at any time. You can also ask us
+for a copy of your data, including in a format you can take elsewhere. You can ask us to correct it,
+delete it or limit how we use it, and you can object to uses based on our legitimate interest. You
+can correct or delete log entries yourself in the app. As a parent you can use these rights for your
+baby.
 
 You can withdraw consent to health data at any time by writing to us. We then stop using that data
 and delete it. This does not affect what we did before.

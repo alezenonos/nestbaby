@@ -80,7 +80,7 @@ class AccountDeletionTest {
         assertEquals("Delete your account and Mia's log?", question.title)
         assertEquals(
             "You are the only parent, so Mia's profile, everything logged and every memory go for good, with " +
-                "your account. This cannot be undone.",
+                "your account. To keep the log, save a copy first. This cannot be undone.",
             question.text,
         )
         assertEquals(true, question.deletesLog)
@@ -91,7 +91,8 @@ class AccountDeletionTest {
         val question = deletionQuestion(view("alex", alex, maria))
         assertEquals(
             "You are the only parent, so Mia's profile, everything logged and every memory go for good, with " +
-                "your account. Your guests lose the log too. This cannot be undone.",
+                "your account. Your guests lose the log too. To keep the log, save a copy first. " +
+                "This cannot be undone.",
             question.text,
         )
         assertEquals(true, question.deletesLog)

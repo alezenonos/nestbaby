@@ -11,7 +11,8 @@ You can delete your NestBaby account and its data in the app, or ask us to do it
    screen.
 3. Tap **Delete my account**, read what will be deleted, enter your password and tap **Delete**.
 
-It happens at once and cannot be undone.
+It happens at once and cannot be undone. If you are the only parent and want to keep the log, tap **Save
+a copy** on the Family tab first.
 
 ## Without the app
 

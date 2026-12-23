@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.exporting.CopyFlow
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
@@ -120,11 +121,18 @@ class Logging(
     val parents: ParentTools? = null,
 )
 
-/** What a guest cannot do: bring in history from another app, and choose the baby's growth curves. */
+/** What a guest cannot do: bring in history, choose the baby's growth curves, and save a copy of the log. */
 class ParentTools(
     val imports: ImportFlow,
     val curves: CurveChoice,
-)
+    val copies: CopyFlow,
+) {
+    /** Leaves nothing of the last parent's files for the next one. */
+    fun forget() {
+        imports.forget()
+        copies.forget()
+    }
+}
 
 /**
  * The app: tabs, the + sheet, the logging forms and the Entry screen, over [logging]'s entries, or over

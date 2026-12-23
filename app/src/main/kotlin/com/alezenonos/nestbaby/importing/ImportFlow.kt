@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.importing
 
 import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.sameAs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,7 +72,7 @@ data class ImportState(
 )
 
 /**
- * Brings a file from another app into the signed-in parent's family: reads it, sums it up, and saves
+ * Brings a file from another app, or a saved copy, into the signed-in parent's family: reads it, sums it up, and saves
  * only what is new once the parent agrees. Lives as long as the app, so turning the phone loses nothing.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -94,7 +95,7 @@ class ImportFlow(
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private class Read(
-        val file: ImportResult,
+        val file: ImportFile,
         val context: LogContext,
     )
 
@@ -104,14 +105,14 @@ class ImportFlow(
     @Volatile private var turn = 0
 
     /** Reads the file [open] gives and shows what is in it. */
-    fun read(open: suspend () -> String) {
+    fun read(open: suspend () -> ImportFile) {
         val context = current.value ?: return show(ImportState(message = FAMILY_CHANGED))
         val mine = ++turn
         show(ImportState(ImportStep.Reading))
         scope.launch {
             val next =
                 try {
-                    val file = readNaraExport(open())
+                    val file = open()
                     if (file.babies > 1) {
                         ImportState(message = SEVERAL_BABIES)
                     } else {
@@ -224,17 +225,14 @@ class ImportFlow(
     }
 }
 
-private fun LogContext.sameAs(other: LogContext?) =
-    other != null && authorId == other.authorId && familyId == other.familyId && childId == other.childId
-
 /** [file] set against what the family already has ([known], see [ImportTable.known]). */
 private class Plan(
-    private val file: ImportResult,
+    private val file: ImportFile,
     private val context: LogContext,
     private val known: Map<String, String?>,
 ) {
     // Which milk an unsaid bottle held changes neither its id nor the counts.
-    private val all = file.toRows(context, importId = "", LoggedMilk.FORMULA)
+    private val all = file.rows(context, importId = "", LoggedMilk.FORMULA, known.keys)
     private val undone = all.ids.mapNotNull(known::get)
 
     /** The undone imports this file's records belong to. */
@@ -246,19 +244,19 @@ private class Plan(
     fun fresh(
         importId: String,
         milk: LoggedMilk?,
-    ): ImportedRows = file.toRows(context, importId, milk).without(known.keys)
+    ): ImportedRows = file.rows(context, importId, milk, known.keys).without(known.keys)
 
     fun summary(): ImportSummary {
         val fresh = all.without(known.keys)
         val byType = fresh.entries.groupingBy { it.type }.eachCount()
         val counts = KINDS.map { (type, label) -> label to (byType[type] ?: 0) } + ("Memories" to fresh.memories.size)
         return ImportSummary(
-            babyInFile = file.child?.name,
+            babyInFile = file.baby,
             counts = counts.filter { it.second > 0 },
             alreadyHere = all.size - fresh.size - comingBack,
             comingBack = comingBack,
             leftOut = all.leftOut.toList().sortedByDescending { it.second },
-            photos = file.matchPhotos(emptySet()).missing.size,
+            photos = file.photos,
             unsaidMilk = fresh.size - fresh("", milk = null).size,
         )
     }

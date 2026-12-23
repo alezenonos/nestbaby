@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby
 
 import android.app.Application
 import com.alezenonos.nestbaby.account.AccountFlow
+import com.alezenonos.nestbaby.exporting.CopyFlow
 import com.alezenonos.nestbaby.family.AccountDeletion
 import com.alezenonos.nestbaby.family.FamilyFlow
 import com.alezenonos.nestbaby.family.InviteStatus
@@ -100,6 +101,7 @@ class NestBabyApplication : Application() {
         backend?.let {
             val contexts = logContexts(it.authState, it::familyView)
             val table = PowerSyncEntryTable(it.database)
+            val memories = PowerSyncMemoryTable(it.database)
             val store = DatabaseEntryStore(table, contexts, scope, zoneChanges = timeZoneChanges())
             scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
             Logging(
@@ -110,13 +112,14 @@ class NestBabyApplication : Application() {
                     .deliveredOnce(scope),
                 reminders,
                 it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
-                memories = DatabaseMemoryStore(PowerSyncMemoryTable(it.database), contexts, scope),
+                memories = DatabaseMemoryStore(memories, contexts, scope),
                 parents =
                     ParentTools(
                         ImportFlow(PowerSyncImportTable(it.database), contexts, scope),
                         CurveChoice(contexts, scope) { child, sex ->
                             it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
                         },
+                        CopyFlow(table, memories, contexts, scope),
                     ),
             )
         }
