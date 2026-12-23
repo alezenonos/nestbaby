@@ -27,9 +27,9 @@ internal fun ReportsHost(
     CompositionLocalProvider(LocalReports provides access) {
         Box(Modifier.fillMaxSize()) {
             content()
-            if (open) {
+            val state by reports.state.collectAsState()
+            if (open && state.parent) {
                 BackHandler { open = false }
-                val state by reports.state.collectAsState()
                 FullScreen { ReportsScreen(state, access.onClose, reports::choose) }
             }
         }

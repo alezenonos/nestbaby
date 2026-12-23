@@ -11,12 +11,17 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import javax.net.ssl.SSLHandshakeException
 
 class ReportsTest {
     @TempDir lateinit var folder: File
@@ -77,7 +82,7 @@ class ReportsTest {
         later(7)
         val reports = parent()
         reports.choose(crashes = false, usage = false)
-        assertEquals(ReportsState(), reports.state.value)
+        assertEquals(ReportsState(parent = true), reports.state.value)
         later(30)
         assertFalse(parent().state.value.asking)
     }
@@ -85,7 +90,7 @@ class ReportsTest {
     @Test
     fun `a choice is kept when the app closes`() {
         parent().choose(crashes = true, usage = false)
-        assertEquals(ReportsState(crashes = true, number = "number-1"), parent().state.value)
+        assertEquals(ReportsState(parent = true, crashes = true, number = "number-1"), parent().state.value)
     }
 
     @Test
@@ -144,12 +149,56 @@ class ReportsTest {
         val failure = IllegalStateException()
         reports.failed(failure)
         reports.failed(failure)
-        reports.failed(IOException())
-        reports.failed(IllegalStateException(IOException()))
+        val cutOff = SSLHandshakeException("cut off")
+        val lost = listOf(UnknownHostException(), ConnectException(), SocketTimeoutException(), cutOff)
+        for (error in lost) {
+            reports.failed(error)
+            reports.failed(IllegalStateException(error))
+        }
         assertEquals(1, waiting(ReportKind.CRASH).size)
         later(1)
         reports.failed(failure)
         assertEquals(2, waiting(ReportKind.CRASH).size)
+    }
+
+    @Test
+    fun `a file that cannot be read or written is a failure, not a lost connection`() {
+        val reports = parent()
+        reports.choose(crashes = true, usage = false)
+        reports.failed(FileNotFoundException())
+        reports.failed(IOException())
+        assertEquals(2, waiting(ReportKind.CRASH).size)
+    }
+
+    @Test
+    fun `a failure from before the yes is told when it happens again after it`() {
+        val reports = parent()
+        val failure = IllegalStateException()
+        reports.failed(failure)
+        reports.choose(crashes = true, usage = false)
+        reports.failed(failure)
+        assertEquals(1, waiting(ReportKind.CRASH).size)
+    }
+
+    @Test
+    fun `a finished week still goes when many crash reports wait`() {
+        val reports = parent()
+        reports.choose(crashes = true, usage = true)
+        repeat(ReportQueue.MOST + 1) { reports.crashed(IllegalStateException()) }
+        assertEquals(ReportQueue.MOST, waiting(ReportKind.CRASH).size)
+        later(7)
+        reports.opened()
+        assertEquals(1, summaries().size)
+    }
+
+    @Test
+    fun `the switches are only for a signed-in parent`() {
+        val reports = parent()
+        assertTrue(reports.state.value.parent)
+        reports.choose(crashes = true, usage = true)
+        assertTrue(reports.state.value.parent)
+        reports.signedIn(isParent = false)
+        assertFalse(reports.state.value.parent)
     }
 
     @Test
@@ -199,7 +248,7 @@ class ReportsTest {
         reports.crashed(IllegalStateException())
         assertEquals(ReportsState(), reports.state.value)
         assertTrue(queue.waiting().isEmpty())
-        assertEquals(ReportsState(), parent().state.value)
+        assertEquals(ReportsState(parent = true), parent().state.value)
     }
 
     @Test
@@ -222,9 +271,11 @@ class ReportsTest {
         later(7)
         reports.opened()
         queue.waiting().forEach { reports.sent(it.kind, it.read().orEmpty()) }
-        val state = reports().state.value
-        assertEquals("IllegalStateException", state.lastCrash?.first())
-        assertEquals("Week of 11-01-2027", state.lastSummary?.first())
+        // At once on the open screen, and still there after the app closes.
+        for (state in listOf(reports.state.value, reports().state.value)) {
+            assertEquals("IllegalStateException", state.lastCrash?.first())
+            assertEquals("Week of 11-01-2027", state.lastSummary?.first())
+        }
         reports.choose(crashes = false, usage = true)
         assertNull(reports.state.value.lastCrash)
         assertEquals(

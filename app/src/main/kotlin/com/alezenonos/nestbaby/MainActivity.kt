@@ -8,7 +8,6 @@ import androidx.activity.enableEdgeToEdge
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.ui.AppRoot
 import com.alezenonos.nestbaby.ui.NestBabyApp
-import com.alezenonos.nestbaby.ui.reports.ReportsHost
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -33,7 +32,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             NestBabyTheme {
                 if (backend != null && flows != null) {
-                    ReportsHost(app.reports) { AppRoot(backend, flows, tapFlow) }
+                    AppRoot(backend, flows, tapFlow, app.reports)
                 } else {
                     NestBabyApp()
                 }

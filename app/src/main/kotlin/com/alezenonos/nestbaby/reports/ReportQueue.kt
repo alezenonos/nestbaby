@@ -32,21 +32,23 @@ class ReportQueue(
         }
     }
 
-    /** Keeps [report], unless [MOST] are waiting already or the phone cannot write it, as when it is full. */
+    /** Keeps [report], unless [MOST] of its [kind] wait already or the phone cannot write it, as when full. */
     fun add(
         kind: ReportKind,
         report: String,
     ) {
         val names = names()
-        if (names.size >= MOST) return
+        if (names.count { it.endsWith(kind.name) } >= MOST) return
         val after = names.lastOrNull()?.substringBefore(SEPARATOR)?.toLong() ?: 0
         val file = File(folder, "${maxOf(clock(), after + 1)}$SEPARATOR${kind.name}")
+        val unfinished = File(folder, "writing")
         try {
             folder.mkdirs()
-            file.writeText(report)
+            // Renamed once whole, so a report is never sent half-written.
+            unfinished.writeText(report)
+            unfinished.renameTo(file)
         } catch (_: IOException) {
-            // Half a report is no use.
-            file.delete()
+            unfinished.delete()
         }
     }
 
@@ -62,6 +64,7 @@ class ReportQueue(
         folder
             .list()
             .orEmpty()
+            .filter { SEPARATOR in it }
             .sortedBy { it.substringBefore(SEPARATOR).toLong() }
 
     companion object {

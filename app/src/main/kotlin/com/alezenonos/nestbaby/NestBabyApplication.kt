@@ -86,7 +86,7 @@ class NestBabyApplication : Application() {
                 Backend(this, config, onCleared = photoFiles::clear).also {
                     it.start(scope)
                     followForReminders(it)
-                    followForPhotos(it)
+                    followForRemoval(it)
                     followForReports(it)
                 }
             }
@@ -118,14 +118,20 @@ class NestBabyApplication : Application() {
         }
     }
 
-    /** Removes the photos from a phone whose parent was removed from the family while still signed in. */
+    /**
+     * Removes the photos, and what the reports kept, from a phone whose parent left the family or was
+     * removed from it while still signed in.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun followForPhotos(backend: Backend) {
+    private fun followForRemoval(backend: Backend) {
         scope.launch {
             backend.authState
                 .flatMapLatest { if (it is AuthState.SignedIn) backend.inFamily(it.userId) else emptyFlow() }
                 .filter { it == false }
-                .collect { photoFiles.clear() }
+                .collect {
+                    photoFiles.clear()
+                    reports?.forget()
+                }
         }
     }
 

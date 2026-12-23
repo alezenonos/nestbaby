@@ -1,15 +1,20 @@
 package com.alezenonos.nestbaby.reports
 
+import com.alezenonos.nestbaby.photos.ServerUnreachable
 import com.alezenonos.nestbaby.reminders.KeyValues
 import io.github.jan.supabase.exceptions.HttpRequestException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import javax.net.ssl.SSLException
 
 private const val DAYS_BEFORE_ASKING = 7L
 private const val YES = "yes"
@@ -24,8 +29,10 @@ private const val LAST = "last_"
 /**
  * What the screens show: which reports are on, whether to ask ([asking]), the phone's random [number] while
  * one is on, and the last report of each kind that was sent, in plain lines.
+ * [parent] is false while no parent is signed in, when nothing can be chosen.
  */
 data class ReportsState(
+    val parent: Boolean = false,
     val crashes: Boolean = false,
     val usage: Boolean = false,
     val asking: Boolean = false,
@@ -68,6 +75,7 @@ class Reports(
     fun signedIn(isParent: Boolean) {
         if (!isParent && store.get(FIRST_DAY) != null) forget()
         parent = isParent
+        shown.value = shown.value.copy(parent = isParent)
         opened()
     }
 
@@ -100,7 +108,7 @@ class Reports(
         }
         val number = (store.get(NUMBER) ?: newNumber()).takeIf { crashes || usage }
         store.put(NUMBER, number)
-        shown.value = store.reportsState(clock.zone())
+        shown.value = store.reportsState(clock.zone()).copy(parent = true)
         opened()
     }
 
@@ -128,7 +136,7 @@ class Reports(
     /** The app met [error] and carried on. A lost connection is not a fault, so it is not reported. */
     @Synchronized
     fun failed(error: Throwable) {
-        if (error.isLostConnection()) return
+        if (!shown.value.crashes || error.isLostConnection()) return
         val call = error.stackTrace.firstOrNull()
         val code = (error as? SyncRefused)?.code
         if (told.add("${clock.today()} ${error.javaClass.name} $code ${call?.className} ${call?.lineNumber}")) {
@@ -145,7 +153,8 @@ class Reports(
         val on = if (kind == ReportKind.CRASH) shown.value.crashes else shown.value.usage
         if (!on) return
         store.put(LAST + kind.name, report)
-        shown.value = store.reportsState(clock.zone()).copy(asking = shown.value.asking)
+        val now = shown.value
+        shown.value = store.reportsState(clock.zone()).copy(parent = now.parent, asking = now.asking)
     }
 
     /** Forgets everything, as when the parent signs out. */
@@ -185,9 +194,21 @@ private fun KeyValues.reportsState(zone: ZoneId): ReportsState {
 }
 
 private fun Throwable.isLostConnection(): Boolean =
-    generateSequence(this) { it.cause }.take(MOST_LINKS).any { it is IOException || it is HttpRequestException }
+    generateSequence(this) { it.cause }.take(MOST_LINKS).any { link -> CONNECTION_ERRORS.any { it.isInstance(link) } }
 
 private const val MOST_LINKS = 10
+
+// Not every IOException: a file that cannot be read or written is one too, and worth knowing.
+private val CONNECTION_ERRORS =
+    listOf(
+        SocketException::class,
+        SocketTimeoutException::class,
+        UnknownHostException::class,
+        SSLException::class,
+        HttpRequestException::class,
+        HttpRequestTimeoutException::class,
+        ServerUnreachable::class,
+    )
 private const val NUMBER_BYTES = 8
 
 /** A new random number of 16 hexadecimal digits, made from nothing about the phone or the parent. */

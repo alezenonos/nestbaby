@@ -54,6 +54,7 @@ class WeekCountTest {
         assertEquals("a few", empty.left(Part.NAPPIES).left(Part.NAPPIES).leftText(Part.NAPPIES))
         assertEquals("none", left.leftText(Part.FEEDING))
         assertEquals("a few", empty.problem().problemsText)
+        assertEquals("many", (1..4).fold(empty) { week, _ -> week.problem() }.problemsText)
     }
 
     @Test

@@ -119,4 +119,14 @@ class ReportSenderTest {
         full.add(ReportKind.CRASH, "one")
         assertTrue(full.waiting().isEmpty())
     }
+
+    @Test
+    fun `a report still being written does not go`() {
+        File(folder, "reports").mkdirs()
+        File(folder, "reports/writing").writeText("half a rep")
+        send { 200 }
+        assertTrue(posted.isEmpty())
+        queue.add(ReportKind.CRASH, "whole")
+        assertEquals(listOf("whole"), left())
+    }
 }

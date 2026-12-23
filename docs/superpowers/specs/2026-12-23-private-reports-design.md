@@ -53,8 +53,8 @@ the baby's log somewhere else. The phone counts, and sends rough totals.
   buttons: "Share both", "Only crash reports", "No thanks".
 - Changed at any time from the Family tab, where a screen shows the last reports sent.
 - Each parent chooses for their own phone. Guests are not asked and send nothing.
-- The random number is made at the first yes. Switching both off, signing out, deleting the account or
-  becoming a guest wipes it, the counts and any report still waiting.
+- The random number is made at the first yes. Switching both off, signing out, deleting the account,
+  leaving the family or becoming a guest wipes it, the counts and any report still waiting.
 - A failure for lack of signal is not a report.
 - In a build without a reports key none of this exists: no card, and the Family tab says "Not collected".
 
