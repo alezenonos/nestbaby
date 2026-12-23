@@ -51,9 +51,9 @@ had in the other app (`source_name`). Nothing used either.
 | Choosing the folder again adds nothing twice, also when the other parent added a photo meanwhile | same | skipped | as expected | ISOLATED | PASS |
 | Signing out or changing family stops the rest | same | none added after it | as expected | ISOLATED | PASS |
 | The screens look as designed | five new screenshot tests, looked at one by one | the design's list | as expected | ISOLATED | PASS |
-| The files in a folder are read through the phone's folder contract | `PhoneFolderTest` on an emulator | each named file, with an address | not run in this container | INTEGRATED | NOT_ASSESSED |
-| The name reaches the other phone | `C1_aPhotoAddedOnOnePhoneOpensOnTheOther` | the same name | not run in this container | DEPLOYED | NOT_ASSESSED |
-| A deleted photo's file is refused | same test, failing on `main` before the fix | nothing comes back | not run in this container | DEPLOYED | NOT_ASSESSED |
+| The files in a folder are read through the phone's folder contract | `PhoneFolderTest` on an emulator | each named file, with an address | as expected, CI run 51337322741 | INTEGRATED | PASS |
+| The name reaches the other phone | `C1_aPhotoAddedOnOnePhoneOpensOnTheOther` | the same name | as expected, CI run 51337322741 | DEPLOYED | PASS |
+| A deleted photo's file is refused | same test, failing on `main` before the fix | nothing comes back | as expected, CI run 51337322741 | DEPLOYED | PASS |
 | A folder of photos really saved from the other app | by hand on a phone | each photo on its memory | not run | DEPLOYED | NOT_ASSESSED |
 
 Mutation testing first failed at 89%. The added assertions bring it to 90.1%, just over the bar. About two thirds of
