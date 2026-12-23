@@ -21,6 +21,7 @@ import com.alezenonos.nestbaby.photos.KeystoreSafe
 import com.alezenonos.nestbaby.photos.PhonePictures
 import com.alezenonos.nestbaby.photos.PhotoFiles
 import com.alezenonos.nestbaby.photos.PhotoParts
+import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
 import com.alezenonos.nestbaby.reminders.ReminderPrefs
@@ -170,6 +171,7 @@ class NestBabyApplication : Application() {
                         },
                         CopyFlow(table, memories, contexts, scope),
                         photos,
+                        photos?.let { store -> SavedPhotosFlow(memories, store, contexts, scope) },
                     ),
             )
         }

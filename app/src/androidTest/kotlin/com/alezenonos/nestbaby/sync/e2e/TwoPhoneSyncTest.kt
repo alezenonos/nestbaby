@@ -30,6 +30,7 @@ import com.alezenonos.nestbaby.photos.PhotoParts
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.photos.Picture
 import com.alezenonos.nestbaby.photos.PictureReader
+import com.alezenonos.nestbaby.photos.SavedPhoto
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.SignOutGuard
@@ -334,11 +335,13 @@ class TwoPhoneSyncTest {
             val contextA = MutableStateFlow(phoneA.testContext())
             val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
             storeA.add(memory)
-            photosA.add(memory.id, listOf("picked"))
+            val problem = photosA.addSaved(SavedPhoto(memory.id, "smile.jpg", "picked"))
+            assertEquals("adding the photo", null, problem)
             val added = waitFor("phone A to show its photo") { photosA.photos.value[memory.id]?.single() }
             waitFor("phone A to upload the photo") { Unit.takeIf { photosA.of(memory.id)?.waiting == false } }
 
-            waitFor("phone B to show the photo") { photosB.of(memory.id)?.takeIf { it.here } }
+            val onB = waitFor("phone B to show the photo") { photosB.of(memory.id)?.takeIf { it.here } }
+            assertEquals("so phone B does not add it again", "smile.jpg", onB.sourceName)
             assertEquals("the small copy", photosB.picture(added.id, PhotoSize.SMALL)?.let(::String))
             assertEquals("the full copy", photosB.picture(added.id, PhotoSize.FULL)?.let(::String))
             val stored = BackendPhotos(phoneB.client).download("$familyId/${added.id}/full")

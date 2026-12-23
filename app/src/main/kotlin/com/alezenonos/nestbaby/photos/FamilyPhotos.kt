@@ -66,7 +66,7 @@ class FamilyPhotos(
             }.stateIn(scope, SharingStarted.Eagerly, null)
 
     override val photos: StateFlow<Map<String, List<Photo>>> =
-        combine(known, files.changes) { known, _ -> shown(known?.rows.orEmpty()) }
+        combine(known, files.changes) { known, _ -> files.shown(known?.rows.orEmpty()) }
             .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     private val said = Channel<String>(Channel.BUFFERED)
@@ -98,9 +98,20 @@ class FamilyPhotos(
         scope.launch {
             val problems =
                 picked.mapNotNull { address ->
-                    attempt(NOT_ADDED) { addOne(family, memoryId, address) }.also { adding.decrementAndGet() }
+                    val photo = SavedPhoto(memoryId, null, address)
+                    attempt(NOT_ADDED) { addOne(family, photo) }.also { adding.decrementAndGet() }
                 }
             problems.firstOrNull()?.let(said::trySend)
+        }
+    }
+
+    override suspend fun addSaved(photo: SavedPhoto): String? {
+        val family = current.value ?: return NOT_ADDED
+        adding.incrementAndGet()
+        try {
+            return attempt(NOT_ADDED) { addOne(family, photo) }
+        } finally {
+            adding.decrementAndGet()
         }
     }
 
@@ -127,17 +138,16 @@ class FamilyPhotos(
     /** Adds one picture; what to tell the parent when that cannot be done, else null. */
     private suspend fun addOne(
         family: LogContext,
-        memoryId: String,
-        address: String,
+        photo: SavedPhoto,
     ): String? {
         val began = files.turn
         val familyKey = keys.inUse(family.familyId) ?: askedKey(family)
-        val picture = familyKey?.let { parts.pictures.read(address) }
+        val picture = familyKey?.let { parts.pictures.read(photo.address) }
         return when {
             familyKey == null -> NO_KEY_YET
             picture == null -> NOT_ADDED
-            !table.awaitMemory(memoryId) -> null
-            save(Adding(family, memoryId, familyKey, began), picture) -> null
+            !table.awaitMemory(photo.memoryId) -> null
+            save(Adding(family, photo, familyKey, began), picture) -> null
             // Signed out meanwhile: nobody to tell.
             else -> NOT_ADDED.takeIf { began == files.turn }
         }
@@ -150,7 +160,7 @@ class FamilyPhotos(
 
     private class Adding(
         val family: LogContext,
-        val memoryId: String,
+        val photo: SavedPhoto,
         val familyKey: FamilyKey,
         val began: Int,
     )
@@ -175,11 +185,12 @@ class FamilyPhotos(
                     PhotoRow(
                         id = id,
                         familyId = family.familyId,
-                        memoryId = adding.memoryId,
+                        memoryId = adding.photo.memoryId,
                         keyId = adding.familyKey.id,
                         lockedKey = locked,
                         authorId = family.authorId,
                         createdAt = now().toString(),
+                        sourceName = adding.photo.name,
                     ),
                 )
             }
@@ -214,19 +225,20 @@ class FamilyPhotos(
         }
     }
 
-    private fun shown(rows: List<PhotoRow>): Map<String, List<Photo>> {
-        val here = files.here()
-        val waiting = files.waiting()
-        return rows
-            .sortedWith(compareBy({ it.createdAt }, { it.id }))
-            .map { Photo(it.id, it.memoryId, here = it.id in here, waiting = it.id in waiting) }
-            .groupBy { it.memoryId }
-    }
-
     private companion object {
         const val FIRST_WAIT = 3_000L
         const val LONGEST_WAIT = 600_000L
     }
+}
+
+/** The photos of [rows] by memory, in the order they were added. */
+private fun PhotoFiles.shown(rows: List<PhotoRow>): Map<String, List<Photo>> {
+    val here = here()
+    val waiting = waiting()
+    return rows
+        .sortedWith(compareBy({ it.createdAt }, { it.id }))
+        .map { Photo(it.id, it.memoryId, it.id in here, it.id in waiting, it.sourceName) }
+        .groupBy { it.memoryId }
 }
 
 /** What [step] gives, or [otherwise] when it fails: no signal, or the phone's own database refused it. */

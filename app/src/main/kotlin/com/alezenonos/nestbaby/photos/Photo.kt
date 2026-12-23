@@ -8,13 +8,14 @@ const val PHOTO_LIMIT = 5
 
 /**
  * A photo on a memory. [here] is whether this phone has its small copy yet, and [waiting] whether it was added
- * on this phone and is not in the store yet.
+ * on this phone and is not in the store yet. [sourceName] is the file name it had in another app, if any.
  */
 data class Photo(
     val id: String,
     val memoryId: String,
     val here: Boolean = true,
     val waiting: Boolean = false,
+    val sourceName: String? = null,
 )
 
 /** The family's photos, as the screens use them. */
@@ -27,6 +28,9 @@ interface PhotoStore {
         memoryId: String,
         picked: List<String>,
     )
+
+    /** Adds a photo saved from another app; what to tell the parent when that cannot be done, else null. */
+    suspend fun addSaved(photo: SavedPhoto): String?
 
     /** Removes the photos with these [ids] for both parents. */
     fun remove(ids: Set<String>)

@@ -68,6 +68,7 @@ import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.vaccineNames
 import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.photos.PhotoStore
+import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.sync.SyncLabel
@@ -128,18 +129,20 @@ class Logging(
 
 /**
  * What a guest cannot do: bring in history, choose the baby's growth curves, save a copy of the log, and keep
- * [photos] on memories.
+ * [photos] on memories, [savedPhotos] from another app too.
  */
 class ParentTools(
     val imports: ImportFlow,
     val curves: CurveChoice,
     val copies: CopyFlow,
     val photos: PhotoStore?,
+    val savedPhotos: SavedPhotosFlow?,
 ) {
     /** Leaves nothing of the last parent's files for the next one. */
     fun forget() {
         imports.forget()
         copies.forget()
+        savedPhotos?.forget()
     }
 }
 
