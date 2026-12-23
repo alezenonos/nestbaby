@@ -1,6 +1,6 @@
 # NestBaby privacy policy
 
-Last updated: 23 December 2026
+Last updated: 24 December 2026
 
 NestBaby is a shared log of a baby's feeds, nappies, health, growth and memories. This policy says
 what we keep, why, who can see it and how to have it deleted. We show no ads, do not sell data, and
@@ -19,11 +19,16 @@ question or request, write to azenresearchlabs@gmail.com.
 | Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
 | Your baby | Name and date of birth |
 | The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
-| Memories | Title, date and note |
+| Memories | Title, date and note, and the photos you add, with who added each and when. For a photo saved from another app, also its file name |
 | Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
 
 Reminder settings stay on your phone and are not sent to us. The app does not ask for your location,
 contacts, camera or microphone.
+
+The app sees only the photos, or the folder of photos, that you choose. Before a photo leaves your phone,
+the app makes its own copy of it without the place and other details your camera stored in it, and
+encrypts that copy. The original stays where it was. A photo can show other people: add one only if they
+would be fine with it.
 
 ## Why we use it, and our legal basis
 
@@ -41,19 +46,21 @@ health data we cannot open an account. We make no automated decisions about you 
 
 ## Who can see it
 
-- **Parents in your family** see the whole log, the memories and who logged what.
+- **Parents in your family** see the whole log, the memories with their photos, and who logged what.
 - **Guests**, such as a grandparent or carer, see the baby's name and date of birth and the full
-  log, including health entries. They do not see memories or the names of other members.
+  log, including health entries. They do not see memories, photos or the names of other members.
 - **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.
-- **We** can reach the database to run, repair and back up the service. We do not read families'
-  entries unless you ask for help or a fault or security problem requires it.
+- **We** can reach the database to run, repair and back up the service. Photos are stored encrypted, but our
+  server keeps the key, so that a new phone or a second parent can open them. This means we could open them
+  too. We do not read families' entries or open their photos unless you ask for help or a fault or security
+  problem requires it.
 - **Our providers** below handle data for us.
 
 | Provider | What it does | Where |
 | --- | --- | --- |
-| Supabase | Accounts, sign-in emails and the main database | Database in Frankfurt, Germany. Some technical records and support access are outside the EU, including Singapore and the US |
+| Supabase | Accounts, sign-in emails, the main database, the encrypted photos and their keys | Database and photo store in Frankfurt, Germany. Its delivery network may keep an encrypted copy of a photo for a short time near where you open it. Some technical records and support access are outside the EU, including Singapore and the US |
 | PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
-| Cloudflare | Stores our encrypted backups. It does not hold the key to read them | EU storage |
+| Cloudflare | Stores our encrypted backups, photos included. It does not hold the keys to read them | EU storage |
 | GitHub | Runs the nightly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |
 
 Where Supabase and PowerSync handle data outside the EU, their terms use the European Commission's
@@ -65,8 +72,11 @@ when the law requires it.
 - **Account, family and log:** until you delete them or ask us to.
 - **An entry you delete:** leaves the live database once your phone has synced. We keep only its
   random reference number, so that it does not come back from another phone.
-- **Backups:** each copy is deleted after 40 days. Deleted data stays in these encrypted copies until
-  they expire.
+- **A photo you delete:** disappears from your family's phones once they have synced. Its encrypted file is
+  removed from our photo store in the next nightly clean-up, and from the backup in the first clean-up
+  after 40 days.
+- **Backups:** each copy of the database is deleted after 40 days. Deleted data stays in these encrypted
+  copies until they expire.
 - **Providers' system logs:** for the provider's own period. Supabase may keep some for up to 365
   days after a project is deleted.
 
@@ -76,19 +86,20 @@ Use **Delete my account** at the bottom of the Family tab; it happens at once. W
 azenresearchlabs@gmail.com from the email address on your account, and we delete it within 30 days. The
 [delete account page](delete-account.md) has the steps.
 
-- If you are the only parent, the family, the baby's profile, the log and the memories go too, also for
-  your guests.
-- If another parent is in the family, your account and name go and the shared log stays with them. If
-  you managed the family, they take over. Tell us if you want particular entries removed as well.
+- If you are the only parent, the family, the baby's profile, the log, the memories and their photos go
+  too, also for your guests.
+- If another parent is in the family, your account and name go and the shared log stays with them,
+  photos included. If you managed the family, they take over. Tell us if you want particular entries or
+  photos removed as well.
 - If you are a guest, your account and name go and what you logged stays with the family.
 
 ## Your rights
 
-A parent can save a copy of the family's log from the Family tab at any time. You can also ask us
-for a copy of your data, including in a format you can take elsewhere. You can ask us to correct it,
-delete it or limit how we use it, and you can object to uses based on our legitimate interest. You
-can correct or delete log entries yourself in the app. As a parent you can use these rights for your
-baby.
+A parent can save a copy of the family's log, with its photos, from the Family tab at any time. That file
+is not encrypted, so keep it somewhere private. You can also ask us for a copy of your data, including in
+a format you can take elsewhere. You can ask us to correct it, delete it or limit how we use it, and you
+can object to uses based on our legitimate interest. You can correct or delete log entries, and delete
+photos, yourself in the app. As a parent you can use these rights for your baby.
 
 You can withdraw consent to health data at any time by writing to us. We then stop using that data
 and delete it. This does not affect what we did before.
@@ -101,7 +112,8 @@ where you live.
 ## How we protect it
 
 Data travels over encrypted connections. The database's access rules let each person read only their
-own family's records, and automatic tests check this. Backups are encrypted before they are stored.
+own family's records, and automatic tests check this. Photos are encrypted on your
+phone before they are sent. Backups are encrypted before they are stored.
 The log is also kept on your phone so the app works offline: it is left out of Android backups and
 cleared when you sign out. Use a screen lock on your phone.
 

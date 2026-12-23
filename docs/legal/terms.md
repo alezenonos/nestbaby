@@ -1,6 +1,6 @@
 # NestBaby terms of use
 
-Last updated: 23 December 2026
+Last updated: 24 December 2026
 
 These terms are between you and Alexandros Zenonos, trading as Azen Research Labs, who runs NestBaby.
 By creating an account you agree to them.
@@ -19,8 +19,8 @@ By creating an account you agree to them.
    Guests see the baby's full log, so invite only people you trust.
 7. **If you are a guest.** Use what you see only to help care for the baby, and do not pass it on
    without a parent's agreement.
-8. **What you write stays yours.** You let us store it and show it to your family so that the app
-   works, and for nothing else.
+8. **What you write, and the photos you add, stay yours.** You let us store them and show them to your
+   family so that the app works, and for nothing else. Add only photos you have the right to share.
 9. **Fair use.** Do not try to reach another family's data, break the service or use it unlawfully.
    We may suspend an account that does, and will tell you why.
 10. **Price.** NestBaby is free. If we add a paid plan, nothing is charged unless you choose it.
