@@ -140,6 +140,10 @@ select gone.fails_with('select public.delete_account(false)', 'sign in again',
 select set_config('request.jwt.claims', json_build_object('sub', :'erin')::text, false);
 select gone.fails_with('select public.delete_account(false)', 'sign in again',
   'a session that does not say when the password was typed is not enough');
+select set_config('request.jwt.claims', json_build_object('sub', :'erin', 'amr', json_build_array(
+  json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, false);
+select gone.fails_with('select public.delete_account(false)', 'sign in again',
+  'signing in with an emailed code is not enough');
 select gone.sign_in(:'dora');
 select gone.fails_with('select public.delete_account(false)', 'the family has changed',
   'C4 an only parent told that the log stays does not lose it');

@@ -40,8 +40,9 @@ The privacy policy promised deletion by email, but nothing carried it out. Delet
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | Each kind of person's account goes, and the log stays or goes as the design says | `supabase/tests/run.sh` (failed before the migration existed) | design, "What happens" | passes | INTEGRATED | PASS |
-| Refused for someone else's account, signed out, without a recent sign-in, or when told otherwise | same | design, "Rules" | passes | INTEGRATED | PASS |
+| Refused for someone else's account, signed out, without a password typed in the last 5 minutes (an emailed code does not count, review finding), or when told otherwise | same | design, "Rules" | passes | INTEGRATED | PASS |
 | Two parents acting at the same moment leave one family with one owner | two database sessions by hand, six orders | one side refused, no deadlock | as expected | INTEGRATED | PASS |
+| Starting a family on another phone while deleting never leaves it without an owner (review finding) | two database sessions by hand, both orders; before the fix one order left an ownerless family | the second is refused | as expected | INTEGRATED | PASS |
 | The dialog says what goes, waits for unsent changes and keeps no answer after a sign-out | `AccountDeletionTest`, 19 tests, failing first | design, "What a person sees" | passes | ISOLATED | PASS |
 | The screens look as designed | screenshots recorded on Linux and looked at | the approved page | as expected | ISOLATED | PASS |
 | Whole suite | `scripts/local-ci.sh` | all green | see the PR comment | ISOLATED | see PR |

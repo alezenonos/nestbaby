@@ -51,7 +51,7 @@ same page.
 
 - The server decides what goes. The app sends what the person was told, and the server refuses if that is
   no longer true, for example when the other parent left a moment ago.
-- The password must have been typed in the last 5 minutes. The server checks this, not only the app.
+- The password must have been typed in the last 5 minutes; signing in with an emailed code does not count. The server checks this, not only the app.
 - A family never loses its owner while it exists, whatever is asked at the same moment.
 - A session that outlives its account reads and writes nothing.
 - Encrypted backups keep deleted data until they expire after 40 days.

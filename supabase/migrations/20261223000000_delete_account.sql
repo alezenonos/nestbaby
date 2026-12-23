@@ -27,6 +27,15 @@ begin
   perform 1 from public.invitation i where i.family_id = their_family for update;
   perform 1 from public.family f where f.id = their_family for update;
 
+  -- Joining or starting a family needs the account to exist, so from here on nobody can do it for this
+  -- account. Doing it just before, on another phone, must not leave that family without its owner.
+  perform 1 from auth.users u where u.id = account for update;
+  if exists (select 1 from public.family_member m
+              where m.user_id = account and m.status = 'active'
+                and m.family_id is distinct from their_family) then
+    raise exception 'the family has changed' using errcode = 'P0001';
+  end if;
+
   -- Read after the wait: the other parent's own deletion can have made this person the owner.
   select m.role into their_role from public.family_member m
    where m.user_id = account and m.family_id = their_family and m.status = 'active'
@@ -68,7 +77,8 @@ as $$
 begin
   if not exists (
     select 1 from jsonb_array_elements(auth.jwt() -> 'amr') as sign_in
-     where to_timestamp((sign_in ->> 'timestamp')::bigint) > now() - interval '5 minutes'
+     where sign_in ->> 'method' = 'password'
+       and to_timestamp((sign_in ->> 'timestamp')::bigint) > now() - interval '5 minutes'
   ) then
     raise exception 'sign in again' using errcode = 'P0001';
   end if;
