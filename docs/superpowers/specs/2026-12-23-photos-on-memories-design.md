@@ -18,7 +18,7 @@ must not lose. Photos are also the most private thing the app will hold.
 - Photos saved from the other app attach to the imported memories by file name, without a second import.
 - A parent with a new phone signs in and sees every photo.
 - Guests, other families and removed parents get neither photos nor keys.
-- A photo is never lost because one service or one phone was.
+- A photo is never lost because one service or one phone was (weaker while the backup is postponed, see Backup).
 
 ## Non-goals
 
@@ -132,7 +132,9 @@ File format details, retry timing, wording of small texts, the picker's fallback
   the sign-in token runs out. The app never asks for that copy. Someone who builds the request by hand could still
   get a file they had already opened, for that long, after it was deleted or they were removed.
 - A deleted photo's file stays in the store until the next night, unreadable to phones.
-- Without a photo backup, a photo is lost if the store loses it, unless a parent saved a copy.
+- Without a photo backup, only the parents' phones have a photo if the store loses it: in full on the phone that
+  added it and where it was opened, else the small copy. No phone sends it back by itself, and signing out,
+  removing the app or changing phones clears its copies.
 - Photos upload while the app is open. One added without signal waits for the next time it is opened with
   signal.
 - A phone that has never had the family's key needs signal once before its first photo.

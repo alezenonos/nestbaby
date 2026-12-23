@@ -15,8 +15,9 @@ What a copy holds: every table in `public` (families, members, babies, entries, 
 invitations, photo records) and `auth` (accounts). The families' photo keys are in a second file of the
 same night, `nestbaby-<time>.photo-keys.age`, encrypted for the same public key.
 
-**Photo files are not copied for now** (the owner's decision, 2026-12-23): if the photo store is lost, so are
-the photos. The same nightly run still removes the files of deleted photos from the store, with
+**Photo files are not copied for now** (the owner's decision, 2026-12-23): if the photo store is lost,
+the copies on the parents' phones are all there is, and no phone sends them back by itself. Ask parents not to
+sign out or remove the app, and to save a copy (Family tab). The same nightly run still removes the files of deleted photos from the store, with
 `supabase/backup/photos.sh`. To turn copying on, set `PHOTOS_COPIES: "on"` for that step in
 `.github/workflows/backup.yml` and change the privacy policy first. It then copies each file under `photos/`,
 still encrypted by the phones, and removes a copy 40 days after the photo was deleted. The script removes a file
