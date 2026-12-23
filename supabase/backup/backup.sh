@@ -12,8 +12,9 @@
 # 3. Restores the dump into a fresh database on the verify server (a throwaway Postgres of the
 #    same major version) and checks every count matches. A short table fails the run.
 # 4. Encrypts the dump for AGE_RECIPIENT (a public key; the private key never comes near this
-#    script) and writes OUT_DIR/nestbaby-<UTC time>.dump.age. Nothing is written to OUT_DIR
-#    unless every step passed, and the plain dump is deleted on exit.
+#    script) and writes OUT_DIR/nestbaby-<UTC time>.dump.age. The families' photo keys, which the
+#    vault encrypts in a way only this project can undo, go next to it as .photo-keys.age. Nothing is
+#    written to OUT_DIR unless every step passed, and the plain files are deleted on exit.
 #
 # Restoring: docs/runbooks/restore-from-backup.md. The output names tables and counts, never
 # row contents or the connection string: restore errors go to a file inside the deleted work
@@ -73,6 +74,16 @@ fi
 echo "$count_sql" >&"${SNAPSHOT[1]}"
 read -r -t 300 counts <&"${SNAPSHOT[0]}"
 echo "source rows: $counts"
+# All keys as one line of JSON, from the same snapshot, never shown.
+echo "select coalesce(json_agg(json_build_object('id', k.id, 'secret', s.decrypted_secret)), '[]')::jsonb
+  from public.photo_key k join vault.decrypted_secrets s on s.name = 'photo_key:' || k.id;" >&"${SNAPSHOT[1]}"
+if ! read -r -t 300 photo_keys <&"${SNAPSHOT[0]}" || [ -z "$photo_keys" ]; then
+  echo "could not read the photo keys" >&2
+  exit 1
+fi
+printf '%s\n' "$photo_keys" > "$work/$name.keys"
+unset photo_keys
+echo "photo keys: $(python3 -c 'import json, sys; print(len(json.load(sys.stdin)))' < "$work/$name.keys")"
 
 # 2. The dump, from the same snapshot.
 pg_dump --dbname="$SOURCE_DATABASE_URL" --snapshot="$snapshot" --format=custom \
@@ -112,6 +123,8 @@ echo "test restore matches the source in every table"
 
 # 4. Encrypt, then publish to OUT_DIR in one step.
 age --encrypt --recipient "$AGE_RECIPIENT" --output "$work/$name.age" "$work/$name"
+keys_name="${name%.dump}.photo-keys.age"
+age --encrypt --recipient "$AGE_RECIPIENT" --output "$work/$keys_name" "$work/$name.keys"
 mkdir -p "$out_dir"
-mv "$work/$name.age" "$out_dir/$name.age"
-echo "wrote $out_dir/$name.age"
+mv "$work/$name.age" "$work/$keys_name" "$out_dir/"
+echo "wrote $out_dir/$name.age and $out_dir/$keys_name"

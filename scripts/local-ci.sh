@@ -73,9 +73,15 @@ if pg_isready --quiet 2>/dev/null; then
   else
     skip "Backup script tests" "age is not installed" "supabase/backup/test.sh"
   fi
+  if command -v aws >/dev/null; then
+    run "Photo backup tests" supabase/backup/photos.test.sh
+  else
+    skip "Photo backup tests" "the AWS command line client is not installed" "supabase/backup/photos.test.sh"
+  fi
 else
   skip "Backend schema tests" "no Postgres server reachable" "supabase/tests/run.sh"
   skip "Backup script tests" "no Postgres server reachable" "supabase/backup/test.sh"
+  skip "Photo backup tests" "no Postgres server reachable" "supabase/backup/photos.test.sh"
 fi
 
 if [ -w /dev/kvm ] || [ "$(uname)" = "Darwin" ]; then

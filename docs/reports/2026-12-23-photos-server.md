@@ -6,8 +6,8 @@
 | Last edited | 2026-12-23 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (awaiting review, merge and the live change) |
-| Related | Branch `claude/project-thread-xn3qn6` |
+| Status | Complete (live since 2026-12-23) |
+| Related | PR 99, branch `claude/project-thread-xn3qn6` |
 
 ## Task
 
@@ -57,6 +57,7 @@ encrypted before upload; how the family's key is made, shared, recovered and wit
 | The app's own checks pass | `scripts/local-ci.sh`: style, lint, unit, coverage, mutation, screenshot, build | all pass | all pass; the emulator and two-phone tests did not run here | ISOLATED | PASS |
 | The hosted vault encrypts the keys | none; the provider's documentation says so | encrypted at rest | not checked by us | EXTERNAL | NOT_ASSESSED |
 | The rules hold on the real file store | none; the tests use a stand-in table | same answers | not live yet | DEPLOYED | NOT_ASSESSED |
+| The live database has the merged change | read-only queries on the live project after the human partner ran it | the same functions, rules, grants, constraints and private bucket as the repository | the same (function texts compared by checksum, ignoring spaces) | DEPLOYED | PASS |
 
 The tests above ran on Postgres 16. The hosted database is version 17, which the pull request's own checks use.
 
@@ -70,7 +71,7 @@ The review before the pull request found three faults, each reproduced by a test
 
 ## Outstanding / next steps
 
-- **The live change** needs the human partner's yes after merge: the migration first, then the sync filter.
+- **The sync filter** still has to be deployed by the human partner; the migration is live.
 - **Part 2 comes before any photo is stored.** Today's backup would hold the photo records but neither the
   files nor keys that open in another project, and nothing removes files without a record.
 - Then the app, the saved-photo folder, and the privacy policy pages.
