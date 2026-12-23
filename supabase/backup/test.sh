@@ -169,8 +169,82 @@ grep -q "public.entry" "$work/run4.log" || fail "the failure names the table tha
 [ ! -e "$work/out4" ] || [ -z "$(ls -A "$work/out4")" ] || fail "a backup whose test restore is missing rows writes nothing"
 pass "a backup whose test restore is missing rows fails, names the table and writes nothing"
 
+# The restore drill: the owner restores a real copy on their own computer and compares its counts
+# with that night's "source rows" and "photo keys" lines.
+source_rows="$(sed -n 's/^source rows: //p' "$work/run.log")"
+source_keys="$(sed -n 's/^photo keys: //p' "$work/run.log")"
+[ -n "$source_rows" ] && [ "$source_keys" = "1" ] || fail "the backup log has the source rows and photo keys lines"
+drill() { "$here/drill.sh" "$backup" "$work/identity.txt" "$backup_keys"; }
+SOURCE_ROWS="$source_rows" SOURCE_PHOTO_KEYS="$source_keys" drill > "$work/drill.log" 2>&1 \
+  || { cat "$work/drill.log"; fail "a drill on a good copy passes"; }
+grep -q "^restored rows: $source_rows$" "$work/drill.log" || fail "the drill shows the restored counts"
+grep -q "^1 photo keys restored$" "$work/drill.log" || fail "the drill restores the photo keys"
+pass "a drill on a good copy restores every row and the photo keys"
+if SOURCE_ROWS="${source_rows/public.entry=25/public.entry=26}" SOURCE_PHOTO_KEYS=1 drill > "$work/drill2.log" 2>&1; then
+  fail "a drill whose counts differ from the source fails"
+fi
+grep -q "public.entry" "$work/drill2.log" || fail "a failed drill names the table"
+pass "a drill whose counts differ from the source fails and names the table"
+if SOURCE_ROWS="${source_rows%% *}" SOURCE_PHOTO_KEYS=1 drill > "$work/drill3.log" 2>&1; then
+  fail "a drill given only part of the source rows line fails"
+fi
+grep -q "public.entry" "$work/drill3.log" || fail "a drill given part of the line names the tables it was not given"
+for bad in " " "public.entry=25 rows" ; do
+  if SOURCE_ROWS="$bad" SOURCE_PHOTO_KEYS=1 drill > "$work/drill4.log" 2>&1; then
+    fail "a drill given an empty or garbled source rows line fails"
+  fi
+done
+pass "a drill given part of the line, or a garbled one, fails"
+if SOURCE_ROWS="$source_rows" SOURCE_PHOTO_KEYS=2 drill > "$work/drill5.log" 2>&1; then
+  fail "a drill whose photo keys do not all come back fails"
+fi
+pass "a drill whose photo keys do not all come back fails"
+[ -z "$(psql --no-psqlrc -tA -d postgres -c "select datname from pg_database where datname like 'nestbaby_drill_%'")" ] \
+  || fail "the drill leaves no database behind"
+pass "the drill leaves no database behind"
+# This server already has the sync role from the migrations above, with the rights they give it.
+psql --no-psqlrc --quiet -d postgres -c 'alter role powersync_role nobypassrls' >/dev/null
+if SOURCE_ROWS="$source_rows" SOURCE_PHOTO_KEYS=1 drill > "$work/drill7.log" 2>&1; then
+  fail "a drill that would change an existing sync role refuses to start"
+fi
+grep -q "role named powersync_role" "$work/drill7.log" || fail "the refusal names the role"
+[ "$(psql --no-psqlrc -tA -d postgres -c "select rolbypassrls from pg_roles where rolname = 'powersync_role'")" = "f" ] \
+  || fail "the refused drill leaves the existing role as it was"
+psql --no-psqlrc --quiet -d postgres -c 'alter role powersync_role bypassrls' >/dev/null
+pass "a drill that would change an existing sync role refuses to start and leaves it alone"
+
+# A real copy has the hosted accounts schema: more columns in auth.users, more auth tables.
+hosted_db="nestbaby_backup_hosted_$$"
+createdb "$hosted_db"
+trap 'dropdb --if-exists "$hosted_db"; dropdb --if-exists "$recovery_db"; cleanup' EXIT
+psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -d "$hosted_db" <<'SQL'
+create schema auth;
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+create table auth.identities (id uuid primary key, user_id uuid references auth.users, provider text);
+SQL
+psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -d "$hosted_db" -f "$here/../tests/hosted_shim.sql"
+for migration in "$here"/../migrations/*.sql; do
+  psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -d "$hosted_db" -f "$migration" 2>/dev/null
+done
+psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -d "$hosted_db" <<'SQL'
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'b@example.test');
+insert into auth.identities values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000b1', 'email');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000b1"}', false);
+select family_id from public.create_family(
+  'bbbbbbbb-0000-4000-8000-000000000001', 'Hosted', '2026-10-01', 'Bo') \g /dev/null
+SQL
+SOURCE_DATABASE_URL="postgresql:///$hosted_db" VERIFY_DATABASE_URL="$verify_url" AGE_RECIPIENT="$recipient" \
+  "$here/backup.sh" "$work/out6" > "$work/run6.log" 2>&1 || { cat "$work/run6.log"; fail "a hosted-shaped backup succeeds"; }
+hosted_files=("$work"/out6/*)
+SOURCE_ROWS="$(sed -n 's/^source rows: //p' "$work/run6.log")" \
+  SOURCE_PHOTO_KEYS="$(sed -n 's/^photo keys: //p' "$work/run6.log")" \
+  "$here/drill.sh" "${hosted_files[0]}" "$work/identity.txt" "${hosted_files[1]}" > "$work/drill6.log" 2>&1 \
+  || { cat "$work/drill6.log"; fail "a drill on a copy with the hosted accounts schema passes"; }
+pass "a drill on a copy with the hosted accounts schema passes"
+
 grep -q -F -e "Zoeprivatename" -e "$photo_key" "$work/run.log" "$work/run2.log" "$work/run3.log" \
-  "$work/run4.log" "$work/keys.log" && fail "the backup's output never shows family data"
+  "$work/run4.log" "$work/keys.log" "$work/drill.log" "$work/drill2.log" "$work/drill3.log" "$work/drill6.log" && fail "the backup's output never shows family data"
 pass "the backup's output never shows family data"
 
 echo "All backup checks passed."
