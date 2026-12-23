@@ -12,7 +12,7 @@
 # 3. Removes the files of deleted photos from the store. The backup has them all by then.
 # 4. Removes the copies of photos deleted more than 40 days ago from the backup.
 #
-# A file is removed only with proof: no record, and a note that the photo or its family was deleted. A
+# A file is removed only with proof: no record, and a note that the photo was deleted. A
 # file with neither record nor note means the database lost rows. It stays, and the run fails, as it
 # does when the store lost a photo's file or the vault lost a photo's key. Any failed step ends the run
 # before the steps after it. The output shows numbers only, never the connection string.
@@ -71,10 +71,10 @@ count() { wc -l < "$1" | tr -d ' '; }
 # 40 days ago, so also deleted) or unknown.
 in_state() {
   awk -v wanted="$1" -F '[ /]' '
-    FNR == NR { if ($1 == "photo") recorded[$2] = 1; else { deleted[$2] = 1; if ($3 == "t") expired[$2] = 1 }; next }
+    FILENAME == ARGV[1] { if ($1 == "photo") recorded[$2] = 1; else { deleted[$2] = 1; if ($3 == "t") expired[$2] = 1 }; next }
     { if ($2 in recorded) is = "recorded"
-      else if (($2 in expired) || ($1 in expired)) is = "expired"
-      else if (($2 in deleted) || ($1 in deleted)) is = "deleted"
+      else if ($2 in expired) is = "expired"
+      else if ($2 in deleted) is = "deleted"
       else is = "unknown"
       if (is == wanted || (is == "expired" && wanted == "deleted")) print }' "$work/facts" "$2"
 }
@@ -84,8 +84,7 @@ in_state() {
 store list-objects-v2 --query 'Contents[].[Key]' --output text > "$work/list"
 photo_files < "$work/list" > "$work/stored"
 query "select 'photo', id, '' from public.photo
-       union all select 'gone', id, (deleted_at < now() - interval '40 days')::text from public.deleted_record
-       union all select 'gone', id, (deleted_at < now() - interval '40 days')::text from public.deleted_family" \
+       union all select 'gone', id, (deleted_at < now() - interval '40 days')::text from public.deleted_photo" \
   | sed 's/ true$/ t/' > "$work/facts"
 backup list-objects-v2 --prefix photos/ --query 'Contents[].[Key]' --output text > "$work/list"
 sed 's,^photos/,,' "$work/list" | photo_files > "$work/copied"

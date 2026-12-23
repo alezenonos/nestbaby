@@ -114,13 +114,13 @@ run || fail "a run after a photo was deleted succeeds"
 pass "a deleted photo's files leave the store, and its copy stays in the backup"
 
 # A note of the delete that is this many days old.
-age_note() { sql "update public.$1 set deleted_at = now() - interval '$3 days' where id = '$2'"; }
-age_copies "$gone" 39; age_note deleted_record "$gone" 39
+age_note() { sql "update public.deleted_photo set deleted_at = now() - interval '$2 days' where id = '$1'"; }
+age_copies "$gone" 39; age_note "$gone" 39
 run || fail "a run 39 days later succeeds"
 [ -e "$backup/$gone/full" ] || fail "the copy is still there after 39 days"
 pass "the copy is still there after 39 days"
 
-age_copies "$gone" 41; age_note deleted_record "$gone" 41
+age_copies "$gone" 41; age_note "$gone" 41
 age_copies "$kept" 200
 run || fail "a run 41 days later succeeds"
 [ -z "$(find "$work/s3/backup" -path "*$gone*" -type f)" ] || fail "after 40 days nothing of the photo is left"
@@ -133,13 +133,23 @@ other_family="bbbbbbbb-0000-4000-8000-0000000000ff"
 other="bbbbbbbb-0000-4000-8000-000000000041"
 other_store="$work/s3/photos/$other_family/$other"
 other_backup="$work/s3/backup/photos/$other_family/$other"
-sql "insert into public.family (id) values ('$other_family'); delete from public.family where id = '$other_family'"
+sql "insert into public.family (id) values ('$other_family');
+insert into public.child (id, family_id, name, birth_date)
+  values ('bbbbbbbb-0000-4000-8000-000000000001', '$other_family', 'Leo', '2026-09-15');
+insert into public.memory (id, family_id, child_id, title, occurred_on, author_id)
+  values ('bbbbbbbb-0000-4000-8000-000000000021', '$other_family', 'bbbbbbbb-0000-4000-8000-000000000001',
+          'First smile', '2026-12-06', '00000000-0000-0000-0000-0000000000a1');
+insert into public.photo_key (id, family_id) values ('bbbbbbbb-0000-4000-8000-0000000000ee', '$other_family');
+insert into public.photo (id, family_id, memory_id, key_id, locked_key, author_id)
+  values ('$other', '$other_family', 'bbbbbbbb-0000-4000-8000-000000000021',
+          'bbbbbbbb-0000-4000-8000-0000000000ee', 'locked', '00000000-0000-0000-0000-0000000000a1');
+delete from public.family where id = '$other_family'"
 mkdir -p "$other_store"; echo "encrypted other" > "$other_store/full"
 run || fail "a run after a family was deleted succeeds"
 [ ! -e "$other_store/full" ] && [ -e "$other_backup/full" ] \
   || fail "a deleted family's files leave the store once the backup has them"
 pass "a deleted family's files leave the store once the backup has them"
-age_copies "$other" 41; age_note deleted_family "$other_family" 41
+age_copies "$other" 41; age_note "$other" 41
 run || fail "a run 41 days after a family was deleted succeeds"
 [ ! -e "$other_backup/full" ] || fail "after 40 days a deleted family's copies are gone"
 pass "after 40 days a deleted family's copies are gone"
@@ -148,12 +158,14 @@ pass "after 40 days a deleted family's copies are gone"
 
 files() { find "$work/s3" -type f | sort; }
 all="$(files)"
-sql "create table public.away as select * from public.photo; truncate public.photo"
+sql "create table public.away as select * from public.photo; truncate public.photo;
+create table public.notes_away as select * from public.deleted_photo; truncate public.deleted_photo"
 age_copies "$kept" 200
 if run; then fail "a run on a database that lost its photo records fails"; fi
 grep -q "did the database lose rows" "$work/run.log" || fail "the failure says rows may be lost"
 [ "$(files)" = "$all" ] || fail "a run on a database that lost its photo records deletes nothing"
-sql "insert into public.photo select * from public.away; drop table public.away"
+sql "insert into public.photo select * from public.away; drop table public.away;
+insert into public.deleted_photo select * from public.notes_away; drop table public.notes_away"
 run || fail "a run with the records back succeeds"
 pass "a run on a database that lost its photo records fails and deletes nothing"
 

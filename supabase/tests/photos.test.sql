@@ -234,6 +234,19 @@ reset role;
 select t.check((select count(*) = 2 from storage.objects), 'the files wait for the nightly job');
 delete from public.family where id = t.v('family_a');
 select t.check((select count(*) = 1 from vault.secrets), 'a deleted family''s keys leave the vault');
+-- The nightly job clears files only with a note of the delete, however the photo went.
+select t.check((select array_agg(id order by id) = array[t.v('photo_1'), t.v('photo_2')] from public.deleted_photo),
+  'every deleted photo leaves a note that outlives its family');
+select t.check(
+  (select array_agg(attname::text order by attnum) = array['id', 'deleted_at'] from pg_attribute
+    where attrelid = 'public.deleted_photo'::regclass and attnum > 0),
+  'the note holds only a random id and the time');
+select t.check(
+  not has_table_privilege('authenticated', 'public.deleted_photo', 'select, insert, update, delete')
+  and not has_table_privilege('anon', 'public.deleted_photo', 'select, insert, update, delete')
+  and (select relrowsecurity from pg_class where oid = 'public.deleted_photo'::regclass),
+  'phones cannot reach the notes');
+update public.deleted_photo set deleted_at = now() - interval '39 days' where id = t.v('photo_1');
 
 -- The last parent's account takes the family with it, photos included.
 set role authenticated;
@@ -241,6 +254,10 @@ select t.sign_in(:'carol');
 select t.changes(t.add_photo('photo_3', 'family_b', 'memory_b', :'carol'), 1, 'the other family adds a photo');
 reset role;
 select public.remove_account(:'carol', true);
+select t.check(
+  (select deleted_at < now() - interval '38 days' from public.deleted_photo where id = t.v('photo_1'))
+  and exists (select 1 from public.deleted_photo where id = t.v('photo_3')),
+  'a family that goes later does not change the date of an earlier delete');
 select t.check((select count(*) = 0 from public.photo) and (select count(*) = 0 from public.photo_key)
            and (select count(*) = 0 from vault.secrets),
   'the last parent''s account takes the photo records and the keys with it');

@@ -18,7 +18,7 @@ same night, `nestbaby-<time>.photo-keys.age`, encrypted for the same public key.
 Photo files are copied one by one under `photos/`, by `supabase/backup/photos.sh` in the same nightly
 run. The phones encrypted them, so they open only with the photo keys. The run also removes the files of
 deleted photos: from the store that night, and from the backup 40 days after the delete. It removes a file
-only when the database holds a note that the photo or its family was deleted.
+only when the database holds a note that the photo was deleted (`deleted_photo`).
 
 ## Setup (once)
 
@@ -105,9 +105,8 @@ close the issue once a run succeeds.
    change.
 5. **One family's rows damaged:** restore into a scratch database, not the live one, and copy only
    that family's rows (filter every table by its `family_id`) into the live database. Have a second
-   person review the script before it runs. If the family was deleted, its photos need three more steps
-   before its phones connect: remove its row from `deleted_family`, so the nightly job keeps its files;
-   restore the keys (step 4.5, which adds only keys whose `photo_key` row is there); and copy
+   person review the script before it runs. If the family was deleted, its photos need two more steps
+   before its phones connect: restore the keys (step 4.5, which adds only keys whose `photo_key` row is there), and copy
    `photos/<family id>/` back into the store (step 4.6).
 6. **Repeat the deletions.** A copy brings back accounts deleted after it was made. Before phones
    connect again, delete them again with `remove_account` (see

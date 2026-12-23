@@ -76,7 +76,7 @@ means encrypting those again, not uploading the photos again.
   and `<family>/<photo>/full`. A file is accepted and served only while its photo's record exists, so the
   record is always uploaded first, and a deleted photo cannot be read from that moment.
 - **Phones never delete or replace stored files.** The nightly job removes files whose record is gone, when
-  the database has a note of the delete (`deleted_record`, or `deleted_family` for a whole family). This
+  the database has a note of the delete (`deleted_photo`). This
   covers deleted photos, memories, families and accounts in one place.
 - **On the phone:** small copies of every photo are downloaded in the background; the full one when it is
   first opened, then kept. They sit in the app's private storage, are left out of platform backups, and are

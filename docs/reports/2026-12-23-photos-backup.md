@@ -27,12 +27,12 @@ keys in a way only the same project can undo. Deleting a record, a family or an 
 | How the keys are kept | in the dump; a file next to it | a file next to it, for the same private key | The dump of the vault does not open elsewhere, and a plain table would put keys in the database | Agent |
 | Encrypt the files again | yes; no | no | The phones encrypted them; the keys are in the backup only encrypted for the owner | Agent |
 | Order of the steps | clean first; copy first | copy first | A file leaves the store only once the backup has it, so a mistake can be undone for 40 days | Agent |
-| What proves a delete | a missing record; a note the delete left | the note: `deleted_record` has one for a photo or memory, and a new table `deleted_family` for a family | A database that lost its rows looks the same as one whose photos were deleted. Costs one more live change | Agent |
+| What proves a delete | a missing record; a note the delete left | the note: a new table `deleted_photo`, filled however the photo went. The existing `deleted_record` loses its notes when a family goes | A database that lost its rows looks the same as one whose photos were deleted. Costs one more live change | Agent |
 | Before the access key exists | fail; skip | skip while there are no photos, fail from the first photo on | Tonight's backup keeps working, and a photo is never silently without a copy | Agent |
 
 ## What was done
 
-- `supabase/migrations/20261223120000_deleted_family.sql`: a deleted family leaves its random id and the time.
+- `supabase/migrations/20261223120000_deleted_photo.sql`: a deleted photo leaves its random id and the time.
 - `supabase/backup/photos.sh`: copies new files, clears out those of deleted photos, reports lost files.
 - `supabase/backup/backup.sh`: also writes `nestbaby-<time>.photo-keys.age`, from the dump's own snapshot.
 - `supabase/backup/restore-photo-keys.sh`: puts the keys into a new project's vault.
@@ -67,9 +67,14 @@ The review before the pull request found seven points; all are fixed or written 
 - The runbook said the lock stops a leaked key from erasing copies. That holds for the last 30 days only.
   **Accepted risk to confirm:** someone with all repository secrets could erase older photo copies.
 
+The automated review on the pull request found two more, both fixed:
+
+- With no photo records and no notes at all, the lost-rows check stayed silent. The test now empties both.
+- A family deleted after a photo restarted that photo's 40 days. Notes are now kept per photo.
+
 ## Outstanding / next steps
 
-- **The live change** `20261223120000_deleted_family.sql` needs the human partner's yes after merge.
+- **The live change** `20261223120000_deleted_photo.sql` needs the human partner's yes after merge.
 - The human partner makes the photo store's access key, adds the four `PHOTOS_S3_` secrets, and checks that
   the bucket's 40-day rules cover only `daily/` and `monthly/`. Then a run by hand.
 - The app part: add, see and remove photos, and the check that a copy opens.
