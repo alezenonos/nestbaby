@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review and CI) |
-| Related | Branch `claude/project-thread-up9vt9` |
+| Related | Pull request 116, branch `claude/project-thread-up9vt9` |
 
 ## Task
 
@@ -51,8 +51,8 @@ The app reported nothing, and its privacy policy says so. It holds health inform
 | A parent who signs out and in again, or switches on after a failure, is still served | `CountedTest`, `ReportsTest` | Counted and reported again | As expected | ISOLATED | PASS |
 | The six new screens look as designed; no existing screen changed | Screenshot tests, and looking at each | The approved page | As expected | ISOLATED | PASS |
 | Style, Lint, all unit tests, coverage, screenshots and build | `./gradlew ciQuick`, in a Linux container | Green | Green | ISOLATED | PASS |
-| Tests catch small code changes | `./gradlew :app:pitestDebug` | At least 90% test strength | Still running when this was written; the result is on the pull request | ISOLATED | NOT_ASSESSED |
-| Emulator tests | CI, started by hand on the branch | Green | On the pull request | INTEGRATED | NOT_ASSESSED |
+| Tests catch small code changes | `./gradlew :app:pitestDebug` | At least 90% test strength | 90% | ISOLATED | PASS |
+| The app still works on an emulator, and two phones still sync with the real backend | CI, started by hand on commit 290380e, without a reports key | Green | Green | INTEGRATED | PASS |
 | The service accepts the reports and stores no address or place | None: there is no account yet | As the design's table | Not run | None | NOT_ASSESSED |
 | A crash on a real phone is reported at the next opening | None | One crash report | Not run | None | NOT_ASSESSED |
 | Tapping through the card and switches on a phone | None beyond screenshots | As designed | Not run | None | NOT_ASSESSED |
@@ -63,6 +63,8 @@ closing the reports screen at sign-out and forgetting on removal, which live in 
 
 ## Outstanding / next steps
 
+- An entry the phone's own database refuses is still counted as saved. Left as it is: the summary is rough, and
+  the failure is reported on its own.
 - Owner: follow the runbook before other families join the closed test.
 - The store's console, not this, shows native crashes and freezes.
 - Not found: whether the free plan keeps crash reports for a year, as it does events, and what it does
