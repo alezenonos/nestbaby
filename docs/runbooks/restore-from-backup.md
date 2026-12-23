@@ -76,7 +76,13 @@ close the issue once a run succeeds.
 5. **One family's rows damaged:** restore into a scratch database, not the live one, and copy only
    that family's rows (filter every table by its `family_id`) into the live database. Have a second
    person review the script before it runs.
-6. Delete `restore.dump` when done: it is the families' data in readable form.
+6. **Repeat the deletions.** A copy brings back accounts deleted after it was made. Before phones
+   connect again, delete them again with `remove_account` (see
+   [deleting an account](delete-an-account.md)): those asked for by email are in the mailbox. For
+   those done in the app, compare the accounts in the old database with the restored ones while the old
+   one can still be read. If it cannot, write to the restored accounts, say which day the copy is from,
+   and offer to delete again.
+7. Delete `restore.dump` when done: it is the families' data in readable form.
 
 ## Restore drill (every three months)
 

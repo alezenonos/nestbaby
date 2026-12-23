@@ -16,6 +16,8 @@ private const val NEED_AGREEMENT = "Tick the box to create an account."
 private const val NEED_CODE = "Enter the 6-digit code."
 private const val WRONG_PAIR = "That email and password don't match an account."
 private const val RESET_SENT = "If that address has an account, we have sent a code."
+private const val FAMILY_CHANGED =
+    "Someone joined or left your family just now, so nothing was deleted. Close this and try again."
 private const val CODE_SENT = "We sent a new code."
 
 /** One of the screens a signed-out parent moves between. */
@@ -63,6 +65,7 @@ fun messageFor(result: AccountResult): String? =
         AccountResult.BAD_CODE -> "That code didn't work. Check it or send a new one."
         AccountResult.PASSWORD_NOT_SAVED -> "Your password was not changed. Ask for a new code and try again."
         AccountResult.TOO_MANY -> "Too many tries. Wait a few minutes and try again."
+        AccountResult.FAMILY_CHANGED -> FAMILY_CHANGED
         AccountResult.OFFLINE -> "You need a connection for this. Check it and try again."
         AccountResult.FAILED -> "Something went wrong. Please try again."
     }

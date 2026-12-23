@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui.family
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.alezenonos.nestbaby.family.DeletionState
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.NameChangeState
@@ -13,6 +14,8 @@ import com.alezenonos.nestbaby.ui.Invites
 import com.alezenonos.nestbaby.ui.LiveInvite
 import com.alezenonos.nestbaby.ui.Membership
 import com.alezenonos.nestbaby.ui.Naming
+import com.alezenonos.nestbaby.family.deletionQuestion
+import com.alezenonos.nestbaby.ui.account.DeleteAccountDialog
 import com.alezenonos.nestbaby.ui.account.FormStatus
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
@@ -49,7 +52,7 @@ private fun view(
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun ChoiceScreenshot() = NestBabyTheme { ChoiceScreen({}, {}, {}) }
+fun ChoiceScreenshot() = NestBabyTheme { ChoiceScreen({}, {}, {}, {}) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -209,3 +212,23 @@ fun FamilyTabCancelFailedScreenshot() =
         val invite = LiveInvite("Invite code active · ends in under an hour", message, onCancel = {})
         FamilyScreen(tab("alex", invite))
     }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun DeleteAccountScreenshot() =
+    NestBabyTheme { DeleteAccountDialog(deletionQuestion(view("alex")), DeletionState(), {}, {}) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun DeleteAccountAndLogScreenshot() =
+    NestBabyTheme {
+        val question = deletionQuestion(view("alex", listOf(maria)))
+        DeleteAccountDialog(question, DeletionState(message = "That isn't your password."), {}, {})
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1100)
+@Composable
+fun FamilyTabWholeScreenshot() = NestBabyTheme { FamilyScreen(tab("alex")) }

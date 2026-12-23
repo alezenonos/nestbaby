@@ -78,7 +78,7 @@ The finer ordering inside that is the author's call.
 | 6. Import | Bring in records from another app's export file; memories keep their photos' file names | J9 | Built (design `2026-12-21-import-design.md`) |
 | 6b. Save a copy | One file with the family's entries, memories and (after step 7) photos, saved wherever the parent picks through the phone's own "save to" screen; the importer reads it back to restore | J12 | Built (design `2026-12-22-save-a-copy-design.md`) |
 | 7. Photos | Photos on memories; photos saved from the other app attach to imported memories | J10 | Not started |
-| 8. Leaving | Remove a parent, delete an account | J11 (the rest) | Sign out built; the rest not started |
+| 8. Leaving | Remove a parent, delete an account | J11 (the rest) | Built (design `2026-12-22-delete-account-design.md`) |
 
 Step 5 before step 6 is the author's call: reminders are small and depend only on logging. Step 8
 is last because one family does not need it yet; it must be done before any other family uses the
@@ -315,8 +315,8 @@ To be folded into the sync design when each step is built. Named now so step 1's
 
 - What the parent sees when the server rejects a change (the sync design says they are told; no
   screen shows it yet).
-- What happens to the family when its owner deletes their account (carried over from the sync
-  design; needed before step 8).
+- Settled 2026-12-22: when the owner deletes their account, the other parent becomes the owner
+  (`2026-12-22-delete-account-design.md`).
 
 ## Change log
 
@@ -334,3 +334,4 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - 2026-12-21: import built; importing a file again after undo brings the old import back instead of
   moving its rows, and there is no separate `source` column (import design).
 - 2026-12-22: "Save a copy" built (design `2026-12-22-save-a-copy-design.md`); its open item closed.
+- 2026-12-22: step 8 built and the owner question settled (design `2026-12-22-delete-account-design.md`).

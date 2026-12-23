@@ -53,7 +53,9 @@ tab, no memory in the + sheet, "Family" instead of other people's names, and Edi
 on what they logged. A parent or guest can leave the family, and the owner can remove anyone else;
 what they logged stays. An owner alone in a family with nothing logged can delete it, for example to
 join the family the other parent made for the same baby. Anyone in the family can change
-their own name by tapping it on the Family tab. Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
+their own name by tapping it on the Family tab, and delete their account from the bottom of it: the log
+stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
+Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
 removed member's phone had not sent, if it happened while they were a member. What a parent
 in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
@@ -104,7 +106,7 @@ nestbaby holds a family's private records, so the defaults are strict:
   settings stay outside the repository (see [Build and run](#build-and-run)).
 
 What the app keeps and why is in the [privacy policy](docs/legal/privacy-policy.md); the rules for using it
-are in the [terms](docs/legal/terms.md). Creating an account links to both and asks for consent to keep
+are in the [terms](docs/legal/terms.md); [deleting an account](docs/legal/delete-account.md) has its own page. Creating an account links to both and asks for consent to keep
 health information.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
@@ -229,7 +231,7 @@ docs/releases/             Per-version sign-offs and QA records the release gate
 docs/superpowers/          Design documents and plans
 docs/assurance/            How the work is assured: risk tier, controls and their status
 docs/reports/              One report per task
-docs/runbooks/             Step-by-step operations (backup setup and restore)
+docs/runbooks/             Step-by-step operations (backup setup and restore, deleting an account by request)
 CLAUDE.md                  Conventions for coding agents
 CONTRIBUTING.md            How to contribute
 SECURITY.md                How to report a security problem

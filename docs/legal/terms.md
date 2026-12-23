@@ -1,6 +1,6 @@
 # NestBaby terms of use
 
-Last updated: 22 December 2026
+Last updated: 23 December 2026
 
 These terms are between you and Alexandros Zenonos, trading as Azen Research Labs, who runs NestBaby.
 By creating an account you agree to them.
@@ -30,8 +30,8 @@ By creating an account you agree to them.
 12. **Our responsibility.** We are responsible for loss we cause by breaking these terms or not
     taking reasonable care, where that loss was foreseeable. Nothing here limits liability or consumer
     rights that the law does not allow us to limit.
-13. **Leaving.** You can stop at any time and ask us to delete your account, as the
-    [privacy policy](privacy-policy.md) explains.
+13. **Leaving.** You can stop at any time and delete your account, in the app or by writing to
+    us, as the [privacy policy](privacy-policy.md) explains.
 14. **Changes.** We will tell you at least 30 days before an important change. If you disagree, you
     can delete your account.
 15. **Law.** Cyprus law applies. If you live in another EU country, you keep the protection of its

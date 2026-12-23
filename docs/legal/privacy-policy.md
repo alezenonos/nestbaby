@@ -1,6 +1,6 @@
 # NestBaby privacy policy
 
-Last updated: 22 December 2026
+Last updated: 23 December 2026
 
 NestBaby is a shared log of a baby's feeds, nappies, health, growth and memories. This policy says
 what we keep, why, who can see it and how to have it deleted. We show no ads, do not sell data, and
@@ -72,12 +72,15 @@ when the law requires it.
 
 ## Deleting your account
 
-Write to azenresearchlabs@gmail.com from the email address on your account. We delete the account
-within 30 days.
+Use **Delete my account** at the bottom of the Family tab; it happens at once. Without the app, write to
+azenresearchlabs@gmail.com from the email address on your account, and we delete it within 30 days. The
+[delete account page](delete-account.md) has the steps.
 
-- If you are the only parent, we delete the family, the baby's profile, the log and the memories too.
-- If another parent is in the family, your account and name go and the shared log stays with them.
-  Tell us if you want particular entries removed as well.
+- If you are the only parent, the family, the baby's profile, the log and the memories go too, also for
+  your guests.
+- If another parent is in the family, your account and name go and the shared log stays with them. If
+  you managed the family, they take over. Tell us if you want particular entries removed as well.
+- If you are a guest, your account and name go and what you logged stays with the family.
 
 ## Your rights
 

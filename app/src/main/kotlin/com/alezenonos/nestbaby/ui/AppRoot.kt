@@ -21,6 +21,7 @@ import com.alezenonos.nestbaby.account.Landing
 import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
 import com.alezenonos.nestbaby.exporting.CopiedBaby
+import com.alezenonos.nestbaby.family.AccountDeletion
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FamilyView
@@ -36,6 +37,7 @@ import com.alezenonos.nestbaby.sync.SignOutResult
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.lostChangesWarning
 import com.alezenonos.nestbaby.ui.account.AccountHost
+import com.alezenonos.nestbaby.ui.account.DeleteAccountDialog
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.exporting.CopyHost
 import com.alezenonos.nestbaby.ui.family.FamilyHost
@@ -84,7 +86,8 @@ fun AppRoot(
                 flows.family.show(FamilyStep.Choice)
                 flows.invite.forget()
                 flows.joins.forget()
-                flows.members.forget()
+                flows.leaving.members.forget()
+                flows.leaving.deletion.forget()
                 flows.logging.parents?.forget()
             }
             else -> Unit
@@ -93,7 +96,9 @@ fun AppRoot(
     // Over the tabs, done goes back to them; before them, it waits for the family's log.
     val inviteDone = { if (landing == Landing.TODAY) flows.family.show(FamilyStep.Choice) else flows.family.finish() }
     val familyHost: @Composable () -> Unit = {
-        FullScreen { FamilyHost(flows.family, onInviteDone = inviteDone, onSignOut = signOut) }
+        FullScreen {
+            FamilyHost(flows.family, inviteDone, signOut, onDeleteAccount = { flows.leaving.deletion.ask(view) })
+        }
     }
     when (landing) {
         Landing.TODAY ->
@@ -113,6 +118,14 @@ fun AppRoot(
                 FullScreen { LoadingScreen(onSignOut = signOut.takeIf { userId != null }) }
             }
     }
+    DeletionDialog(flows.leaving.deletion)
+}
+
+/** The question before deleting the account, over whichever screen asked it. */
+@Composable
+private fun DeletionDialog(deletion: AccountDeletion) {
+    val state by deletion.state.collectAsState()
+    state.question?.let { DeleteAccountDialog(it, state, deletion::delete, deletion::cancel) }
 }
 
 private const val INVITE_TICK_MILLIS = 60_000L
@@ -133,12 +146,13 @@ private fun Tabs(
     var reminders by rememberSaveable { mutableStateOf(false) }
     var file by rememberSaveable { mutableStateOf<FileScreen?>(null) }
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
-    val changes by flows.members.state.collectAsState()
-    val name = flows.members.name
+    val members = flows.leaving.members
+    val changes by members.state.collectAsState()
+    val name = members.name
     val naming = Naming(name.state.collectAsState().value, name::edit, name::save, name::cancel)
     val delete = deleteFamily(view, flows)
     val membership =
-        Membership(flows.members::remove, flows.members::leave, changes.message, changes.busy, delete, naming)
+        Membership(members::remove, members::leave, changes.message, changes.busy, delete, naming)
     val tab =
         view?.let {
             val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
@@ -149,7 +163,13 @@ private fun Tabs(
                     onGuest = { flows.family.show(FamilyStep.InviteGuest(it.familyId)) },
                     live = live,
                 )
-            val open = Openers({ reminders = true }, { file = FileScreen.IMPORT }, { file = FileScreen.COPY })
+            val open =
+                Openers(
+                    onReminders = { reminders = true },
+                    onImport = { file = FileScreen.IMPORT },
+                    onCopy = { file = FileScreen.COPY },
+                    onDeleteAccount = { flows.leaving.deletion.ask(it) },
+                )
             FamilyTab(it, invites, signOut, summary, open, membership)
         }
     // A tapped reminder's form shows at once, not under another screen.
@@ -204,7 +224,7 @@ private fun deleteFamily(
             ?.value
             .orEmpty()
     val canDelete = view?.canDelete(book.entries.size, memories.size) == true
-    return flows.members::deleteFamily.takeIf { canDelete }
+    return flows.leaving.members::deleteFamily.takeIf { canDelete }
 }
 
 /** The family's working invite code for its owner ([owned]), asked of the server and kept current. */
