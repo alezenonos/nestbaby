@@ -10,6 +10,7 @@ import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
+import io.github.jan.supabase.postgrest.postgrest
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -22,6 +23,9 @@ const val DISPLAY_NAME_KEY = "display_name"
  * account's creation time says when.
  */
 const val AGREED_POLICY_KEY = "agreed_policy"
+
+/** What the server says when the family is no longer as the person deleting their account was told. */
+private const val FAMILY_CHANGED = "the family has changed"
 
 /** [AccountService] over the backend's sign-in service. */
 internal class BackendAccounts(
@@ -109,13 +113,31 @@ internal class BackendAccounts(
             }
         }
 
+    override suspend fun deleteAccount(
+        password: String,
+        deletesLog: Boolean,
+    ): AccountResult {
+        val email = client.auth.currentUserOrNull()?.email ?: return AccountResult.FAILED
+        // Signing in again checks the password and records when it was typed, which the server asks for.
+        val checked = signIn(email, password)
+        return if (checked == AccountResult.DONE) deleteOnServer(deletesLog) else checked
+    }
+
+    private suspend fun deleteOnServer(deletesLog: Boolean): AccountResult =
+        attempt {
+            client.postgrest.rpc("delete_account", buildJsonObject { put("deletes_log", deletesLog) })
+            // Only on the phone: the server's side of the session went with the account.
+            client.auth.clearSession()
+            AccountResult.DONE
+        }
+
     private suspend fun attempt(call: suspend () -> AccountResult): AccountResult =
         try {
             call()
         } catch (refused: AuthRestException) {
             resultForRefusal(refused.errorCode?.value)
-        } catch (_: RestException) {
-            AccountResult.FAILED
+        } catch (refused: RestException) {
+            if (refused.error == FAMILY_CHANGED) AccountResult.FAMILY_CHANGED else AccountResult.FAILED
         } catch (_: HttpRequestException) {
             AccountResult.OFFLINE
         } catch (_: HttpRequestTimeoutException) {

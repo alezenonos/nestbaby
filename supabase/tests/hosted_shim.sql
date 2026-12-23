@@ -39,6 +39,13 @@ as $$
   )::uuid
 $$;
 
+-- Same contract as the hosted function: every claim of the request's token, or null when signed out.
+create or replace function auth.jwt() returns jsonb
+language sql stable
+as $$
+  select nullif(current_setting('request.jwt.claims', true), '')::jsonb
+$$;
+
 -- The hosted project grants the client roles access to new tables in public by default;
 -- reproduce that so the tests prove row-level security, not missing grants, keeps data out.
 grant usage on schema public to anon, authenticated;

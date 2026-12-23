@@ -75,7 +75,8 @@ The review before the pull request found three faults, each reproduced by a test
   files nor keys that open in another project, and nothing removes files without a record.
 - Then the app, the saved-photo folder, and the privacy policy pages.
 - Nothing on the server limits how many photos a parent stores; one file is at most 3 MB.
-- If account deletion removes a family with SQL, its keys go with it and its files wait for the nightly job.
+- Account deletion removes the last parent's photo records and keys (tested together); the files wait for the
+  nightly job.
 
 ## References
 

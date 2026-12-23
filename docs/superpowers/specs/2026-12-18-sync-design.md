@@ -158,8 +158,8 @@ wins over an edit. Its result decides whether this design needs changes.
 
 ## Open questions
 
-- What happens to the family's data when the owner deletes their account while another parent
-  remains (proposed: ownership passes to the remaining parent).
+- Settled 2026-12-22: when the owner deletes their account while another parent remains, ownership
+  passes to that parent (`2026-12-22-delete-account-design.md`).
 - Whether the hosted services' free tiers suit development. One of them deactivates projects after a
   week of inactivity.
 

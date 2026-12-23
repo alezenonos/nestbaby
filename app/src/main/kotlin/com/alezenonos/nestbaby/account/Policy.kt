@@ -12,4 +12,4 @@ const val TERMS_URL = "$PAGES/terms.md"
  * The "Last updated" date of the policy and terms a new account agrees to, kept with the account.
  * Change it together with the pages.
  */
-const val POLICY_VERSION = "2026-12-22"
+const val POLICY_VERSION = "2026-12-23"

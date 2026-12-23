@@ -20,6 +20,7 @@ internal fun FamilyHost(
     flow: FamilyFlow,
     onInviteDone: () -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
 ) {
     val state by flow.state.collectAsState()
     val status = FormStatus(state.message, state.busy)
@@ -32,6 +33,7 @@ internal fun FamilyHost(
                 onCreate = { flow.show(FamilyStep.Profile) },
                 onJoin = { flow.show(FamilyStep.Join) },
                 onSignOut = onSignOut,
+                onDeleteAccount = onDeleteAccount,
             )
         FamilyStep.Profile -> {
             BackHandler(onBack = toChoice)

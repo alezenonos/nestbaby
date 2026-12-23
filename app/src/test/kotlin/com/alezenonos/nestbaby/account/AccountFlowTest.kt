@@ -56,6 +56,11 @@ class AccountFlowTest {
             code: String,
             newPassword: String,
         ) = answer("resetPassword $email $code $newPassword")
+
+        override suspend fun deleteAccount(
+            password: String,
+            deletesLog: Boolean,
+        ) = error("not used")
     }
 
     private var clock = 1_000_000L
@@ -89,7 +94,7 @@ class AccountFlowTest {
     fun `creating an account sends cleaned details and moves to the code screen`() {
         service.next = AccountResult.NEEDS_CONFIRMATION
         flow.createAccount(" Alex ", " Alex@Example.com ", "password1", agreed = true)
-        assertEquals(listOf("signUp Alex alex@example.com password1 2026-12-22"), service.calls)
+        assertEquals(listOf("signUp Alex alex@example.com password1 2026-12-23"), service.calls)
         assertEquals(AccountState(AccountScreen.Code("alex@example.com", sentAt = clock)), state)
     }
 

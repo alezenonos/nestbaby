@@ -294,7 +294,7 @@ select t.check(
 reset role;
 insert into public.family_member (family_id, user_id, role, display_name)
   values (t.v('family_a'), :'dan', 'parent', 'Dan');
-delete from public.family_member where user_id = :'dan';
+select public.remove_account(:'dan', false);
 set role authenticated;
 select t.check((select count(*) = 3 and count(*) filter (where in_use) = 1
                   from public.photo_keys(t.v('family_a'))),
@@ -316,7 +316,16 @@ reset role;
 select t.check((select count(*) = 2 from storage.objects), 'the files wait for the nightly job');
 delete from public.family where id = t.v('family_a');
 select t.check((select count(*) = 1 from vault.secrets), 'a deleted family''s keys leave the vault');
+
+-- The last parent's account takes the family with it, photos included.
 set role authenticated;
+select t.sign_in(:'carol');
+select t.changes(t.add_photo('photo_3', 'family_b', 'memory_b', :'carol'), 1, 'the other family adds a photo');
+reset role;
+select public.remove_account(:'carol', true);
+select t.check((select count(*) = 0 from public.photo) and (select count(*) = 0 from public.photo_key)
+           and (select count(*) = 0 from vault.secrets),
+  'the last parent''s account takes the photo records and the keys with it');
 ```
 
 - [ ] **Step 2:** Run `supabase/tests/run.sh`. Expected for `photos.test.sql`: FAIL, `relation "public.photo_key" does not exist`.
