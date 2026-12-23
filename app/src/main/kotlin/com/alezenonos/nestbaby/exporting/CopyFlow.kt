@@ -115,7 +115,7 @@ class CopyFlow(
     ): List<String> =
         ids.filterIndexed { index, id ->
             if (mine == turn) steps.value = CopyState.Saving(index + 1, ids.size)
-            mine == turn && photos?.picture(id, PhotoSize.FULL) != null
+            mine == turn && attempt { photos?.picture(id, PhotoSize.FULL) } != null
         }
 
     /** Gives the photos of [family], and fails once it has signed out: half a copy must not pass for one. */

@@ -182,6 +182,15 @@ class CopyFlowTest {
         }
 
     @Test
+    fun `a photo whose file cannot be read is counted too, and the rest is saved`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            photos.fetch = { id -> if (id == "p1") throw IOException("unreadable") else ByteArray(1) }
+            flow.save(mia, file)
+            assertEquals(done.copy(photos = 1, missing = 1), flow.state.value)
+        }
+
+    @Test
     fun `signing out while photos are fetched leaves an older file whole and takes a new one away`() {
         listOf(Place(), Place("last month".toByteArray())).forEach { place ->
             val before = place.content?.size
