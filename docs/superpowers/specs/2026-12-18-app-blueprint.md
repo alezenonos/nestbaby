@@ -334,3 +334,4 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - 2026-12-21: import built; importing a file again after undo brings the old import back instead of
   moving its rows, and there is no separate `source` column (import design).
 - 2026-12-22: "Save a copy" built (design `2026-12-22-save-a-copy-design.md`); its open item closed.
+- 2026-12-22: step 8 built and the owner question settled (design `2026-12-22-delete-account-design.md`).
