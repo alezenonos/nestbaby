@@ -277,7 +277,10 @@ private fun match(
     for (memory in memories) {
         val (here, wanted) = memory.names().partition { photos[memory.id].orEmpty().named(it) }
         alreadyHere += here.size
-        val fitting = wanted.take((PHOTO_LIMIT - photos[memory.id].orEmpty().size).coerceAtLeast(0))
+        val room = (PHOTO_LIMIT - photos[memory.id].orEmpty().size).coerceAtLeast(0)
+        // The photos in the folder first: one that is missing does not take their place.
+        val (inFolder, absent) = wanted.partition { it.lowercase() in byName }
+        val fitting = (inFolder + absent).take(room)
         noRoom += wanted.size - fitting.size
         for (name in fitting) {
             val file = byName[name.lowercase()]

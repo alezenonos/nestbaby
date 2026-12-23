@@ -72,6 +72,9 @@ The review before the pull request found eight points, all fixed. The last has n
 - The summary promised to add photos of nappies, which are not brought in.
 - Closing the app's screen ended its access to the folder, so the remaining photos failed.
 
+The automated review on the pull request found one more, fixed with a test first: on a nearly full memory, a photo
+missing from the folder could keep out one that was there.
+
 ## Outstanding / next steps
 
 - The delivery network still holds a copy for the person who opened it, until their sign-in token runs out. The app

@@ -96,6 +96,18 @@ class SavedPhotosFlowTest {
         }
 
     @Test
+    fun `a photo that is not in the folder does not take the place of one that is`() =
+        test {
+            store.photos.value = mapOf("m1" to List(4) { Photo("p$it", "m1") })
+            memories.rows.value = listOf(memory("m1", "Party", """["a.jpg","b.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("b.jpg"))))
+            assertEquals(listOf("b.jpg"), flow.found().toAdd.map { it.name })
+            assertEquals(emptyList<String>(), flow.found().missing, "it would not fit any more")
+            assertEquals(1, flow.found().noRoom)
+        }
+
+    @Test
     fun `a photo the other parent added meanwhile is not added twice`() =
         test {
             memories.rows.value =
