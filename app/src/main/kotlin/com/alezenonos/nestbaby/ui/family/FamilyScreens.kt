@@ -34,6 +34,7 @@ import com.alezenonos.nestbaby.ui.DateDialog
 import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.SectionLabel
+import com.alezenonos.nestbaby.ui.account.DeleteAccountButton
 import com.alezenonos.nestbaby.ui.account.FormStatus
 import com.alezenonos.nestbaby.ui.account.Message
 import com.alezenonos.nestbaby.ui.account.SecondaryButton
@@ -46,6 +47,7 @@ internal fun ChoiceScreen(
     onCreate: () -> Unit,
     onJoin: () -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -64,6 +66,7 @@ internal fun ChoiceScreen(
         SecondaryButton("I have an invite code", onClick = onJoin)
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+        DeleteAccountButton(onDeleteAccount)
     }
 }
 

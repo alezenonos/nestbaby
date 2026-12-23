@@ -23,6 +23,9 @@ enum class AccountResult {
     /** The service is refusing more tries or more emails for now. */
     TOO_MANY,
 
+    /** The family is not as the person was told when they asked to delete their account; nothing was deleted. */
+    FAMILY_CHANGED,
+
     /** No connection to the service. */
     OFFLINE,
 
@@ -82,5 +85,15 @@ interface AccountService {
         email: String,
         code: String,
         newPassword: String,
+    ): AccountResult
+
+    /**
+     * Deletes the signed-in account after checking its [password], and signs the phone out. [deletesLog] is
+     * what the person was told: whether their family's log goes too, as it does when they are its only
+     * parent. If that is no longer so the answer is [AccountResult.FAMILY_CHANGED].
+     */
+    suspend fun deleteAccount(
+        password: String,
+        deletesLog: Boolean,
     ): AccountResult
 }

@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby
 
 import android.app.Application
 import com.alezenonos.nestbaby.account.AccountFlow
+import com.alezenonos.nestbaby.family.AccountDeletion
 import com.alezenonos.nestbaby.family.FamilyFlow
 import com.alezenonos.nestbaby.family.InviteStatus
 import com.alezenonos.nestbaby.family.JoinNotices
@@ -25,6 +26,7 @@ import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.Flows
+import com.alezenonos.nestbaby.ui.Leaving
 import com.alezenonos.nestbaby.ui.Logging
 import com.alezenonos.nestbaby.ui.ParentTools
 import kotlinx.coroutines.CoroutineScope
@@ -128,6 +130,11 @@ class NestBabyApplication : Application() {
         val family = familyFlow ?: return@lazy null
         val entries = logging ?: return@lazy null
         val joins = JoinNotices(PhoneSeenMembers(this))
-        Flows(account, family, entries, InviteStatus(service, scope), joins, MemberChanges(service, backend, scope))
+        val leaving =
+            Leaving(
+                MemberChanges(service, backend, scope),
+                AccountDeletion(backend, scope, backend.accounts::deleteAccount),
+            )
+        Flows(account, family, entries, InviteStatus(service, scope), joins, leaving)
     }
 }

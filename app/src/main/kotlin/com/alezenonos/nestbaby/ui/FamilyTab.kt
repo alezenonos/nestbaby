@@ -16,10 +16,11 @@ class FamilyTab(
     val membership: Membership = Membership(),
 )
 
-/** Opens the Reminders screen, or the one that brings in history from another app. */
+/** Opens the Reminders screen, the one that brings in history, or the question before deleting the account. */
 class Openers(
     val onReminders: () -> Unit = {},
     val onImport: () -> Unit = {},
+    val onDeleteAccount: () -> Unit = {},
 )
 
 /**

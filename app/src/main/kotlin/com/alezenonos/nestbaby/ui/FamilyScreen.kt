@@ -35,6 +35,7 @@ import com.alezenonos.nestbaby.family.memberLine
 import com.alezenonos.nestbaby.family.removeQuestion
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
+import com.alezenonos.nestbaby.ui.account.DeleteAccountButton
 import com.alezenonos.nestbaby.ui.account.Message
 import com.alezenonos.nestbaby.ui.theme.Muted
 
@@ -92,6 +93,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             family.membership.message?.let { Text(it, color = Muted, fontSize = 13.sp) }
             EndButton(family) { asking = it }
             TextButton(onClick = family.onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+            DeleteAccountButton(family.open.onDeleteAccount)
         }
         asking?.let { EndingDialog(it) { asking = null } }
         if (family != null && family.membership.naming.state.editing) {
