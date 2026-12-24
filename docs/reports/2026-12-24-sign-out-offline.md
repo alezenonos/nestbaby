@@ -41,7 +41,7 @@ app. The photo change (PRs 115 and 117) touches the same code, so this waited fo
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | The old code failed offline and on a server error | `SignOutTest` with `leave()` only calling `signOut()` | An error reaches the caller | `HttpRequestException` and `UnknownRestException` | ISOLATED | PASS |
 | The phone now signs out in both cases | `SignOutTest`, real sign-in library, a closed port and a server answering 500 | No error, no session left | As expected | ISOLATED | PASS |
-| Typed passwords are not in the saved state | `TypedPasswordTest` on GitHub's emulator, before and after the fix | Fails before, passes after | Before: the emulator job failed (run 51583902527) while it passes on `main` at 732cf53. Its log does not name the failing test, so that it was this one is inferred. After: see the pull request | ISOLATED | PARTIAL until the second run passes |
+| Typed passwords are not in the saved state | `TypedPasswordTest` on GitHub's emulator, before and after the fix | Fails before, passes after | Before: the emulator job failed (run 51583902527) while it passes on `main` at 732cf53. Its log does not name the failing test, so that it was this one is inferred. After: the emulator job passed at e327e5d (run 51589239790) | ISOLATED | PASS |
 | The policy lists what the `child` table holds | Read the table, the sync settings and the policy | Every column about the baby named | Name, birth date, sex | STATIC | PASS |
 | Signing out offline on a real phone | By hand, in flight mode | Welcome screen, no crash | Not done | - | NOT_ASSESSED |
 
