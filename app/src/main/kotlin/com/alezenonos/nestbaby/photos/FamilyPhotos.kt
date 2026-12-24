@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.photos
 
 import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -256,5 +257,6 @@ private suspend fun <T> attempt(
     } catch (
         @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
     ) {
+        HandledFailures.tell(failed)
         otherwise
     }

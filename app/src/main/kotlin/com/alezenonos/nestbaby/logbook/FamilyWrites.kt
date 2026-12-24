@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.logbook
 
+import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -46,6 +47,7 @@ internal class FamilyWrites(
         } catch (
             @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
         ) {
+            HandledFailures.tell(failed)
             // The phone's own database refused it (full, or closed while signing out): what is on show
             // stays as it is, and the changes after it are still saved.
         }

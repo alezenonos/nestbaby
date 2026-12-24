@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby
 
 import android.app.Application
+import android.os.Build
 import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.exporting.CopyFlow
 import com.alezenonos.nestbaby.family.AccountDeletion
@@ -27,6 +28,19 @@ import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
 import com.alezenonos.nestbaby.reminders.ReminderPrefs
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
+import com.alezenonos.nestbaby.reminders.ReminderSwitch
+import com.alezenonos.nestbaby.reminders.isOn
+import com.alezenonos.nestbaby.reports.CountedEntries
+import com.alezenonos.nestbaby.reports.CountedMemories
+import com.alezenonos.nestbaby.reports.HandledFailures
+import com.alezenonos.nestbaby.reports.PhoneFacts
+import com.alezenonos.nestbaby.reports.REPORTS_URL
+import com.alezenonos.nestbaby.reports.ReportQueue
+import com.alezenonos.nestbaby.reports.ReportSender
+import com.alezenonos.nestbaby.reports.ReportWriter
+import com.alezenonos.nestbaby.reports.Reports
+import com.alezenonos.nestbaby.reports.parents
+import com.alezenonos.nestbaby.reports.post
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.PendingUploads
@@ -72,7 +86,8 @@ class NestBabyApplication : Application() {
                 Backend(this, config, onCleared = photoFiles::clear).also {
                     it.start(scope)
                     followForReminders(it)
-                    followForPhotos(it)
+                    followForRemoval(it)
+                    followForReports(it)
                 }
             }
     }
@@ -103,15 +118,77 @@ class NestBabyApplication : Application() {
         }
     }
 
-    /** Removes the photos from a phone whose parent was removed from the family while still signed in. */
+    /**
+     * Removes the photos, and what the reports kept, from a phone whose parent left the family or was
+     * removed from it while still signed in.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun followForPhotos(backend: Backend) {
+    private fun followForRemoval(backend: Backend) {
         scope.launch {
             backend.authState
                 .flatMapLatest { if (it is AuthState.SignedIn) backend.inFamily(it.userId) else emptyFlow() }
                 .filter { it == false }
-                .collect { photoFiles.clear() }
+                .collect {
+                    photoFiles.clear()
+                    reports?.forget()
+                }
         }
+    }
+
+    private val reportQueue: ReportQueue by lazy { ReportQueue(File(filesDir, "reports")) }
+
+    /** This phone's crash reports and usage summaries, off until its parent agrees; null in a build without a key. */
+    val reports: Reports? by lazy {
+        BuildConfig.REPORTS_KEY.takeIf { it.isNotEmpty() }?.let { key ->
+            val phone = PhoneFacts(BuildConfig.VERSION_NAME, Build.VERSION.RELEASE, Build.MANUFACTURER, Build.MODEL)
+            Reports(
+                PreferenceKeyValues(getSharedPreferences("reports", MODE_PRIVATE)),
+                reportQueue,
+                ReportWriter(key, phone),
+                remindersOn = {
+                    ReminderSwitch.entries.any { it.notifies && reminderPrefs.settings.value.isOn(it) }
+                },
+            )
+        }
+    }
+
+    private val reportSender: ReportSender by lazy { ReportSender(reportQueue) { post(REPORTS_URL, it) } }
+
+    override fun onCreate() {
+        super.onCreate()
+        val reports = reports ?: return
+        HandledFailures.listener = reports::failed
+        val phonesOwn = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            // Whatever happens to the report, the phone still closes the app as it would without it.
+            try {
+                reports.crashed(error)
+            } finally {
+                phonesOwn?.uncaughtException(thread, error)
+            }
+        }
+    }
+
+    /** The app came to the front: counts the day and sends what waits, if the parent agreed. */
+    fun cameToFront() {
+        val reports = reports ?: return
+        reports.opened()
+        scope.launch { reportSender.send(reports::sent) }
+    }
+
+    /** Tells the reports who is signed in and what the server refused, and forgets them at sign-out. */
+    private fun followForReports(backend: Backend) {
+        val reports = reports ?: return
+        scope.launch { backend.authState.filter { it == AuthState.SignedOut }.collect { reports.forget() } }
+        scope.launch {
+            logContexts(backend.authState, backend::familyView)
+                .parents()
+                .collect { isParent ->
+                    reports.signedIn(isParent)
+                    reportSender.send(reports::sent)
+                }
+        }
+        scope.launch { backend.rejectedChanges.events.collect { reports.refused(it.errorCode) } }
     }
 
     /** The family's photos on their memories; null without a [backend]. */
@@ -152,8 +229,9 @@ class NestBabyApplication : Application() {
             val memories = PowerSyncMemoryTable(it.database)
             val store = DatabaseEntryStore(table, contexts, scope, zoneChanges = timeZoneChanges())
             scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
+            val memoryStore = DatabaseMemoryStore(memories, contexts, scope)
             Logging(
-                store,
+                reports?.let { counting -> CountedEntries(store, counting) } ?: store,
                 // Once each: the backend replays its recent refusals to every new listener.
                 merge(
                     it.rejectedChanges.events
@@ -163,7 +241,7 @@ class NestBabyApplication : Application() {
                 ),
                 reminders,
                 it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
-                memories = DatabaseMemoryStore(memories, contexts, scope),
+                memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =
                     ParentTools(
                         ImportFlow(PowerSyncImportTable(it.database), contexts, scope),

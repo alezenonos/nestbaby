@@ -4,6 +4,7 @@ import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import com.alezenonos.nestbaby.logbook.MemoryTable
 import com.alezenonos.nestbaby.logbook.sameAs
+import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -152,6 +153,7 @@ class SavedPhotosFlow(
             } catch (
                 @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
             ) {
+                HandledFailures.tell(failed)
                 end(mine, SavedPhotosState(message = FOLDER_UNREADABLE))
             }
         }

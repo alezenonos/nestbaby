@@ -32,12 +32,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             NestBabyTheme {
                 if (backend != null && flows != null) {
-                    AppRoot(backend, flows, tapFlow)
+                    AppRoot(backend, flows, tapFlow, app.reports)
                 } else {
                     NestBabyApp()
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as NestBabyApplication).cameToFront()
     }
 
     /** A reminder tapped while the app is open: its form opens over the screens as they are. */

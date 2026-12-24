@@ -32,6 +32,7 @@ import com.alezenonos.nestbaby.family.joinNotice
 import com.alezenonos.nestbaby.family.overTabs
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
+import com.alezenonos.nestbaby.reports.Reports
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.SignOutGuard
@@ -46,6 +47,9 @@ import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.importing.ImportHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
+import com.alezenonos.nestbaby.ui.reports.LocalReports
+import com.alezenonos.nestbaby.ui.reports.ReportsHost
+import com.alezenonos.nestbaby.ui.reports.counted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -65,6 +69,7 @@ fun AppRoot(
     backend: Backend,
     flows: Flows,
     taps: Flow<ReminderTap> = emptyFlow(),
+    reports: Reports? = null,
 ) {
     // Not the raw state: offline, a failed session refresh must not take a signed-in parent off Today.
     val known = remember { backend.authState.runningFold(AuthState.Unknown, ::lastKnown) }
@@ -108,7 +113,7 @@ fun AppRoot(
             // The tabs stay underneath the invite screen, so what they hold (the open tab, a
             // running feed) is still there when the parent comes back.
             Box(modifier = Modifier.fillMaxSize()) {
-                Tabs(view, flows, signOut, taps)
+                ReportsHost(reports) { Tabs(view, flows, signOut, taps) }
                 if (family.step.overTabs) familyHost()
             }
         Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
@@ -145,6 +150,7 @@ private fun Tabs(
     taps: Flow<ReminderTap>,
 ) {
     val scheduler = flows.logging.reminders
+    val access = LocalReports.current
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
     var file by rememberSaveable { mutableStateOf<FileScreen?>(null) }
@@ -175,7 +181,7 @@ private fun Tabs(
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
                     onBaby = { baby = true },
                 )
-            FamilyTab(it, invites, signOut, summary, open, membership)
+            FamilyTab(it, invites, signOut, summary, open, membership).counted(access)
         }
     // A tapped reminder's form shows at once, not under another screen.
     val routed =
@@ -184,6 +190,7 @@ private fun Tabs(
                 reminders = false
                 file = null
                 baby = false
+                access?.onClose?.invoke()
                 flows.logging.parents
                     ?.copies
                     ?.leave()

@@ -40,6 +40,8 @@ android {
             quoted(setting("nestbaby.supabasePublishableKey", "NESTBABY_SUPABASE_PUBLISHABLE_KEY")),
         )
         buildConfigField("String", "POWERSYNC_URL", quoted(setting("nestbaby.powersyncUrl", "NESTBABY_POWERSYNC_URL")))
+        // The reports service's public project key. Empty: no crash reports or usage summaries at all.
+        buildConfigField("String", "REPORTS_KEY", quoted(setting("nestbaby.reportsKey", "NESTBABY_REPORTS_KEY")))
     }
 
     // The upload key signs release bundles for Google Play, which re-signs them with the app's
