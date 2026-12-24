@@ -35,6 +35,17 @@ class PowerSyncPhotoTable(
 
     override suspend fun ids(): Set<String> = database.getAll("SELECT id FROM photo") { it.getString("id") }.toSet()
 
+    // One query, so that a phone being cleared at that moment never looks like a family without photos.
+    override suspend fun idsWhileIn(familyId: String): Set<String>? =
+        database
+            .getAll(
+                "SELECT photo.id AS id FROM family LEFT JOIN photo WHERE family.id = ?",
+                listOf(familyId),
+            ) { it.getStringOptional("id").orEmpty() }
+            .takeIf { it.isNotEmpty() }
+            ?.filterNot { it.isEmpty() }
+            ?.toSet()
+
     override suspend fun unsentIds(): Set<String> =
         database
             .getAll(

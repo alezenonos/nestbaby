@@ -38,10 +38,12 @@ the phones fetch, say so, and protect what are now the only copies.
 
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
-| A phone confirms only photos it has in full, and tries again when the server did not hear it | `FamilyPhotosTest` | as the design says | as expected | ISOLATED | PASS |
+| A phone confirms only photos it has in full, and tries again when the server did not hear it | `PhotoHandoverTest` | as the design says | as expected | ISOLATED | PASS |
 | One parent's photos wait on the phone and upload when another parent joins | same | same | as expected | ISOLATED | PASS |
-| A saved copy brings back a lost photo and changes no record, also for an only parent | `FamilyPhotosTest`, `SavedPhotosFlowTest` | same | as expected | ISOLATED | PASS |
+| A saved copy brings back a lost photo and changes no record, also for an only parent | `PhotoHandoverTest`, `SavedPhotosFlowTest` | same | as expected | ISOLATED | PASS |
 | Signing out says how many photos leave; a sign-in that ends by itself keeps them for the same parent only | `SignOutGuardTest`, `PhotosOwnerTest` | same | as expected | ISOLATED | PASS |
+| A damaged copy is fetched again before the phone says that it has the photo | `PhotoHandoverTest` | same | as expected | ISOLATED | PASS |
+| Clearing the log while photos are being brought in step deletes no photo, and a chosen sign-out still takes them | `PhotoHandoverTest`, `PhotosOwnerTest` | same | as expected | ISOLATED | PASS |
 | The changed screens look right | three screenshot tests, looked at | the design's texts | as expected | ISOLATED | PASS |
 | A photo reaches the other phone by itself, against the live server | `C1_aPhotoAddedOnOnePhoneOpensOnTheOther`, hand-started CI | both copies arrive | not run yet | DEPLOYED | NOT_ASSESSED |
 | A saved copy brings photos back on a real phone | by hand | each photo on its memory | not run | DEPLOYED | NOT_ASSESSED |

@@ -74,13 +74,15 @@ internal class PhotoTransfer(
         }
     }
 
-    /** Brings what is missing in this [size]; false when some of it is worth trying again later. */
+    /** Brings what is missing or damaged in this [size]; false when some of it is worth trying again later. */
     suspend fun fetchMissing(
+        family: LogContext,
         rows: List<PhotoRow>,
         size: PhotoSize,
     ): Boolean =
         rows
-            .filter { it.deliveredAt == null && it.id !in files.here(size) }
+            .filter { it.deliveredAt == null }
+            .filter { it.id !in files.here(size) || (toConfirm(family, it) && here(it, size) == null) }
             .map { fetch(it, size) }
             .all { it }
 
@@ -89,34 +91,21 @@ internal class PhotoTransfer(
         family: LogContext,
         rows: List<PhotoRow>,
     ): Boolean {
-        val whole = files.here(PhotoSize.FULL).intersect(files.here()) - files.waiting() - table.unsentIds()
+        val unsent = table.unsentIds()
         val new =
             rows
-                .filter { it.deliveredAt == null && it.id in whole }
+                .filter { it.id !in unsent && toConfirm(family, it) }
+                .filter { row -> PhotoSize.entries.all { here(row, it) != null } }
                 .map { it.id }
-                .filter { (family.authorId to it) !in confirmed }
         val told = new.isEmpty() || server.received(new)
         if (told) confirmed += new.map { family.authorId to it }
         return told
     }
 
-    /**
-     * Keeps [picture] as this phone's copy of [row]'s photo; false when it has no key for it, or no room. One that
-     * was never handed over waits for another parent again.
-     */
-    fun keep(
+    private fun toConfirm(
+        family: LogContext,
         row: PhotoRow,
-        picture: Picture,
-        began: Int,
-    ): Boolean {
-        val key = photoKey(row) ?: return false
-        // Noted first, so that it is never said to be handed over in between.
-        val noted = row.deliveredAt != null || files.setWaiting(row.id, true)
-        return noted &&
-            listOf(PhotoSize.FULL to picture.full, PhotoSize.SMALL to picture.small).all { (size, bytes) ->
-                files.save(row.id, size, PhotoLock.lock(bytes, key, size.nameFor(row.id)), began)
-            }
-    }
+    ) = row.deliveredAt == null && (family.authorId to row.id) !in confirmed && row.id !in files.waiting()
 
     /** The picture from this phone's own copy; null when there is none, or it does not open. */
     fun here(
@@ -127,7 +116,8 @@ internal class PhotoTransfer(
         return photoKey(row)?.let { PhotoLock.open(file, it, size.nameFor(row.id)) }
     }
 
-    private fun photoKey(row: PhotoRow): ByteArray? {
+    /** The key that [row]'s files are locked with; null while this phone does not have the family's key for it. */
+    fun photoKey(row: PhotoRow): ByteArray? {
         val familyKey = keys.withId(row.familyId, row.keyId) ?: return null
         return PhotoLock.openKey(row.lockedKey, familyKey.secret, row.id)
     }

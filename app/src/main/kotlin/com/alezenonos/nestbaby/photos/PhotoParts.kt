@@ -28,6 +28,9 @@ interface PhotoTable {
     /** The ids of all records on the phone now. */
     suspend fun ids(): Set<String>
 
+    /** The same, or null when [familyId] is not on the phone any more: its log was cleared, not its photos. */
+    suspend fun idsWhileIn(familyId: String): Set<String>?
+
     /** The ids of new records the server does not have yet; it takes no files for those. */
     suspend fun unsentIds(): Set<String>
 

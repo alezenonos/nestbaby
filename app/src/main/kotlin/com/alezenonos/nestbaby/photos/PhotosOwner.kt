@@ -13,21 +13,29 @@ class PhotosOwner(
 ) {
     private val disk = WholeFiles(folder) { true }
 
+    // Between the choice to leave and the phone being cleared, a round still running must not note the parent again.
+    private var leaving = false
+
     /** The parent [userId] is signed in: the photos are theirs, and those of anyone else go. */
+    @Synchronized
     fun use(userId: String) {
         val noted = noted()
-        if (noted == userId) return
+        if (leaving || noted == userId) return
         if (noted != null) files.clear()
         disk.write(NOTE, userId.toByteArray())
     }
 
     /** The parent chose to sign out or to delete their account: the photos go when the phone is cleared. */
+    @Synchronized
     fun letGo() {
+        leaving = true
         File(folder, NOTE).delete()
     }
 
     /** The phone's copy of the log was cleared. */
+    @Synchronized
     fun phoneCleared() {
+        leaving = false
         if (noted() == null) files.clear()
     }
 

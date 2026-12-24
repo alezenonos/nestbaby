@@ -33,6 +33,20 @@ class PhotosOwnerTest {
     }
 
     @Test
+    fun `a round still running while the parent signs out does not keep the photos`() {
+        val owner = owner
+        owner.use("mia")
+        owner.letGo()
+        owner.use("mia")
+        owner.phoneCleared()
+        assertEquals(emptySet<String>(), here)
+        owner.use("mia")
+        files.save("p2", PhotoSize.FULL, byteArrayOf(2))
+        owner.phoneCleared()
+        assertEquals(setOf("p2"), here, "signed in again, the photos are theirs again")
+    }
+
+    @Test
     fun `another parent on this phone does not get the photos`() {
         owner.use("mia")
         owner.phoneCleared()

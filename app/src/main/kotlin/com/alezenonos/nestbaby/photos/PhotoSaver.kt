@@ -48,13 +48,31 @@ internal class PhotoSaver(
         val picture = parts.pictures.read(address)
         return when {
             keys.withId(row.familyId, row.keyId) == null -> NO_KEY_YET
-            picture == null || !transfer.keep(row, picture, began) -> NOT_ADDED
+            picture == null || !keep(row, picture, began) -> NOT_ADDED
             else -> null
         }
     }
 
-    /** Removes the files of photos that have no record any more. */
-    suspend fun tidy() = saving.withLock { files.keepOnly(table.ids()) }
+    /**
+     * Keeps [picture] as this phone's copy of [row]'s photo; false when it has no key for it, or no room. One that
+     * was never handed over waits for another parent again.
+     */
+    private fun keep(
+        row: PhotoRow,
+        picture: Picture,
+        began: Int,
+    ): Boolean {
+        val key = transfer.photoKey(row) ?: return false
+        // Noted first, so that it is never said to be handed over in between.
+        val noted = row.deliveredAt != null || files.setWaiting(row.id, true)
+        return noted &&
+            listOf(PhotoSize.FULL to picture.full, PhotoSize.SMALL to picture.small).all { (size, bytes) ->
+                files.save(row.id, size, PhotoLock.lock(bytes, key, size.nameFor(row.id)), began)
+            }
+    }
+
+    /** Removes the files of photos that have no record any more, while [family] is on the phone. */
+    suspend fun tidy(family: LogContext) = saving.withLock { table.idsWhileIn(family.familyId)?.let(files::keepOnly) }
 
     private suspend fun askedKey(family: LogContext): FamilyKey? {
         attempt(Unit) { transfer.askKeys(family) }

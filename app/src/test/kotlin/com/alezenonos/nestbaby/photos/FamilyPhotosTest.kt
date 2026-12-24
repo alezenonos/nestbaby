@@ -1,63 +1,21 @@
 package com.alezenonos.nestbaby.photos
 
-import com.alezenonos.nestbaby.logbook.LogContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.time.Instant
 import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class FamilyPhotosTest {
-    @TempDir lateinit var folder: File
-
-    private data class Parent(
-        override val authorId: String = "user-me",
-        override val familyId: String = "fam1",
-        override val childId: String = "child1",
-        val members: Int = 2,
-    ) : LogContext {
-        override val hasOtherParent get() = members > 1
-
-        override fun nameOf(userId: String) = "Someone"
-    }
-
-    private val table = FakeTable()
-    private val server = FakeServer()
-    private val context = MutableStateFlow<LogContext?>(Parent())
-    private val pictures = FakePictures()
-
-    private fun phone(name: String = "a") = PhotoFiles(File(folder, name))
-
-    private fun CoroutineScope.photos(
-        files: PhotoFiles = phone(),
-        from: PhotoTable = table,
-        worker: CoroutineDispatcher = Dispatchers.Unconfined,
-    ): FamilyPhotos {
-        val owner = PhotosOwner(File(folder, "owner"), files)
-        val parts = PhotoParts(from, server, files, TestSafe, pictures, owner)
-        return FamilyPhotos(parts, context, this, worker) { Instant.parse("2026-12-23T10:00:00Z") }
-    }
-
-    private fun test(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher(), testBody = body)
-
+class FamilyPhotosTest : FamilyPhotosSetup() {
     @Test
     fun `an added photo shows at once and its files follow its record to the store`() =
         test {
@@ -77,166 +35,6 @@ class FamilyPhotosTest {
             assertEquals(listOf(Photo(row.id, "m1", here = true, waiting = false)), photos.photos.value["m1"])
             val readable = server.files.values.any { String(it).contains("beach") }
             assertFalse(readable, "only encrypted files leave the phone")
-        }
-
-    @Test
-    fun `the other parent's phone fetches both copies by itself, and then says that it has the photo`() =
-        test {
-            val mine = backgroundScope.photos()
-            table.sendAtOnce = true
-            mine.add("m1", listOf("beach"))
-            advanceTimeBy(4_000)
-            val id =
-                table.stored.value
-                    .single()
-                    .id
-            assertEquals(listOf(id), server.received, "the phone that added it has it, once it is in the store")
-
-            val theirs = backgroundScope.photos(phone("b"))
-            assertEquals(listOf(id, id), server.received)
-            server.offline = true
-            assertEquals(listOf(Photo(id, "m1")), theirs.photos.value["m1"])
-            assertArrayEquals("small beach".toByteArray(), theirs.picture(id, PhotoSize.SMALL))
-            assertArrayEquals("full beach".toByteArray(), theirs.picture(id, PhotoSize.FULL))
-            advanceTimeBy(3_600_000)
-            assertEquals(2, server.received.size, "said once")
-        }
-
-    @Test
-    fun `a photo is not confirmed before its full copy is here`() =
-        test {
-            server.known = listOf(server.key)
-            server.files["fam1/p1/small"] = PhotoLock.lock("small".toByteArray(), photoKey, "p1/small")
-            table.stored.value = listOf(row("p1"))
-            backgroundScope.photos()
-            assertEquals(emptyList<String>(), server.received)
-            server.files["fam1/p1/full"] = PhotoLock.lock("full".toByteArray(), photoKey, "p1/full")
-            advanceTimeBy(4_000)
-            assertEquals(listOf("p1"), server.received)
-        }
-
-    @Test
-    fun `a confirmation that did not arrive is sent again, and the next parent on this phone sends their own`() =
-        test {
-            table.sendAtOnce = true
-            server.takesReceipts = false
-            val photos = backgroundScope.photos()
-            photos.add("m1", listOf("beach"))
-            assertEquals(emptyList<String>(), server.received)
-            server.takesReceipts = true
-            advanceTimeBy(4_000)
-            assertEquals(1, server.received.size)
-            context.value = Parent(authorId = "user-sam")
-            assertEquals(2, server.received.size)
-        }
-
-    @Test
-    fun `the only parent's photos stay on the phone until another parent joins`() =
-        test {
-            table.sendAtOnce = true
-            context.value = Parent(members = 1)
-            val photos = backgroundScope.photos()
-            photos.add("m1", listOf("beach"))
-            advanceTimeBy(60_000)
-            assertEquals(emptyMap<String, ByteArray>(), server.files)
-            assertEquals(emptyList<String>(), server.received)
-            assertFalse(
-                photos.photos.value["m1"]!!
-                    .single()
-                    .waiting,
-                "there is nobody to upload it for",
-            )
-            val before = server.tries
-            advanceTimeBy(3_600_000)
-            assertEquals(before, server.tries)
-            assertEquals(1, photos.leavingCount(), "a sign-out would lose it")
-            assertEquals(0, photos.waitingCount(), "leaving nothing for a server that does not want it")
-
-            context.value = Parent()
-            assertEquals(2, server.files.size)
-            assertEquals(1, server.received.size)
-        }
-
-    @Test
-    fun `a photo that was handed over is not asked for, and one that is not here says so`() =
-        test {
-            server.known = listOf(server.key)
-            table.stored.value = listOf(row("p1").copy(deliveredAt = "2026-12-23 11:07:00Z"))
-            val photos = backgroundScope.photos()
-            advanceTimeBy(3_600_000)
-            assertNull(photos.picture("p1", PhotoSize.FULL))
-            assertEquals(0, server.downloads)
-            assertEquals(emptyList<String>(), server.received)
-            assertEquals(listOf(Photo("p1", "m1", here = false, gone = true)), photos.photos.value["m1"])
-        }
-
-    @Test
-    fun `a saved copy brings a photo back to its record, which stays as it is`() =
-        test {
-            server.known = listOf(server.key)
-            val record = row("p1").copy(deliveredAt = "2026-12-23 11:07:00Z")
-            table.stored.value = listOf(record)
-            val photos = backgroundScope.photos()
-            assertNull(photos.addSaved(SavedPhoto("m1", "2026-12-23-p1.jpg", "beach", id = "p1")))
-            assertEquals(listOf(Photo("p1", "m1")), photos.photos.value["m1"])
-            assertArrayEquals("full beach".toByteArray(), photos.picture("p1", PhotoSize.FULL))
-            assertEquals(listOf(record), table.stored.value)
-            assertEquals(emptyMap<String, ByteArray>(), server.files)
-            assertEquals(NOT_ADDED, photos.addSaved(SavedPhoto("m1", "x.jpg", "broken", id = "p1")))
-            assertEquals(MEMORY_GONE, photos.addSaved(SavedPhoto("m1", "x.jpg", "beach", id = "p2")))
-        }
-
-    @Test
-    fun `an only parent's lost photo comes back from a saved copy, and goes to a parent who joins later`() =
-        test {
-            server.known = listOf(server.key)
-            table.stored.value = listOf(row("p1"))
-            context.value = Parent(members = 1)
-            val photos = backgroundScope.photos()
-            assertEquals(listOf(Photo("p1", "m1", here = false, gone = true)), photos.photos.value["m1"])
-            assertEquals(NOT_ADDED, photos.addSaved(SavedPhoto("m1", "x.jpg", "broken", id = "p1")))
-            assertNull(photos.addSaved(SavedPhoto("m1", "2026-12-23-p1.jpg", "beach", id = "p1")))
-            assertEquals(listOf(Photo("p1", "m1")), photos.photos.value["m1"])
-            assertEquals(emptyMap<String, ByteArray>(), server.files)
-            assertEquals(emptyList<String>(), server.received)
-
-            context.value = Parent()
-            assertEquals(setOf("fam1/p1/small", "fam1/p1/full"), server.files.keys)
-            assertEquals(listOf("p1"), server.received)
-        }
-
-    @Test
-    fun `a photo that is not here while there is another parent may still arrive`() =
-        test {
-            server.known = listOf(server.key)
-            table.stored.value = listOf(row("p1"))
-            val photos = backgroundScope.photos()
-            assertEquals(listOf(Photo("p1", "m1", here = false)), photos.photos.value["m1"])
-        }
-
-    @Test
-    fun `a photo comes back only once this phone has the key it is locked with`() =
-        test {
-            server.offline = true
-            table.stored.value = listOf(row("p1").copy(deliveredAt = "2026-12-23 11:07:00Z"))
-            val photos = backgroundScope.photos()
-            val copy = SavedPhoto("m1", "2026-12-23-p1.jpg", "beach", id = "p1")
-            assertEquals(NO_KEY_YET, photos.addSaved(copy))
-            server.offline = false
-            assertNull(photos.addSaved(copy))
-        }
-
-    @Test
-    fun `signing out would take every photo off this phone, so all are counted`() =
-        test {
-            table.sendAtOnce = true
-            val photos = backgroundScope.photos()
-            photos.add("m1", listOf("one", "two"))
-            assertEquals(0, photos.waitingCount())
-            assertEquals(2, photos.leavingCount())
-            server.known = listOf(server.key)
-            table.stored.value += row("p1")
-            assertEquals(2, photos.leavingCount(), "one that is not here cannot be lost here")
         }
 
     @Test
@@ -656,95 +454,4 @@ class FamilyPhotosTest {
         test {
             assertArrayEquals("small beach".toByteArray(), backgroundScope.photos().preview("beach"))
         }
-
-    private val photoKey = PhotoLock.newKey()
-
-    private fun row(
-        id: String,
-        memory: String = "m1",
-        key: FamilyKey = server.key,
-        createdAt: String = "2026-12-23 10:00:00Z",
-    ) = PhotoRow(id, "fam1", memory, key.id, PhotoLock.lockKey(photoKey, key.secret, id), "user-sam", createdAt)
-}
-
-private class FakeTable : PhotoTable {
-    val stored = MutableStateFlow(emptyList<PhotoRow>())
-    val unsent = mutableSetOf<String>()
-    var sendAtOnce = false
-    var memoryComes = true
-    var broken = false
-
-    override fun rows(familyId: String) = stored.map { rows -> rows.filter { it.familyId == familyId } }
-
-    override suspend fun ids() = stored.value.map { it.id }.toSet()
-
-    override suspend fun unsentIds(): Set<String> = unsent
-
-    override suspend fun awaitMemory(memoryId: String) = memoryComes
-
-    override suspend fun insert(row: PhotoRow) {
-        check(!broken)
-        if (!sendAtOnce) unsent += row.id
-        stored.value += row
-    }
-
-    override suspend fun delete(id: String) {
-        check(!broken)
-        stored.value = stored.value.filterNot { it.id == id }
-    }
-}
-
-private class FakeServer : PhotoServer {
-    val key = FamilyKey("k1", PhotoLock.newKey(), inUse = true)
-    var known = listOf(key)
-    val files = mutableMapOf<String, ByteArray>()
-    var offline = false
-    var tries = 0
-    var downloads = 0
-    val received = mutableListOf<String>()
-    var takesReceipts = true
-    var refuse: (String) -> Boolean = { false }
-
-    private fun reach() {
-        tries++
-        if (offline) throw ServerUnreachable()
-    }
-
-    override suspend fun keys(familyId: String): List<FamilyKey> {
-        reach()
-        return known
-    }
-
-    override suspend fun upload(
-        path: String,
-        bytes: ByteArray,
-    ): Boolean {
-        reach()
-        if (refuse(path)) return false
-        files[path] = bytes
-        return true
-    }
-
-    override suspend fun download(path: String): ByteArray? {
-        reach()
-        downloads++
-        return files[path]
-    }
-
-    override suspend fun received(ids: List<String>): Boolean {
-        reach()
-        if (takesReceipts) received += ids
-        return takesReceipts
-    }
-}
-
-private class FakePictures : PictureReader {
-    var meanwhile: () -> Unit = {}
-
-    override suspend fun read(address: String): Picture? {
-        meanwhile()
-        return Picture("small $address".toByteArray(), "full $address".toByteArray()).takeIf { address != "broken" }
-    }
-
-    override suspend fun preview(address: String) = read(address)?.small
 }

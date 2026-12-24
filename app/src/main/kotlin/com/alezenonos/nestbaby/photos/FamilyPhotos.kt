@@ -166,12 +166,12 @@ class FamilyPhotos(
         val known = known.value ?: return true
         return attempt(false) {
             parts.owner.use(known.family.authorId)
-            saver.tidy()
+            saver.tidy(known.family)
             transfer.refreshKeys(known.family, known.rows)
             // With one parent there is nobody to pass a photo on to.
             val sent = !known.family.hasOtherParent || transfer.sendWaiting(known.rows)
             // The small ones first: they are what the lists show.
-            val fetched = PhotoSize.entries.map { size -> transfer.fetchMissing(known.rows, size) }
+            val fetched = PhotoSize.entries.map { size -> transfer.fetchMissing(known.family, known.rows, size) }
             val told = transfer.confirm(known.family, known.rows)
             sent && told && fetched.all { it }
         }
