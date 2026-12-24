@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,7 +66,8 @@ internal fun CreateAccountScreen(
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // Not saved across a rotation: a password does not belong in the saved screen state.
+    var password by remember { mutableStateOf("") }
     var agreed by rememberSaveable { mutableStateOf(false) }
     FormScreen(
         title = "Create an account",
@@ -132,7 +134,8 @@ internal fun SignInScreen(
     onSubmit: (email: String, password: String) -> Unit,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // Not saved across a rotation: a password does not belong in the saved screen state.
+    var password by remember { mutableStateOf("") }
     FormScreen(
         title = "Sign in",
         onBack = onBack,
@@ -174,7 +177,8 @@ internal fun ResetPasswordScreen(
     onSubmit: (code: String, newPassword: String) -> Unit,
 ) {
     var code by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // Not saved across a rotation: a password does not belong in the saved screen state.
+    var password by remember { mutableStateOf("") }
     FormScreen(
         title = "Set a new password",
         onBack = onBack,

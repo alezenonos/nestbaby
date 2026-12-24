@@ -205,6 +205,6 @@ class Backend(
 
     override suspend fun endSession() {
         onLeaving()
-        client.auth.signOut()
+        client.auth.leave()
     }
 }
