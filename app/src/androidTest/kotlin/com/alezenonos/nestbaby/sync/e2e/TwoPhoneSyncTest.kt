@@ -28,6 +28,7 @@ import com.alezenonos.nestbaby.photos.KeystoreSafe
 import com.alezenonos.nestbaby.photos.PhotoFiles
 import com.alezenonos.nestbaby.photos.PhotoParts
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.photos.PhotosOwner
 import com.alezenonos.nestbaby.photos.Picture
 import com.alezenonos.nestbaby.photos.PictureReader
 import com.alezenonos.nestbaby.photos.SavedPhoto
@@ -323,8 +324,8 @@ class TwoPhoneSyncTest {
         }
 
     // Design (2026-12-23-photos-on-memories-design.md): a photo added on one phone opens on the other, and only
-    // encrypted files are in the store. Deleting the memory removes the photo for both; the nightly job then
-    // removes its files.
+    // encrypted files are in the store. Deleting the memory removes the photo for both; the hourly clean-up
+    // then removes its files, as it does once both phones have the photo.
     @Test
     fun `C1_aPhotoAddedOnOnePhoneOpensOnTheOther`() =
         runBlocking<Unit> {
@@ -340,6 +341,7 @@ class TwoPhoneSyncTest {
             val added = waitFor("phone A to show its photo") { photosA.photos.value[memory.id]?.single() }
             waitFor("phone A to upload the photo") { Unit.takeIf { photosA.of(memory.id)?.waiting == false } }
 
+            // Both copies, without opening it: phone B says it has the photo, and the server may let go of the files.
             val onB = waitFor("phone B to show the photo") { photosB.of(memory.id)?.takeIf { it.here } }
             assertEquals("so phone B does not add it again", "smile.jpg", onB.sourceName)
             assertEquals("the small copy", photosB.picture(added.id, PhotoSize.SMALL)?.let(::String))
@@ -359,6 +361,7 @@ class TwoPhoneSyncTest {
     private suspend fun Backend.photos(name: String): FamilyPhotos {
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "photos-$name")
         folder.deleteRecursively()
+        val files = PhotoFiles(File(folder, "files"))
         val picker =
             object : PictureReader {
                 private val picture = Picture("the small copy".toByteArray(), "the full copy".toByteArray())
@@ -368,7 +371,14 @@ class TwoPhoneSyncTest {
                 override suspend fun preview(address: String): ByteArray? = null
             }
         val parts =
-            PhotoParts(PowerSyncPhotoTable(database), BackendPhotos(client), PhotoFiles(folder), KeystoreSafe(), picker)
+            PhotoParts(
+                PowerSyncPhotoTable(database),
+                BackendPhotos(client),
+                files,
+                KeystoreSafe(),
+                picker,
+                PhotosOwner(File(folder, "owner"), files),
+            )
         return FamilyPhotos(parts, MutableStateFlow(testContext()), scope)
     }
 
@@ -545,7 +555,7 @@ class TwoPhoneSyncTest {
     fun `C7_signingOutClearsThePhonesCopy`() =
         runBlocking<Unit> {
             assertTrue(phoneA.childCount() > 0)
-            SignOutGuard(phoneA, phoneA).signOut(discardPending = true)
+            SignOutGuard(phoneA, { 0 }, phoneA).signOut(discardPending = true)
             waitFor<Int>("phone A's copy to be cleared") { phoneA.childCount().takeIf { it == 0 } }
         }
 
@@ -577,6 +587,7 @@ class TwoPhoneSyncTest {
                 override val authorId = userId()
                 override val familyId = this@TwoPhoneSyncTest.familyId
                 override val childId = this@TwoPhoneSyncTest.childId
+                override val hasOtherParent = true
 
                 override fun nameOf(userId: String) = names[userId] ?: "Someone"
             }

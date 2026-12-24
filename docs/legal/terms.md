@@ -19,8 +19,9 @@ By creating an account you agree to them.
    Guests see the baby's full log, so invite only people you trust.
 7. **If you are a guest.** Use what you see only to help care for the baby, and do not pass it on
    without a parent's agreement.
-8. **What you write, and the photos you add, stay yours.** You let us store them and show them to your
-   family so that the app works, and for nothing else. Add only photos you have the right to share.
+8. **What you write, and the photos you add, stay yours.** You let us store what you write, pass
+   your photos on, and show both to your family so that the app works, and for nothing else. Add only photos
+   you have the right to share. We do not keep your photos: save a copy of those you do not want to lose.
 9. **Fair use.** Do not try to reach another family's data, break the service or use it unlawfully.
    We may suspend an account that does, and will tell you why.
 10. **Price.** NestBaby is free. If we add a paid plan, nothing is charged unless you choose it.

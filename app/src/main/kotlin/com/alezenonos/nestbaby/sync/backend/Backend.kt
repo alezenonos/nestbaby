@@ -46,6 +46,7 @@ import java.time.ZoneId
  *
  * @param databaseFile the on-device database's file name; tests give each simulated phone its own.
  * @param sessionManager where the signed-in session is kept; null keeps it in the app's settings.
+ * @param onLeaving hears that the person chose to sign out or deleted their account, before the phone is cleared.
  * @param onCleared clears what the phone keeps outside the [database], each time the database is cleared.
  */
 class Backend(
@@ -53,6 +54,7 @@ class Backend(
     config: BackendConfig,
     databaseFile: String = "nestbaby.db",
     sessionManager: SessionManager? = null,
+    private val onLeaving: () -> Unit = {},
     onCleared: () -> Unit = {},
 ) : PendingUploads,
     SessionEnder {
@@ -71,7 +73,7 @@ class Backend(
         )
 
     /** Creating an account, confirming its email, signing in and resetting a password. */
-    val accounts: AccountService = BackendAccounts(client)
+    val accounts: AccountService = BackendAccounts(client, onLeaving)
 
     /** Creating a family, inviting the other parent and joining with a code. */
     val family: FamilyService = BackendFamily(client)
@@ -202,6 +204,7 @@ class Backend(
     }
 
     override suspend fun endSession() {
+        onLeaving()
         client.auth.signOut()
     }
 }

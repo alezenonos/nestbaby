@@ -23,11 +23,12 @@ class Flows(
 )
 
 /**
- * What takes someone out of the family: removing a member or leaving, and deleting the account. [pending] is
- * what this phone has not uploaded, photos included, which signing out would lose.
+ * What takes someone out of the family: removing a member or leaving, and deleting the account. [changes] are
+ * what this phone has not uploaded and [photos] those on it, which signing out would lose.
  */
 class Leaving(
     val members: MemberChanges,
     val deletion: AccountDeletion,
-    val pending: PendingUploads,
+    val changes: PendingUploads,
+    val photos: PendingUploads,
 )

@@ -112,6 +112,15 @@ class FamilyViewTest {
     }
 
     @Test
+    fun `a guest does not count as another parent`() {
+        val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
+        assertEquals(false, familyView("alex", listOf(alex), listOf(child))!!.hasOtherParent)
+        assertEquals(false, familyView("alex", listOf(alex, maria), listOf(child))!!.hasOtherParent)
+        assertEquals(true, familyView("alex", listOf(alex, sam), listOf(child))!!.hasOtherParent)
+        assertEquals(true, familyView("sam", listOf(alex, sam), listOf(child))!!.hasOtherParent)
+    }
+
+    @Test
     fun `a family can be deleted only by its owner, alone in it, with nothing logged`() {
         val alone = familyView("alex", listOf(alex, sam.copy(status = "removed")), listOf(child))!!
         assertEquals(true, alone.canDelete(entries = 0, memories = 0))

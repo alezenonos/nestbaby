@@ -59,8 +59,8 @@ class PhotoFiles(
         began: Int = turn,
     ): Boolean = write("$id.${size.fileName}", bytes, began)
 
-    /** The photos whose small copy is on this phone. */
-    fun here(): Set<String> = idsWith(PhotoSize.SMALL.fileName)
+    /** The photos whose copy of this [size] is on this phone. */
+    fun here(size: PhotoSize = PhotoSize.SMALL): Set<String> = idsWith(size.fileName)
 
     /** The photos added on this phone whose files are not in the store yet. */
     fun waiting(): Set<String> = idsWith(WAITING)
@@ -127,7 +127,7 @@ class PhotoFiles(
 }
 
 /** The files of [folder], each there whole or not at all. */
-private class WholeFiles(
+internal class WholeFiles(
     private val folder: File,
     private val hasRoom: (String) -> Boolean,
 ) {

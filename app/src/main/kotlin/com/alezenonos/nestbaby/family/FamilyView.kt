@@ -69,6 +69,8 @@ data class FamilyView(
     /** Whether another parent can still be invited: a family has at most two, the owner included. */
     val canInviteParent get() = members.count { !it.isGuest } < MAX_PARENTS
 
+    override val hasOtherParent get() = members.any { !it.isGuest && it.userId != userId }
+
     /**
      * Whether the signed-in member can delete the family: its owner, alone in it, with none of its
      * [entries] or [memories] on the phone. The server checks again.

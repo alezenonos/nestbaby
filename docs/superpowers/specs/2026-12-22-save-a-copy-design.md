@@ -69,8 +69,8 @@ It holds what is on this phone. Records hidden by undoing an import are not in i
 ## Known limits
 
 - Photos come back in a second step: unzip the file, then choose its `photos` folder where saved photos from
-  another app are added. Only memories that came back from the copy get theirs; one that is still here and lost a
-  photo does not.
+  another app are added. A memory that is still here gets back the photos this phone lost, found by the id in the
+  file's name.
 - A full photo that is not on the phone is fetched first. One that cannot be is left out, and the app says so.
 - A copy brought into a family whose phone has not yet received the other parent's latest records can
   bring in a second one of those.

@@ -23,6 +23,7 @@ import com.alezenonos.nestbaby.photos.KeystoreSafe
 import com.alezenonos.nestbaby.photos.PhonePictures
 import com.alezenonos.nestbaby.photos.PhotoFiles
 import com.alezenonos.nestbaby.photos.PhotoParts
+import com.alezenonos.nestbaby.photos.PhotosOwner
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
@@ -83,7 +84,7 @@ class NestBabyApplication : Application() {
         BackendConfig
             .from(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, BuildConfig.POWERSYNC_URL)
             ?.let { config ->
-                Backend(this, config, onCleared = photoFiles::clear).also {
+                Backend(this, config, onLeaving = photosOwner::letGo, onCleared = photosOwner::phoneCleared).also {
                     it.start(scope)
                     followForReminders(it)
                     followForRemoval(it)
@@ -94,6 +95,8 @@ class NestBabyApplication : Application() {
 
     /** The phone's copies of the family's photos, encrypted, kept apart from the synced database. */
     private val photoFiles: PhotoFiles by lazy { PhotoFiles(File(filesDir, "photos")) }
+
+    private val photosOwner: PhotosOwner by lazy { PhotosOwner(File(filesDir, "photos-owner"), photoFiles) }
 
     /** This phone's reminder settings and what it has shown, kept apart from the family's data. */
     private val reminderPrefs: ReminderPrefs by lazy {
@@ -201,6 +204,7 @@ class NestBabyApplication : Application() {
                     photoFiles,
                     KeystoreSafe(),
                     PhonePictures(contentResolver),
+                    photosOwner,
                 ),
                 logContexts(it.authState, it::familyView).forParents(),
                 scope,
@@ -277,7 +281,8 @@ class NestBabyApplication : Application() {
             Leaving(
                 MemberChanges(service, pending, scope),
                 AccountDeletion(pending, scope, backend.accounts::deleteAccount),
-                pending,
+                backend,
+                PendingUploads { photos?.leavingCount() ?: 0 },
             )
         Flows(account, family, entries, InviteStatus(service, scope), joins, leaving)
     }

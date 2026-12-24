@@ -27,9 +27,10 @@ const val AGREED_POLICY_KEY = "agreed_policy"
 /** What the server says when the family is no longer as the person deleting their account was told. */
 private const val FAMILY_CHANGED = "the family has changed"
 
-/** [AccountService] over the backend's sign-in service. */
+/** [AccountService] over the backend's sign-in service; [onDeleted] hears that the account is gone. */
 internal class BackendAccounts(
     private val client: SupabaseClient,
+    private val onDeleted: () -> Unit,
 ) : AccountService {
     override suspend fun signUp(
         name: String,
@@ -126,6 +127,7 @@ internal class BackendAccounts(
     private suspend fun deleteOnServer(deletesLog: Boolean): AccountResult =
         attempt {
             client.postgrest.rpc("delete_account", buildJsonObject { put("deletes_log", deletesLog) })
+            onDeleted()
             // Only on the phone: the server's side of the session went with the account.
             client.auth.clearSession()
             AccountResult.DONE
