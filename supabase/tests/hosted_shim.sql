@@ -1,5 +1,5 @@
 -- Local stand-in for what the hosted backend provides before any migration runs:
--- the client roles, the auth schema with auth.uid() and auth.users, and pgcrypto in the
+-- the client and server roles, the auth schema with auth.uid() and auth.users, and pgcrypto in the
 -- extensions schema. Only for running the tests on a plain Postgres; never applied to the
 -- hosted project, which has the real ones.
 
@@ -10,6 +10,9 @@ begin
   end if;
   if not exists (select from pg_roles where rolname = 'authenticated') then
     create role authenticated nologin;
+  end if;
+  if not exists (select from pg_roles where rolname = 'service_role') then
+    create role service_role nologin bypassrls;
   end if;
 end
 $$;
@@ -85,3 +88,17 @@ create table if not exists storage.objects (
 alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
+
+-- The hourly schedule and the outgoing requests, with the hosted functions' names: they only note what they
+-- were asked, so the tests can read it.
+create schema if not exists cron;
+create table if not exists cron.job (jobname text primary key, schedule text, command text);
+create or replace function cron.schedule(job_name text, schedule text, command text) returns bigint
+language sql
+as $$ insert into cron.job values (job_name, schedule, command) returning 1::bigint $$;
+create schema if not exists net;
+create table if not exists net.http_request_queue (url text, headers jsonb);
+create or replace function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+  headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint
+language sql
+as $$ insert into net.http_request_queue values (url, headers) returning 1::bigint $$;

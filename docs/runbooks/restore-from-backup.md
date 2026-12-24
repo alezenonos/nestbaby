@@ -15,13 +15,9 @@ What a copy holds: every table in `public` (families, members, babies, entries, 
 invitations, photo records) and `auth` (accounts). The families' photo keys are in a second file of the
 same night, `nestbaby-<time>.photo-keys.age`, encrypted for the same public key.
 
-**Photo files are not copied for now** (the owner's decision, 2026-12-23): if the photo store is lost,
-the copies on the parents' phones are all there is, and no phone sends them back by itself. Ask parents not to
-sign out or remove the app, and to save a copy (Family tab). The same nightly run still removes the files of deleted photos from the store, with
-`supabase/backup/photos.sh`. To turn copying on, set `PHOTOS_COPIES: "on"` for that step in
-`.github/workflows/backup.yml` and change the privacy policy first. It then copies each file under `photos/`,
-still encrypted by the phones, and removes a copy 40 days after the photo was deleted. The script removes a file
-only when the database holds a note that the photo was deleted (`deleted_photo`).
+**Photo files are not copied**, on purpose (the owner's decision, 2026-12-23): they only pass through the server.
+An hourly clean-up removes a photo's files once every parent's phone has the photo, and those of deleted photos.
+The nightly run checks that this happens (`supabase/backup/check-photos.sh`).
 
 ## Setup (once)
 
@@ -33,11 +29,9 @@ only when the database holds a note that the photo was deleted (`deleted_photo`)
    in CI or in the storage account. Without it the backups cannot be read by anyone, including you.
 2. **Storage.** A bucket that keeps data in the EU only, with:
    - a lock rule that refuses deletes and overwrites for 30 days, so a leaked key cannot erase
-     the last 30 days of copies. It does not protect a photo's copy that is older than that: someone with
-     all the repository secrets could delete those from both stores;
+     the last 30 days of copies;
    - lifecycle rules that delete `daily/` and `monthly/` objects after 40 days, as the
-     [privacy policy](../legal/privacy-policy.md) says. **No such rule for `photos/`**,
-     or every photo would leave the backup 40 days after it was added;
+     [privacy policy](../legal/privacy-policy.md) says;
    - an access key that can list, read, write and delete objects in this bucket only.
 3. **Database connection.** A connection string for the backend database that keeps one session
    open (the backup holds a snapshot while it dumps, which a transaction-pooled connection cannot do).
@@ -52,15 +46,24 @@ only when the database holds a note that the photo was deleted (`deleted_photo`)
    | `BACKUP_S3_ENDPOINT` | The bucket's S3-compatible endpoint URL |
    | `BACKUP_S3_BUCKET` | The bucket name |
    | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | The access key from step 2 |
-   | `PHOTOS_S3_ENDPOINT`, `PHOTOS_S3_REGION` | The photo store's S3-compatible endpoint URL and region |
-   | `PHOTOS_S3_ACCESS_KEY_ID`, `PHOTOS_S3_SECRET_ACCESS_KEY` | A server-side access key of the photo store |
-
-   The photo settings are needed before a release with photos: without them the files of deleted photos stay in
-   the store, which the privacy policy says they do not. Until then the run only warns.
-   The photo store's access key can read and delete every stored file, so it belongs in these secrets only.
 
 5. Run the workflow once by hand (Actions > Nightly backup > Run workflow) and check a file appears
    under `daily/`.
+
+## Setup of the hourly photo clean-up (once per project)
+
+The database starts it at seven minutes past every hour, and decides which files go. A small server function,
+`supabase/functions/clear-photos`, removes them.
+
+1. Apply the migrations. They make the schedule, and the token that only the database and the function's
+   check know.
+2. Deploy the function, with the platform's own sign-in check off: the function has the token checked instead. It
+   needs no secrets of its own.
+3. Put the function's address in the vault:
+   `select vault.create_secret('<address of clear-photos>', 'photo_cleanup_url');`
+4. Start it once with `select public.start_photo_cleanup();`. A few seconds later,
+   `select status_code, content from net._http_response order by created desc limit 1;` shows 200 and how many
+   files went.
 
 ## When a backup fails
 
@@ -70,8 +73,9 @@ came back short (it names the tables), the upload, or the photo files:
 
 - *No record and no note of a delete*: the database may have lost rows. Nothing was removed. Find out why
   before anything else.
-- *Missing from the store* (only with copying on): the store lost files that the backup still has. Copy those
-  back (Restoring, step 4.6).
+- *Should have left more than a day ago*: the hourly clean-up is not working. Look at `cron.job_run_details`, then
+  `net._http_response` (the last six hours) and the function's own log. Until it works again, photos stay on the
+  server, encrypted. Nothing is lost.
 - *Key is missing from the vault*: restore the keys (Restoring, step 4.5) from a backup that has them, within
   40 days.
 
@@ -96,10 +100,8 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
    5. Give the new vault the photo keys from the same night:
       `age -d -i nestbaby-backup-key.txt nestbaby-<time>.photo-keys.age | supabase/backup/restore-photo-keys.sh "<new database URL>"`.
       Do this before a phone connects, or the family gets a new key and older photos wait for this step.
-   6. If photo files were copied: copy them into the new project's `photos` bucket under the same names, without the
-      leading `photos/`: download them with `aws s3 sync "s3://<backup bucket>/photos" photos --endpoint-url <backup endpoint>`,
-      then upload them with `aws s3 sync photos s3://photos --endpoint-url <photo store endpoint> --content-type application/octet-stream`
-      and that store's access key. Do not run the nightly job before this is done.
+   6. Set up the hourly photo clean-up in the new project (see above). Photos that still waited on the old server for
+      the other parent are only on the phone that added them, and it does not send them again.
    7. Point the sync service at the new project and check that a test phone syncs, then point the
       app at it. Point the nightly job's settings at it too, switch the job on and run it by hand.
 
@@ -107,9 +109,8 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
    change.
 5. **One family's rows damaged:** restore into a scratch database, not the live one, and copy only
    that family's rows (filter every table by its `family_id`) into the live database. Have a second
-   person review the script before it runs. If the family was deleted, its photos need two more steps
-   before its phones connect: restore the keys (step 4.5, which adds only keys whose `photo_key` row is there), and copy
-   `photos/<family id>/` back into the store (step 4.6).
+   person review the script before it runs. If the family was deleted, restore its photo keys
+   before its phones connect (step 4.5, which adds only keys whose `photo_key` row is there).
 6. **Repeat the deletions.** A copy brings back accounts deleted after it was made. Before phones
    connect again, delete them again with `remove_account` (see
    [deleting an account](delete-an-account.md)): those asked for by email are in the mailbox. For

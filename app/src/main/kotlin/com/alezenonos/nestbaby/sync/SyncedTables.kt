@@ -74,6 +74,7 @@ object SyncedTables {
                     "source_name",
                     "author_id",
                     "created_at",
+                    "delivered_at",
                 ),
             ),
             SyncedTable("import_batch", listOf("family_id", "created_by", "created_at", "undone_at")),

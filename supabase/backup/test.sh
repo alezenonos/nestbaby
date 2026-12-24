@@ -44,7 +44,7 @@ select gen_random_uuid(), family_id, 'aaaaaaaa-0000-4000-8000-000000000001', 'bo
   from public.family_member, generate_series(1, 25) n;
 select key_id from public.family_member m, public.photo_keys(m.family_id) \g /dev/null
 SQL
-photo_key="$(psql --no-psqlrc -tA -d "$source_db" -c "select secret from vault.secrets")"
+photo_key="$(psql --no-psqlrc -tA -d "$source_db" -c "select secret from vault.secrets where name like 'photo_key:%'")"
 [ "${#photo_key}" -eq 44 ] || fail "the source has a photo key"
 
 # A post-quantum key, the kind age-keygen -pq makes and the owner's key is.
@@ -121,7 +121,7 @@ age -d -i "$work/identity.txt" "$backup_keys" | "$here/restore-photo-keys.sh" "p
 pass "after a recovery a parent gets the same photo key as before"
 echo '[{"id": "bbbbbbbb-0000-4000-8000-0000000000ee", "secret": "of a deleted family"}]' \
   | "$here/restore-photo-keys.sh" "postgresql:///$recovery_db" >> "$work/keys.log" 2>&1
-[ "$(psql --no-psqlrc -tA -d "$recovery_db" -c "select count(*) from vault.secrets")" = "1" ] \
+[ "$(psql --no-psqlrc -tA -d "$recovery_db" -c "select count(*) from vault.secrets where name like 'photo_key:%'")" = "1" ] \
   || fail "a key of a family that is not there is not restored"
 pass "a key of a family that is not there is not restored"
 [ "$(psql --no-psqlrc -tA -d "$recovery_db" -c "select

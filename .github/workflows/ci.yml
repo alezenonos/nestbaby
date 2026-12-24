@@ -110,8 +110,10 @@ jobs:
         run: supabase/backup/install-tools.sh
       - name: Test the nightly backup script
         run: supabase/backup/test.sh
-      - name: Test the photo files' backup
-        run: supabase/backup/photos.test.sh
+      - name: Test the nightly check of the photo files
+        run: supabase/backup/check-photos.test.sh
+      - name: Test the hourly clean-up of photo files
+        run: node --test supabase/functions/clear-photos/clear.test.mjs
 
   sync-e2e:
     name: Two-phone sync (real backend)
