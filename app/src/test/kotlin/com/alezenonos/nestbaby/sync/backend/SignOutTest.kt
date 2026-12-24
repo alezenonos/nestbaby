@@ -35,8 +35,14 @@ class SignOutTest {
                     while (!head.readLine().isNullOrEmpty()) Unit
                     val body = """{"message":"down"}"""
                     val answer =
-                        "HTTP/1.1 500 Internal Server Error\r\nContent-Type: application/json\r\n" +
-                            "Content-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
+                        listOf(
+                            "HTTP/1.1 500 Internal Server Error",
+                            "Content-Type: application/json",
+                            "Content-Length: ${body.length}",
+                            "Connection: close",
+                            "",
+                            body,
+                        ).joinToString("\r\n")
                     call.getOutputStream().write(answer.toByteArray())
                 }
             }
