@@ -1,10 +1,10 @@
 # NestBaby privacy policy
 
-Last updated: 24 December 2026
+Last updated: 25 December 2026
 
 NestBaby is a shared log of a baby's feeds, nappies, health, growth and memories. This policy says
-what we keep, why, who can see it and how to have it deleted. We show no ads, do not sell data, and
-have no analytics or crash reporting in the app.
+what we keep, why, who can see it and how to have it deleted. We show no ads and do not sell data.
+Crash reports and usage summaries are off unless you switch them on.
 
 ## Who is responsible
 
@@ -21,6 +21,7 @@ question or request, write to azenresearchlabs@gmail.com.
 | The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
 | Memories | Title, date and note, and the photos you add, with who added each and when. For a photo saved from another app, also its file name |
 | Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
+| Crash reports and usage summaries, only if you switch them on | A crash report has the type of error and where in our code, whether the app closed, when, the app and Android versions and the phone's make and model. A usage summary, once a week, has rough counts of days opened, entries saved, forms left unsaved and sync problems, which parts of the app were used, and the app version. Both carry a random number made on your phone, not linked to your account. They never contain names, notes, photos or what you log |
 
 Reminder settings stay on your phone and are not sent to us. The app does not ask for your location,
 contacts, camera or microphone.
@@ -40,6 +41,8 @@ would be fine with it.
   for the baby, and by you for yourself.
 - **To keep the service secure and working.** This covers technical records and limits on wrong
   invite codes. It is our legitimate interest in protecting families' data (Article 6(1)(f)).
+- **To find faults and see which parts of the app help.** Only with your consent (Article 6(1)(a)),
+  given for each kind on Today or in the Family tab, and withdrawn there at any time.
 
 You do not have to give us any of this by law. Without an email address, a name and consent to
 health data we cannot open an account. We make no automated decisions about you or your baby.
@@ -62,10 +65,11 @@ health data we cannot open an account. We make no automated decisions about you 
 | PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
 | Cloudflare | Stores our encrypted backups, which do not include photos. It does not hold the key to read them | EU storage |
 | GitHub | Runs the nightly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |
+| PostHog, Inc. | Receives the crash reports and usage summaries of people who switched them on | Stored in Frankfurt, Germany. PostHog is a US company, and it and the companies it uses may handle them outside the EU, including in the US |
 
-Where Supabase and PowerSync handle data outside the EU, their terms use the European Commission's
-standard contractual clauses. Write to us if you want to know more. We may also have to disclose data
-when the law requires it.
+Where Supabase, PowerSync and PostHog handle data outside the EU, their terms use the European
+Commission's standard contractual clauses. Write to us if you want to know more. We may also have to
+disclose data when the law requires it.
 
 ## How long we keep it
 
@@ -85,6 +89,9 @@ when the law requires it.
   stays in these encrypted copies until they expire.
 - **Providers' system logs:** for the provider's own period. Supabase may keep some for up to 365
   days after a project is deleted.
+- **Crash reports and usage summaries:** one year, and up to about two months more until the provider's
+  monthly clean-up. To have yours deleted sooner, send us the random number shown under **Usage and
+  crash reports** in the Family tab.
 
 ## Deleting your account
 

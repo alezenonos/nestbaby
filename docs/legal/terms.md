@@ -1,6 +1,6 @@
 # NestBaby terms of use
 
-Last updated: 24 December 2026
+Last updated: 25 December 2026
 
 These terms are between you and Alexandros Zenonos, trading as Azen Research Labs, who runs NestBaby.
 By creating an account you agree to them.
