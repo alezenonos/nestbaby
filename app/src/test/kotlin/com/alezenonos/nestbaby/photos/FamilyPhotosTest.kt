@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.photos
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
@@ -195,6 +196,39 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
             assertEquals(listOf(two), photos.photos.value["m1"]!!.map { it.id })
             assertEquals(setOf(two), files.here())
             assertEquals(setOf(two), files.waiting())
+        }
+
+    @Test
+    fun `a photo that takes the place of another is added once that one is gone`() =
+        test {
+            val photos = backgroundScope.photos()
+            photos.add("m1", listOf("one"))
+            val one = table.ids().single()
+            table.beforeDelete = { delay(5_000) }
+            photos.remove(setOf(one))
+            photos.add("m1", listOf("two"))
+            assertEquals(setOf(one), table.ids(), "the memory could be full until then")
+            advanceTimeBy(5_100)
+            assertEquals(1, table.ids().size)
+            assertFalse(one in table.ids())
+        }
+
+    @Test
+    fun `a photo the full store refuses waits on this phone and goes up when there is room`() =
+        test {
+            table.sendAtOnce = true
+            server.known = listOf(server.key)
+            server.refuse = { true }
+            val photos = backgroundScope.photos()
+            photos.add("m1", listOf("beach"))
+            advanceTimeBy(3_600_000)
+            val id = table.ids().single()
+            assertEquals(listOf(Photo(id, "m1", waiting = true)), photos.photos.value["m1"])
+            assertEquals(1, photos.waitingCount())
+            server.refuse = { false }
+            advanceTimeBy(600_100)
+            assertEquals(listOf(Photo(id, "m1")), photos.photos.value["m1"])
+            assertEquals(2, server.files.size)
         }
 
     @Test

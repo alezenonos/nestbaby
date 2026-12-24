@@ -66,6 +66,7 @@ internal class FakeTable : PhotoTable {
     var memoryComes = true
     var broken = false
     var cleared = false
+    var beforeDelete: suspend () -> Unit = {}
 
     override fun rows(familyId: String) = stored.map { rows -> rows.filter { it.familyId == familyId } }
 
@@ -85,6 +86,7 @@ internal class FakeTable : PhotoTable {
 
     override suspend fun delete(id: String) {
         check(!broken)
+        beforeDelete()
         stored.value = stored.value.filterNot { it.id == id }
     }
 }

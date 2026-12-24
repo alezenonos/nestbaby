@@ -45,8 +45,8 @@ internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
             )
         }
     return ShownPhotos(saved, art) { memoryId, draft ->
-        store.add(memoryId, draft.picked)
         store.remove(draft.removed)
+        store.add(memoryId, draft.picked)
     }
 }
 

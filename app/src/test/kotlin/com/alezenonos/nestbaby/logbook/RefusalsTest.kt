@@ -47,6 +47,14 @@ class RefusalsTest {
     }
 
     @Test
+    fun `a photo too many says why it is gone and where the picture still is`() {
+        assertEquals(
+            "A photo wasn't added: its memory already has 3. The picture is still where you picked it from.",
+            refusalMessage(RejectedChange(table = "photo", id = "p1", errorCode = "23514")),
+        )
+    }
+
+    @Test
     fun `other tables' refusals get no message`() {
         assertNull(refusalMessage(RejectedChange(table = "family_member", id = "f1", errorCode = "42501")))
     }
