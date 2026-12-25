@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -15,7 +16,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.alezenonos.nestbaby.ui.theme.FeedTint
 import kotlinx.coroutines.flow.Flow
 
 /** A message about an entry one tap saved, with "Undo" and a way to change it. */
@@ -107,4 +107,4 @@ internal fun SavedBar(
 private fun BarButton(
     label: String,
     onClick: () -> Unit,
-) = TextButton(onClick = onClick) { Text(label, color = FeedTint.background) }
+) = TextButton(onClick = onClick) { Text(label, color = MaterialTheme.colorScheme.inversePrimary) }

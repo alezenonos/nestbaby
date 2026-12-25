@@ -34,6 +34,7 @@ import com.alezenonos.nestbaby.photos.PHOTO_LIMIT
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.Ink
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -129,7 +130,7 @@ private fun Removable(
                 painterResource(R.drawable.ic_close),
                 contentDescription = "Take this photo off",
                 tint = Ink,
-                modifier = Modifier.background(Color.White, CircleShape).padding(4.dp).size(18.dp),
+                modifier = Modifier.background(CardFill, CircleShape).padding(4.dp).size(18.dp),
             )
         }
     }

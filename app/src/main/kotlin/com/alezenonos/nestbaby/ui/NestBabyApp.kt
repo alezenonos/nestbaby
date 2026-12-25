@@ -38,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -80,7 +79,11 @@ import com.alezenonos.nestbaby.sync.SyncNews
 import com.alezenonos.nestbaby.ui.printing.PrintHost
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
+import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.OnTeal
+import com.alezenonos.nestbaby.ui.theme.Teal
+import com.alezenonos.nestbaby.ui.theme.tealButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -510,7 +513,7 @@ private fun BottomBar(
     guest: Boolean,
     onTab: (Tab) -> Unit,
 ) {
-    NavigationBar(containerColor = Color.White) {
+    NavigationBar(containerColor = CardFill) {
         // A guest gets no memories, so no tab for them.
         Tab.entries.filterNot { guest && it == Tab.MEMORIES }.forEach { t ->
             NavigationBarItem(
@@ -528,8 +531,8 @@ private fun AddButton(onClick: () -> Unit) {
     FloatingActionButton(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = Color.White,
+        containerColor = Teal,
+        contentColor = OnTeal,
         modifier = Modifier.size(64.dp),
     ) {
         Icon(painterResource(R.drawable.ic_plus), contentDescription = "Log something", modifier = Modifier.size(30.dp))
@@ -566,7 +569,9 @@ internal fun Header(
                         Icon(painterResource(R.drawable.ic_print), contentDescription = "Print memories")
                     }
                 }
-                Button(onClick = onAddMemory) { Text("+ Memory", maxLines = 1, autoSize = fitOnOneLine(15.sp)) }
+                Button(onClick = onAddMemory, colors = tealButton()) {
+                    Text("+ Memory", maxLines = 1, autoSize = fitOnOneLine(15.sp))
+                }
             }
             // Only a phone that syncs says how its sync is going; the draft over sample data says nothing.
             if (tab == Tab.TODAY && sync != null) {

@@ -30,6 +30,7 @@ The first release covers, in priority order:
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
+| Dark screen | A dim, warm look for night feeds: the phone's own choice, always, never, or between hours a parent picks, on each phone (Family tab, Screen) |
 
 The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in

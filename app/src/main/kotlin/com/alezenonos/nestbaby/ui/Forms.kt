@@ -42,6 +42,7 @@ import com.alezenonos.nestbaby.logbook.looking
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.tealButton
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -80,6 +81,7 @@ internal fun SaveButton(
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(16.dp),
+        colors = tealButton(),
     ) {
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }

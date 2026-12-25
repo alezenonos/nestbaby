@@ -75,7 +75,7 @@ These follow the first release for the first family, in the order set out in
 - Reminders for the next medicine dose.
 - Trends and charts.
 - An automatic regular copy of the family's data to the parent's own cloud drive.
-- Signing in with an account from an outside provider; a dark theme.
+- Signing in with an account from an outside provider.
 - Combined feeds (breast and bottle in one entry).
 - A paid family plan, with referrals and vouchers that can make it free (see
   `2026-12-18-family-plan-referrals-vouchers-design.md`). Logging and sync stay free.
@@ -154,3 +154,4 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
 - 2026-12-21: growth moved from "Later" to "Next".
 - 2026-12-21: solids need only the food (rough size and grams optional); nappy texture and colour moved
   from "Later" into the first release. Logging must take very little time and never ask a parent to measure.
+- 2026-12-25: the dark theme built, following the phone until a parent picks otherwise.

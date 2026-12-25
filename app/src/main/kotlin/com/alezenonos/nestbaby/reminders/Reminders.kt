@@ -21,19 +21,24 @@ data class QuietHours(
     /** When a reminder due at [at] rings: at [at], or when the quiet hours it falls in end. */
     fun ringTime(at: LocalDateTime): LocalDateTime {
         val time = at.toLocalTime()
-        val inside =
-            when {
-                from == to -> false
-                from < to -> time >= from && time < to
-                else -> time >= from || time < to
-            }
         return when {
-            !inside -> at
+            !time.within(from, to) -> at
             time < to -> at.toLocalDate().atTime(to)
             else -> at.toLocalDate().plusDays(1).atTime(to)
         }
     }
 }
+
+/** Whether this time is between [from] and [to], past midnight if need be; never when the two are the same. */
+internal fun LocalTime.within(
+    from: LocalTime,
+    to: LocalTime,
+): Boolean =
+    when {
+        from == to -> false
+        from < to -> this >= from && this < to
+        else -> this >= from || this < to
+    }
 
 /**
  * One phone's reminder choices. Each interval is the parent's own; null means that reminder is off.

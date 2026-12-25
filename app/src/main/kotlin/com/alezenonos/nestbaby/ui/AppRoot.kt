@@ -53,6 +53,7 @@ import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.family.HealthHost
 import com.alezenonos.nestbaby.ui.family.healthItems
 import com.alezenonos.nestbaby.ui.importing.ImportHost
+import com.alezenonos.nestbaby.ui.look.LocalScreen
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.reports.ReportsHost
@@ -183,6 +184,7 @@ private fun Tabs(
     val scheduler = flows.logging.reminders
     val tools = flows.logging.parents
     val access = LocalReports.current
+    val screen = LocalScreen.current
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
     var over by rememberSaveable { mutableStateOf<ParentScreen?>(null) }
@@ -222,6 +224,7 @@ private fun Tabs(
                 over = null
                 baby = false
                 access?.onClose?.invoke()
+                screen?.onClose?.invoke()
                 flows.setup?.forget()
                 tools?.copies?.leave()
             }
