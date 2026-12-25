@@ -64,6 +64,15 @@ class RemindersTest {
         )
     }
 
+    // Issue 140: Today counts the feed from its first side, so its reminder does too.
+    @Test
+    fun `switching breast goes on with the same feed`() {
+        val left = Entry.Breastfeed(at(9), "You", Side.LEFT, 20, ended = at(9, 20))
+        val right = Entry.Breastfeed(at(9, 20), "You", Side.RIGHT, null)
+        val settings = ReminderSettings(feedAfter = hours(3))
+        assertEquals(listOf(Reminder(FEED, at(9), at(12))), due(left, right, settings = settings))
+    }
+
     @Test
     fun `a nappy reminder rings the set hours after the latest nappy`() {
         assertEquals(
