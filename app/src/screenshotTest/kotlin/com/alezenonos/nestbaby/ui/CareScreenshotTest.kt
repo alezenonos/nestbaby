@@ -5,10 +5,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.FoodMark
 import com.alezenonos.nestbaby.logbook.HealthItem
 import com.alezenonos.nestbaby.logbook.HealthKind
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.Taste
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.ui.family.ReactionQuestion
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
 import java.time.LocalDate
@@ -86,3 +89,33 @@ fun MedicineWithAllergiesScreenshot() =
 @Composable
 fun EditCreamScreenshot() =
     NestBabyTheme { CreamScreen(Entry.Cream(now, YOU, "Barrier cream"), Shown(now, creams), {}) {} }
+
+private val marked =
+    Entry.Solids(
+        now,
+        YOU,
+        "Egg, Avocado",
+        marks = listOf(FoodMark("Egg", Taste.OK, "Red cheeks after 20 minutes"), FoodMark("Avocado", Taste.LOVED)),
+    )
+private val avocado = Logbook(listOf(Entry.Solids(now.minusDays(2), YOU, "Avocado"), marked))
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1300)
+@Composable
+fun SolidsMarkedScreenshot() = NestBabyTheme { SolidsScreen(marked, Shown(now, avocado), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 320, heightDp = 1900, fontScale = 2f)
+@Composable
+fun SolidsMarkedLargeTextScreenshot() = NestBabyTheme { SolidsScreen(marked, Shown(now, avocado), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MarkedMealScreenshot() = NestBabyTheme { EntryScreen(marked, {}, EntryChange({}, {})) }
+
+/** After a parent notes a reaction. Only a question: nothing is on the allergies yet. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun ReactionQuestionScreenshot() = NestBabyTheme { ReactionQuestion("Egg", {}, {}) }

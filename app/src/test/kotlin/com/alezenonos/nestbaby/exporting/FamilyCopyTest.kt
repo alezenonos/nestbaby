@@ -114,6 +114,12 @@ class FamilyCopyTest {
                 entry("breastfeed", """{"side":"right"}""") to listOf("Breastfeed", "Right", "in progress", ""),
                 entry("solids", """{"food":"oats","size":"half","grams":40}""") to
                     listOf("Solids", "oats", "about half, 40 g", ""),
+                entry(
+                    "solids",
+                    """{"food":"Egg, Pear","marks":[{"food":"Egg","reaction":"Red cheeks"},{"food":"Pear","taste":"ok"}],
+                    "imported":{"note":"At lunch"}}""",
+                ) to
+                    listOf("Solids", "Egg, Pear", "", "Egg: Had a reaction: Red cheeks. Pear: OK. At lunch"),
                 entry("nappy", """{"kind":"both","rash":true,"note":"Blowout","texture":"runny","colour":"green"}""") to
                     listOf("Nappy", "Wet and dirty · Runny, green · Rash", "", "Blowout"),
                 entry("medicine", """{"name":"Paracetamol","amount":"2.5","unit":"ml"}""") to

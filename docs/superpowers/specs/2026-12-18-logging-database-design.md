@@ -89,7 +89,7 @@ One converter, unit tested per entry kind with expected values written from this
 |---|---|---|
 | Bottle | bottle | `{"ml": 120, "milk": "formula"}` (+ `"note"` when not blank, + `"brand"` and `"variation"` when given; see the 2026-12-19 formula brands design) |
 | Breastfeed | breastfeed | `{"side": "left", "minutes": 12}` |
-| Solids | solids | `{"food": "Banana"}` (+ `"size"`: taste, little, half or all, + `"grams"`, each when given) |
+| Solids | solids | `{"food": "Banana"}` (+ `"size"`: taste, little, half or all, + `"grams"`, each when given, + `"marks"` for the foods somebody marked: `[{"food": "Egg", "taste": "loved", "reaction": "Red cheeks"}]`, with taste loved, ok or not_keen; a blank reaction is one without words) |
 | Nappy | nappy | `{"kind": "wet", "rash": false}` (+ `"note"`; when dirty and given, + `"texture"`: runny, mushy, soft, firm, pebbly or slimy, + `"colour"`: yellow, brown, green, black, red or grey) |
 | Medicine | medicine | `{"name": "Calpol", "amount": "2.5", "unit": "ml"}` |
 | Temperature | temperature | `{"tenths": 379}` |

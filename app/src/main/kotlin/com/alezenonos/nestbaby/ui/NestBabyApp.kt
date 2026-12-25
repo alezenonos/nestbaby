@@ -152,6 +152,9 @@ class Logging(
 
     /** The memories' photos; null hides photos. */
     val photos get() = parents?.photos
+
+    /** The same with its entries kept by [store]. */
+    internal fun over(store: EntryStore) = Logging(store, refusals, phone, sync, memories, parents)
 }
 
 /**
