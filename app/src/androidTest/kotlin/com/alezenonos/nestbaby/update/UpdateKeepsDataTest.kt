@@ -16,10 +16,14 @@ import com.alezenonos.nestbaby.photos.SavedPhoto
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.ui.Flows
+import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -116,9 +120,12 @@ class UpdateKeepsDataTest {
                 assertEquals("the photo opens, unchanged", fullHash, full?.let(::sha256))
 
                 network(on = true)
-                waitFor("the offline entry to reach the server", 120.seconds) {
+                waitFor("the offline entry to be sent", 120.seconds) {
                     backend.pendingCount().takeIf { it == 0 }
                 }
+                // An empty queue is not proof: a change the server refused leaves it too. Ask the server.
+                assertEquals("the entry sent before the update, on the server", listOf("90"), onServer(onlineEntry))
+                assertEquals("the entry logged offline, on the server", listOf("120"), onServer(offlineEntry))
             } finally {
                 cleanUp()
             }
@@ -136,6 +143,20 @@ class UpdateKeepsDataTest {
         }
         record.delete()
     }
+
+    /** The bottle amounts the server holds for [id]: one, once the entry has arrived. */
+    private suspend fun onServer(id: String): List<String> =
+        backend.client
+            .from("entry")
+            .select { filter { eq("id", id) } }
+            .decodeList<JsonObject>()
+            .map { row ->
+                row
+                    .getValue("details")
+                    .jsonObject
+                    .getValue("ml")
+                    .jsonPrimitive.content
+            }
 
     private fun bottle(
         id: String,
