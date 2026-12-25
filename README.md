@@ -217,7 +217,9 @@ the workflow by hand (Actions > Release > Run workflow) with the version it woul
 
 When the gate allows the release, the workflow builds the app bundle, signs it with the upload
 key and keeps it on the run page; a tag also uploads it to Google Play's internal testing track.
-A run started by hand never uploads. The repository secrets it needs: `UPLOAD_KEYSTORE_BASE64`
+A run started by hand never uploads; it also keeps an installable test build (`app-test-build`, signed
+with the upload key) on the run page whatever the gate decides, so the candidate can go through QA
+before its QA record is written. The repository secrets it needs: `UPLOAD_KEYSTORE_BASE64`
 (the upload key file, base64), `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`,
 `UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` (tags only) and the three backend settings.
 Play takes the very first upload only by hand: start the workflow by hand, download
