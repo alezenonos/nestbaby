@@ -14,6 +14,9 @@ interface ImportFile {
     /** The baby's name in the file, if it says. */
     val baby: String?
 
+    /** The baby's profile in the file, if it has one. */
+    val child: ImportedChild? get() = null
+
     /** How many babies the records belong to, as far as they say. */
     val babies: Int
 

@@ -6,6 +6,7 @@ import com.alezenonos.nestbaby.family.FamilyFlow
 import com.alezenonos.nestbaby.family.InviteStatus
 import com.alezenonos.nestbaby.family.JoinNotices
 import com.alezenonos.nestbaby.family.MemberChanges
+import com.alezenonos.nestbaby.importing.SetupImport
 import com.alezenonos.nestbaby.sync.PendingUploads
 
 /**
@@ -20,7 +21,10 @@ class Flows(
     val invite: InviteStatus,
     val joins: JoinNotices,
     val leaving: Leaving,
-)
+) {
+    /** Starts a family from another app's file; null when there is nothing to import into. */
+    val setup: SetupImport? = logging.parents?.let { SetupImport(family, it.imports) }
+}
 
 /**
  * What takes someone out of the family: removing a member or leaving, and deleting the account. [changes] are

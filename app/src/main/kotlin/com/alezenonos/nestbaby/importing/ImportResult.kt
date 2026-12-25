@@ -18,7 +18,7 @@ import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
  * @property babies how many babies the rows belong to, as far as they say.
  */
 data class ImportResult(
-    val child: ImportedChild?,
+    override val child: ImportedChild?,
     val entries: List<ImportedEntry>,
     val memories: List<ImportedMemory>,
     val setAside: List<SetAsideRow>,

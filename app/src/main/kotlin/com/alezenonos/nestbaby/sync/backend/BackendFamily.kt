@@ -5,6 +5,7 @@ import com.alezenonos.nestbaby.family.FamilyResult
 import com.alezenonos.nestbaby.family.FamilyService
 import com.alezenonos.nestbaby.family.resultForError
 import com.alezenonos.nestbaby.family.resultForJoinRefusal
+import com.alezenonos.nestbaby.logbook.Sex
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.HttpRequestException
@@ -26,21 +27,25 @@ internal class BackendFamily(
     override suspend fun createFamily(
         childName: String,
         birthDate: LocalDate,
+        sex: Sex?,
     ): FamilyAnswer =
         attempt {
+            // The phone chooses the baby's id, as it does for every synced row.
+            val childId = UUID.randomUUID().toString()
             val created =
                 client.postgrest
                     .rpc(
                         "create_family",
                         buildJsonObject {
-                            // The phone chooses the baby's id, as it does for every synced row.
-                            put("child_id", UUID.randomUUID().toString())
+                            put("child_id", childId)
                             put("child_name", childName)
                             put("birth_date", birthDate.toString())
                             put("display_name", client.displayName())
                         },
                     ).decodeList<JsonObject>()
                     .single()
+            // The family is there whatever this answers: without the sex, the growth screen asks for it.
+            sex?.let { attempt { client.saveSex(childId, it) } }
             FamilyAnswer(FamilyResult.DONE, created.text("family_id"))
         }
 
@@ -142,6 +147,14 @@ internal class BackendFamily(
         } catch (_: HttpRequestTimeoutException) {
             FamilyAnswer(FamilyResult.OFFLINE)
         }
+}
+
+private suspend fun SupabaseClient.saveSex(
+    childId: String,
+    sex: Sex,
+): FamilyAnswer {
+    postgrest.from("child").update(buildJsonObject { put("sex", sex.key) }) { filter { eq("id", childId) } }
+    return FamilyAnswer(FamilyResult.DONE)
 }
 
 private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull

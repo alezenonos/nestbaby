@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.Sex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,12 +28,24 @@ internal fun messageFor(result: FamilyResult): String? =
         FamilyResult.FAILED -> "Something went wrong. Please try again."
     }
 
+/** The baby as a file from another app has them; null is what it does not say. */
+data class FoundBaby(
+    val name: String?,
+    val born: LocalDate?,
+    val sex: Sex?,
+)
+
 /** One of the screens between signing in and the family's log. */
 sealed interface FamilyStep {
     /** Create the baby's profile, or join with an invite code. */
     data object Choice : FamilyStep
 
     data object Profile : FamilyStep
+
+    /** The baby's profile filled in from a file, for the parent to check; its records come in afterwards. */
+    data class FoundProfile(
+        val baby: FoundBaby,
+    ) : FamilyStep
 
     data object Join : FamilyStep
 
@@ -107,17 +120,23 @@ class FamilyFlow(
         if (!now.busy && !now.step.overTabs) show(FamilyStep.Choice)
     }
 
-    /** Creates the family with its baby; [born] is null until the parent has picked the birth date. */
+    /**
+     * Creates the family with its baby; [born] is null until the parent has picked the birth date, and
+     * [sex] when they left it out. A baby found in a file goes on to the family's log, where the file is
+     * brought in before anyone is invited.
+     */
     fun saveProfile(
         name: String,
         born: LocalDate?,
+        sex: Sex?,
     ) {
+        val found = states.value.step is FamilyStep.FoundProfile
         val problem = babyProblem(name, born, today())
         if (problem != null || born == null) return say(problem)
-        ask({ createFamily(name.trim(), born) }) { answer ->
+        ask({ createFamily(name.trim(), born, sex) }) { answer ->
             val familyId = answer.value
             if (answer.result == FamilyResult.DONE && familyId != null) {
-                show(FamilyStep.Invite(familyId, code = null, firstTime = true))
+                show(if (found) FamilyStep.Settling else FamilyStep.Invite(familyId, code = null, firstTime = true))
             } else {
                 say(messageFor(answer.result))
             }

@@ -30,6 +30,7 @@ import com.alezenonos.nestbaby.family.JoinNotices
 import com.alezenonos.nestbaby.family.inviteLine
 import com.alezenonos.nestbaby.family.joinNotice
 import com.alezenonos.nestbaby.family.overTabs
+import com.alezenonos.nestbaby.importing.SetupImport
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
 import com.alezenonos.nestbaby.reports.Reports
@@ -96,6 +97,7 @@ fun AppRoot(
                 flows.leaving.members.forget()
                 flows.leaving.deletion.forget()
                 flows.logging.parents?.forget()
+                flows.setup?.forget()
             }
             else -> Unit
         }
@@ -104,7 +106,7 @@ fun AppRoot(
     val inviteDone = { if (landing == Landing.TODAY) flows.family.show(FamilyStep.Choice) else flows.family.finish() }
     val familyHost: @Composable () -> Unit = {
         FullScreen {
-            FamilyHost(flows.family, inviteDone, signOut, onDeleteAccount = { flows.leaving.deletion.ask(view) })
+            FamilyHost(flows.family, flows.setup, inviteDone, signOut) { flows.leaving.deletion.ask(view) }
         }
     }
     when (landing) {
@@ -113,6 +115,7 @@ fun AppRoot(
             // running feed) is still there when the parent comes back.
             Box(modifier = Modifier.fillMaxSize()) {
                 ReportsHost(reports) { Tabs(view, flows, signOut, taps) }
+                SetupHost(flows.setup, flows.logging.parents, view)
                 if (family.step.overTabs) familyHost()
             }
         Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
@@ -190,6 +193,7 @@ private fun Tabs(
                 file = null
                 baby = false
                 access?.onClose?.invoke()
+                flows.setup?.forget()
                 flows.logging.parents
                     ?.copies
                     ?.leave()
@@ -206,6 +210,18 @@ private fun Tabs(
         if (baby) BabyHost(tools.baby, view) { baby = false }
     }
     view?.let { JoinedNotice(it, flows.joins) }
+}
+
+/** A family started from another app's file goes straight on to bringing the file in. */
+@Composable
+private fun SetupHost(
+    setup: SetupImport?,
+    tools: ParentTools?,
+    view: FamilyView?,
+) {
+    if (setup == null || tools == null || view == null) return
+    val state by setup.state.collectAsState()
+    if (state.importing) FileHost(FileScreen.IMPORT, tools, view) { setup.finish(view.familyId) }
 }
 
 /** The dialog that corrects [view]'s baby; closed once saved, when the phone already shows the change. */

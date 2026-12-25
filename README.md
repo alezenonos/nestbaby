@@ -28,7 +28,7 @@ The first release covers, in priority order:
 | Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
-| History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (Family tab, for parents) |
+| History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 
 The full scope, including what nestbaby will not do, is in
@@ -46,7 +46,8 @@ for an earlier day; an unusually large or small medicine dose is asked about bef
 measurement or vaccine from before the birth is refused. Without backend settings it runs over sample data held in
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
 instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
-creates the baby's profile or joins with an invite code, and the Family tab shows the real parents
+creates the baby's profile, fills it in from another app's export file (whose records then come in too), or
+joins with an invite code, and the Family tab shows the real parents
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
 signs out. The owner can also invite a guest (a grandparent, a day carer), saying who they are or
 leaving that to the guest, who is then asked when joining. A parent is told when someone new joins

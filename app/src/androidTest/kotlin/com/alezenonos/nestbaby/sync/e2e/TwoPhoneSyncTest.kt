@@ -469,7 +469,7 @@ class TwoPhoneSyncTest {
                 assertEquals(FamilyResult.NOT_OWNER, phoneB.family.createInvitation(familyId).result)
                 // B is in the family already: the code must be refused, not spent.
                 assertEquals(FamilyResult.ALREADY_IN_FAMILY, phoneB.family.join(code))
-                val second = phoneA.family.createFamily("Second baby", LocalDate.of(2026, 1, 1))
+                val second = phoneA.family.createFamily("Second baby", LocalDate.of(2026, 1, 1), sex = null)
                 assertEquals(FamilyResult.ALREADY_IN_FAMILY, second.result)
             } finally {
                 phoneA.client.postgrest.rpc("revoke_invitation", buildJsonObject { put("code", code) })

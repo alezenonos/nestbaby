@@ -53,7 +53,7 @@ import java.io.IOException
 import java.time.ZoneId
 
 // Some file apps give an exported CSV no type of its own, so every file is offered and the reader decides.
-private val ANY_FILE = arrayOf("*/*")
+internal val ANY_FILE = arrayOf("*/*")
 
 /** Bringing in history over [flow], and its saved photos over [saved], into the log of the baby called [baby]. */
 @Composable
@@ -103,7 +103,7 @@ internal fun ImportHost(
     ImportScreen(state, imports, baby, actions)
 }
 
-private suspend fun ContentResolver.read(
+internal suspend fun ContentResolver.read(
     uri: Uri,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): ImportFile =

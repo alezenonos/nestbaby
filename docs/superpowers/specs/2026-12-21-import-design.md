@@ -44,6 +44,16 @@ The family has about 5,000 records in another app. Until they are here, nobody c
 
 Guests do not see the row (guest accounts design).
 
+### Right after signing up (added 2026-12-25)
+
+A parent without a family can start from the file: "Bring my baby from another app" reads it on the phone
+and opens "Is this your baby?" with the name, birth date and sex it holds, all of which can be changed.
+What the file does not say, or a birth date in the future, is left for the parent. Saving creates the family
+as usual; once the phone has it, the same file's summary (step 2 above) opens, and after it the invite for the
+other parent. Nothing is saved from the file before the parent agrees to the summary. The file is kept only in
+memory: if the app closes in between, the parent chooses it again from the Family tab. A file is dropped as
+soon as the parent goes back, creates the profile by hand, joins with a code or signs out.
+
 ## Row mapping
 
 | In the file | Becomes |

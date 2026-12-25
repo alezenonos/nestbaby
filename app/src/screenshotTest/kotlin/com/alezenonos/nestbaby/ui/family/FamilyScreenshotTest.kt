@@ -6,8 +6,11 @@ import com.alezenonos.nestbaby.family.DeletionState
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.NameChangeState
+import com.alezenonos.nestbaby.family.FoundBaby
 import com.alezenonos.nestbaby.family.Relationship
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.importing.NOT_AN_EXPORT
+import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.ui.FamilyScreen
 import com.alezenonos.nestbaby.ui.FamilyTab
 import com.alezenonos.nestbaby.ui.Invites
@@ -52,26 +55,40 @@ private fun view(
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun ChoiceScreenshot() = NestBabyTheme { ChoiceScreen({}, {}, {}, {}) }
+fun ChoiceScreenshot() = NestBabyTheme { ChoiceScreen(quiet, ChoiceActions()) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun BabyProfileScreenshot() = NestBabyTheme { BabyProfileScreen(quiet, today, {}) { _, _ -> } }
+fun ChoiceFileRefusedScreenshot() = NestBabyTheme { ChoiceScreen(FormStatus(NOT_AN_EXPORT), ChoiceActions()) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BabyProfileFoundScreenshot() =
+    NestBabyTheme {
+        val mia = FoundBaby("Mia", LocalDate.of(2026, 10, 16), Sex.GIRL)
+        BabyProfileScreen(quiet, today, ProfileActions(), found = mia)
+    }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BabyProfileScreenshot() = NestBabyTheme { BabyProfileScreen(quiet, today, ProfileActions()) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun BabyProfileNoDateScreenshot() =
     NestBabyTheme {
-        BabyProfileScreen(FormStatus("Pick the birth date. It can't be in the future."), today, {}) { _, _ -> }
+        BabyProfileScreen(FormStatus("Pick the birth date. It can't be in the future."), today, ProfileActions())
     }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun BabyProfilePickDateScreenshot() =
-    NestBabyTheme { BabyProfileScreen(quiet, today, {}, startPicking = true) { _, _ -> } }
+    NestBabyTheme { BabyProfileScreen(quiet, today, ProfileActions(), startPicking = true) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
