@@ -119,6 +119,12 @@ jobs:
     name: Two-phone sync (real backend)
     # Boots an emulator and uses the live services: main and hand-started runs only.
     if: github.event_name != 'pull_request'
+    # Every two-phone test shares the same test accounts, in this and the other workflow, so they
+    # take turns. queue: max keeps every waiting test (up to 100) instead of dropping all but one.
+    concurrency:
+      group: two-phone-sync
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
