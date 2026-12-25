@@ -51,7 +51,7 @@ now, so which kind of refusal the limit gives decides whether anything can be lo
 | The 50,000th imported entry is taken, the 50,001st refused | same; the count was set to one short rather than inserting them all | as in the design | as expected | INTEGRATED | PASS |
 | The count holds when phones send at once | 8 connections inserting until refused, by hand on a local database | exactly 500 for today | 500 for today | INTEGRATED | PASS |
 | An entry over the limit stays queued and is taken later; an import goes on where it stopped | `ReportingUploaderTest`; both tests fail when the waiting is taken out | nothing dropped, no refusal reported | as expected | ISOLATED | PASS |
-| A guest naming an import stays within the 500; a removed member's entries take none of the family's room | `entry_limit.test.sql`; the first fails on the version before review | as in the design | as expected | INTEGRATED | PASS |
+| A guest naming an import stays within the 500; a removed member's entries take none of the family's room | `entry_limit.test.sql`; each fails on the version before review | as in the design | as expected | INTEGRATED | PASS |
 | It asks again after 15 minutes, on a new day, and on waking from a longer sleep | `DailyLimitTest`, with a clock the test moves | as in the design | as expected | ISOLATED | PASS |
 | The notice is on screen when it appears above a feed being timed | `HeldChangesTest`, on an emulator | shown | see the pull request | INTEGRATED | NOT_ASSESSED |
 | The notice's words, and "Waiting to sync" | `DailyLimitTest`, `SyncLabelTest`, screenshot `TodayWaitingScreenshot` | as in the design | as expected | ISOLATED | PASS |

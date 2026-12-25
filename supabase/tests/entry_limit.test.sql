@@ -137,6 +137,7 @@ reset role;
 -- As if the import had gone on to one short of its limit.
 select t.changes('update public.entry_count set entries = entries + 49499 where kind = ''imported''', 1, 'the 500 were counted');
 set role authenticated;
+select t.sign_in(:'alice');
 select t.changes(t.bring_in(501, 501, :'alice'), 1, 'the 50,000th entry of today is accepted');
 select t.fails_with(t.bring_in(400, 502, :'alice'), 'PT429', 'the 50,001st is refused, for now');
 reset role;
