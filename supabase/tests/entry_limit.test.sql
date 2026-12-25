@@ -131,14 +131,14 @@ select t.sign_in(:'alice');
 insert into public.import_batch (id, family_id, created_by) values (t.id('import', 1), t.id('family', 1), :'alice');
 select t.changes(t.bring_in(1, 500, :'alice'), 500, 'an import brings in 500 entries at once, though today is full');
 select t.changes(t.bring_in(1, 500, :'alice'), 0, 'sending them again needs no room');
+select t.sign_in(:'dave');
+select t.fails_with(t.bring_in(503, 503, :'dave'), 'PT429', 'a guest cannot get past the 500 by naming an import');
 reset role;
 -- As if the import had gone on to one short of its limit.
 select t.changes('update public.entry_count set entries = entries + 49499 where kind = ''imported''', 1, 'the 500 were counted');
 set role authenticated;
 select t.changes(t.bring_in(501, 501, :'alice'), 1, 'the 50,000th entry of today is accepted');
 select t.fails_with(t.bring_in(400, 502, :'alice'), 'PT429', 'the 50,001st is refused, for now');
-select t.sign_in(:'dave');
-select t.fails_with(t.bring_in(503, 503, :'dave'), 'PT429', 'a guest cannot get past the 500 by naming an import');
 reset role;
 
 -- Someone who left ------------------------------------------------------------------------------
