@@ -58,7 +58,10 @@ what they logged stays. An owner alone in a family with nothing logged can delet
 join the family the other parent made for the same baby. A parent can
 correct the baby's name and birth date by tapping the baby on the Family tab, and keep the baby's health
 profile there: allergies with what to do, and conditions with a care note (which cream, when). Guests get the
-allergies unless a parent turns that off, and a condition only while it is current and a parent shares it. Anyone in the family can change
+allergies unless a parent turns that off, and a condition only while it is current and a parent shares it: both are on a guest's Today, which says "Ask the
+parents" rather than that there are no allergies. While a condition has a cream, Today shows its care note with a
+"Cream applied" button and an Undo, for parents too. The solids and medicine forms name the allergies at the top.
+Anyone in the family can change
 their own name by tapping it there, and delete their account from the bottom of it: the log
 stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
 Leaving waits until the phone has uploaded what it logged, and the server still accepts what a

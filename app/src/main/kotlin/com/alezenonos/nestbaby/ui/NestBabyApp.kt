@@ -54,6 +54,7 @@ import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
+import com.alezenonos.nestbaby.logbook.HealthItem
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
@@ -66,7 +67,6 @@ import com.alezenonos.nestbaby.logbook.ageText
 import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.feedBegan
-import com.alezenonos.nestbaby.logbook.medicineNames
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
@@ -90,7 +90,8 @@ private const val TICK_MILLIS = 1_000L
 /**
  * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family,
  * what the header says about sync and the memories, newest first. [curves] saves which growth curves the
- * baby has. [photos] are the memories' photos; null hides photos.
+ * baby has. [photos] are the memories' photos; null hides photos. [health] is the baby's health profile, as
+ * far as this phone gets it, and [syncedAt] when the phone last finished a sync.
  */
 internal data class Shown(
     val now: LocalDateTime,
@@ -100,6 +101,8 @@ internal data class Shown(
     val memories: List<Memory> = emptyList(),
     val curves: CurveChoice? = null,
     val photos: ShownPhotos? = null,
+    val health: List<HealthItem> = emptyList(),
+    val syncedAt: LocalDateTime? = null,
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
@@ -163,6 +166,8 @@ class BabyTools(
     val curves: CurveChoice,
     val correction: BabyCorrection,
     val health: HealthProfile,
+    /** When this phone last finished a sync, so a guest sees how old what is shared may be. */
+    val syncedAt: StateFlow<LocalDateTime?>,
 )
 
 /**
@@ -207,8 +212,8 @@ fun NestBabyApp(
         }
     }
 
-    val sync = logging?.sync?.collectAsState()?.value
-    val shown = Shown(now, book, family, sync, memories, logging?.parents?.baby?.curves, shownPhotos(logging?.photos))
+    val photos = shownPhotos(logging?.photos)
+    val shown = Shown(now, book, family, memories = memories, photos = photos).following(logging)
     val open = form
     val entry = opened?.let(book::find)
     val memory = opened?.let(memories::withId)
@@ -237,7 +242,7 @@ fun NestBabyApp(
                 val feedActions = FeedCardActions(onTimer, { timer.stop(it, now) }, { openId(it.id, true) })
                 val actions =
                     MainActions({ tab = it }, { form = it }, { openId(it, false) }, { over = it }, feedActions)
-                MainScreen(tab, shown, over, actions)
+                MainScreen(tab, shown, over, actions, active)
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
@@ -330,12 +335,13 @@ private fun EditForm(
     when (entry) {
         is Entry.Bottle -> BottleScreen(entry, now, book, onBack, onSave)
         is Entry.Breastfeed -> BreastfeedScreen(entry, now, onBack, onSave)
-        is Entry.Solids -> SolidsScreen(entry, now, book, onBack, onSave)
+        is Entry.Solids -> SolidsScreen(entry, shown, onBack, onSave)
         is Entry.Nappy -> NappyScreen(entry, now, onBack, onSave)
-        is Entry.Medicine -> MedicineScreen(entry, now, book.medicineNames(), onBack, onSave)
+        is Entry.Medicine -> MedicineScreen(entry, shown, onBack, onSave)
         is Entry.Temperature -> TemperatureScreen(entry, now, onBack, onSave)
         is Entry.Vaccine -> VaccineScreen(entry, shown, onBack, onSave)
         is Entry.Growth -> GrowthFormScreen(entry, now, shown.born, onBack, onSave)
+        is Entry.Cream -> CreamScreen(entry, shown, onBack, onSave)
     }
 }
 
@@ -368,8 +374,8 @@ private fun FormHost(
             LogChoice.BOTTLE -> BottleScreen(null, now, book, onClose) { onDone(listOf(it)) }
             LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
-            LogChoice.SOLIDS -> SolidsScreen(null, now, book, onClose) { onDone(listOf(it)) }
-            LogChoice.MEDICINE -> MedicineScreen(null, now, book.medicineNames(), onClose) { onDone(listOf(it)) }
+            LogChoice.SOLIDS -> SolidsScreen(null, shown, onClose) { onDone(listOf(it)) }
+            LogChoice.MEDICINE -> MedicineScreen(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.VACCINE -> VaccineScreen(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.GROWTH -> GrowthFormScreen(null, now, shown.born, onClose) { onDone(listOf(it)) }
@@ -428,6 +434,7 @@ private fun MainScreen(
     shown: Shown,
     over: Over?,
     actions: MainActions,
+    store: EntryStore,
 ) {
     if (over == Over.GROWTH) {
         val onAdd = { actions.onForm(LogChoice.GROWTH) }
@@ -440,14 +447,19 @@ private fun MainScreen(
     val onForm = actions.onForm
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
     val onAdd = { actions.onOver(Over.LOG_SHEET) }
+    // Its own place, above the tab bar and gone with it, so Undo never lies over another button.
+    val undo = remember { SnackbarHostState() }
+    val onCream = creamLogger(store, undo, now)
     Scaffold(
         topBar = { Header(tab, now, shown.family?.view, shown.sync) },
         bottomBar = { BottomBar(tab, shown.guest, actions.onTab) },
+        snackbarHost = { SnackbarHost(undo) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton(onAdd) },
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (tab) {
-                Tab.TODAY -> TodayScreen(shown, actions.feedActions, onOpen) { actions.onOver(Over.GROWTH) }
+                Tab.TODAY ->
+                    TodayScreen(shown, actions.feedActions, onOpen, onCream) { actions.onOver(Over.GROWTH) }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES ->
                     MemoriesScreen(shown.memories, shown.photos, { onForm(LogChoice.MEMORY) }) { actions.onOpen(it.id) }

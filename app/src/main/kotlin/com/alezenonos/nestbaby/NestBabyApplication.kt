@@ -267,6 +267,7 @@ class NestBabyApplication : Application() {
                                 )
                             },
                             HealthProfile(health, contexts, scope),
+                            it.lastSyncedAt.stateIn(scope, SharingStarted.Eagerly, null),
                         ),
                         photos,
                         photos?.let { store -> SavedPhotosFlow(memories, store, contexts, scope) },

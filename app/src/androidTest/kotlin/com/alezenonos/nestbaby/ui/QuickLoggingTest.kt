@@ -34,7 +34,7 @@ class QuickLoggingTest {
 
     @Test
     fun solidsSaveWithOnlyAFood() {
-        show { SolidsScreen(null, now, Logbook(emptyList()), {}) { solids = it } }
+        show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
         composeRule.onNodeWithText("Search or type a food").performTextInput("Banana")
         tap("Save")
         assertEquals("Banana", solids?.food)
@@ -44,7 +44,7 @@ class QuickLoggingTest {
 
     @Test
     fun aRoughSizeCanBeTakenBackAndGramsWaitUnderMoreDetail() {
-        show { SolidsScreen(null, now, Logbook(emptyList()), {}) { solids = it } }
+        show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
         composeRule.onNodeWithText("Search or type a food").performTextInput("Banana")
         tap("A little")
         composeRule.onNodeWithText("Not weighed").assertDoesNotExist()

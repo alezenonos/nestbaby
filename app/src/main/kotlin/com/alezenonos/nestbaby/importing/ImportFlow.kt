@@ -301,4 +301,5 @@ private val KINDS =
         "temperature" to "Temperatures",
         "vaccine" to "Vaccines",
         "growth" to "Growth",
+        "cream" to "Creams",
     )
