@@ -115,8 +115,8 @@ Underneath the screens:
   folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
-  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, and a
-  meal takes several foods.
+  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, the
+  amount can be typed as well as stepped, and a meal takes several foods.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in
@@ -231,7 +231,8 @@ A release goes through the release gate. Before tagging, commit the version's QA
 needed, the owner's sign-off for gaps) in `docs/releases/`; the formats are in its README. Then
 push a tag such as `v0.1.0`. The Release workflow (`.github/workflows/release.yml`) runs every
 suite on that commit, nothing skipped, and its last job decides: the run page shows the evidence
-report and the job fails if the release is blocked. To check a branch without tagging it, start
+report and the job fails if the release is blocked. One of the suites updates the previous version to this one on an emulator
+(`scripts/update-test.sh`) and checks that entries, photos and changes not sent yet are all still there. To check a branch without tagging it, start
 the workflow by hand (Actions > Release > Run workflow) with the version it would be.
 
 When the gate allows the release, the workflow builds the app bundle, signs it with the upload

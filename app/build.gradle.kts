@@ -28,7 +28,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The end-to-end sync tests talk to the real backend and need test accounts, so the
         // ordinary integration run leaves them out; CI runs them in their own job.
-        testInstrumentationRunnerArguments["notPackage"] = "com.alezenonos.nestbaby.sync.e2e"
+        testInstrumentationRunnerArguments["notPackage"] = "com.alezenonos.nestbaby.sync.e2e,com.alezenonos.nestbaby.update"
 
         // Where the backend and the sync service are. Not secrets (every installed app carries
         // them), but kept out of the repository: set them as Gradle properties (for example in
