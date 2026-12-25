@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui.importing
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.alezenonos.nestbaby.importing.A_PHOTO
 import com.alezenonos.nestbaby.importing.ImportBatch
 import com.alezenonos.nestbaby.importing.ImportState
 import com.alezenonos.nestbaby.photos.SavedMatch
@@ -24,16 +25,29 @@ private val found =
 private fun Screen(step: SavedPhotosStep) =
     NestBabyTheme { SavedPhotosScreen(SavedPhotosState(step), SavedPhotosActions()) }
 
-/** The import screen once the memories name photos that are not here. */
+@Composable
+private fun Offer(
+    missing: List<String>,
+    state: ImportState = ImportState(),
+) = NestBabyTheme {
+    val import = ImportBatch("i1", "f", "u", "2026-12-20T10:00:00Z", records = 566)
+    val actions = ImportActions(photos = PhotosOffer(missing))
+    ImportScreen(state, listOf(import), "Mia", actions, ZoneId.of("Asia/Nicosia"))
+}
+
+/** The import screen once the memories name photos that are not here: many of them. */
 @PreviewTest
-@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1100)
 @Composable
 fun SavedPhotosOfferScreenshot() =
-    NestBabyTheme {
-        val import = ImportBatch("i1", "f", "u", "2026-12-20T10:00:00Z", records = 566)
-        val actions = ImportActions(photos = PhotosOffer(waiting = 13))
-        ImportScreen(ImportState(), listOf(import), "Mia", actions, ZoneId.of("Asia/Nicosia"))
-    }
+    Offer(listOf("First smile", "First bath", "First walk", "At the beach", "First word") + List(8) { "Day ${it + 1}" })
+
+/** Two are missing, and the parent has just picked a photo as the file. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000)
+@Composable
+fun PhotoPickedAsFileScreenshot() =
+    Offer(listOf("First smile", "First bath"), ImportState(message = A_PHOTO))
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
