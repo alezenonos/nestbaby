@@ -26,7 +26,7 @@ Memories were a list of cards, one under another, and a page with a photo and tw
 |----------|---------|--------|-----|------------|
 | Look | album; big photos; baby book | album | Shows many moments at once and fills the screen | Human |
 | Festive touches | with the album; later; not at all | with the album | One change to the same screens | Human |
-| When it merges | before the first store version; after | after | The first version ships without it | Human |
+| When it merges | before the first store version; after | before | The owner wants every change in before sharing the app | Human |
 | What is chosen first on the form | the suggested touch; none | none | It is an opt-in | Agent |
 | Which touches, and their dates | see the design | birthday, Christmas, Easter, summer | A small set that fits most families; each can be turned off | Agent |
 | Which Easter | Orthodox; Western; both until chosen | both until chosen | The app cannot know which a family keeps | Agent |
@@ -55,7 +55,7 @@ Memories were a list of cards, one under another, and a page with a photo and tw
 | Mutation strength | `./gradlew :app:pitestDebug` | at least 90% | 90% | ISOLATED | PASS |
 | The album opens at a memory just added | - | the new memory is in view | not run on a device | - | NOT_ASSESSED |
 | The live database has the new columns | read back after applying | three columns, their checks, no memory changed | as expected | DEPLOYED | PASS |
-| A touch, and taking it off, reach the other phone | two-phone test on GitHub (`C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`) | the same on both | runs on GitHub only; see the pull request | - | NOT_ASSESSED |
+| A touch, and taking it off, reach the other phone | two-phone test on GitHub (`C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`) | the same on both | pass at `7575550`, GitHub run 51806075029 | DEPLOYED | PASS |
 
 The screenshot run found that opening a memory would have crashed: a `return` out of Compose's `key` compiled to a
 broken method. It is now an ordinary function with an ordinary return.
@@ -63,9 +63,8 @@ broken method. It is now an ordinary function with an ordinary return.
 ## Outstanding / next steps
 
 - The migration is live since 2026-12-25, with the owner's yes, recorded there as version 20261225150335.
-- Merge only after the first store version is on the owner's phone.
+- Merge first of the waiting feature changes, once the fixes-only test build has started.
 - Try it with real photos on a phone.
-- `ageText` gets the same wording for ages over a year in a change of its own; the album should then use that function.
 
 ## References
 

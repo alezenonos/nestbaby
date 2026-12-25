@@ -3,13 +3,14 @@ package com.alezenonos.nestbaby.logbook
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private const val MINUTES_PER_HOUR = 60
 private const val SECONDS_PER_MINUTE = 60
-internal const val DAYS_PER_WEEK = 7
+private const val DAYS_PER_WEEK = 7
 private val DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -71,17 +72,33 @@ fun beforeBirth(
     born: LocalDate,
 ): String? = "This is before the birth date, ${dateText(born)}.".takeIf { at.toLocalDate() < born }
 
-/** The baby's age: days in the first week, whole weeks after. */
+/** The baby's age: days in the first week, whole weeks up to the first birthday, then as [yearsText]. */
 fun ageText(
     born: LocalDate,
     today: LocalDate,
-): String {
-    val days = ChronoUnit.DAYS.between(born, today)
-    val weeks = days / DAYS_PER_WEEK
+): String = (yearsText(born, today) ?: daysOrWeeks(ChronoUnit.DAYS.between(born, today))) + " old"
+
+/**
+ * The baby's age on [day] in years and the months since the last birthday, or the weeks or days while there is no
+ * whole month; null before the first birthday.
+ */
+fun yearsText(
+    born: LocalDate,
+    day: LocalDate,
+): String? {
+    val age = Period.between(born, day)
+    if (age.years < 1) return null
+    val years = plural(age.years.toLong(), "year")
     return when {
-        weeks == 0L -> plural(days, "day") + " old"
-        else -> plural(weeks, "week") + " old"
+        age.months > 0 -> "$years and ${plural(age.months.toLong(), "month")}"
+        age.days > 0 -> "$years and ${daysOrWeeks(age.days.toLong())}"
+        else -> years
     }
+}
+
+private fun daysOrWeeks(days: Long): String {
+    val weeks = days / DAYS_PER_WEEK
+    return if (weeks == 0L) plural(days, "day") else plural(weeks, "week")
 }
 
 internal fun plural(

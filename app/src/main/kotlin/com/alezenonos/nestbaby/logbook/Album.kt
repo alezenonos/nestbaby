@@ -6,7 +6,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private const val MONTHS_PER_YEAR = 12
 private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
 private val MONTH_AND_YEAR = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 private val LONG_DATE = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
@@ -72,31 +71,15 @@ fun ageAt(
         else -> ageOn(born, date) + " old"
     }
 
-/**
- * An age as "5 days", "3 weeks" or "11 months", and from the first birthday on as years with what has passed since
- * the last one: "1 year", "1 year and 3 days", "1 year and 1 week", "2 years and 2 months".
- */
+/** An age as "5 days", "3 weeks" or "11 months", and from the first birthday on as [yearsText]. */
 private fun ageOn(
     born: LocalDate,
     date: LocalDate,
 ): String {
-    val age = Period.between(born, date)
-    val months = age.toTotalMonths()
-    return when {
-        months == 0L -> ageText(born, date).removeSuffix(" old")
-        months < MONTHS_PER_YEAR -> plural(months, "month")
-        else -> listOfNotNull(plural(age.years.toLong(), "year"), sinceBirthday(age)).joinToString(" and ")
-    }
+    val months = Period.between(born, date).toTotalMonths()
+    return yearsText(born, date)
+        ?: if (months == 0L) ageText(born, date).removeSuffix(" old") else plural(months, "month")
 }
-
-/** What of [age] has passed since the last birthday, in its largest whole unit; null on the day itself. */
-private fun sinceBirthday(age: Period): String? =
-    when {
-        age.months > 0 -> plural(age.months.toLong(), "month")
-        age.days >= DAYS_PER_WEEK -> plural(age.days.toLong() / DAYS_PER_WEEK, "week")
-        age.days > 0 -> plural(age.days.toLong(), "day")
-        else -> null
-    }
 
 /** The memory that comes before [memory] in the baby's life: the next one in this list, which is newest first. */
 fun List<Memory>.before(memory: Memory): Memory? {
