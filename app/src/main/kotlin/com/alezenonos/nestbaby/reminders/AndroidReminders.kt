@@ -16,8 +16,7 @@ import androidx.core.content.ContextCompat
 import com.alezenonos.nestbaby.MainActivity
 import com.alezenonos.nestbaby.NestBabyApplication
 import com.alezenonos.nestbaby.R
-import java.time.LocalDateTime
-import java.time.ZoneId
+import java.time.Instant
 
 /** Which form a tapped reminder opens: the feed choices or the nappy form. */
 enum class ReminderTap {
@@ -51,8 +50,8 @@ class AndroidAlarms(
 ) : Alarms {
     private val manager get() = context.getSystemService(AlarmManager::class.java)
 
-    override fun set(at: LocalDateTime) {
-        val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    override fun set(at: Instant) {
+        val millis = at.toEpochMilli()
         if (alarmTimingOf(context) == AlarmTiming.EXACT) {
             manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, intent())
         } else {

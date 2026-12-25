@@ -78,8 +78,8 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 /**
  * Holds what must outlive a screen rotation: the backend connection, the account and family screens'
@@ -125,7 +125,7 @@ class NestBabyApplication : Application() {
 
     /** This phone's reminder alarm, kept in step with its entries, its settings and its last sync. */
     val reminders: ReminderScheduler by lazy {
-        ReminderScheduler(reminderPrefs, AndroidAlarms(this), LocalDateTime::now)
+        ReminderScheduler(reminderPrefs, AndroidAlarms(this), Instant::now)
     }
 
     /** What this phone's + sheet leaves out, kept apart from the family's data. */
