@@ -25,7 +25,16 @@ class FeedTimer(
     // The store may show a change a moment after it is made, so a second tap must not act on the book alone:
     // the side this timer opened last, until the book has it, and the sides it stopped.
     private var opened: Entry.Breastfeed? = null
+    private var openedShown = false
     private val stopped = mutableSetOf<String>()
+
+    /**
+     * Takes note of each [book] the store shows. Once one has the side this timer opened, a later book
+     * without it means someone deleted it.
+     */
+    fun seen(book: Logbook) {
+        if (opened?.let { book.find(it.id) } != null) openedShown = true
+    }
 
     /** Starts a feed on [side] at [now], or, when one is open already, returns that one and starts nothing. */
     fun start(
@@ -46,12 +55,13 @@ class FeedTimer(
     ): Entry.Breastfeed? {
         val open = book.openFeeds().filterNot { it.id in stopped || (ownOnly && it.by != by) }
         return open.firstOrNull { it.id == wanted }
-            ?: opened?.takeIf { it.id !in stopped && book.find(it.id) == null }
+            ?: opened?.takeIf { !openedShown && it.id !in stopped && book.find(it.id) == null }
             ?: open.firstOrNull()
     }
 
     private fun open(side: Entry.Breastfeed): Entry.Breastfeed {
         opened = side
+        openedShown = false
         store.add(side)
         return side
     }
