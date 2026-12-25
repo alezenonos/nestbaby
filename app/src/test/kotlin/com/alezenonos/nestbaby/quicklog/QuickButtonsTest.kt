@@ -61,6 +61,15 @@ class QuickButtonsTest {
     }
 
     @Test
+    fun `a cream has no button, however often it is logged`() {
+        val cream = Entry.Cream(sunday, "Sam", "Barrier cream")
+        assertNull(cream.kind)
+        val book = book(cream, cream.copy(id = "2"), cream.copy(id = "3"), cream.copy(id = "4"), solids(sunday))
+        val top = book.mostLogged(friday, LogKind.entries)
+        assertEquals(listOf(LogKind.SOLIDS, LogKind.BREASTFEED, LogKind.BOTTLE), top)
+    }
+
+    @Test
     fun `the three kinds logged most come first, most logged first`() {
         val book =
             book(

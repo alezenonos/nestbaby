@@ -35,7 +35,7 @@ class QuickLoggingTest {
 
     @Test
     fun solidsSaveWithOnlyAFood() {
-        show { SolidsScreen(null, now, Logbook(emptyList()), {}) { solids = it } }
+        show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
         composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
         tap("Save")
         assertEquals("Banana", solids?.food)
@@ -46,7 +46,7 @@ class QuickLoggingTest {
     @Test
     fun aMealTakesSeveralFoodsAndATappedOneCanBeTakenBack() {
         val book = Logbook(listOf(Entry.Solids(now.minusDays(1), "Sam", "Egg, Yogurt, Rizalevro")))
-        show { SolidsScreen(null, now, book, {}) { solids = it } }
+        show { SolidsScreen(null, Shown(now, book), {}) { solids = it } }
         tap("Egg")
         tap("Yogurt")
         tap("Rizalevro")
@@ -59,7 +59,7 @@ class QuickLoggingTest {
     @Test
     fun aTypedFoodStaysWhenAnotherIsTapped() {
         val book = Logbook(listOf(Entry.Solids(now.minusDays(1), "Sam", "Egg")))
-        show { SolidsScreen(null, now, book, {}) { solids = it } }
+        show { SolidsScreen(null, Shown(now, book), {}) { solids = it } }
         composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
         tap("Egg")
         tap("Save")
@@ -83,7 +83,7 @@ class QuickLoggingTest {
 
     @Test
     fun aRoughSizeCanBeTakenBackAndGramsWaitUnderMoreDetail() {
-        show { SolidsScreen(null, now, Logbook(emptyList()), {}) { solids = it } }
+        show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
         composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
         tap("A little")
         composeRule.onNodeWithText("Not weighed").assertDoesNotExist()

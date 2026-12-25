@@ -187,6 +187,13 @@ class FamilyCopyTest {
         assertEquals(emptyList<String>(), copy.photoIds)
     }
 
+    @Test
+    fun `a cream in the copy says which`() {
+        val cream = entry("cream", """{"name":"Barrier cream"}""")
+        val line = table(copy(entries = listOf(cream)).getValue("entries.csv")).single()
+        assertEquals("Barrier cream", line["Detail"])
+    }
+
     // Design (health profile): a copy includes all of it, the past and what guests do not see too.
     @Test
     fun `an allergy and a condition say what they are, what to do and who sees them`() {

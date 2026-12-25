@@ -59,6 +59,7 @@ internal val Entry.icon: Int
             is Entry.Temperature -> R.drawable.ic_thermometer
             is Entry.Vaccine -> R.drawable.ic_vaccine
             is Entry.Growth -> R.drawable.ic_growth
+            is Entry.Cream -> R.drawable.ic_cream
         }
 
 /** A rounded card, white unless it has another [color], with the designs' thin border. */

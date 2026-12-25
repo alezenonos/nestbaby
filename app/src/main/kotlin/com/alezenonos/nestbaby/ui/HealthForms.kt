@@ -22,24 +22,25 @@ import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.beforeBirth
 import com.alezenonos.nestbaby.logbook.doseQuestion
 import com.alezenonos.nestbaby.logbook.editedAmount
+import com.alezenonos.nestbaby.logbook.medicineNames
 import com.alezenonos.nestbaby.logbook.stepTemperature
 import com.alezenonos.nestbaby.logbook.temperatureText
 import com.alezenonos.nestbaby.logbook.vaccineNames
 import java.time.LocalDateTime
 
 /**
- * Logs a dose of medicine: name (names used before offered first), amount and unit, and the time
- * given. The amount is saved exactly as typed; an unusual one is asked about first, unless it is the one
- * already logged. With [initial] it edits that dose.
+ * Logs a dose of medicine under the baby's allergies: name (names in the [shown] log offered first), amount
+ * and unit, and the time given. The amount is saved exactly as typed; an unusual one is asked about first,
+ * unless it is the one already logged. With [initial] it edits that dose.
  */
 @Composable
 internal fun MedicineScreen(
     initial: Entry.Medicine?,
-    now: LocalDateTime,
-    usedNames: List<String>,
+    shown: Shown,
     onBack: () -> Unit,
     onSave: (Entry.Medicine) -> Unit,
 ) {
+    val now = shown.now
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
     var typed by rememberSaveable { mutableStateOf(initial?.amount.orEmpty()) }
     var unit by rememberSaveable { mutableStateOf(initial?.unit ?: DoseUnit.ML) }
@@ -61,8 +62,9 @@ internal fun MedicineScreen(
             SaveButton(enabled = canSave) { if (question == null) save() else asking = true }
         },
     ) {
+        AllergyLine(shown.health)
         SectionLabel("Medicine")
-        NameField("Name", name, usedNames) { name = it }
+        NameField("Name", name, shown.book.medicineNames()) { name = it }
         SectionLabel("Dose")
         OutlinedTextField(
             value = typed,
