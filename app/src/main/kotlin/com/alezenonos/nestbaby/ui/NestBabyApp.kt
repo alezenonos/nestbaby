@@ -17,25 +17,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,6 +71,7 @@ import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
+import com.alezenonos.nestbaby.quicklog.SheetKinds
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
@@ -131,22 +128,34 @@ class Start(
 
 /**
  * Where the app keeps entries: the [store], what Today says about sync ([sync]), and messages about
- * changes the server refused ([refusals]),
- * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
+ * changes the server refused ([refusals]), shown briefly at the bottom of the screen. [phone] is what this
+ * phone alone keeps.
  * [memories] keeps the memories; without it the app shows the sample memories. [parents] is
  * what only a parent does.
  */
 class Logging(
     val store: EntryStore,
     val refusals: Flow<String> = emptyFlow(),
-    val reminders: ReminderScheduler? = null,
+    val phone: PhoneSettings? = null,
     val sync: StateFlow<SyncNews?>? = null,
     val memories: MemoryStore? = null,
     val parents: ParentTools? = null,
 ) {
+    /** This phone's reminders, which follow the entries themselves. */
+    val reminders get() = phone?.reminders
+
     /** The memories' photos; null hides photos. */
     val photos get() = parents?.photos
 }
+
+/**
+ * What is set on this phone for its parent alone: the [reminders], and the [kinds] its + sheet leaves out.
+ * Without [kinds] nothing can be left out.
+ */
+class PhoneSettings(
+    val reminders: ReminderScheduler? = null,
+    val kinds: SheetKinds? = null,
+)
 
 /**
  * What a guest cannot do: bring in history, save a copy of the log, change what is known about the [baby], and
@@ -205,7 +214,6 @@ fun NestBabyApp(
     val sampleMemoryStore = rememberSaveable(saver = memorySaver) { InMemoryMemoryStore(sampleMemories) }
     val memoryStore = logging?.memories ?: sampleMemoryStore
     val memories by memoryStore.memories.collectAsState()
-    val refusals = logging?.refusals ?: emptyFlow()
     val book by active.book.collectAsState()
     var tab by rememberSaveable { mutableStateOf(start.tab) }
     var form by rememberSaveable { mutableStateOf<LogChoice?>(null) }
@@ -215,12 +223,10 @@ fun NestBabyApp(
     var editOnOpen by rememberSaveable { mutableStateOf(false) }
     val timer = remember(active, family?.view?.isGuest) { FeedTimer(active, ownOnly = family?.view?.isGuest == true) }
     // A tapped reminder opens its form over whatever was open; a feed being timed carries on.
-    LaunchedEffect(start.taps) {
-        start.taps.collect { tap ->
-            opened = null
-            form = LogChoice.NAPPY.takeIf { tap == ReminderTap.NAPPY }
-            over = Over.LOG_SHEET.takeIf { tap == ReminderTap.FEED }
-        }
+    OnEachTap(start.taps) { tap ->
+        opened = null
+        form = LogChoice.NAPPY.takeIf { tap == ReminderTap.NAPPY }
+        over = Over.LOG_SHEET.takeIf { tap == ReminderTap.FEED }
     }
 
     val photos = shownPhotos(logging?.photos)
@@ -230,8 +236,13 @@ fun NestBabyApp(
     val memory = opened?.let(memories::withId)
     // Kept here, so the album is where it was when a memory is closed.
     val album = rememberAlbumPlace()
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(refusals) { refusals.collect { snackbar.showSnackbar(it) } }
+    val snackbar = messagesOf(logging?.refusals ?: emptyFlow())
+    val openId = { id: String, edit: Boolean ->
+        opened = id
+        editOnOpen = edit
+    }
+    val quick =
+        QuickLog(active, timer, snackbar, rememberCoroutineScope(), logging?.phone?.kinds) { openId(it, true) }
     Box(Modifier.fillMaxSize()) {
         when {
             open != null -> {
@@ -244,21 +255,20 @@ fun NestBabyApp(
             entry != null -> EntryHost(entry, shown, active, editOnOpen) { opened = null }
             memory != null -> MemoryHost(memory, shown, memoryStore) { opened = it }
             else -> {
-                val openId = { id: String, edit: Boolean ->
-                    opened = id
-                    editOnOpen = edit
-                }
                 val onTimer = { feed: Entry.Breastfeed ->
                     timed = feed.id
                     form = LogChoice.TIMER
                 }
                 val feedActions = FeedCardActions(onTimer, { timer.stop(it, now) }, { openId(it.id, true) })
                 val actions =
-                    MainActions({ tab = it }, { form = it }, { openId(it, false) }, { over = it }, feedActions, active)
+                    MainActions({ tab = it }, { form = it }, { openId(it, false) }, { over = it }, feedActions, quick)
                 MainScreen(tab, shown, over, actions, album)
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        // Over the tabs the message sits above the + button and the tab bar instead (MainScreen).
+        if (listOfNotNull(open, entry, memory).isNotEmpty()) {
+            MessagesOverForms(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        }
     }
 }
 
@@ -430,18 +440,17 @@ private fun TimerHost(
 
 /**
  * What the main screen's taps do: change tab, open a form, open an entry or a memory by its id, or show
- * something over the tabs (null: hide it). A cream tapped on Today goes straight into the [store].
+ * something over the tabs (null: hide it). [quick] saves in one tap.
  */
-private class MainActions(
+internal class MainActions(
     val onTab: (Tab) -> Unit,
     val onForm: (LogChoice) -> Unit,
     val onOpen: (String) -> Unit,
     val onOver: (Over?) -> Unit,
     val feedActions: FeedCardActions,
-    val store: EntryStore,
+    val quick: QuickLog,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreen(
     selected: Tab,
@@ -452,7 +461,10 @@ private fun MainScreen(
 ) {
     if (over == Over.GROWTH) {
         val onAdd = { actions.onForm(LogChoice.GROWTH) }
-        GrowthHost(shown, GrowthActions({ actions.onOver(null) }, onAdd, actions.onOpen))
+        Box(Modifier.fillMaxSize()) {
+            GrowthHost(shown, GrowthActions({ actions.onOver(null) }, onAdd, actions.onOpen))
+            Messages(actions.quick.messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        }
         return
     }
     // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.
@@ -461,13 +473,11 @@ private fun MainScreen(
     val onForm = actions.onForm
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
     val onAdd = { actions.onOver(Over.LOG_SHEET) }
-    // Its own place, above the tab bar and gone with it, so Undo never lies over another button.
-    val undo = remember { SnackbarHostState() }
-    val onCream = creamLogger(actions.store, undo, now)
+    val onCream = { name: String -> actions.quick.save(Entry.Cream(now, YOU, name), "$name saved") }
     Scaffold(
         topBar = { Header(tab, shown) { onForm(LogChoice.MEMORY) } },
         bottomBar = { BottomBar(tab, shown.guest, actions.onTab) },
-        snackbarHost = { SnackbarHost(undo) },
+        snackbarHost = { Messages(actions.quick.messages) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton(onAdd) },
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
@@ -481,19 +491,7 @@ private fun MainScreen(
             }
         }
     }
-    if (over == Over.LOG_SHEET) {
-        // Fully open: at half height the last row of choices (Vaccine) sat below the screen edge.
-        ModalBottomSheet(
-            onDismissRequest = { actions.onOver(null) },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.background,
-        ) {
-            LogSheetContent(memories = !shown.guest) { choice ->
-                actions.onOver(null)
-                onForm(choice)
-            }
-        }
-    }
+    if (over == Over.LOG_SHEET) LogSheetHost(shown, actions)
 }
 
 @Composable

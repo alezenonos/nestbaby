@@ -1,6 +1,10 @@
 package com.alezenonos.nestbaby.family
 
 import com.alezenonos.nestbaby.account.AccountResult
+import com.alezenonos.nestbaby.account.GoogleAnswer
+import com.alezenonos.nestbaby.account.GoogleSignIn
+import com.alezenonos.nestbaby.account.PasswordProof
+import com.alezenonos.nestbaby.account.Proof
 import com.alezenonos.nestbaby.account.messageFor
 import com.alezenonos.nestbaby.sync.PendingUploads
 import kotlinx.coroutines.CoroutineScope
@@ -21,11 +25,15 @@ data class DeletionQuestion(
     val deletesLog: Boolean,
 )
 
-/** The [question] on screen, null when none is, the line under it, and whether the server is being asked. */
+/**
+ * The [question] on screen, null when none is, the line under it, whether the server is being asked, and
+ * whether the account is proved [byGoogle], as one without a password is.
+ */
 data class DeletionState(
     val question: DeletionQuestion? = null,
     val message: String? = null,
     val busy: Boolean = false,
+    val byGoogle: Boolean = false,
 )
 
 /** What the signed-in person of [view] is asked, or someone without a family when it is null. */
@@ -68,12 +76,14 @@ fun deletionQuestion(view: FamilyView?): DeletionQuestion {
  *
  * @param pending how many of this phone's changes still wait to upload.
  * @param scope where the server is asked; it outlives a screen rotation.
- * @param send deletes the account on the server with the password just typed.
+ * @param googleOnly whether the signed-in account has no password, only Google.
+ * @param send deletes the account on the server with the proof just given that it is theirs.
  */
 class AccountDeletion(
     private val pending: PendingUploads,
     private val scope: CoroutineScope,
-    private val send: suspend (password: String, deletesLog: Boolean) -> AccountResult,
+    private val googleOnly: () -> Boolean,
+    private val send: suspend (proof: Proof, deletesLog: Boolean) -> AccountResult,
 ) {
     private val states = MutableStateFlow(DeletionState())
     val state: StateFlow<DeletionState> = states
@@ -83,7 +93,7 @@ class AccountDeletion(
 
     /** Asks the person of [view], null without a family. */
     fun ask(view: FamilyView?) {
-        states.value = DeletionState(deletionQuestion(view))
+        states.value = DeletionState(deletionQuestion(view), byGoogle = googleOnly())
     }
 
     /** Closes the question; not while the server is asked, when the account may already be gone. */
@@ -97,22 +107,34 @@ class AccountDeletion(
         when {
             question == null || states.value.busy -> Unit
             password.isEmpty() -> states.update { it.copy(message = NEED_PASSWORD) }
-            else -> start(question, password)
+            else -> start(question, PasswordProof(password))
+        }
+    }
+
+    /** Deletes the account once its Google account was chosen again, or says why the sheet could not ask. */
+    fun deleteWithGoogle(answer: GoogleAnswer) {
+        val question = states.value.question
+        when {
+            question == null || states.value.busy -> Unit
+            answer is GoogleSignIn -> start(question, answer)
+            else -> states.update { it.copy(message = messageFor(answer)) }
         }
     }
 
     private fun start(
         question: DeletionQuestion,
-        password: String,
+        proof: Proof,
     ) {
         val mine = turn.incrementAndGet()
-        states.value = DeletionState(question, busy = true)
+        states.update { it.copy(message = null, busy = true) }
         scope.launch {
             // What this phone still holds matters only to a log that stays.
             val waiting = if (question.deletesLog) 0 else pending.pendingCount()
             val message =
-                if (waiting > 0) waitToDeleteAccount(waiting) else said(send(password, question.deletesLog))
-            if (turn.get() == mine) states.value = DeletionState(question.takeIf { message != null }, message)
+                if (waiting > 0) waitToDeleteAccount(waiting) else said(send(proof, question.deletesLog))
+            if (turn.get() == mine) {
+                states.update { if (message == null) DeletionState() else it.copy(message = message, busy = false) }
+            }
         }
     }
 

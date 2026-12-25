@@ -6,15 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,9 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.logbook.CREAM_LIMIT
 import com.alezenonos.nestbaby.logbook.Entry
-import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.HealthItem
-import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.allergies
 import com.alezenonos.nestbaby.logbook.allergyLine
 import com.alezenonos.nestbaby.logbook.creamNames
@@ -35,7 +29,6 @@ import com.alezenonos.nestbaby.logbook.justApplied
 import com.alezenonos.nestbaby.logbook.momentText
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Muted
-import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 /**
@@ -131,26 +124,4 @@ internal fun Shown.following(logging: Logging?): Shown {
     val items by baby.health.items.collectAsState()
     val synced by baby.syncedAt.collectAsState()
     return shown.copy(curves = baby.curves, health = items, syncedAt = synced)
-}
-
-/**
- * Logs a cream, by its name, as put on [now], and offers Undo in the [snackbar] for a few seconds, in place of
- * the offer for the one before.
- */
-@Composable
-internal fun creamLogger(
-    store: EntryStore,
-    snackbar: SnackbarHostState,
-    now: LocalDateTime,
-): (String) -> Unit {
-    val scope = rememberCoroutineScope()
-    return { name ->
-        val cream = Entry.Cream(now, YOU, name)
-        store.add(cream)
-        snackbar.currentSnackbarData?.dismiss()
-        scope.launch {
-            val answer = snackbar.showSnackbar("$name saved", actionLabel = "Undo", duration = SnackbarDuration.Long)
-            if (answer == SnackbarResult.ActionPerformed) store.delete(cream.id)
-        }
-    }
 }

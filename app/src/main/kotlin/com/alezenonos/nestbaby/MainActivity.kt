@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             NestBabyTheme {
                 if (backend != null && flows != null) {
-                    AppRoot(backend, flows, tapFlow, app.reports)
+                    AppRoot(backend, flows, tapFlow, app.reports, app.google)
                 } else {
                     NestBabyApp()
                 }

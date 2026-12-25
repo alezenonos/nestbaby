@@ -40,12 +40,15 @@ The full scope, including what nestbaby will not do, is in
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
 medicine, temperature, vaccines and growth. Once something was measured, a Growth card on Today opens a
-line of each measure by age. Tapping an entry opens it to see who logged it and who last
+line of each measure by age. The + sheet opens on the three kinds the family logged most, each saying what
+was last logged: one tap saves a bottle in a usual amount or a nappy, with Undo, or starts the timer on a
+side. "Choose" switches off what a parent does not track, on their phone only. Tapping an entry opens it to see who logged it and who last
 changed it, and to edit or delete it. Every form takes the day as well as the time, so an entry can be added
 for an earlier day; an unusually large or small medicine dose is asked about before it is saved, and a
 measurement or vaccine from before the birth is refused. Without backend settings it runs over sample data held in
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
-instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
+instead: create an account, confirm the email, sign in or reset a password, or continue with Google where
+the build has a Google client ID. A signed-in parent then
 creates the baby's profile, fills it in from another app's export file (whose records then come in too), or
 joins with an invite code, and the Family tab shows the real parents
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
@@ -112,7 +115,8 @@ Underneath the screens:
   folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
-  offered first next time, on both phones; a new bottle starts on the last formula logged.
+  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, and a
+  meal takes several foods.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in
@@ -169,6 +173,8 @@ service's address. Put them in `~/.gradle/gradle.properties` (never in the repo)
 environment variables `NESTBABY_SUPABASE_URL`, `NESTBABY_SUPABASE_PUBLISHABLE_KEY` and
 `NESTBABY_POWERSYNC_URL`. Without them the app builds and opens straight on the draft over sample data.
 `nestbaby.reportsKey` (or `NESTBABY_REPORTS_KEY`) is optional and adds crash reports and usage summaries.
+`nestbaby.googleWebClientId` (or `NESTBABY_GOOGLE_WEB_CLIENT_ID`) is optional and adds "Continue with Google";
+[the runbook](docs/runbooks/turn-on-google-sign-in.md) has the set-up.
 
 The app needs Android 8.0 (API 26) or later.
 

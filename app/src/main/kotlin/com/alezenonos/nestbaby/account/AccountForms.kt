@@ -1,6 +1,6 @@
 package com.alezenonos.nestbaby.account
 
-private const val MAX_NAME = 50
+internal const val MAX_NAME = 50
 private const val MIN_PASSWORD = 8
 private const val CODE_DIGITS = 6
 private val emailShape = Regex("""[^@\s]+@[^@\s.]+(\.[^@\s.]+)+""")

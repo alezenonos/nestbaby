@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Portion
 import com.alezenonos.nestbaby.logbook.Texture
@@ -35,7 +36,7 @@ class QuickLoggingTest {
     @Test
     fun solidsSaveWithOnlyAFood() {
         show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
-        composeRule.onNodeWithText("Search or type a food").performTextInput("Banana")
+        composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
         tap("Save")
         assertEquals("Banana", solids?.food)
         assertNull(solids?.size)
@@ -43,9 +44,47 @@ class QuickLoggingTest {
     }
 
     @Test
+    fun aMealTakesSeveralFoodsAndATappedOneCanBeTakenBack() {
+        val book = Logbook(listOf(Entry.Solids(now.minusDays(1), "Sam", "Egg, Yogurt, Rizalevro")))
+        show { SolidsScreen(null, Shown(now, book), {}) { solids = it } }
+        tap("Egg")
+        tap("Yogurt")
+        tap("Rizalevro")
+        tap("Egg")
+        composeRule.onNodeWithText("Search or type another food").performTextInput("Pea mash")
+        tap("Save")
+        assertEquals("Yogurt, Rizalevro, Pea mash", solids?.food)
+    }
+
+    @Test
+    fun aTypedFoodStaysWhenAnotherIsTapped() {
+        val book = Logbook(listOf(Entry.Solids(now.minusDays(1), "Sam", "Egg")))
+        show { SolidsScreen(null, Shown(now, book), {}) { solids = it } }
+        composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
+        tap("Egg")
+        tap("Save")
+        assertEquals("Egg, Banana", solids?.food)
+    }
+
+    @Test
+    fun aBottleStartsAtTheLastAmountWithTheLastMilkFolded() {
+        val last = Entry.Bottle(now.minusHours(4), "Sam", 200, Milk.FORMULA, brand = "Kendamil", variation = "Goat")
+        var bottle: Entry.Bottle? = null
+        show { BottleScreen(null, now, Logbook(listOf(last)), {}) { bottle = it } }
+        composeRule.onNodeWithText("Kendamil Goat").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Expressed milk").assertDoesNotExist()
+        tap("Save")
+        assertEquals(listOf(200, "Kendamil", "Goat"), listOf(bottle?.millilitres, bottle?.brand, bottle?.variation))
+        tap("Change")
+        tap("Expressed milk")
+        tap("Save")
+        assertEquals(listOf(200, Milk.EXPRESSED, ""), listOf(bottle?.millilitres, bottle?.milk, bottle?.brand))
+    }
+
+    @Test
     fun aRoughSizeCanBeTakenBackAndGramsWaitUnderMoreDetail() {
         show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
-        composeRule.onNodeWithText("Search or type a food").performTextInput("Banana")
+        composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
         tap("A little")
         composeRule.onNodeWithText("Not weighed").assertDoesNotExist()
         tap("More detail")

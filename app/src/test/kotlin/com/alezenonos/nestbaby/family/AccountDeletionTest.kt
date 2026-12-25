@@ -1,6 +1,11 @@
 package com.alezenonos.nestbaby.family
 
 import com.alezenonos.nestbaby.account.AccountResult
+import com.alezenonos.nestbaby.account.GoogleClosed
+import com.alezenonos.nestbaby.account.GoogleSignIn
+import com.alezenonos.nestbaby.account.GoogleUnavailable
+import com.alezenonos.nestbaby.account.PasswordProof
+import com.alezenonos.nestbaby.account.Proof
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,13 +35,14 @@ class AccountDeletionTest {
         members = members.toList(),
     )
 
-    private val asked = mutableListOf<Pair<String, Boolean>>()
+    private val asked = mutableListOf<Pair<Proof, Boolean>>()
     private var next = AccountResult.DONE
     private var hold: CompletableDeferred<Unit>? = null
     private var waiting = 0
+    private var googleOnly = false
     private val deletion =
-        AccountDeletion({ waiting }, CoroutineScope(UnconfinedTestDispatcher())) { password, deletesLog ->
-            asked += password to deletesLog
+        AccountDeletion({ waiting }, CoroutineScope(UnconfinedTestDispatcher()), { googleOnly }) { proof, deletesLog ->
+            asked += proof to deletesLog
             hold?.await()
             next
         }
@@ -123,14 +129,14 @@ class AccountDeletionTest {
     fun `deleting sends the password and that the log stays`() {
         deletion.ask(view("alex", alex, sam))
         deletion.delete("secret pass")
-        assertEquals(listOf("secret pass" to false), asked)
+        assertEquals(listOf(PasswordProof("secret pass") to false), asked)
     }
 
     @Test
     fun `deleting sends that the log goes when the parent was told so`() {
         deletion.ask(view("alex", alex))
         deletion.delete("secret pass")
-        assertEquals(listOf("secret pass" to true), asked)
+        assertEquals(listOf(PasswordProof("secret pass") to true), asked)
     }
 
     @Test
@@ -232,5 +238,56 @@ class AccountDeletionTest {
         assertEquals(DeletionState(), state)
         hold?.complete(Unit)
         assertEquals(DeletionState(), state)
+    }
+
+    @Test
+    fun `an account without a password is asked to sign in with Google again`() {
+        googleOnly = true
+        deletion.ask(view("alex", alex, sam))
+        assertEquals(DeletionState(deletionQuestion(view("alex", alex, sam)), byGoogle = true), state)
+        deletion.deleteWithGoogle(GoogleSignIn("token", "nonce"))
+        assertEquals(listOf(GoogleSignIn("token", "nonce") to false), asked)
+        assertEquals(DeletionState(), state)
+    }
+
+    @Test
+    fun `closing Google's sheet deletes nothing and leaves the question open`() {
+        googleOnly = true
+        deletion.ask(null)
+        deletion.deleteWithGoogle(GoogleUnavailable)
+        assertEquals("Google sign-in isn't available on this phone.", state.message)
+        deletion.deleteWithGoogle(GoogleClosed)
+        assertEquals(DeletionState(deletionQuestion(null), byGoogle = true), state)
+        assertEquals(emptyList<Any>(), asked)
+    }
+
+    @Test
+    fun `a different Google account deletes nothing, and the question still asks for Google`() {
+        googleOnly = true
+        next = AccountResult.OTHER_ACCOUNT
+        deletion.ask(null)
+        deletion.deleteWithGoogle(GoogleSignIn("token", "nonce"))
+        val message = "That is a different Google account. Choose the one you use for NestBaby."
+        assertEquals(DeletionState(deletionQuestion(null), message, byGoogle = true), state)
+    }
+
+    @Test
+    fun `an answer from Google's sheet after the question closed deletes nothing`() {
+        deletion.deleteWithGoogle(GoogleSignIn("token", "nonce"))
+        deletion.deleteWithGoogle(GoogleUnavailable)
+        assertEquals(emptyList<Any>(), asked)
+        assertEquals(DeletionState(), state)
+    }
+
+    @Test
+    fun `while the server is asked, another answer from Google's sheet waits`() {
+        googleOnly = true
+        hold = CompletableDeferred()
+        deletion.ask(null)
+        deletion.deleteWithGoogle(GoogleSignIn("token", "nonce"))
+        deletion.deleteWithGoogle(GoogleSignIn("token", "nonce"))
+        deletion.deleteWithGoogle(GoogleUnavailable)
+        assertEquals(1, asked.size)
+        assertEquals(DeletionState(deletionQuestion(null), busy = true, byGoogle = true), state)
     }
 }
