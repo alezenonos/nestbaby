@@ -44,7 +44,8 @@ internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
             PhotoArt(
                 saved = { photo, size, modifier -> SavedPhoto(store, photo, size, modifier) },
                 whole = { photo, modifier -> WholePhoto(store, photo, shapes, modifier) },
-                picked = { address, modifier -> PickedPhoto(store, address, modifier) },
+                picked = { address, modifier -> PickedPhoto(store, address, whole = false, modifier) },
+                pickedWhole = { address, modifier -> PickedPhoto(store, address, whole = true, modifier) },
             )
         }
     return ShownPhotos(saved, art, { photo, size -> store.picture(photo.id, size) }) { memoryId, draft ->
@@ -119,14 +120,21 @@ private fun SavedPhoto(
     Picture(image, if (size == PhotoSize.FULL) ContentScale.Fit else ContentScale.Crop, modifier)
 }
 
+/** A picture just picked: [whole] across the width in its own shape, or cut to fit. */
 @Composable
 private fun PickedPhoto(
     store: PhotoStore,
     address: String,
+    whole: Boolean,
     modifier: Modifier,
 ) = key(address) {
     val image by produceState<ImageBitmap?>(null) { value = store.preview(address)?.drawable() }
-    Picture(image, ContentScale.Crop, modifier)
+    if (whole) {
+        image?.let { WholePicture(it, modifier) }
+            ?: PhotoPlaceholder(modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE))
+    } else {
+        Picture(image, ContentScale.Crop, modifier)
+    }
 }
 
 /**
