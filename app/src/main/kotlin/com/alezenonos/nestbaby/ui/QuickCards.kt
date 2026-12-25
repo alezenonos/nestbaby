@@ -82,7 +82,7 @@ internal fun QuickCard(
                 if (buttons.isNotEmpty()) {
                     val opens = "Open the ${kind.label.lowercase()} form"
                     TextButton(onClick = onForm, modifier = Modifier.semantics { contentDescription = opens }) {
-                        Text("Other", fontSize = 15.sp, maxLines = 1, softWrap = false)
+                        Text("Other", maxLines = 1, autoSize = fitOnOneLine(15.sp))
                     }
                 }
             }

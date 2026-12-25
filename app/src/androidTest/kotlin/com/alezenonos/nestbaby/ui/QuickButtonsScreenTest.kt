@@ -105,7 +105,7 @@ class QuickButtonsScreenTest {
             .assertIsOff()
         assertEquals(setOf(LogKind.SOLIDS), kinds.hidden.value)
         composeRule.onNodeWithContentDescription("Back").performScrollTo().performClick()
-        composeRule.onNodeWithText("Everything else").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("EVERYTHING ELSE").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Solids").assertDoesNotExist()
     }
 
@@ -113,7 +113,7 @@ class QuickButtonsScreenTest {
     fun theLastKindLeftOnCannotBeSwitchedOff() {
         (LogKind.entries - LogKind.NAPPY).forEach { kinds.turn(it, on = false) }
         openSheet()
-        composeRule.onNodeWithText("Everything else").assertDoesNotExist()
+        composeRule.onNodeWithText("EVERYTHING ELSE").assertDoesNotExist()
         composeRule.onNodeWithText("Choose").performClick()
         composeRule.onNodeWithText("Nappy").performScrollTo().assertIsNotEnabled()
     }
