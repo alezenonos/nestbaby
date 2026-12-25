@@ -40,6 +40,15 @@ fun saveLabel(
         else -> "Bring in ${String.format(Locale.ROOT, "%,d", fresh)} and bring back ${recordsText(comingBack)}"
     }
 
+/** That [count] records of undone imports show again, [notInFile] of which the chosen file does not have. */
+fun comingBackText(
+    count: Int,
+    notInFile: Int,
+): String {
+    val back = "${recordsText(count)} from an import you undid will show again"
+    return if (notInFile == 0) "$back." else "$back: all of it, not only the records in this file."
+}
+
 /** What an import did, once saved. */
 fun doneText(done: ImportStep.Done): String =
     listOfNotNull(
