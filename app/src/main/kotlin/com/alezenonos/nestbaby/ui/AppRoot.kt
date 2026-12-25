@@ -358,6 +358,19 @@ private fun signOutWithWarning(
     val scope = rememberCoroutineScope()
     val guard = remember(backend, leaving) { SignOutGuard(leaving.changes, leaving.photos, backend) }
     var waiting by remember { mutableStateOf<SignOutResult.WouldLose?>(null) }
+    var leavingNow by remember { mutableStateOf(false) }
+    val signOut = { discardPending: Boolean ->
+        scope.launch {
+            leavingNow = true
+            try {
+                waiting = guard.signOut(discardPending) as? SignOutResult.WouldLose
+            } finally {
+                leavingNow = false
+            }
+        }
+    }
+    // Over everything, so nothing is logged after the count and lost with the phone's copy.
+    if (leavingNow) SigningOut()
     waiting?.let { lost ->
         AlertDialog(
             onDismissRequest = { waiting = null },
@@ -366,16 +379,11 @@ private fun signOutWithWarning(
             confirmButton = {
                 TextButton(onClick = {
                     waiting = null
-                    scope.launch { guard.signOut(discardPending = true) }
+                    signOut(true)
                 }) { Text("Sign out anyway") }
             },
             dismissButton = { TextButton(onClick = { waiting = null }) { Text("Cancel") } },
         )
     }
-    return {
-        scope.launch {
-            val result = guard.signOut(discardPending = false)
-            if (result is SignOutResult.WouldLose) waiting = result
-        }
-    }
+    return { signOut(false) }
 }

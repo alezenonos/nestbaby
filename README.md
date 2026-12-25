@@ -84,7 +84,7 @@ the phone's own photo picker: the first shows whole in the album, on the memory'
 full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
 and signing out warns first. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
-change while it is open and tries again. A guest logs and sees the log, but the server gives them
+change while it is open and tries again; signing out counts it among the changes that would be lost. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
 500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
 without signal can arrive together. One over the limit stays on the phone, is sent when there is room again, and Today
