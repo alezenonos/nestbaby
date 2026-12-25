@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Created | 2026-12-23 |
-| Last edited | 2026-12-24 |
+| Last edited | 2026-12-25 |
 
 The app can send crash reports and a weekly usage summary, each only after a parent's yes
 ([design](../superpowers/specs/2026-12-23-private-reports-design.md)). A build without a reports key has
@@ -48,7 +48,9 @@ All are encrypted in transit, and users can ask for deletion.
 
 ## 4. Add the key and check
 
-1. Add the key as the GitHub Actions secret `NESTBABY_REPORTS_KEY`. The next release build has reports.
+1. Add the key as the GitHub Actions secret `NESTBABY_REPORT_KEY`. The next release build has reports. The key
+   is optional, so a build without it still passes: check that the job's log shows `NESTBABY_REPORTS_KEY`, the
+   name the build reads it by, as `***` and not blank.
 2. For a check first, build on your own machine with `nestbaby.reportsKey` in
    `~/.gradle/gradle.properties`, sign in as a parent and switch on **Usage summary** in the Family tab.
 3. Set the phone's date a week on and open the app twice. **Last summary sent** appears on the screen, and
