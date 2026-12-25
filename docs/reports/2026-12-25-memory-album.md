@@ -54,16 +54,17 @@ Memories were a list of cards, one under another, and a page with a photo and tw
 | Code style, lint, coverage, screenshots | `./gradlew ciQuick` | green | green | STATIC, ISOLATED | PASS |
 | Mutation strength | `./gradlew :app:pitestDebug` | at least 90% | 90% | ISOLATED | PASS |
 | The album opens at a memory just added | - | the new memory is in view | not run on a device | - | NOT_ASSESSED |
-| A touch reaches the other phone | - | the same touch on both | needs the live columns | - | NOT_ASSESSED |
+| The live database has the new columns | read back after applying | three columns, their checks, no memory changed | as expected | DEPLOYED | PASS |
+| A touch, and taking it off, reach the other phone | two-phone test on GitHub (`C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`) | the same on both | runs on GitHub only; see the pull request | - | NOT_ASSESSED |
 
 The screenshot run found that opening a memory would have crashed: a `return` out of Compose's `key` compiled to a
 broken method. It is now an ordinary function with an ordinary return.
 
 ## Outstanding / next steps
 
-- **The migration must be live before a build with this change reaches a phone** (the owner's yes is needed).
+- The migration is live since 2026-12-25, with the owner's yes, recorded there as version 20261225150335.
 - Merge only after the first store version is on the owner's phone.
-- Try it with real photos on a phone, and add the touch to the two-phone test once the columns are live.
+- Try it with real photos on a phone.
 - `ageText` gets the same wording for ages over a year in a change of its own; the album should then use that function.
 
 ## References
