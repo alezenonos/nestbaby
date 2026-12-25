@@ -38,9 +38,13 @@ import com.alezenonos.nestbaby.ui.theme.Ink
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 
-/** Draws the pictures: a [saved] photo at a size, and one just [picked] by its address. Tests draw plain colours. */
+/**
+ * Draws the pictures: a [saved] photo at a size, one [whole] across the width in its own shape, and one just
+ * [picked] by its address. Tests draw plain colours.
+ */
 internal class PhotoArt(
     val saved: @Composable (Photo, PhotoSize, Modifier) -> Unit,
+    val whole: @Composable (Photo, Modifier) -> Unit,
     val picked: @Composable (String, Modifier) -> Unit,
 )
 
@@ -79,7 +83,7 @@ internal fun PhotoFields(
         draft.picked.forEach { address ->
             tiles += { tile -> Removable(tile, { onChange(draft.unpick(address)) }) { art.picked(address, it) } }
         }
-        MainPhotoFirst(tiles)
+        MainPhotoFirst(tiles, Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE))
         if (draft.room(saved) > 0) {
             val another = if (tiles.isEmpty()) "+ Add photo" else "+ Add another photo"
             OutlinedButton(onClick = onAdd) { Text(another, fontSize = 16.sp) }
@@ -89,12 +93,15 @@ internal fun PhotoFields(
     }
 }
 
-/** The first of [photos] across the page, and the others small in a row under it. */
+/** The first of [photos] across the page, as [modifier] shapes it, and the others small in a row under it. */
 @Composable
-private fun MainPhotoFirst(photos: List<@Composable (Modifier) -> Unit>) {
+private fun MainPhotoFirst(
+    photos: List<@Composable (Modifier) -> Unit>,
+    modifier: Modifier,
+) {
     if (photos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        photos.first()(Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE))
+        photos.first()(modifier)
         // More than the limit only from before it was three.
         photos.drop(1).chunked(PHOTO_LIMIT - 1).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -124,7 +131,7 @@ private fun Removable(
     }
 }
 
-/** A memory's photos on its own page, the first one large; a tap on one calls [onOpen] with its place. */
+/** A memory's photos on its own page, the first one large and whole; a tap on one calls [onOpen] with its place. */
 @Composable
 internal fun PhotoColumn(
     photos: List<Photo>,
@@ -138,9 +145,10 @@ internal fun PhotoColumn(
                 { modifier ->
                     val shape = modifier.clip(RoundedCornerShape(16.dp))
                     val open = shape.clickable(onClickLabel = "Open full screen") { onOpen(place) }
-                    art.saved(photo, PhotoSize.SMALL, open)
+                    if (place == 0) art.whole(photo, open) else art.saved(photo, PhotoSize.SMALL, open)
                 }
             },
+            modifier = Modifier.fillMaxWidth(),
         )
         WaitingLine(photos)
         GoneLine(photos)
@@ -215,7 +223,7 @@ internal fun PhotoPlaceholder(modifier: Modifier) {
     }
 }
 
-/** Width over height of a photo in a list. */
+/** Width over height of a photo that is cut to fit a row, and of one whose own shape is not known yet. */
 internal const val PHOTO_SHAPE = 4f / 3f
 
 private val Shade = Color(0x99000000)

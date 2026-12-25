@@ -68,7 +68,7 @@ hour its card asks "Still feeding?". A parent writes a memory (a title, a date n
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
 changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
 backend settings keeps its sample memories, without photos. A memory has one main photo and up to two more, picked with
-the phone's own photo picker: the first shows on the memory's card and large on its page, and a tap opens one
+the phone's own photo picker: the first shows whole on the memory's card and on its page, and a tap opens one
 full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
 and signing out warns first. A guest logs and sees the log, but the server gives them
@@ -84,7 +84,7 @@ Underneath the screens:
   are new, already here or left out and why, and confirms. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
-  file in again, shows them again. Records say "Another app" instead of a name. Sleep
+  file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
   is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
   the photos in, and each goes to the memory that names it. Photos already here are skipped.
 - Photos (`photos/`): the phone draws a picked picture again in two sizes, which drops the place it was
