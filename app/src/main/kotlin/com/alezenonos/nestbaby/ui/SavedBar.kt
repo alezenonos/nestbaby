@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.ui.theme.FeedTint
 import kotlinx.coroutines.flow.Flow
 
@@ -44,11 +45,15 @@ private fun SnackbarHostState.dismissSaved() {
     currentSnackbarData?.takeIf { it.visuals is Saved }?.dismiss()
 }
 
-/** Keeps the app's short messages, among them each of [refusals]. */
+/** Keeps the app's short messages, among them each of [refusals], and says what [saves] could not save. */
 @Composable
-internal fun messagesOf(refusals: Flow<String>): SnackbarHostState {
+internal fun messagesOf(
+    refusals: Flow<String>,
+    saves: PhoneSaves?,
+): SnackbarHostState {
     val state = remember { SnackbarHostState() }
     LaunchedEffect(refusals) { refusals.collect { state.showSnackbar(it) } }
+    if (saves != null) NotSavedHost(saves, state)
     return state
 }
 
