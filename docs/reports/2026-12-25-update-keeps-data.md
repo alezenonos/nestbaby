@@ -6,7 +6,7 @@
 | Last edited | 2026-12-25 |
 | Author | Claude Opus 5.5 (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress |
+| Status | Complete (PR open, waiting for review) |
 | Related | branch `claude/project-thread-ht173e` |
 
 ## Task
@@ -43,10 +43,26 @@ update keeps what is only on the phone: photos (the server lets go of them), and
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | The test compiles and passes lint | `:app:compileDebugAndroidTestKotlin`, `:app:ktlintCheck`, `:app:detekt` | pass | pass | STATIC | PASS |
 | The summary carries the C4 outcome | `results.py` on a sample result file | C4 case and step outcome kept | as expected | ISOLATED | PASS |
-| The check runs end to end on GitHub | hand Release run on the branch | `update` job green | not run yet | DEPLOYED | NOT_ASSESSED |
+| The check runs end to end on GitHub | hand Release run 51828629668 on the branch (9fa0fd0) | `update` job green, both halves pass | "Update keeps data" success: seed `OK (1 test)`, check after `adb install -r` `OK (1 test)`; 76f0131 → 9fa0fd0 | DEPLOYED | PASS |
+| A stuck emulator cannot hold the two-phone turn | earlier tries | gives up within minutes | try 1 hung 45 min (no AVD found); after the fix try 2 failed in about 1 min, printing the emulator's output | DEPLOYED | PASS |
 | The check fails when data is lost | not tried (would need a build that loses data) | fails | not run | — | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
 - Run it on the branch; then the owner moves the key to Google Play and sends the App integrity screenshot.
 - A separate upload key later, once QA moves onto Play's internal testing track.
+
+## Tries on GitHub
+
+1. Run 51807430333: the emulator never found its device and the script waited; cancelled at 45 minutes,
+   which held the two-phone queue. Fixed: boot gives up after 5 minutes, each half 10 minutes, the step 30.
+2. Run 51813079648: failed fast and showed why (avdmanager and the emulator used different folders).
+   Fixed: `ANDROID_AVD_HOME` set for both.
+3. Runs 51819413078 and 51825248844: the first entry was dropped, because the test made the app's stores
+   after signing in and logged before they knew the family. Fixed in the test; the same short gap in the
+   app (screens before stores) is closed by the separate commit "a change made just before the family is
+   known waits for it" (report 2026-12-25-changes-wait-for-the-family.md).
+4. Run 51828629668: passed.
+
+The release gate in these runs is blocked by C6 (restore drill not yet reported), as expected.
+
