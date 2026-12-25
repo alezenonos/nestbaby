@@ -7,7 +7,7 @@
 | Author | Claude Opus 5.5 (Claude Code) |
 | Human partner | Alexandros |
 | Status | Complete (PR open, waiting for review) |
-| Related | branch claude/project-thread-ht173e-writes |
+| Related | branch claude/project-thread-ht173e (with the update test) |
 
 ## Task
 
