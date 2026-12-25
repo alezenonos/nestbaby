@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review) |
-| Related | Branch `claude/project-thread-3f02dr`; migration `20261225170000_health_profile.sql` |
+| Related | Branch `claude/project-thread-3f02dr`; migration `20261225180000_health_profile.sql` |
 
 ## Task
 

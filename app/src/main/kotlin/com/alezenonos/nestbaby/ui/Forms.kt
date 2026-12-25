@@ -22,7 +22,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,11 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
-import com.alezenonos.nestbaby.feeding.lastFormula
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.Entry
-import com.alezenonos.nestbaby.logbook.Logbook
-import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.Texture
@@ -48,8 +44,6 @@ import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.Duration
 import java.time.LocalDateTime
-
-private const val DEFAULT_BOTTLE_ML = 70
 
 /** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */
 @Composable
@@ -170,62 +164,6 @@ internal fun NameField(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-/**
- * Logs a bottle: milk, for formula its brand and variation, amount with a stepper and quick picks, when,
- * and an optional note. A new bottle starts on the last formula logged in [book]. With [initial] it edits
- * that bottle instead, keeping its id and author.
- */
-@Composable
-internal fun BottleScreen(
-    initial: Entry.Bottle?,
-    now: LocalDateTime,
-    book: Logbook,
-    onBack: () -> Unit,
-    onSave: (Entry.Bottle) -> Unit,
-) {
-    var milk by rememberSaveable { mutableStateOf(initial?.milk ?: Milk.FORMULA) }
-    val last = if (initial == null) book.lastFormula() else null
-    var brand by rememberSaveable { mutableStateOf(initial?.brand ?: last?.first.orEmpty()) }
-    var variation by rememberSaveable { mutableStateOf(initial?.variation ?: last?.second.orEmpty()) }
-    var amount by rememberSaveable { mutableIntStateOf(initial?.millilitres ?: DEFAULT_BOTTLE_ML) }
-    var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
-    var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
-    val save = {
-        val bottle = initial ?: Entry.Bottle(at, YOU, amount, milk)
-        val formula = milk == Milk.FORMULA
-        onSave(
-            bottle.copy(
-                at = at,
-                millilitres = amount,
-                milk = milk,
-                note = note,
-                brand = if (formula) brand.trim() else "",
-                variation = if (formula && brand.isNotBlank()) variation.trim() else "",
-            ),
-        )
-    }
-    val title = if (initial == null) "Bottle" else "Edit bottle"
-    val before = initial?.millilitres
-    FormScreen(title, onBack, bottom = { SaveButton(enabled = isBottleAmount(amount, before), onClick = save) }) {
-        SectionLabel("Milk")
-        Choices(Milk.entries.map { it to it.label }, milk) { milk = it }
-        if (milk == Milk.FORMULA) {
-            FormulaPicker(brand, variation, book) { pickedBrand, pickedVariation ->
-                brand = pickedBrand
-                variation = pickedVariation
-            }
-        }
-        BottleAmount(amount, before) { amount = it }
-        WhenRow(at, now, onChange = { at = it })
-        OutlinedTextField(
-            value = note,
-            onValueChange = { note = it },
-            label = { Text("Note (optional)") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
 }
 
 /**

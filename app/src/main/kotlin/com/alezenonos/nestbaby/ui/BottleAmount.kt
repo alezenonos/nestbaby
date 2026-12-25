@@ -8,20 +8,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.logbook.stepAmount
 
-private val quickAmounts = listOf(60, 90, 120)
-
-/** The amount in a bottle, with a stepper and quick picks. It held [before] when it is being edited. */
+/** The amount in a bottle, with a stepper and [quick] picks. It held [before] when it is being edited. */
 @Composable
 internal fun BottleAmount(
     millilitres: Int,
     before: Int?,
+    quick: List<Int>,
     onAmount: (Int) -> Unit,
 ) {
     SectionLabel("Amount")
     val unrecorded = millilitres == 0 && before == 0
     Stepper(if (unrecorded) "Not recorded" else "$millilitres ml") { up -> onAmount(stepAmount(millilitres, up)) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        quickAmounts.forEach { ml -> OutlinedButton(onClick = { onAmount(ml) }) { Text("$ml ml") } }
+        quick.forEach { ml -> OutlinedButton(onClick = { onAmount(ml) }) { Text("$ml ml") } }
     }
 }
 

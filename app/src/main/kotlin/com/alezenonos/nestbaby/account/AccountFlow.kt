@@ -13,8 +13,10 @@ private const val NEED_NAME = "Enter your name."
 private const val NEED_EMAIL = "Enter a valid email address."
 private const val NEED_PASSWORD = "Use at least 8 characters for the password."
 private const val NEED_AGREEMENT = "Tick the box to create an account."
+private const val NEED_TICK = "Tick the box to go on."
 private const val NEED_CODE = "Enter the 6-digit code."
 private const val WRONG_PAIR = "That email and password don't match an account."
+private const val OTHER_ACCOUNT = "That is a different Google account. Choose the one you use for NestBaby."
 private const val RESET_SENT = "If that address has an account, we have sent a code."
 private const val FAMILY_CHANGED =
     "Someone joined or left your family just now, so nothing was deleted. Close this and try again."
@@ -66,6 +68,7 @@ fun messageFor(result: AccountResult): String? =
         AccountResult.PASSWORD_NOT_SAVED -> "Your password was not changed. Ask for a new code and try again."
         AccountResult.TOO_MANY -> "Too many tries. Wait a few minutes and try again."
         AccountResult.FAMILY_CHANGED -> FAMILY_CHANGED
+        AccountResult.OTHER_ACCOUNT -> OTHER_ACCOUNT
         AccountResult.OFFLINE -> "You need a connection for this. Check it and try again."
         AccountResult.FAILED -> "Something went wrong. Please try again."
     }
@@ -150,6 +153,31 @@ class AccountFlow(
                 }
             } else {
                 say(messageFor(result))
+            }
+        }
+    }
+
+    /** Signs in with the account chosen in Google's sheet, or says why it could not be asked. */
+    fun withGoogle(answer: GoogleAnswer) {
+        if (answer is GoogleSignIn) {
+            ask({ signInWithGoogle(answer) }) { say(messageFor(it)) }
+        } else {
+            say(messageFor(answer))
+        }
+    }
+
+    /** Finishes a new Google [account]; [agreed] is whether its owner ticked the box about health information. */
+    fun finish(
+        account: UnfinishedAccount,
+        name: String,
+        agreed: Boolean,
+    ) {
+        val cleanName = cleanName(name)
+        when {
+            account.asksName && cleanName == null -> say(NEED_NAME)
+            !agreed -> say(NEED_TICK)
+            else -> {
+                ask({ finishAccount(cleanName.takeIf { account.asksName }, POLICY_VERSION) }) { say(messageFor(it)) }
             }
         }
     }

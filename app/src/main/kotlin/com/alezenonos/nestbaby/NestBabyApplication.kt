@@ -28,6 +28,7 @@ import com.alezenonos.nestbaby.photos.PhotoFiles
 import com.alezenonos.nestbaby.photos.PhotoParts
 import com.alezenonos.nestbaby.photos.PhotosOwner
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
+import com.alezenonos.nestbaby.quicklog.SheetKinds
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
 import com.alezenonos.nestbaby.reminders.ReminderPrefs
@@ -50,6 +51,7 @@ import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.BackendPhotos
+import com.alezenonos.nestbaby.sync.backend.GoogleSheet
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncFestiveTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncHealthTable
@@ -62,6 +64,7 @@ import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Leaving
 import com.alezenonos.nestbaby.ui.Logging
 import com.alezenonos.nestbaby.ui.ParentTools
+import com.alezenonos.nestbaby.ui.PhoneSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -90,13 +93,24 @@ class NestBabyApplication : Application() {
         BackendConfig
             .from(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, BuildConfig.POWERSYNC_URL)
             ?.let { config ->
-                Backend(this, config, onLeaving = photosOwner::letGo, onCleared = photosOwner::phoneCleared).also {
+                Backend(this, config, onLeaving = ::someoneLeft, onCleared = photosOwner::phoneCleared).also {
                     it.start(scope)
                     followForReminders(it)
                     followForRemoval(it)
                     followForReports(it)
                 }
             }
+    }
+
+    /** The phone's sheet for choosing a Google account; null in a build without a client ID. */
+    val google: GoogleSheet? by lazy {
+        BuildConfig.GOOGLE_WEB_CLIENT_ID.takeIf { it.isNotEmpty() }?.let { GoogleSheet(it, scope) }
+    }
+
+    /** The person signed out or deleted their account: nothing of theirs stays chosen on this phone. */
+    private fun someoneLeft() {
+        photosOwner.letGo()
+        google?.forget(this)
     }
 
     /** The phone's copies of the family's photos, encrypted, kept apart from the synced database. */
@@ -114,16 +128,24 @@ class NestBabyApplication : Application() {
         ReminderScheduler(reminderPrefs, AndroidAlarms(this), LocalDateTime::now)
     }
 
+    /** What this phone's + sheet leaves out, kept apart from the family's data. */
+    private val sheetKinds: SheetKinds by lazy {
+        SheetKinds(PreferenceKeyValues(getSharedPreferences("sheet", MODE_PRIVATE)))
+    }
+
     /**
      * Keeps the reminders told of each finished sync, for the offline line, and forgets this phone's
-     * reminders when the parent signs out. Not in [reminders] itself: an alarm that rings while the app
-     * is closed must not start the backend.
+     * reminders and + sheet choices when the parent signs out. Not in [reminders] itself: an alarm that rings
+     * while the app is closed must not start the backend.
      */
     private fun followForReminders(backend: Backend) {
         // On the main thread, like the alarm and the screens, so a sign-out cannot interleave with an update.
         scope.launch(Dispatchers.Main) { backend.lastSyncedAt.collect { reminders.synced(it) } }
         scope.launch(Dispatchers.Main) {
-            backend.authState.filter { it == AuthState.SignedOut }.collect { reminders.clear() }
+            backend.authState.filter { it == AuthState.SignedOut }.collect {
+                reminders.clear()
+                sheetKinds.clear()
+            }
         }
     }
 
@@ -250,7 +272,7 @@ class NestBabyApplication : Application() {
                         .deliveredOnce(scope),
                     photos?.problems ?: emptyFlow(),
                 ),
-                reminders,
+                PhoneSettings(reminders, sheetKinds),
                 it.syncNews.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =
@@ -291,7 +313,7 @@ class NestBabyApplication : Application() {
         val leaving =
             Leaving(
                 MemberChanges(service, pending, scope),
-                AccountDeletion(pending, scope, backend.accounts::deleteAccount),
+                AccountDeletion(pending, scope, { backend.googleOnly }, backend.accounts::deleteAccount),
                 backend,
                 PendingUploads { photos?.leavingCount() ?: 0 },
             )

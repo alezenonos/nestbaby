@@ -15,7 +15,8 @@ question or request, write to azenresearchlabs@gmail.com.
 
 | What | Details |
 | --- | --- |
-| Your account | Name, email address, a protected form of your password, and which version of this policy and the terms you agreed to |
+| Your account | Name, email address, a protected form of your password if you have one, and which version of this policy and the terms you agreed to and when |
+| Google sign-in, only if you use it | What Google sends us when you choose your account: your name, your email address, Google's number for your account and a link to your profile picture. The app does not use the picture; the link stays in our sign-in provider's record of your account |
 | Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
 | Your baby | Name and date of birth, and whether the baby is a girl or a boy if a parent chooses it for the growth curves |
 | The baby's health profile, only what parents add | Allergies and what to do about them, and conditions with a care note (which cream and when), whether guests see each, and the date a condition got better |
@@ -38,7 +39,7 @@ would be fine with it.
   you signed up for (GDPR Article 6(1)(b)).
 - **To keep health information.** The health profile and much of the log are health data about the baby, and breastfeeding
   entries can be health data about the person feeding. We keep it only with explicit consent
-  (Articles 6(1)(a) and 9(2)(a)), given by ticking the box when an account is created: by a parent
+  (Articles 6(1)(a) and 9(2)(a)), given by ticking the box when an account is created or first used with Google: by a parent
   for the baby, and by you for yourself.
 - **To keep the service secure and working.** This covers technical records and limits on wrong
   invite codes. It is our legitimate interest in protecting families' data (Article 6(1)(f)).
@@ -65,6 +66,7 @@ health data we cannot open an account. We make no automated decisions about you 
 | Provider | What it does | Where |
 | --- | --- | --- |
 | Supabase | Accounts, sign-in emails, the main database, encrypted photos on their way to the other parent, and the keys of photos | Database and photo store in Frankfurt, Germany. Its delivery network may keep an encrypted copy of a photo for a short time near where you open it. Some technical records and support access are outside the EU, including Singapore and the US |
+| Google | Confirms who you are if you choose **Continue with Google**. It learns that you use NestBaby and when you sign in, and nothing from the log | Google handles this under its own privacy policy, and it may be outside the EU |
 | PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
 | Cloudflare | Stores our encrypted backups, which do not include photos. It does not hold the key to read them | EU storage |
 | GitHub | Runs the weekly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |

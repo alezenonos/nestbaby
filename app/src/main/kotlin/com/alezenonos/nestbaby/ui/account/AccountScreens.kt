@@ -2,13 +2,17 @@ package com.alezenonos.nestbaby.ui.account
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,29 +35,42 @@ import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.theme.Muted
 
-/** The first screen for a signed-out parent. */
+/** The first screen for a signed-out parent. [onGoogle] is null in a build that cannot ask Google. */
 @Composable
 internal fun WelcomeScreen(
     onCreate: () -> Unit,
     onSignIn: () -> Unit,
+    status: FormStatus = FormStatus(),
+    onGoogle: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.weight(1f))
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.size(140.dp))
-        Text("NestBaby", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-        Text(
-            "Feeds, nappies and health for your baby, shared between both parents.",
-            fontSize = 16.sp,
-            color = Muted,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.weight(1f))
-        SaveButton("Create an account", onClick = onCreate)
-        SecondaryButton("I have an account", onClick = onSignIn)
+    // Scrolls on a short window, such as a phone on its side; otherwise it fills the height.
+    BoxWithConstraints {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.weight(1f))
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.size(140.dp))
+            Text("NestBaby", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                "Feeds, nappies and health for your baby, shared between both parents.",
+                fontSize = 16.sp,
+                color = Muted,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.weight(1f))
+            Message(status.message)
+            if (onGoogle != null) GoogleButton(enabled = !status.busy, onClick = onGoogle)
+            val create = if (onGoogle == null) "Create an account" else "Create an account with email"
+            SaveButton(create, enabled = !status.busy, onClick = onCreate)
+            SecondaryButton("I have an account", enabled = !status.busy, onClick = onSignIn)
+        }
     }
 }
 

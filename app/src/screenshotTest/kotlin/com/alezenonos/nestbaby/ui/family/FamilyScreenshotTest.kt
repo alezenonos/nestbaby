@@ -234,7 +234,17 @@ fun FamilyTabCancelFailedScreenshot() =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun DeleteAccountScreenshot() =
-    NestBabyTheme { DeleteAccountDialog(deletionQuestion(view("alex")), DeletionState(), {}, {}) }
+    NestBabyTheme { DeleteAccountDialog(deletionQuestion(view("alex")), DeletionState(), {}, {}, {}) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun DeleteAccountByGoogleScreenshot() =
+    NestBabyTheme {
+        val message = "That is a different Google account. Choose the one you use for NestBaby."
+        val state = DeletionState(message = message, byGoogle = true)
+        DeleteAccountDialog(deletionQuestion(view("alex")), state, {}, {}, {})
+    }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -242,7 +252,7 @@ fun DeleteAccountScreenshot() =
 fun DeleteAccountAndLogScreenshot() =
     NestBabyTheme {
         val question = deletionQuestion(view("alex", listOf(maria)))
-        DeleteAccountDialog(question, DeletionState(message = "That isn't your password."), {}, {})
+        DeleteAccountDialog(question, DeletionState(message = "That isn't your password."), {}, {}, {})
     }
 
 @PreviewTest

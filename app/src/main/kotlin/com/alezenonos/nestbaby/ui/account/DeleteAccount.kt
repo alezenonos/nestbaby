@@ -27,12 +27,16 @@ internal fun DeleteAccountButton(onClick: () -> Unit) {
     TextButton(onClick = onClick, colors = red(), modifier = Modifier.fillMaxWidth()) { Text("Delete my account") }
 }
 
-/** Says what deleting the account does ([question]) and asks for the password; [state] has what followed. */
+/**
+ * Says what deleting the account does ([question]) and asks for the password, or for their Google
+ * account again where there is none; [state] has what followed.
+ */
 @Composable
 internal fun DeleteAccountDialog(
     question: DeletionQuestion,
     state: DeletionState,
     onDelete: (password: String) -> Unit,
+    onGoogle: () -> Unit,
     onCancel: () -> Unit,
 ) {
     // Not saved across a rotation: a password does not belong in the saved screen state.
@@ -46,12 +50,17 @@ internal fun DeleteAccountDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(question.text, fontSize = 16.sp)
-                PasswordField("Your password", password, hint = null) { password = it }
+                if (state.byGoogle) {
+                    Text("To delete it, choose your Google account once more.", fontSize = 16.sp)
+                } else {
+                    PasswordField("Your password", password, hint = null) { password = it }
+                }
                 Message(state.message)
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDelete(password) }, enabled = !state.busy, colors = red()) { Text("Delete") }
+            val delete = if (state.byGoogle) onGoogle else ({ onDelete(password) })
+            TextButton(onClick = delete, enabled = !state.busy, colors = red()) { Text("Delete") }
         },
         dismissButton = { TextButton(onClick = onCancel, enabled = !state.busy) { Text("Cancel") } },
     )
