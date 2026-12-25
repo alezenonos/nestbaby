@@ -88,6 +88,16 @@ internal class MemoryPages(
         page: PlannedPage,
         photo: (Int) -> Bitmap,
     ) {
+        drawPhotos(canvas, page, photo)
+        drawWords(canvas, page, alone = false)
+    }
+
+    /** Draws all of [page] but its words. */
+    fun drawPhotos(
+        canvas: Canvas,
+        page: PlannedPage,
+        photo: (Int) -> Bitmap,
+    ) {
         canvas.drawColor(android.graphics.Color.WHITE)
         val panel = page.panel
         if (panel == null) {
@@ -101,7 +111,15 @@ internal class MemoryPages(
         page.photos.forEachIndexed { place, box ->
             canvas.drawBitmap(photo(place), null, box.rect(), Paint(Paint.FILTER_BITMAP_FLAG))
         }
-        words(canvas, page)
+    }
+
+    /** Where the words of [page] are, with a little room around them; null when it has none. */
+    fun wordsBox(page: PlannedPage): Box? {
+        if (page.lines.isEmpty()) return null
+        val lines = paragraphs(page.wordsWidth, onPanel = page.panel != null).flatMap { it.lines }
+        val around = sheet.paper.short * AROUND
+        val down = lines.slice(page.lines).fold(0f, Float::plus)
+        return Box(page.wordsLeft - around, page.wordsTop - around, page.wordsWidth + 2 * around, down + 2 * around)
     }
 
     private fun band(
@@ -121,10 +139,15 @@ internal class MemoryPages(
         }
     }
 
-    private fun words(
+    /** Draws the words of [page]; [alone], in a picture of their own, on the colour they stand on. */
+    fun drawWords(
         canvas: Canvas,
         page: PlannedPage,
+        alone: Boolean,
     ) {
+        if (alone) {
+            canvas.drawColor(if (page.panel == null) android.graphics.Color.WHITE else tint.background.toArgb())
+        }
         var line = 0
         var top = page.wordsTop
         paragraphs(page.wordsWidth, onPanel = page.panel != null).forEach { paragraph ->
@@ -188,6 +211,9 @@ internal class MemoryPages(
 
         /** Between two lines that belong together; the note stands twice as far off. */
         const val GAP = 0.008f
+
+        /** Accents may reach out of their line, but not as far as a photo, which is three times as far off. */
+        const val AROUND = 0.01f
     }
 }
 

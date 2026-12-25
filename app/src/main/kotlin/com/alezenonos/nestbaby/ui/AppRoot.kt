@@ -224,6 +224,7 @@ private fun Tabs(
                 access?.onClose?.invoke()
                 flows.setup?.forget()
                 tools?.copies?.leave()
+                tools?.studio?.interrupt()
             }
         }
     NestBabyApp(start = Start(taps = routed), family = tab, logging = flows.logging)

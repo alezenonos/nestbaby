@@ -80,6 +80,7 @@ import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncNews
 import com.alezenonos.nestbaby.ui.printing.PrintHost
+import com.alezenonos.nestbaby.ui.printing.StudioSaver
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -96,7 +97,8 @@ private const val TICK_MILLIS = 1_000L
  * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family,
  * what the header says about sync and the memories, newest first. [curves] saves which growth curves the
  * baby has. [photos] are the memories' photos; null hides photos. [health] is the baby's health profile, as
- * far as this phone gets it, and [syncedAt] when the phone last finished a sync.
+ * far as this phone gets it, and [syncedAt] when the phone last finished a sync. [studio] makes files for a print
+ * studio; null hides that.
  */
 internal data class Shown(
     val now: LocalDateTime,
@@ -108,6 +110,7 @@ internal data class Shown(
     val photos: ShownPhotos? = null,
     val health: List<HealthItem> = emptyList(),
     val syncedAt: LocalDateTime? = null,
+    val studio: StudioSaver? = null,
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
@@ -174,11 +177,15 @@ class ParentTools(
     val photos: PhotoStore?,
     val savedPhotos: SavedPhotosFlow?,
 ) {
+    /** Makes files for a print studio. */
+    internal val studio = StudioSaver()
+
     /** Leaves nothing of the last parent's files for the next one. */
     fun forget() {
         imports.forget()
         copies.forget()
         savedPhotos?.forget()
+        studio.forget()
     }
 }
 

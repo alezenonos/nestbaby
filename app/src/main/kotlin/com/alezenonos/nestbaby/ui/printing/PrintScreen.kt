@@ -19,6 +19,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,10 +57,18 @@ internal fun PrintHost(
     shown: Shown,
     onBack: () -> Unit,
 ) {
-    BackHandler(onBack = onBack)
     val today = shown.now.toLocalDate()
     var picks by rememberSaveable { mutableStateOf(PrintPicks()) }
     val printer = rememberMemoryPrinter(shown)
+    var forStudio by rememberSaveable {
+        // Files being made, or how that ended since the parent left, show first.
+        mutableStateOf(shown.studio?.hasNews == true)
+    }
+    if (forStudio && shown.studio != null) {
+        StudioHost(shown, shown.studio, picks.ticked(shown.memories, today)) { forStudio = false }
+        return
+    }
+    BackHandler(onBack = onBack)
     FullScreen {
         val ticked = picks.ticked(shown.memories, today)
         val actions =
@@ -68,6 +77,7 @@ internal fun PrintHost(
                 onChoice = { picks = picks.choose(it) },
                 onToggle = { picks = picks.toggle(it.id, shown.memories, today) },
                 onPrint = { printer?.print(shown.memories.toPrint(ticked)) },
+                onStudio = { forStudio = true }.takeIf { shown.studio != null },
             )
         PrintScreen(shown.memories, shown.photos, Ticks(picks.choice, ticked), actions)
     }
@@ -80,12 +90,13 @@ internal class Ticks(
     val ids: Set<String>,
 )
 
-/** What the screen that chooses memories to print can do. */
+/** What the screen that chooses memories to print can do. Without [onStudio] it offers no files for a studio. */
 internal class PrintActions(
     val onBack: () -> Unit,
     val onChoice: (PrintChoice) -> Unit,
     val onToggle: (Memory) -> Unit,
     val onPrint: () -> Unit,
+    val onStudio: (() -> Unit)? = null,
 )
 
 /** The [memories], each with a box to tick, and one button that prints them. */
@@ -126,6 +137,11 @@ internal fun PrintScreen(
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("One memory a page. Next, pick the printer and paper, or save a PDF.", fontSize = 14.sp, color = Muted)
             SaveButton(printLabel(ticks.ids.size), enabled = ticks.ids.isNotEmpty(), onClick = actions.onPrint)
+            actions.onStudio?.let { onStudio ->
+                TextButton(onStudio, Modifier.fillMaxWidth(), enabled = ticks.ids.isNotEmpty()) {
+                    Text("Save for a print studio", fontSize = 16.sp)
+                }
+            }
         }
     }
 }
