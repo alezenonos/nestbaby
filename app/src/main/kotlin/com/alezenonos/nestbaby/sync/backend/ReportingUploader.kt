@@ -65,7 +65,7 @@ class ReportingUploader(
             }
             null
         } catch (refused: PostgrestRestException) {
-            if (UploadFailure.of(refused.code) == UploadFailure.TEMPORARY) throw refused
+            if (UploadFailure.of(refused.code, refused.statusCode) == UploadFailure.TEMPORARY) throw refused
             refused.code
         }
 
@@ -112,8 +112,9 @@ class ReportingUploader(
     ) {
         // Only trust a code that came with this failure: the library's own errorCode can be left
         // over from an earlier response, which would drop a change after a mere network error.
-        val code = (exception as? PostgrestRestException)?.code
-        if (UploadFailure.of(code) == UploadFailure.TEMPORARY) throw exception
+        val refused = exception as? PostgrestRestException
+        val code = refused?.code
+        if (UploadFailure.of(code, refused?.statusCode) == UploadFailure.TEMPORARY) throw exception
         rejected.report(RejectedChange(table = entry.table, id = entry.id, errorCode = code.orEmpty()))
         tx.complete(null)
     }
