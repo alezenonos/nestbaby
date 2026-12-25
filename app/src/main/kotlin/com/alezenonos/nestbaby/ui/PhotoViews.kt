@@ -50,11 +50,13 @@ internal class PhotoArt(
 
 /**
  * The family's photos as the screens show them: [saved] by the memory's id, drawn by [art]. [change] saves
- * what the parent did to a memory's photos.
+ * what the parent did to a memory's photos, and [printed] gives a photo's best copy as an image file, null when it
+ * cannot be had.
  */
 internal class ShownPhotos(
     private val saved: Map<String, List<Photo>>,
     val art: PhotoArt,
+    val printed: suspend (Photo) -> ByteArray? = { null },
     val change: (memoryId: String, PhotoDraft) -> Unit = { _, _ -> },
 ) {
     fun of(memoryId: String?): List<Photo> = saved[memoryId].orEmpty()

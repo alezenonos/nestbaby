@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -78,6 +79,8 @@ import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncLabel
+import com.alezenonos.nestbaby.ui.printing.PrintHost
+import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
@@ -445,6 +448,10 @@ private fun MainScreen(
         GrowthHost(shown, GrowthActions({ actions.onOver(null) }, onAdd, actions.onOpen))
         return
     }
+    if (over == Over.PRINT && !shown.guest) {
+        PrintHost(shown) { actions.onOver(null) }
+        return
+    }
     // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.
     val tab = selected.takeUnless { shown.guest && it == Tab.MEMORIES } ?: Tab.TODAY
     val (now, book) = shown
@@ -452,7 +459,10 @@ private fun MainScreen(
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
     val onAdd = { actions.onOver(Over.LOG_SHEET) }
     Scaffold(
-        topBar = { Header(tab, shown) { onForm(LogChoice.MEMORY) } },
+        topBar = {
+            val onPrint = { actions.onOver(Over.PRINT) }
+            Header(tab, shown, onPrint.takeIf { canPrint() }) { onForm(LogChoice.MEMORY) }
+        },
         bottomBar = { BottomBar(tab, shown.guest, actions.onTab) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton(onAdd) },
     ) { padding ->
@@ -513,10 +523,12 @@ private fun AddButton(onClick: () -> Unit) {
     }
 }
 
+/** The top of the [tab]; [onPrint] is null on a phone that cannot print. */
 @Composable
-private fun Header(
+internal fun Header(
     tab: Tab,
     shown: Shown,
+    onPrint: (() -> Unit)?,
     onAddMemory: () -> Unit,
 ) {
     val today = shown.now.toLocalDate()
@@ -536,6 +548,11 @@ private fun Header(
             val title = if (tab == Tab.TODAY) shown.babyName else tab.label
             Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             if (tab == Tab.MEMORIES) {
+                if (onPrint != null && shown.memories.isNotEmpty()) {
+                    IconButton(onClick = onPrint) {
+                        Icon(painterResource(R.drawable.ic_print), contentDescription = "Print memories")
+                    }
+                }
                 Button(onClick = onAddMemory) { Text("+ Memory", maxLines = 1, autoSize = fitOnOneLine(15.sp)) }
             }
             // Only a phone that syncs says how its sync is going; the draft over sample data says nothing.

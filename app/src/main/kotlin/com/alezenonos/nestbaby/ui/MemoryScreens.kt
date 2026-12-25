@@ -56,6 +56,8 @@ import com.alezenonos.nestbaby.logbook.longDateText
 import com.alezenonos.nestbaby.logbook.tidied
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.ui.printing.AskAboutMissing
+import com.alezenonos.nestbaby.ui.printing.rememberMemoryPrinter
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.LocalDate
@@ -131,10 +133,14 @@ internal class MemoryAround(
     val photo: (@Composable (Modifier) -> Unit)? = null,
 )
 
-/** What a memory's page can do: go [onBack], open [onBefore], the memory before it, and [change] it. */
+/**
+ * What a memory's page can do: go [onBack], open [onBefore], the memory before it, and [change] it. [onPrint] prints
+ * it; null on a phone that cannot print.
+ */
 internal class MemoryActions(
     val onBack: () -> Unit,
     val change: EntryChange,
+    val onPrint: (() -> Unit)? = null,
     val onBefore: () -> Unit = {},
 )
 
@@ -152,7 +158,7 @@ internal fun MemoryScreen(
 ) {
     var asking by rememberSaveable { mutableStateOf(startAsking) }
     Column(modifier = Modifier.fillMaxSize()) {
-        MemoryBar(actions.onBack, actions.change.onEdit) { asking = true }
+        MemoryBar(actions) { asking = true }
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             memory.festive?.let { FestiveBand(it, Modifier.fillMaxWidth().height(46.dp)) }
             photos()
@@ -170,20 +176,27 @@ internal fun MemoryScreen(
 
 @Composable
 private fun MemoryBar(
-    onBack: () -> Unit,
-    onEdit: () -> Unit,
+    actions: MemoryActions,
     onAskDelete: () -> Unit,
 ) {
     var more by remember { mutableStateOf(false) }
     Row(modifier = Modifier.height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
+        IconButton(onClick = actions.onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onEdit) { Icon(painterResource(R.drawable.ic_edit), contentDescription = "Edit") }
+        IconButton(onClick = actions.change.onEdit) {
+            Icon(painterResource(R.drawable.ic_edit), contentDescription = "Edit")
+        }
         Box {
             IconButton(onClick = { more = true }) {
                 Icon(painterResource(R.drawable.ic_more), contentDescription = "More")
             }
             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                actions.onPrint?.let { onPrint ->
+                    DropdownMenuItem(text = { Text("Print", fontSize = 16.sp) }, onClick = {
+                        more = false
+                        onPrint()
+                    })
+                }
                 DropdownMenuItem(text = { Text("Delete", fontSize = 16.sp) }, onClick = {
                     more = false
                     onAskDelete()
@@ -299,10 +312,13 @@ private fun OpenMemory(
                     onOpen(null)
                 })
             val before = shown.memories.before(memory)
-            val actions = MemoryActions({ onOpen(null) }, change) { onOpen(before?.id) }
+            val printer = rememberMemoryPrinter(shown)
+            val onPrint = printer?.let { { it.print(listOf(memory)) } }
+            val actions = MemoryActions({ onOpen(null) }, change, onPrint) { onOpen(before?.id) }
             MemoryScreen(memory, MemoryAround(shown.born, before, photos?.small(before)), actions) {
                 photos?.let { PhotoColumn(added, it.art) { place -> viewing = added[place].id } }
             }
+            printer?.let { AskAboutMissing(it) }
         }
     }
 }
