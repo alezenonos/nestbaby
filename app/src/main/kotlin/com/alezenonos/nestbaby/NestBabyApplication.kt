@@ -247,7 +247,7 @@ class NestBabyApplication : Application() {
                     photos?.problems ?: emptyFlow(),
                 ),
                 reminders,
-                it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
+                it.syncNews.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =
                     ParentTools(
