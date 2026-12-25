@@ -25,7 +25,7 @@ The first release covers, in priority order:
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
-| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each |
+| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
@@ -67,9 +67,12 @@ on its own clock. A breastfeed being timed is saved as it starts, so it keeps ru
 closes and shows on both phones, where either parent can switch side, stop or discard it; after an
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
-changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
+changed it, and edits or deletes it; the Memories tab shows them as an album, month by month, with how old the baby
+was. A memory can carry a festive touch (birthday, Christmas, Easter or summer), a decoration above its photo: the
+form suggests one by the date and adds nothing by itself, and the Family tab says which are suggested and which Easter
+the family keeps; memories are saved and synced like entries, and the draft without
 backend settings keeps its sample memories, without photos. A memory has one main photo and up to two more, picked with
-the phone's own photo picker: the first shows whole on the memory's card and on its page, and a tap opens one
+the phone's own photo picker: the first shows whole in the album and on the memory's page, and a tap opens one
 full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
 and signing out warns first. A guest logs and sees the log, but the server gives them

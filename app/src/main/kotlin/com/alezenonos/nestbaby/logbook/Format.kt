@@ -9,7 +9,7 @@ import java.util.Locale
 
 private const val MINUTES_PER_HOUR = 60
 private const val SECONDS_PER_MINUTE = 60
-private const val DAYS_PER_WEEK = 7
+internal const val DAYS_PER_WEEK = 7
 private val DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -84,7 +84,7 @@ fun ageText(
     }
 }
 
-private fun plural(
+internal fun plural(
     count: Long,
     unit: String,
 ) = if (count == 1L) "1 $unit" else "$count ${unit}s"

@@ -140,6 +140,16 @@ private fun DeletionDialog(deletion: AccountDeletion) {
 
 private const val INVITE_TICK_MILLIS = 60_000L
 
+private fun invites(
+    familyId: String,
+    flows: Flows,
+    live: LiveInvite?,
+) = Invites(
+    onParent = { flows.family.show(FamilyStep.Invite(familyId, code = null, firstTime = false)) },
+    onGuest = { flows.family.show(FamilyStep.InviteGuest(familyId)) },
+    live = live,
+)
+
 /**
  * The tabs over the signed-in family's entries, with [view] behind the header and the Family tab, opening
  * the form each tapped reminder asks for ([taps]). The Reminders, import and copy screens open over them.
@@ -167,14 +177,8 @@ private fun Tabs(
         Membership(members::remove, members::leave, changes.message, changes.busy, delete, naming)
     val tab =
         view?.let {
-            val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
             val summary = settings?.let(::reminderSummary) ?: "Off"
-            val invites =
-                Invites(
-                    onParent = { flows.family.show(invite) },
-                    onGuest = { flows.family.show(FamilyStep.InviteGuest(it.familyId)) },
-                    live = live,
-                )
+            val invites = invites(it.familyId, flows, live)
             val open =
                 Openers(
                     onReminders = { reminders = true },
@@ -182,6 +186,10 @@ private fun Tabs(
                     onCopy = { file = FileScreen.COPY },
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
                     onBaby = { baby = true },
+                    festive =
+                        flows.logging.parents
+                            ?.baby
+                            ?.festive,
                 )
             FamilyTab(it, invites, signOut, summary, open, membership).counted(access)
         }
@@ -194,9 +202,8 @@ private fun Tabs(
                 baby = false
                 access?.onClose?.invoke()
                 flows.setup?.forget()
-                flows.logging.parents
-                    ?.copies
-                    ?.leave()
+                val parents = flows.logging.parents
+                parents?.copies?.leave()
             }
         }
     NestBabyApp(start = Start(taps = routed), family = tab, logging = flows.logging)
@@ -207,7 +214,7 @@ private fun Tabs(
     val tools = flows.logging.parents
     if (tools != null && view?.isGuest == false) {
         file?.let { FileHost(it, tools, view) { file = null } }
-        if (baby) BabyHost(tools.baby, view) { baby = false }
+        if (baby) BabyHost(tools.baby.correction, view) { baby = false }
     }
     view?.let { JoinedNotice(it, flows.joins) }
 }

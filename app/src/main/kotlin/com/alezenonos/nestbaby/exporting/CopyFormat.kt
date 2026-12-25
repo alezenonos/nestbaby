@@ -22,6 +22,7 @@ internal const val MEMORY_TITLE = "title"
 internal const val MEMORY_DATE = "date"
 internal const val MEMORY_NOTE = "note"
 internal const val MEMORY_PHOTOS = "photo_names"
+internal const val MEMORY_FESTIVE = "festive"
 
 private const val QUOTE = "\""
 

@@ -64,6 +64,7 @@ class DatabaseMemoryStoreTest {
                             title = edit.title ?: old.title,
                             occurredOn = edit.occurredOn ?: old.occurredOn,
                             note = edit.note ?: old.note,
+                            festive = if (edit.festive == null) old.festive else edit.festive.ifEmpty { null },
                             updatedBy = edit.updatedBy,
                             updatedAt = edit.updatedAt,
                         )
@@ -246,6 +247,57 @@ class DatabaseMemoryStoreTest {
                 store.memories.value
                     .single()
                     .note,
+            )
+        }
+
+    @Test
+    fun `a festive touch is saved with the memory and shown`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeMemoryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            store.add(Memory("The tree is up", today, YOU, festive = Festive.CHRISTMAS))
+            store.add(Memory("First smile", today, YOU))
+            assertEquals(listOf("christmas", null), table.stored.value.map { it.festive })
+            assertEquals(
+                setOf(Festive.CHRISTMAS, null),
+                store.memories.value
+                    .map { it.festive }
+                    .toSet(),
+            )
+        }
+
+    @Test
+    fun `changing or taking off a festive touch sends only that`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeMemoryTable()
+            table.stored.value = listOf(samsRow())
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val plain = store.memories.value.single()
+            store.update(plain.copy(festive = Festive.EASTER), by = YOU, original = plain)
+            val touched = store.memories.value.single()
+            assertEquals(Festive.EASTER, touched.festive)
+            store.update(touched.copy(festive = null), by = YOU, original = touched)
+            assertNull(
+                store.memories.value
+                    .single()
+                    .festive,
+            )
+            store.update(plain.copy(title = "Smile"), by = YOU, original = plain)
+            assertEquals(listOf("easter", "", null), table.edits.map { it.festive })
+            assertEquals(listOf(null, null, "Smile"), table.edits.map { it.title })
+        }
+
+    @Test
+    fun `a touch from a newer version of the app is shown as none`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeMemoryTable()
+            table.stored.value = listOf(samsRow().copy(festive = "carnival"))
+            assertNull(
+                backgroundScope
+                    .store(table, MutableStateFlow(me))
+                    .memories.value
+                    .single()
+                    .festive,
             )
         }
 
