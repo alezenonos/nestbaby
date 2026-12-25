@@ -47,6 +47,7 @@ import com.alezenonos.nestbaby.sync.BackendConfig
 import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.BackendPhotos
+import com.alezenonos.nestbaby.sync.backend.GoogleSheet
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
@@ -84,13 +85,24 @@ class NestBabyApplication : Application() {
         BackendConfig
             .from(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, BuildConfig.POWERSYNC_URL)
             ?.let { config ->
-                Backend(this, config, onLeaving = photosOwner::letGo, onCleared = photosOwner::phoneCleared).also {
+                Backend(this, config, onLeaving = ::someoneLeft, onCleared = photosOwner::phoneCleared).also {
                     it.start(scope)
                     followForReminders(it)
                     followForRemoval(it)
                     followForReports(it)
                 }
             }
+    }
+
+    /** The phone's sheet for choosing a Google account; null in a build without a client ID. */
+    val google: GoogleSheet? by lazy {
+        BuildConfig.GOOGLE_WEB_CLIENT_ID.takeIf { it.isNotEmpty() }?.let { GoogleSheet(it, scope) }
+    }
+
+    /** The person signed out or deleted their account: nothing of theirs stays chosen on this phone. */
+    private fun someoneLeft() {
+        photosOwner.letGo()
+        google?.forget(this)
     }
 
     /** The phone's copies of the family's photos, encrypted, kept apart from the synced database. */
@@ -280,7 +292,7 @@ class NestBabyApplication : Application() {
         val leaving =
             Leaving(
                 MemberChanges(service, pending, scope),
-                AccountDeletion(pending, scope, backend.accounts::deleteAccount),
+                AccountDeletion(pending, scope, { backend.googleOnly }, backend.accounts::deleteAccount),
                 backend,
                 PendingUploads { photos?.leavingCount() ?: 0 },
             )

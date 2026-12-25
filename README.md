@@ -45,7 +45,8 @@ changed it, and to edit or delete it. Every form takes the day as well as the ti
 for an earlier day; an unusually large or small medicine dose is asked about before it is saved, and a
 measurement or vaccine from before the birth is refused. Without backend settings it runs over sample data held in
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
-instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
+instead: create an account, confirm the email, sign in or reset a password, or continue with Google where
+the build has a Google client ID. A signed-in parent then
 creates the baby's profile, fills it in from another app's export file (whose records then come in too), or
 joins with an invite code, and the Family tab shows the real parents
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
@@ -158,6 +159,8 @@ service's address. Put them in `~/.gradle/gradle.properties` (never in the repo)
 environment variables `NESTBABY_SUPABASE_URL`, `NESTBABY_SUPABASE_PUBLISHABLE_KEY` and
 `NESTBABY_POWERSYNC_URL`. Without them the app builds and opens straight on the draft over sample data.
 `nestbaby.reportsKey` (or `NESTBABY_REPORTS_KEY`) is optional and adds crash reports and usage summaries.
+`nestbaby.googleWebClientId` (or `NESTBABY_GOOGLE_WEB_CLIENT_ID`) is optional and adds "Continue with Google";
+[the runbook](docs/runbooks/turn-on-google-sign-in.md) has the set-up.
 
 The app needs Android 8.0 (API 26) or later.
 

@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.alezenonos.nestbaby.account.AccountScreen
+import com.alezenonos.nestbaby.account.GoogleUnavailable
 import com.alezenonos.nestbaby.account.Landing
 import com.alezenonos.nestbaby.account.landing
 import com.alezenonos.nestbaby.account.lastKnown
@@ -38,10 +39,13 @@ import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.SignOutGuard
 import com.alezenonos.nestbaby.sync.SignOutResult
 import com.alezenonos.nestbaby.sync.backend.Backend
+import com.alezenonos.nestbaby.sync.backend.GoogleSheet
 import com.alezenonos.nestbaby.sync.lostChangesWarning
 import com.alezenonos.nestbaby.ui.account.AccountHost
 import com.alezenonos.nestbaby.ui.account.DeleteAccountDialog
+import com.alezenonos.nestbaby.ui.account.Finishing
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
+import com.alezenonos.nestbaby.ui.account.askingGoogle
 import com.alezenonos.nestbaby.ui.exporting.CopyHost
 import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
@@ -70,6 +74,7 @@ fun AppRoot(
     flows: Flows,
     taps: Flow<ReminderTap> = emptyFlow(),
     reports: Reports? = null,
+    google: GoogleSheet? = null,
 ) {
     // Not the raw state: offline, a failed session refresh must not take a signed-in parent off Today.
     val known = remember { backend.authState.runningFold(AuthState.Unknown, ::lastKnown) }
@@ -80,7 +85,8 @@ fun AppRoot(
     val family by flows.family.state.collectAsState()
     val signOut = signOutWithWarning(backend, flows.leaving)
 
-    val landing = landing(auth, inFamily, familyReady = view != null)
+    val unfinished by backend.unfinished.collectAsState(null)
+    val landing = landing(auth, inFamily, familyReady = view != null, finished = unfinished == null)
     // Once signed in, start from the welcome screen the next time this phone is signed out. Not
     // while loading: a rotation passes through loading and must keep the screen being filled in.
     LaunchedEffect(userId) { if (userId != null) flows.account.show(AccountScreen.Welcome) }
@@ -118,7 +124,11 @@ fun AppRoot(
                 SetupHost(flows.setup, flows.logging.parents, view)
                 if (family.step.overTabs) familyHost()
             }
-        Landing.WELCOME -> FullScreen { AccountHost(flows.account, System::currentTimeMillis) }
+        Landing.WELCOME, Landing.FINISH ->
+            FullScreen {
+                val finishing = Finishing(unfinished, signOut) { flows.leaving.deletion.ask(view) }
+                AccountHost(flows.account, System::currentTimeMillis, google, finishing)
+            }
         Landing.CHOICE -> familyHost()
         // A parent who has just created the family keeps its invite screen while the family arrives.
         Landing.LOADING ->
@@ -128,14 +138,20 @@ fun AppRoot(
                 FullScreen { LoadingScreen(onSignOut = signOut.takeIf { userId != null }) }
             }
     }
-    DeletionDialog(flows.leaving.deletion)
+    DeletionDialog(flows.leaving.deletion, google)
 }
 
 /** The question before deleting the account, over whichever screen asked it. */
 @Composable
-private fun DeletionDialog(deletion: AccountDeletion) {
+private fun DeletionDialog(
+    deletion: AccountDeletion,
+    google: GoogleSheet?,
+) {
     val state by deletion.state.collectAsState()
-    state.question?.let { DeleteAccountDialog(it, state, deletion::delete, deletion::cancel) }
+    // A build that cannot ask Google says so instead of doing nothing.
+    val onGoogle =
+        askingGoogle(google, deletion::deleteWithGoogle) ?: { deletion.deleteWithGoogle(GoogleUnavailable) }
+    state.question?.let { DeleteAccountDialog(it, state, deletion::delete, onGoogle, deletion::cancel) }
 }
 
 private const val INVITE_TICK_MILLIS = 60_000L
