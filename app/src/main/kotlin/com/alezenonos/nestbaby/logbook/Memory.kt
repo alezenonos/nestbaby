@@ -43,11 +43,13 @@ fun Memory.canSave(today: LocalDate): Boolean =
 /** This memory with the spaces around its title and note taken off, as it is saved. */
 fun Memory.tidied(): Memory = copy(title = title.trim(), note = note.trim())
 
+/** Who to name as the writer of this memory, or null when an import brought it in: it does not say who. */
+val Memory.writer: String? get() = by.takeIf { it != ANOTHER_APP }
+
 /** Who wrote this memory and, once someone else has changed it, who changed it last: "Written by Sam". */
 fun Memory.authorLines(): List<String> {
     val other = changedBy?.takeIf { it != by }
-    val from = if (by == ANOTHER_APP) BROUGHT_IN else "Written by $by"
-    return listOfNotNull(from, other?.let { "Last changed by $it" })
+    return listOfNotNull(writer?.let { "Written by $it" }, other?.let { "Last changed by $it" })
 }
 
 /** Newest date first; on one date, the one written last first. */

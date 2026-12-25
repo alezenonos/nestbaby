@@ -170,7 +170,7 @@ grep -q "public.entry" "$work/run4.log" || fail "the failure names the table tha
 pass "a backup whose test restore is missing rows fails, names the table and writes nothing"
 
 # The restore drill: the owner restores a real copy on their own computer and compares its counts
-# with that night's "source rows" and "photo keys" lines.
+# with that run's "source rows" and "photo keys" lines.
 source_rows="$(sed -n 's/^source rows: //p' "$work/run.log")"
 source_keys="$(sed -n 's/^photo keys: //p' "$work/run.log")"
 [ -n "$source_rows" ] && [ "$source_keys" = "1" ] || fail "the backup log has the source rows and photo keys lines"

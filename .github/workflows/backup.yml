@@ -1,15 +1,16 @@
-name: Nightly backup
+name: Weekly backup
 
-# Every night: dump the backend database, prove the dump restores to the same rows, encrypt it for
-# the owner's public key and upload it to EU object storage that refuses deletes for 30 days. On
-# the first of each month the same file is also kept under monthly/. Then check that photos
+# Once a week (the owner's choice for one family, 2026-12-25; to revisit with many families): dump
+# the backend database, prove the dump restores to the same rows, encrypt it for
+# the owner's public key and upload it to EU object storage that refuses deletes for 30 days. The
+# first run of each month (days 1 to 7) also keeps the same files under monthly/. Then check that photos
 # only pass through the server (supabase/backup/check-photos.sh). A failed run opens (or
-# comments on) an issue labelled backup-failed, so a missed night cannot go unnoticed.
+# comments on) an issue labelled backup-failed, so a missed week cannot go unnoticed.
 # Setup and restoring: docs/runbooks/restore-from-backup.md.
 on:
   schedule:
-    # 00:30 UTC: 02:30 in Nicosia in winter.
-    - cron: "30 0 * * *"
+    # Mondays at 00:30 UTC (02:30 in Nicosia in winter), so a copy holds the whole weekend.
+    - cron: "30 0 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +18,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: nightly-backup
+  group: weekly-backup
   cancel-in-progress: false
 
 jobs:
@@ -71,7 +72,7 @@ jobs:
             key="daily/$(date -u +%Y/%m)/$(basename "$file")"
             aws s3 cp "$file" "s3://$BACKUP_S3_BUCKET/$key" --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
             echo "uploaded $key"
-            if [ "$(date -u +%d)" = "01" ]; then
+            if [ "$(date -u +%-d)" -le 7 ]; then
               aws s3 cp "$file" "s3://$BACKUP_S3_BUCKET/monthly/$(basename "$file")" \
                 --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
               echo "kept as this month's copy"
@@ -85,11 +86,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh label create backup-failed --color B60205 --description "The nightly backup failed" 2>/dev/null || true
+          gh label create backup-failed --color B60205 --description "The weekly backup failed" 2>/dev/null || true
           open="$(gh issue list --label backup-failed --state open --json number --jq '.[0].number')"
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "The backup failed again: $RUN_URL"
           else
-            gh issue create --label backup-failed --title "Nightly backup failed" \
-              --body "The nightly backup failed: $RUN_URL. Until a run succeeds there is no new copy of the families' data. Steps: docs/runbooks/restore-from-backup.md."
+            gh issue create --label backup-failed --title "Weekly backup failed" \
+              --body "The weekly backup failed: $RUN_URL. Until a run succeeds there is no new copy of the families' data. Steps: docs/runbooks/restore-from-backup.md."
           fi

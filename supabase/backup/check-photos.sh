@@ -4,7 +4,7 @@
 #   SOURCE_DATABASE_URL=... supabase/backup/check-photos.sh
 #
 # The hourly clean-up (supabase/functions/clear-photos) removes the files of photos that both parents have and
-# of deleted photos. Nobody sees it fail, so the nightly run looks for what it left behind. Changes
+# of deleted photos. Nobody sees it fail, so the weekly run looks for what it left behind. Changes
 # nothing. The output shows numbers only, never the connection string.
 set -euo pipefail
 

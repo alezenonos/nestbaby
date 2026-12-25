@@ -9,6 +9,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,8 +41,10 @@ internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
     val saved by store.photos.collectAsState()
     val art =
         remember(store) {
+            val shapes = mutableMapOf<String, Float>()
             PhotoArt(
                 saved = { photo, size, modifier -> SavedPhoto(store, photo, size, modifier) },
+                whole = { photo, modifier -> WholePhoto(store, photo, shapes, modifier) },
                 picked = { address, modifier -> PickedPhoto(store, address, modifier) },
             )
         }
@@ -125,6 +129,36 @@ private fun PickedPhoto(
     val image by produceState<ImageBitmap?>(null) { value = store.preview(address)?.drawable() }
     Picture(image, ContentScale.Crop, modifier)
 }
+
+/**
+ * A photo from the store across the width, whole. [shapes] keeps each photo's shape once it is known, so that
+ * scrolling back to one does not move the list while its picture loads.
+ */
+@Composable
+private fun WholePhoto(
+    store: PhotoStore,
+    photo: Photo,
+    shapes: MutableMap<String, Float>,
+    modifier: Modifier,
+) = key(photo.id) {
+    val image by produceState<ImageBitmap?>(null, photo.here) {
+        if (photo.here) {
+            value = store.picture(photo.id, PhotoSize.SMALL)?.drawable()
+            value?.let { shapes[photo.id] = it.shape }
+        }
+    }
+    image?.let { WholePicture(it, modifier) }
+        ?: PhotoPlaceholder(modifier.fillMaxWidth().aspectRatio(shapes[photo.id] ?: PHOTO_SHAPE))
+}
+
+/** [image] across the width in its own shape, so nothing of it is cut off. */
+@Composable
+internal fun WholePicture(
+    image: ImageBitmap,
+    modifier: Modifier,
+) = Picture(image, ContentScale.Fit, modifier.fillMaxWidth().aspectRatio(image.shape))
+
+private val ImageBitmap.shape get() = width.toFloat() / height
 
 @Composable
 private fun Picture(

@@ -14,13 +14,21 @@ enum class UploadFailure {
     companion object {
         private const val REFUSED_BY_ACCESS_RULES = "42501"
         private const val DUPLICATE_ROW = "23505"
+        private const val NOT_SIGNED_IN = 401
 
         // Class 22: data exception. Class 23: a broken rule. 42501: refused by the access rules.
         private val permanent = Regex("""^(22...|23...|42501)$""")
 
-        /** Classifies a database error code; no code at all (a network failure) is temporary. */
-        fun of(errorCode: String?): UploadFailure {
-            val isPermanent = errorCode != null && permanent.matches(errorCode)
+        /**
+         * Classifies a database error code and the HTTP [status] it came with; no code at all (a network failure)
+         * is temporary. So is any refusal of a request without a session, although it carries the access rules'
+         * code: the auth library has none while the app is in the background, and has it again afterwards.
+         */
+        fun of(
+            errorCode: String?,
+            status: Int?,
+        ): UploadFailure {
+            val isPermanent = status != NOT_SIGNED_IN && errorCode != null && permanent.matches(errorCode)
             return if (isPermanent) PERMANENT else TEMPORARY
         }
 

@@ -20,9 +20,18 @@ class BroughtInTest {
     }
 
     @Test
-    fun `a memory brought in says so instead of naming who wrote it`() {
+    fun `a memory brought in says nothing about where it came from`() {
         val memory = Memory("First smile", LocalDate.of(2026, 11, 20), ANOTHER_APP)
-        assertEquals(listOf("Brought in from another app"), memory.authorLines())
+        assertEquals(null, memory.writer)
+        assertEquals(emptyList<String>(), memory.authorLines())
+        assertEquals(listOf("Last changed by You"), memory.copy(changedBy = YOU).authorLines())
+    }
+
+    @Test
+    fun `a memory written here names who wrote it`() {
+        val memory = Memory("First smile", LocalDate.of(2026, 11, 20), "Sam")
+        assertEquals("Sam", memory.writer)
+        assertEquals(listOf("Written by Sam"), memory.authorLines())
     }
 
     @Test

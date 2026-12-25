@@ -64,7 +64,7 @@ health data we cannot open an account. We make no automated decisions about you 
 | Supabase | Accounts, sign-in emails, the main database, encrypted photos on their way to the other parent, and the keys of photos | Database and photo store in Frankfurt, Germany. Its delivery network may keep an encrypted copy of a photo for a short time near where you open it. Some technical records and support access are outside the EU, including Singapore and the US |
 | PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
 | Cloudflare | Stores our encrypted backups, which do not include photos. It does not hold the key to read them | EU storage |
-| GitHub | Runs the nightly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |
+| GitHub | Runs the weekly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |
 | PostHog, Inc. | Receives the crash reports and usage summaries of people who switched them on | Stored in Frankfurt, Germany. PostHog is a US company, and it and the companies it uses may handle them outside the EU, including in the US |
 
 Where Supabase, PowerSync and PostHog handle data outside the EU, their terms use the European
