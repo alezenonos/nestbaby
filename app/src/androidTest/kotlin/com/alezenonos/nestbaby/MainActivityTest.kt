@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -30,7 +31,7 @@ class MainActivityTest {
     @Test
     fun aLoggedNappyShowsInLatest() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
-        composeRule.onNodeWithText("Nappy").performClick()
+        composeRule.onNodeWithContentDescription("Open the nappy form").performClick()
         composeRule.onNodeWithText("Dry").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.onNodeWithText("Nappy · dry").assertIsDisplayed()
@@ -40,7 +41,7 @@ class MainActivityTest {
     @Test
     fun tappingTheWordsNappyRashTurnsItOn() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
-        composeRule.onNodeWithText("Nappy").performClick()
+        composeRule.onNodeWithContentDescription("Open the nappy form").performClick()
         composeRule
             .onNodeWithText("Nappy rash")
             .assertIsOff()
@@ -52,7 +53,7 @@ class MainActivityTest {
     @Test
     fun `C3_anUnusualDoseIsAskedAboutAndSavedOnceConfirmed`() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
-        composeRule.onNodeWithText("Medicine").performClick()
+        composeRule.onNodeWithText("Medicine").performScrollTo().performClick()
         composeRule.onNodeWithText("Name").performTextInput("Calpol test")
         composeRule.onNodeWithText("Amount").performTextInput("25")
         composeRule.onNodeWithText("Save").performClick()
@@ -68,7 +69,7 @@ class MainActivityTest {
     @Test
     fun aHalfFilledMedicineFormSurvivesRotation() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
-        composeRule.onNodeWithText("Medicine").performClick()
+        composeRule.onNodeWithText("Medicine").performScrollTo().performClick()
         composeRule.onNodeWithText("Name").performTextInput("Calpol test")
         composeRule.onNodeWithText("Amount").performTextInput("2,5")
         composeRule.activityRule.scenario.recreate()
@@ -79,7 +80,7 @@ class MainActivityTest {
     @Test
     fun `C3_aLoggedMedicineShowsWhatWasTypedAndCanBeDeleted`() {
         composeRule.onNodeWithContentDescription("Log something").performClick()
-        composeRule.onNodeWithText("Medicine").performClick()
+        composeRule.onNodeWithText("Medicine").performScrollTo().performClick()
         composeRule.onNodeWithText("Name").performTextInput("Calpol test")
         composeRule.onNodeWithText("Amount").performTextInput("2,5")
         composeRule.onNodeWithText("Save").performClick()

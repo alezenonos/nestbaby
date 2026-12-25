@@ -4,27 +4,39 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.logbook.NappyKind
+import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.logbook.changeableBy
+import com.alezenonos.nestbaby.logbook.openFeeds
+import com.alezenonos.nestbaby.quicklog.LogKind
+import com.alezenonos.nestbaby.quicklog.mostLogged
 import com.alezenonos.nestbaby.ui.theme.FeedTint
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Ink
@@ -32,85 +44,139 @@ import com.alezenonos.nestbaby.ui.theme.Line
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.NappyTint
 import com.alezenonos.nestbaby.ui.theme.Tint
+import java.time.LocalDateTime
 
-private data class Kind(
-    val label: String,
+/** How a kind looks on the + sheet, and the form its button opens. */
+internal class KindLook(
     @param:DrawableRes val icon: Int,
     val tint: Tint,
     val choice: LogChoice,
 )
 
-private val kinds =
-    listOf(
-        Kind("Breastfeed", R.drawable.ic_breastfeed, FeedTint, LogChoice.BREASTFEED),
-        Kind("Bottle", R.drawable.ic_bottle, FeedTint, LogChoice.BOTTLE),
-        Kind("Solids", R.drawable.ic_solids, FeedTint, LogChoice.SOLIDS),
-        Kind("Nappy", R.drawable.ic_nappy, NappyTint, LogChoice.NAPPY),
-        Kind("Medicine", R.drawable.ic_medicine, HealthTint, LogChoice.MEDICINE),
-        Kind("Temperature", R.drawable.ic_thermometer, HealthTint, LogChoice.TEMPERATURE),
-        Kind("Vaccine", R.drawable.ic_vaccine, HealthTint, LogChoice.VACCINE),
-        Kind("Growth", R.drawable.ic_growth, HealthTint, LogChoice.GROWTH),
-        Kind("Memory", R.drawable.ic_star, MemoryTint, LogChoice.MEMORY),
-    )
+internal val LogKind.look: KindLook
+    get() =
+        when (this) {
+            LogKind.BREASTFEED -> KindLook(R.drawable.ic_breastfeed, FeedTint, LogChoice.BREASTFEED)
+            LogKind.BOTTLE -> KindLook(R.drawable.ic_bottle, FeedTint, LogChoice.BOTTLE)
+            LogKind.SOLIDS -> KindLook(R.drawable.ic_solids, FeedTint, LogChoice.SOLIDS)
+            LogKind.NAPPY -> KindLook(R.drawable.ic_nappy, NappyTint, LogChoice.NAPPY)
+            LogKind.MEDICINE -> KindLook(R.drawable.ic_medicine, HealthTint, LogChoice.MEDICINE)
+            LogKind.TEMPERATURE -> KindLook(R.drawable.ic_thermometer, HealthTint, LogChoice.TEMPERATURE)
+            LogKind.VACCINE -> KindLook(R.drawable.ic_vaccine, HealthTint, LogChoice.VACCINE)
+            LogKind.GROWTH -> KindLook(R.drawable.ic_growth, HealthTint, LogChoice.GROWTH)
+            LogKind.MEMORY -> KindLook(R.drawable.ic_star, MemoryTint, LogChoice.MEMORY)
+        }
+
+private val timerLook = KindLook(R.drawable.ic_clock, FeedTint, LogChoice.TIMER)
 
 private const val PER_ROW = 3
 
+/** What the + sheet shows: the log ([book]) and the time, for a parent or a [guest], without the [hidden] kinds. */
+internal class LogSheet(
+    val now: LocalDateTime,
+    val book: Logbook,
+    val guest: Boolean = false,
+    val hidden: Set<LogKind> = emptySet(),
+) {
+    /** The kinds that can be on the sheet: a guest gets no memories. */
+    val offered = LogKind.entries.filterNot { guest && it == LogKind.MEMORY }
+
+    /** The offered kinds that are switched on. */
+    val on = offered - hidden
+
+    /** Whether a feed this member can stop is being timed. */
+    val feeding get() = book.openFeeds().any { it.changeableBy(guest) }
+}
+
 /**
- * The "What happened?" sheet: start a feed timer or pick what to log by hand. Without [memories] (a
- * guest) it does not offer a memory.
+ * What the + sheet's buttons do: open a form ([onForm]); save a bottle of so many millilitres or a nappy at
+ * once, or start the timer on a side; and show or hide a kind. Without [onTurn] nothing can be hidden.
+ */
+internal class SheetActions(
+    val onBottle: (Int) -> Unit = {},
+    val onNappy: (NappyKind) -> Unit = {},
+    val onSide: (Side) -> Unit = {},
+    val onTurn: ((LogKind, Boolean) -> Unit)? = null,
+    val onForm: (LogChoice) -> Unit,
+)
+
+/**
+ * The "What happened?" sheet: a card with quick buttons for each of the three kinds logged most, then a button
+ * for everything else. "Choose" turns it into the list of what it offers.
  */
 @Composable
 internal fun LogSheetContent(
-    memories: Boolean = true,
-    onPick: (LogChoice) -> Unit,
+    sheet: LogSheet,
+    actions: SheetActions,
 ) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
     // Scrolls when the screen is shorter than the choices, as on a phone held sideways (#72).
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("What happened?", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Button(
-            onClick = { onPick(LogChoice.TIMER) },
-            modifier = Modifier.fillMaxWidth().height(60.dp),
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_clock), contentDescription = null, modifier = Modifier.size(24.dp))
-            Text("  Start a feed timer", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        }
-        SectionLabel("Or log it by hand")
-        kinds.filter { memories || it.choice != LogChoice.MEMORY }.chunked(PER_ROW).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { kind -> KindButton(kind, onPick) }
-                repeat(PER_ROW - row.size) { Column(modifier = Modifier.weight(1f)) {} }
+        val onTurn = actions.onTurn
+        if (choosing && onTurn != null) {
+            ChooseKinds(sheet, onBack = { choosing = false }, onTurn = onTurn)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "What happened?",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onTurn != null) TextButton(onClick = { choosing = true }) { Text("Choose", fontSize = 15.sp) }
             }
+            val top =
+                remember(sheet.book, sheet.now.toLocalDate(), sheet.on) {
+                    sheet.book.mostLogged(sheet.now.toLocalDate(), sheet.on)
+                }
+            top.forEach { QuickCard(it, sheet, actions) }
+            EverythingElse(sheet.on - top.toSet(), actions.onForm)
+        }
+    }
+}
+
+/** A button for each of [kinds], none of which has a card. The feed timer goes with breastfeeding. */
+@Composable
+private fun EverythingElse(
+    kinds: List<LogKind>,
+    onForm: (LogChoice) -> Unit,
+) {
+    if (kinds.isEmpty()) return
+    val tiles =
+        kinds.flatMap { kind ->
+            val timer = ("Feed timer" to timerLook).takeIf { kind == LogKind.BREASTFEED }
+            listOfNotNull(kind.label to kind.look, timer)
+        }
+    SectionLabel("Everything else")
+    tiles.chunked(PER_ROW).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { (label, look) -> KindButton(label, look) { onForm(look.choice) } }
+            repeat(PER_ROW - row.size) { Spacer(modifier = Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.KindButton(
-    kind: Kind,
-    onPick: (LogChoice) -> Unit,
+private fun RowScope.KindButton(
+    label: String,
+    look: KindLook,
+    onClick: () -> Unit,
 ) {
     OutlinedButton(
-        onClick = { onPick(kind.choice) },
+        onClick = onClick,
         modifier = Modifier.weight(1f).height(92.dp),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, Line),
-        colors =
-            androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                containerColor = Color.White,
-                contentColor = Ink,
-            ),
-        contentPadding =
-            androidx.compose.foundation.layout
-                .PaddingValues(4.dp),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Ink),
+        contentPadding = PaddingValues(4.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            IconTile(kind.icon, kind.tint)
+            IconTile(look.icon, look.tint)
             Text(
-                kind.label,
+                label,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 15.sp,
                 maxLines = 1,

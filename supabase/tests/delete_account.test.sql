@@ -42,11 +42,11 @@ begin
 end
 $$;
 
--- Signs in as the given user, who typed their password this long ago.
-create function gone.sign_in(user_id uuid, ago interval default '0') returns void
+-- Signs in as the given user, who typed their password, or signed in another way, this long ago.
+create function gone.sign_in(user_id uuid, ago interval default '0', how text default 'password') returns void
 language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', user_id, 'amr', json_build_array(
-    json_build_object('method', 'password', 'timestamp', extract(epoch from now() - ago)::bigint)
+    json_build_object('method', how, 'timestamp', extract(epoch from now() - ago)::bigint)
   ))::text, false)
 $$;
 
@@ -144,6 +144,9 @@ select set_config('request.jwt.claims', json_build_object('sub', :'erin', 'amr',
   json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, false);
 select gone.fails_with('select public.delete_account(false)', 'sign in again',
   'signing in with an emailed code is not enough');
+select gone.sign_in(:'erin', '6 minutes', 'oauth');
+select gone.fails_with('select public.delete_account(false)', 'sign in again',
+  'a Google sign-in more than 5 minutes ago is not enough');
 select gone.sign_in(:'dora');
 select gone.fails_with('select public.delete_account(false)', 'the family has changed',
   'C4 an only parent told that the log stays does not lose it');
@@ -238,12 +241,12 @@ select gone.check((select count(*) = 3 from public.entry), 'C2 the other family 
 -- Without a family, and by hand for a request that came by email ----------------------------
 
 set role authenticated;
-select gone.sign_in(:'erin');
+select gone.sign_in(:'erin', '4 minutes', 'oauth');
 select public.delete_account(false);
 reset role;
 select gone.check((select count(*) = 0 from auth.users where id = :'erin')
   and (select count(*) = 0 from public.invitation_attempt where user_id = :'erin'),
-  'someone in no family can delete their account');
+  'someone in no family can delete their account, having just signed in with Google again');
 
 select set_config('request.jwt.claims', '', false);
 select gone.fails_with(format('select public.remove_account(%L, false)', :'bob'),

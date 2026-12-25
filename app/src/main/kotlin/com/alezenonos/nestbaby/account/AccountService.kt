@@ -26,6 +26,9 @@ enum class AccountResult {
     /** The family is not as the person was told when they asked to delete their account; nothing was deleted. */
     FAMILY_CHANGED,
 
+    /** Google's sheet was answered with an account other than the signed-in one. */
+    OTHER_ACCOUNT,
+
     /** No connection to the service. */
     OFFLINE,
 
@@ -74,6 +77,18 @@ interface AccountService {
         password: String,
     ): AccountResult
 
+    /** Signs in with the account chosen in Google's sheet, making a new one if its address has none. */
+    suspend fun signInWithGoogle(google: GoogleSignIn): AccountResult
+
+    /**
+     * Keeps what a new Google account's owner was asked: the [agreedPolicy] version, and their [name] unless it
+     * is null because the account already has one.
+     */
+    suspend fun finishAccount(
+        name: String?,
+        agreedPolicy: String,
+    ): AccountResult
+
     /** Emails a password-reset code if the address has an account. */
     suspend fun requestReset(email: String): AccountResult
 
@@ -88,12 +103,12 @@ interface AccountService {
     ): AccountResult
 
     /**
-     * Deletes the signed-in account after checking its [password], and signs the phone out. [deletesLog] is
-     * what the person was told: whether their family's log goes too, as it does when they are its only
-     * parent. If that is no longer so the answer is [AccountResult.FAMILY_CHANGED].
+     * Deletes the signed-in account after checking the [proof] that it is theirs, and signs the phone out.
+     * [deletesLog] is what the person was told: whether their family's log goes too, as it does when they
+     * are its only parent. If that is no longer so the answer is [AccountResult.FAMILY_CHANGED].
      */
     suspend fun deleteAccount(
-        password: String,
+        proof: Proof,
         deletesLog: Boolean,
     ): AccountResult
 }
