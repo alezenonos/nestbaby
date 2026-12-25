@@ -49,7 +49,7 @@ import java.time.LocalDateTime
 /**
  * Logs weight, length and head size, any of them on its own, and when they were taken. Save stays off until
  * one is filled in, every filled one reads as a number, and the day is not before the baby was [born].
- * With [initial] it edits that entry.
+ * With [initial] it edits that entry. Going back asks first when something was filled in or changed.
  */
 @Composable
 internal fun GrowthFormScreen(
@@ -62,7 +62,9 @@ internal fun GrowthFormScreen(
     var weight by rememberSaveable { mutableStateOf(initial.typed(GrowthMeasure.WEIGHT)) }
     var length by rememberSaveable { mutableStateOf(initial.typed(GrowthMeasure.LENGTH)) }
     var head by rememberSaveable { mutableStateOf(initial.typed(GrowthMeasure.HEAD)) }
-    var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
+    // Now, as it was when the form opened.
+    val openedAt = rememberSaveable { initial?.at ?: now }
+    var at by rememberSaveable { mutableStateOf(openedAt) }
     val grams = GrowthMeasure.WEIGHT.parse(weight)
     val lengthMm = GrowthMeasure.LENGTH.parse(length)
     val headMm = GrowthMeasure.HEAD.parse(head)
@@ -70,9 +72,10 @@ internal fun GrowthFormScreen(
     val readable = fields.all { (typed, value) -> typed.isBlank() || value != null }
     val measured = listOfNotNull(grams, lengthMm, headMm).isNotEmpty()
     val canSave = readable && measured && beforeBirth(at, born) == null
+    val changed = at != openedAt || GrowthMeasure.entries.map(initial::typed) != listOf(weight, length, head)
     FormScreen(
         if (initial == null) "Growth" else "Edit growth",
-        onBack,
+        onBack = askBeforeLeaving(changed, onBack),
         bottom = {
             SaveButton(enabled = canSave) {
                 val entry = initial ?: Entry.Growth(at, YOU, grams, lengthMm, headMm)
