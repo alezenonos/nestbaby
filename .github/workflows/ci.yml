@@ -72,6 +72,18 @@ jobs:
         run: >-
           ./gradlew :app:pixel6Api36DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      # Gradle's log only says that some test failed; the names are in the report.
+      - name: List the failed tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          for file in pathlib.Path("app/build/outputs/androidTest-results").rglob("*.xml"):
+              for case in ET.parse(file).iter("testcase"):
+                  for failure in case.findall("failure") + case.findall("error"):
+                      print(f"FAILED {case.get('classname')}.{case.get('name')}\n{(failure.text or '')[:1500]}\n")
+          PY
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
