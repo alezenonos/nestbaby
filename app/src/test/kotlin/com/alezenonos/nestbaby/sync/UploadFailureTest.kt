@@ -35,6 +35,8 @@ class UploadFailureTest {
         assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("PGRST301", 400))
         // Other members of class 42 are a fault in the app, not in the data; keep them queued.
         assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("42P01", 400))
+        // The daily limit on entries: there is room again tomorrow.
+        assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("PT429", 429))
         // Codes that only start like a permanent class are not one.
         assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("2250", 400))
         assertEquals(UploadFailure.TEMPORARY, UploadFailure.of("425010", 400))

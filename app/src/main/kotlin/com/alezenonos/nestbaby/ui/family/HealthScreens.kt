@@ -35,6 +35,7 @@ import com.alezenonos.nestbaby.ui.Card
 import com.alezenonos.nestbaby.ui.ConfirmDelete
 import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.NameField
+import com.alezenonos.nestbaby.ui.ParentTools
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.SectionLabel
 import com.alezenonos.nestbaby.ui.Setting
@@ -48,6 +49,17 @@ private val COMMON_CONDITIONS = listOf("Nappy rash", "Dry skin", "Eczema", "Refl
 
 internal const val DELETE_HEALTH_QUESTION = "Delete this? This removes it for everyone in the family."
 private const val NO_ADVICE = "NestBaby gives no medical advice."
+
+/** The baby's allergies and conditions, as far as this phone has them. */
+@Composable
+internal fun healthItems(tools: ParentTools?): List<HealthItem> =
+    tools
+        ?.baby
+        ?.health
+        ?.items
+        ?.collectAsState()
+        ?.value
+        .orEmpty()
 
 /** What a parent can do on the health profile: open an item, add one, or change what guests see. */
 internal class HealthActions(

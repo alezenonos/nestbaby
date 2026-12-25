@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -48,12 +49,13 @@ import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.exporting.CopyFlow
 import com.alezenonos.nestbaby.family.BabyCorrection
-import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.importing.ImportFlow
+import com.alezenonos.nestbaby.logbook.AlbumMonth
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
+import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
@@ -63,6 +65,7 @@ import com.alezenonos.nestbaby.logbook.MemoryStore
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.ageText
+import com.alezenonos.nestbaby.logbook.album
 import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.feedBegan
@@ -75,7 +78,7 @@ import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
-import com.alezenonos.nestbaby.sync.SyncLabel
+import com.alezenonos.nestbaby.sync.SyncNews
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.delay
@@ -96,7 +99,7 @@ internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val family: FamilyTab? = null,
-    val sync: SyncLabel? = null,
+    val sync: SyncNews? = null,
     val memories: List<Memory> = emptyList(),
     val curves: CurveChoice? = null,
     val photos: ShownPhotos? = null,
@@ -106,6 +109,12 @@ internal data class Shown(
 
     /** When the baby was born. */
     val born: LocalDate get() = family?.view?.birthDate ?: SampleBaby.born
+
+    /** The baby's name. */
+    val babyName: String get() = family?.view?.childName ?: SampleBaby.NAME
+
+    /** The memories, month by month. */
+    fun album(): List<AlbumMonth> = memories.album(babyName, born, now.toLocalDate())
 }
 
 /**
@@ -118,7 +127,7 @@ class Start(
 )
 
 /**
- * Where the app keeps entries: the [store], what the header says about sync ([sync]), and messages about
+ * Where the app keeps entries: the [store], what Today says about sync ([sync]), and messages about
  * changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
  * [memories] keeps the memories; without it the app shows the sample memories. [parents] is
@@ -128,7 +137,7 @@ class Logging(
     val store: EntryStore,
     val refusals: Flow<String> = emptyFlow(),
     val reminders: ReminderScheduler? = null,
-    val sync: StateFlow<SyncLabel?>? = null,
+    val sync: StateFlow<SyncNews?>? = null,
     val memories: MemoryStore? = null,
     val parents: ParentTools? = null,
 ) {
@@ -157,12 +166,14 @@ class ParentTools(
 
 /**
  * What the parents keep about the baby itself: which growth curves to draw, the name and birth date, and the
- * [health] profile, which holds only what is shared on a guest's phone.
+ * [health] profile, which holds only what is shared on a guest's phone. [festive] says which touches the memory
+ * form suggests.
  */
 class BabyTools(
     val curves: CurveChoice,
     val correction: BabyCorrection,
     val health: HealthProfile,
+    val festive: FestiveSettings,
 )
 
 /**
@@ -212,19 +223,21 @@ fun NestBabyApp(
     val open = form
     val entry = opened?.let(book::find)
     val memory = opened?.let(memories::withId)
+    // Kept here, so the album is where it was when a memory is closed.
+    val album = rememberAlbumPlace()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(refusals) { refusals.collect { snackbar.showSnackbar(it) } }
     Box(Modifier.fillMaxSize()) {
         when {
             open != null -> {
-                FormHost(open, shown, memoryStore, Timing(timer, timed) { timed = it }) { saved ->
+                FormHost(open, shown, { album.add(it, memoryStore) }, Timing(timer, timed) { timed = it }) { saved ->
                     saved.forEach(active::add)
                     if (saved.isNotEmpty()) tab = Tab.TODAY
                     form = null
                 }
             }
             entry != null -> EntryHost(entry, shown, active, editOnOpen) { opened = null }
-            memory != null -> MemoryHost(memory, now.toLocalDate(), memoryStore, shown.photos) { opened = null }
+            memory != null -> MemoryHost(memory, shown, memoryStore) { opened = it }
             else -> {
                 val openId = { id: String, edit: Boolean ->
                     opened = id
@@ -237,7 +250,7 @@ fun NestBabyApp(
                 val feedActions = FeedCardActions(onTimer, { timer.stop(it, now) }, { openId(it.id, true) })
                 val actions =
                     MainActions({ tab = it }, { form = it }, { openId(it, false) }, { over = it }, feedActions)
-                MainScreen(tab, shown, over, actions)
+                MainScreen(tab, shown, over, actions, album)
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
@@ -351,7 +364,7 @@ private class Timing(
 private fun FormHost(
     open: LogChoice,
     shown: Shown,
-    memories: MemoryStore,
+    addMemory: (Memory) -> Unit,
     timing: Timing,
     onDone: (saved: List<Entry>) -> Unit,
 ) {
@@ -375,8 +388,8 @@ private fun FormHost(
             LogChoice.GROWTH -> GrowthFormScreen(null, now, shown.born, onClose) { onDone(listOf(it)) }
             LogChoice.TIMER -> TimerHost(shown, timing, onSaved)
             LogChoice.MEMORY ->
-                MemoryEditor(null, now.toLocalDate(), shown.photos, onClose) {
-                    memories.add(it)
+                MemoryEditor(null, memoryHelp(shown), shown.photos, onClose) {
+                    addMemory(it)
                     onSaved()
                 }
         }
@@ -428,6 +441,7 @@ private fun MainScreen(
     shown: Shown,
     over: Over?,
     actions: MainActions,
+    album: AlbumPlace,
 ) {
     if (over == Over.GROWTH) {
         val onAdd = { actions.onForm(LogChoice.GROWTH) }
@@ -441,7 +455,7 @@ private fun MainScreen(
     val onOpen = { entry: Entry -> actions.onOpen(entry.id) }
     val onAdd = { actions.onOver(Over.LOG_SHEET) }
     Scaffold(
-        topBar = { Header(tab, now, shown.family?.view, shown.sync) },
+        topBar = { Header(tab, shown) { onForm(LogChoice.MEMORY) } },
         bottomBar = { BottomBar(tab, shown.guest, actions.onTab) },
         floatingActionButton = { if (tab == Tab.TODAY || tab == Tab.TIMELINE) AddButton(onAdd) },
     ) { padding ->
@@ -450,7 +464,7 @@ private fun MainScreen(
                 Tab.TODAY -> TodayScreen(shown, actions.feedActions, onOpen) { actions.onOver(Over.GROWTH) }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES ->
-                    MemoriesScreen(shown.memories, shown.photos, { onForm(LogChoice.MEMORY) }) { actions.onOpen(it.id) }
+                    MemoriesScreen(shown.album(), shown.born, shown.photos, album) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }
@@ -505,13 +519,11 @@ private fun AddButton(onClick: () -> Unit) {
 @Composable
 private fun Header(
     tab: Tab,
-    now: LocalDateTime,
-    family: FamilyView?,
-    sync: SyncLabel?,
+    shown: Shown,
+    onAddMemory: () -> Unit,
 ) {
-    val today = now.toLocalDate()
-    val babyName = family?.childName ?: SampleBaby.NAME
-    val born = family?.birthDate ?: SampleBaby.born
+    val today = shown.now.toLocalDate()
+    val sync = shown.sync?.label
     // The status bar's height differs between phones (taller around a camera cutout), so ask for it.
     Column(
         modifier =
@@ -524,8 +536,11 @@ private fun Header(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val title = if (tab == Tab.TODAY) babyName else tab.label
+            val title = if (tab == Tab.TODAY) shown.babyName else tab.label
             Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            if (tab == Tab.MEMORIES) {
+                Button(onClick = onAddMemory) { Text("+ Memory", maxLines = 1, autoSize = fitOnOneLine(15.sp)) }
+            }
             // Only a phone that syncs says how its sync is going; the draft over sample data says nothing.
             if (tab == Tab.TODAY && sync != null) {
                 Icon(
@@ -542,7 +557,7 @@ private fun Header(
                 today.dayOfWeek.name
                     .lowercase()
                     .replaceFirstChar { it.uppercase() }
-            Text("${ageText(born, today)} · $day ${dateText(today)}", fontSize = 14.sp, color = Muted)
+            Text("${ageText(shown.born, today)} · $day ${dateText(today)}", fontSize = 14.sp, color = Muted)
         }
     }
 }

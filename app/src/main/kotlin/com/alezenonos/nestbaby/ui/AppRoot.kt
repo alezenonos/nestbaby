@@ -31,7 +31,6 @@ import com.alezenonos.nestbaby.family.inviteLine
 import com.alezenonos.nestbaby.family.joinNotice
 import com.alezenonos.nestbaby.family.overTabs
 import com.alezenonos.nestbaby.importing.SetupImport
-import com.alezenonos.nestbaby.logbook.HealthItem
 import com.alezenonos.nestbaby.logbook.profileSummary
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
@@ -48,6 +47,7 @@ import com.alezenonos.nestbaby.ui.exporting.CopyHost
 import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.family.HealthHost
+import com.alezenonos.nestbaby.ui.family.healthItems
 import com.alezenonos.nestbaby.ui.importing.ImportHost
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
 import com.alezenonos.nestbaby.ui.reports.LocalReports
@@ -143,6 +143,16 @@ private fun DeletionDialog(deletion: AccountDeletion) {
 
 private const val INVITE_TICK_MILLIS = 60_000L
 
+private fun invites(
+    familyId: String,
+    flows: Flows,
+    live: LiveInvite?,
+) = Invites(
+    onParent = { flows.family.show(FamilyStep.Invite(familyId, code = null, firstTime = false)) },
+    onGuest = { flows.family.show(FamilyStep.InviteGuest(familyId)) },
+    live = live,
+)
+
 /**
  * The tabs over the signed-in family's entries, with [view] behind the header and the Family tab, opening
  * the form each tapped reminder asks for ([taps]). The Reminders screen and a [ParentScreen] open over them.
@@ -155,6 +165,7 @@ private fun Tabs(
     taps: Flow<ReminderTap>,
 ) {
     val scheduler = flows.logging.reminders
+    val tools = flows.logging.parents
     val access = LocalReports.current
     val settings = scheduler?.settings?.collectAsState()?.value
     var reminders by rememberSaveable { mutableStateOf(false) }
@@ -169,22 +180,21 @@ private fun Tabs(
         Membership(members::remove, members::leave, changes.message, changes.busy, deleteFamily(view, flows), naming)
     val tab =
         view?.let {
-            val invite = FamilyStep.Invite(it.familyId, code = null, firstTime = false)
             val summary = settings?.let(::reminderSummary) ?: "Off"
-            val invites =
-                Invites(
-                    onParent = { flows.family.show(invite) },
-                    onGuest = { flows.family.show(FamilyStep.InviteGuest(it.familyId)) },
-                    live = live,
-                )
+            val invites = invites(it.familyId, flows, live)
+            val health = healthItems(tools)
             val open =
                 Openers(
                     onReminders = { reminders = true },
                     onImport = { over = ParentScreen.IMPORT },
                     onCopy = { over = ParentScreen.COPY },
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
-                    onBaby = { baby = true },
-                    health = HealthLink(healthItems(flows).profileSummary()) { over = ParentScreen.HEALTH },
+                    baby =
+                        BabyLinks(
+                            onCorrect = { baby = true },
+                            health = HealthLink(health.profileSummary()) { over = ParentScreen.HEALTH },
+                            festive = tools?.baby?.festive,
+                        ),
                 )
             FamilyTab(it, invites, signOut, summary, open, membership).counted(access)
         }
@@ -197,9 +207,7 @@ private fun Tabs(
                 baby = false
                 access?.onClose?.invoke()
                 flows.setup?.forget()
-                flows.logging.parents
-                    ?.copies
-                    ?.leave()
+                tools?.copies?.leave()
             }
         }
     NestBabyApp(start = Start(taps = routed), family = tab, logging = flows.logging)
@@ -207,7 +215,6 @@ private fun Tabs(
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }
     }
-    val tools = flows.logging.parents
     if (tools != null && view?.isGuest == false) {
         over?.let { ParentHost(it, tools, view) { over = null } }
         if (baby) BabyHost(tools.baby.correction, view) { baby = false }
@@ -272,20 +279,9 @@ private fun deleteFamily(
             ?.collectAsState()
             ?.value
             .orEmpty()
-    val canDelete = view?.canDelete(book.entries.size, memories.size, healthItems(flows).size) == true
+    val canDelete = view?.canDelete(book.entries.size, memories.size, healthItems(flows.logging.parents).size) == true
     return flows.leaving.members::deleteFamily.takeIf { canDelete }
 }
-
-/** The baby's allergies and conditions, as far as this phone has them. */
-@Composable
-private fun healthItems(flows: Flows): List<HealthItem> =
-    flows.logging.parents
-        ?.baby
-        ?.health
-        ?.items
-        ?.collectAsState()
-        ?.value
-        .orEmpty()
 
 /** The family's working invite code for its owner ([owned]), asked of the server and kept current. */
 @Composable

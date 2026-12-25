@@ -11,7 +11,8 @@ class SyncLabelTest {
         busy: Boolean = false,
         hasSynced: Boolean = true,
         waiting: Int = 0,
-    ) = syncLabel(connected = connected, busy = busy, hasSynced = hasSynced, waitingChanges = waiting)
+        limited: Boolean = false,
+    ) = syncLabel(connected, busy, hasSynced, waitingChanges = waiting, limited = limited)
 
     @Test
     fun `connected with nothing to send or fetch is synced`() {
@@ -32,5 +33,19 @@ class SyncLabelTest {
         assertEquals(SyncLabel.OFFLINE, label(connected = false))
         assertEquals(SyncLabel.OFFLINE, label(connected = false, busy = true, waiting = 3, hasSynced = false))
         assertEquals("Offline, will sync later", SyncLabel.OFFLINE.text)
+    }
+
+    // Daily entry limit design, 2026-12-25.
+    @Test
+    fun `connected with changes the daily limit holds back is waiting, even while asking again`() {
+        assertEquals(SyncLabel.WAITING, label(waiting = 3, limited = true))
+        assertEquals(SyncLabel.WAITING, label(waiting = 3, limited = true, busy = true))
+        assertEquals("Waiting to sync", SyncLabel.WAITING.text)
+    }
+
+    @Test
+    fun `the limit says nothing offline or with nothing waiting`() {
+        assertEquals(SyncLabel.OFFLINE, label(connected = false, waiting = 3, limited = true))
+        assertEquals(SyncLabel.SYNCED, label(waiting = 0, limited = true))
     }
 }

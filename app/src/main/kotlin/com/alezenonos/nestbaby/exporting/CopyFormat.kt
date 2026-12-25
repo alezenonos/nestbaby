@@ -23,6 +23,7 @@ internal const val MEMORY_TITLE = "title"
 internal const val MEMORY_DATE = "date"
 internal const val MEMORY_NOTE = "note"
 internal const val MEMORY_PHOTOS = "photo_names"
+internal const val MEMORY_FESTIVE = "festive"
 
 /** The fields in the [DATA] of an allergy or condition. */
 internal const val HEALTH_KIND = "kind"
