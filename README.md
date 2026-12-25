@@ -81,7 +81,7 @@ form suggests one by the date and adds nothing by itself, and the Family tab say
 the family keeps; memories are saved and synced like entries, and the draft without
 backend settings keeps its sample memories, without photos. A memory has one main photo and up to two more, picked with
 the phone's own photo picker: the first shows whole in the album and on the memory's page, and a tap opens one
-full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
+full screen. Photos are kept at the size the camera took them, up to 6,000 pixels on the longer side, so that they print sharp. The server holds the limit of three too, and at most 200 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
 and signing out warns first. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most

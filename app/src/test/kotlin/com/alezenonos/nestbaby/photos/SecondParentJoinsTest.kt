@@ -21,7 +21,7 @@ import java.io.File
 
 /**
  * A parent who logged alone for months, a photo on each of sixty memories, is joined by the other parent. Two
- * phones, each with its own files, over a store that behaves as the server does: 50 MB of waiting files at
+ * phones, each with its own files, over a store that behaves as the server does: 200 MB of waiting files at
  * most, and an hourly clean-up that takes away what both parents have.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +34,7 @@ class SecondParentJoinsTest {
     @Test
     fun `every older photo reaches a parent who joins later, on its own memory`() =
         test {
-            store.fullSize = 500_000L
+            store.fullSize = 3 * MB
             val first = Phone("first")
             first.open(this)
             first.addPhotos()
@@ -44,7 +44,7 @@ class SecondParentJoinsTest {
             val second = join(first)
             advanceTimeBy(TEN_MINUTES)
             second.assertHasEveryPhoto()
-            assertEquals(2 * PHOTOS, store.uploads, "30 MB fits at once, and each file goes up once")
+            assertEquals(2 * PHOTOS, store.uploads, "180 MB fits at once, and each file goes up once")
             advanceTimeBy(HOUR)
             assertEquals(emptySet<String>(), store.files.keys, "the server keeps none")
             first.assertHasEveryPhoto()
@@ -59,7 +59,7 @@ class SecondParentJoinsTest {
             first.addPhotos()
             val second = join(first)
 
-            // Of sixty photos of 1 MB, fifty reach the limit. The clean-up is not due yet.
+            // Of sixty photos of 4 MB, fifty reach the limit. The clean-up is not due yet.
             advanceTimeBy(HALF_AN_HOUR)
             assertEquals(50, second.files.here(PhotoSize.FULL).size)
             assertEquals(10, first.files.waiting().size)
@@ -173,7 +173,7 @@ class SecondParentJoinsTest {
         var uploads = 0
 
         /** What a full copy counts as; the test's own files are a few bytes. */
-        var fullSize = MB
+        var fullSize = 4 * MB
         private val key = FamilyKey("k1", PhotoLock.newKey(), inUse = true)
         private val receipts = mutableSetOf<Pair<String, String>>()
 
@@ -201,7 +201,7 @@ class SecondParentJoinsTest {
             ): Boolean {
                 delay(STEP)
                 val open = records.stored.value.any { it.id == path.split("/")[1] && it.deliveredAt == null }
-                val room = files.keys.count { it.endsWith("/full") } * fullSize < 50 * MB
+                val room = files.keys.count { it.endsWith("/full") } * fullSize < 200 * MB
                 if (path !in files && open && room) {
                     files[path] = bytes
                     uploads++

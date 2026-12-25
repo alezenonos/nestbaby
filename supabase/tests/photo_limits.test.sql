@@ -1,4 +1,4 @@
--- Tests for the limits on photos: at most three on a memory, and 50 MB of a family's files on the server at once.
+-- Tests for the limits on photos: at most three on a memory, and 200 MB of a family's files on the server at once.
 -- Run with supabase/tests/run.sh; any failed check stops the run.
 --
 -- Family A: alice (owner) and bob (parent). Family B: carol (owner).
@@ -104,21 +104,26 @@ select t.changes(t.add_photo(5, 1, 1, :'bob'), 1, 'and makes room for another');
 
 -- Files on the server ---------------------------------------------------------------------------
 
+reset role;
+select t.check((select file_size_limit = 10 * 1024 * 1024 from storage.buckets where id = 'photos'),
+  'a file may be 10 MB, for a photo at the size the camera took it');
+set role authenticated;
+
 select t.changes(t.add_file(1, 2, 'small'), 1, 'a file goes to an empty store');
 reset role;
 -- The store writes the size once the file is there.
-update storage.objects set metadata = jsonb_build_object('size', 50 * 1024 * 1024 - 1);
+update storage.objects set metadata = jsonb_build_object('size', 200 * 1024 * 1024 - 1);
 set role authenticated;
-select t.changes(t.add_file(1, 2, 'full'), 1, 'below 50 MB another file fits');
+select t.changes(t.add_file(1, 2, 'full'), 1, 'below 200 MB another file fits');
 reset role;
 update storage.objects set metadata = '{"size": 1}' where metadata is null;
 set role authenticated;
-select t.fails_with(t.add_file(1, 3, 'small'), '42501', 'at 50 MB no file is accepted');
+select t.fails_with(t.add_file(1, 3, 'small'), '42501', 'at 200 MB no file is accepted');
 select t.sign_in(:'alice');
 select t.fails_with(t.add_file(1, 3, 'small'), '42501', 'nor from the other parent');
 select t.sign_in(:'carol');
 select t.changes(t.add_photo(6, 2, 3, :'carol'), 1, 'another family adds a photo');
-select t.changes(t.add_file(2, 6, 'small'), 1, 'and its file, for each family has its own 50 MB');
+select t.changes(t.add_file(2, 6, 'small'), 1, 'and its file, for each family has its own 200 MB');
 reset role;
 delete from storage.objects where name like '%small' and name like t.id('family', 1) || '%';
 set role authenticated;

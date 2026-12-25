@@ -52,6 +52,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * One phone's connection to the backend and the sync service: sign-in, the on-device database,
@@ -75,7 +76,8 @@ class Backend(
         createSupabaseClient(config.backendUrl, config.publishableKey) {
             install(Auth) { sessionManager?.let { this.sessionManager = it } }
             install(Postgrest)
-            install(Storage)
+            // A photo at full size, on a slow connection.
+            install(Storage) { transferTimeout = 5.minutes }
         }
 
     val database: PowerSyncDatabase =
