@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui
 
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.family.NameChangeState
+import com.alezenonos.nestbaby.logbook.FestiveSwitches
 
 /**
  * The signed-in parent's real family, and what the Family tab can do for them. [reminders] sums up this
@@ -17,15 +18,31 @@ class FamilyTab(
 )
 
 /**
- * Opens the Reminders screen, correcting the baby's profile, bringing in history, saving a copy, or the
- * question before deleting the account.
+ * Opens the Reminders screen, bringing in history, saving a copy, the question before deleting the account, or
+ * what is kept about the [baby].
  */
 class Openers(
     val onReminders: () -> Unit = {},
     val onImport: () -> Unit = {},
     val onCopy: () -> Unit = {},
     val onDeleteAccount: () -> Unit = {},
-    val onBaby: () -> Unit = {},
+    val baby: BabyLinks = BabyLinks(),
+)
+
+/**
+ * What the Family tab's rows about the baby do: correct the profile, open its [health] profile, and change which
+ * [festive] touches are suggested; null hides those.
+ */
+class BabyLinks(
+    val onCorrect: () -> Unit = {},
+    val health: HealthLink = HealthLink(),
+    val festive: FestiveSwitches? = null,
+)
+
+/** The row that opens the baby's health profile, with how much is in it. */
+class HealthLink(
+    val summary: String = "Allergies and conditions",
+    val onOpen: () -> Unit = {},
 )
 
 /**

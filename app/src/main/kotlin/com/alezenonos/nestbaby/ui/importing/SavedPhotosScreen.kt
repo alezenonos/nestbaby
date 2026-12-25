@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,17 +27,24 @@ import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.SectionLabel
 
-/** The [waiting] photos the memories miss, to add from a folder; [message] says why the last folder did not work. */
+// Before the first folder every photo is missing, so a long list opens only when asked.
+private const val TITLES_SHOWN = 5
+
+/**
+ * The photos the memories miss, to add from a folder: [missing] has the memory's title for each, and [message] says
+ * why the last folder did not work.
+ */
 internal class PhotosOffer(
-    val waiting: Int,
+    val missing: List<String>,
     val message: String? = null,
     val onChoose: () -> Unit = {},
 )
 
 @Composable
 internal fun SavedPhotosOffer(offer: PhotosOffer) {
-    val waiting = offer.waiting
+    val waiting = offer.missing.size
     if (waiting == 0) return
+    var all by rememberSaveable { mutableStateOf(false) }
     SectionLabel("Saved photos")
     offer.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
     val lead = if (waiting == 1) "1 photo is" else "$waiting photos are"
@@ -43,6 +55,22 @@ internal fun SavedPhotosOffer(offer: PhotosOffer) {
         lineHeight = 22.sp,
     )
     OutlinedButton(onClick = offer.onChoose) { Text("Choose the photo folder", fontSize = 16.sp) }
+    Titles("Memories missing a photo", if (all) offer.missing else offer.missing.take(TITLES_SHOWN))
+    if (!all && waiting > TITLES_SHOWN) TextButton(onClick = { all = true }) { Text("Show all $waiting") }
+}
+
+/** A card of memory titles. */
+@Composable
+private fun Titles(
+    label: String,
+    titles: List<String>,
+) {
+    SectionLabel(label)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            titles.forEach { Text(it, fontSize = 15.sp, lineHeight = 24.sp) }
+        }
+    }
 }
 
 /** What the saved photos screen's buttons do. */
@@ -95,12 +123,7 @@ private fun Found(match: SavedMatch) {
     if (match.alreadyHere > 0) Quiet("${photosText(match.alreadyHere)} already here.")
     if (match.noRoom > 0) Quiet(noRoomText(match.noRoom))
     if (match.missing.isEmpty()) return
-    SectionLabel("Not in this folder")
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            match.missing.forEach { Text(it, fontSize = 15.sp, lineHeight = 24.sp) }
-        }
-    }
+    Titles("Not in this folder", match.missing)
     Quiet("These memories name a photo the folder doesn't have. You can add them later.")
 }
 

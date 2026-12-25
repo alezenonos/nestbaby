@@ -1,8 +1,11 @@
 package com.alezenonos.nestbaby.sync.backend
 
 import android.content.Context
+import com.alezenonos.nestbaby.account.AccountDetails
 import com.alezenonos.nestbaby.account.AccountService
+import com.alezenonos.nestbaby.account.UnfinishedAccount
 import com.alezenonos.nestbaby.account.familyAnswer
+import com.alezenonos.nestbaby.account.unfinishedAccount
 import com.alezenonos.nestbaby.family.ChildRow
 import com.alezenonos.nestbaby.family.FamilyService
 import com.alezenonos.nestbaby.family.FamilyView
@@ -11,12 +14,14 @@ import com.alezenonos.nestbaby.family.familyView
 import com.alezenonos.nestbaby.reminders.phoneTime
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
+import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.alezenonos.nestbaby.sync.SessionEnder
 import com.alezenonos.nestbaby.sync.SyncEngine
-import com.alezenonos.nestbaby.sync.SyncLabel
 import com.alezenonos.nestbaby.sync.SyncLifecycle
+import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.sync.heldChanges
 import com.alezenonos.nestbaby.sync.syncLabel
 import com.powersync.DatabaseDriverFactory
 import com.powersync.PowerSyncDatabase
@@ -25,18 +30,26 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -81,10 +94,13 @@ class Backend(
     /** Changes the backend refused; the screens tell the parent about them. */
     val rejectedChanges = RejectedChanges()
 
+    /** The daily limit that holds this phone's changes back, if one does. */
+    private val reachedLimit = MutableStateFlow<DailyLimit?>(null)
+
     private val engine =
         object : SyncEngine {
             private val authenticator = SupabaseAuthenticator(client)
-            private val uploader = ReportingUploader(client, rejectedChanges)
+            private val uploader = ReportingUploader(client, rejectedChanges, reachedLimit)
 
             override suspend fun connect() {
                 database.connect(endpoint = config.syncUrl, authenticator = authenticator, uploader = uploader)
@@ -92,6 +108,7 @@ class Backend(
 
             override suspend fun disconnectAndClear() {
                 database.disconnectAndClear()
+                reachedLimit.value = null
                 onCleared()
             }
         }
@@ -117,6 +134,28 @@ class Backend(
             }
         }
 
+    /**
+     * What a new Google account's owner still has to be asked; null when nothing, or signed out. Says nothing
+     * while the session cannot be checked, so going offline does not skip the question.
+     */
+    val unfinished: Flow<UnfinishedAccount?> =
+        client.auth.sessionStatus
+            .transform { status ->
+                when (status) {
+                    is SessionStatus.Authenticated -> emit(status.session.user?.let { unfinishedAccount(it.details()) })
+                    is SessionStatus.NotAuthenticated -> emit(null)
+                    else -> Unit
+                }
+            }.distinctUntilChanged()
+
+    /**
+     * Whether the signed-in account signs in with Google only, and so has no password to type. Kept from the
+     * last session that could be checked, like the signed-in state itself.
+     */
+    @Volatile
+    var googleOnly = false
+        private set
+
     /** When this phone last finished a sync, on its own clock; null until the first one. */
     val lastSyncedAt: Flow<LocalDateTime?> =
         database.currentStatus
@@ -124,18 +163,23 @@ class Backend(
             .map { status -> status.lastSyncedAt?.let { phoneTime(it.toEpochMilliseconds(), ZoneId.systemDefault()) } }
             .distinctUntilChanged()
 
-    /** What the Today header says about sync: the service's status and the changes still on this phone. */
-    val syncLabel: Flow<SyncLabel> =
-        combine(
-            database.currentStatus.asFlow(),
-            database.watch("SELECT count(*) FROM ps_crud") { cursor -> cursor.getLong(0) ?: 0 },
-        ) { status, waiting ->
-            syncLabel(
-                connected = status.connected,
-                busy = status.uploading || status.downloading,
-                hasSynced = status.hasSynced == true,
-                waitingChanges = waiting.sum().toInt(),
-            )
+    /** How many changes are still on this phone only. */
+    private val waitingChanges: Flow<Int> =
+        database.watch("SELECT count(*) FROM ps_crud") { cursor -> cursor.getLong(0) ?: 0 }.map { it.sum().toInt() }
+
+    /** What Today says about sync: the service's status, the changes still on this phone and any daily limit. */
+    val syncNews: Flow<SyncNews> =
+        combine(database.currentStatus.asFlow(), waitingChanges, reachedLimit) { status, waiting, limit ->
+            val held = heldChanges(limit, waiting)
+            val label =
+                syncLabel(
+                    connected = status.connected,
+                    busy = status.uploading || status.downloading,
+                    hasSynced = status.hasSynced == true,
+                    waitingChanges = waiting,
+                    limited = held != null,
+                )
+            SyncNews(label, held)
         }.distinctUntilChanged()
 
     /** Whether [userId] belongs to a family, from the phone's copy; null until that is known. */
@@ -167,13 +211,15 @@ class Backend(
                 )
             }
         val children =
-            database.watch("SELECT id, family_id, name, birth_date, sex FROM child") { row ->
+            database.watch("SELECT id, family_id, name, birth_date, sex, festive_off, easter FROM child") { row ->
                 ChildRow(
                     id = row.getString(0).orEmpty(),
                     familyId = row.getString(1).orEmpty(),
                     name = row.getString(2).orEmpty(),
                     birthDate = row.getString(3).orEmpty(),
                     sex = row.getString(4),
+                    festiveOff = row.getString(5),
+                    easter = row.getString(6),
                 )
             }
         return combine(members, children) { m, c -> familyView(userId, m, c) }.distinctUntilChanged()
@@ -186,7 +232,15 @@ class Backend(
     suspend fun disconnect() = database.disconnect()
 
     /** Keeps syncing in step with sign-in and sign-out for as long as [scope] lives. */
-    fun start(scope: CoroutineScope): Job = scope.launch { SyncLifecycle(engine).follow(authState) }
+    fun start(scope: CoroutineScope): Job =
+        scope.launch {
+            launch {
+                client.auth.sessionStatus.filterIsInstance<SessionStatus.Authenticated>().collect {
+                    googleOnly = it.session.user?.signInWays() == listOf(Google.name)
+                }
+            }
+            SyncLifecycle(engine).follow(authState)
+        }
 
     suspend fun signIn(
         email: String,
@@ -207,4 +261,19 @@ class Backend(
         onLeaving()
         client.auth.leave()
     }
+}
+
+/** The ways the account signs in, such as "email" and "google". */
+private fun UserInfo.signInWays(): List<String?> =
+    (appMetadata?.get("providers") as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.contentOrNull }
+
+private fun UserInfo.details(): AccountDetails {
+    fun kept(key: String) = (userMetadata?.get(key) as? JsonPrimitive)?.contentOrNull
+    return AccountDetails(
+        email = email.orEmpty(),
+        withGoogle = Google.name in signInWays(),
+        googleName = kept("name"),
+        displayName = kept(DISPLAY_NAME_KEY),
+        agreedPolicy = kept(AGREED_POLICY_KEY),
+    )
 }

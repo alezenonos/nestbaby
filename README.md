@@ -25,7 +25,7 @@ The first release covers, in priority order:
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
-| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each |
+| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, or saved as a PDF |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
@@ -40,12 +40,15 @@ The full scope, including what nestbaby will not do, is in
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
 medicine, temperature, vaccines and growth. Once something was measured, a Growth card on Today opens a
-line of each measure by age. Tapping an entry opens it to see who logged it and who last
+line of each measure by age. The + sheet opens on the three kinds the family logged most, each saying what
+was last logged: one tap saves a bottle in a usual amount or a nappy, with Undo, or starts the timer on a
+side. "Choose" switches off what a parent does not track, on their phone only. Tapping an entry opens it to see who logged it and who last
 changed it, and to edit or delete it. Every form takes the day as well as the time, so an entry can be added
 for an earlier day; an unusually large or small medicine dose is asked about before it is saved, and a
 measurement or vaccine from before the birth is refused. Without backend settings it runs over sample data held in
 memory: nothing is saved between runs. A build with backend settings opens on a welcome screen
-instead: create an account, confirm the email, sign in or reset a password. A signed-in parent then
+instead: create an account, confirm the email, sign in or reset a password, or continue with Google where
+the build has a Google client ID. A signed-in parent then
 creates the baby's profile, fills it in from another app's export file (whose records then come in too), or
 joins with an invite code, and the Family tab shows the real parents
 and baby, makes invite codes, shows the owner whether a code still works (and cancels it), and
@@ -56,7 +59,12 @@ tab, no memory in the + sheet, "Family" instead of other people's names, and Edi
 on what they logged. A parent or guest can leave the family, and the owner can remove anyone else;
 what they logged stays. An owner alone in a family with nothing logged can delete it, for example to
 join the family the other parent made for the same baby. A parent can
-correct the baby's name and birth date by tapping the baby on the Family tab. Anyone in the family can change
+correct the baby's name and birth date by tapping the baby on the Family tab, and keep the baby's health
+profile there: allergies with what to do, and conditions with a care note (which cream, when). Guests get the
+allergies unless a parent turns that off, and a condition only while it is current and a parent shares it: both are on a guest's Today, which says "Ask the
+parents" rather than that there are no allergies. While a condition has a cream, Today shows its care note with a
+"Cream applied" button and an Undo, for parents too. The solids and medicine forms name the allergies at the top.
+Anyone in the family can change
 their own name by tapping it there, and delete their account from the bottom of it: the log
 stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
 Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
@@ -67,13 +75,19 @@ on its own clock. A breastfeed being timed is saved as it starts, so it keeps ru
 closes and shows on both phones, where either parent can switch side, stop or discard it; after an
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
-changed it, and edits or deletes it; memories are saved and synced like entries, and the draft without
+changed it, and edits or deletes it; the Memories tab shows them as an album, month by month, with how old the baby
+was. A memory can carry a festive touch (birthday, Christmas, Easter or summer), a decoration above its photo: the
+form suggests one by the date and adds nothing by itself, and the Family tab says which are suggested and which Easter
+the family keeps; memories are saved and synced like entries, and the draft without
 backend settings keeps its sample memories, without photos. A memory has one main photo and up to two more, picked with
-the phone's own photo picker: the first shows whole on the memory's card and on its page, and a tap opens one
+the phone's own photo picker: the first shows whole in the album and on the memory's page, and a tap opens one
 full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
 and signing out warns first. A guest logs and sees the log, but the server gives them
-no memories and no other member's name; a family has at most two parents.
+no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
+500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
+without signal can arrive together. One over the limit stays on the phone, is sent when there is room again, and Today
+says so meanwhile.
 
 Underneath the screens:
 
@@ -87,20 +101,22 @@ Underneath the screens:
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
   is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
-  the photos in, and each goes to the memory that names it. Photos already here are skipped.
+  the photos in, and each goes to the memory that names it. Photos already here are skipped. The screen lists the
+  memories still missing a photo, and says where photos go when a parent chooses a picture as the file.
 - Photos (`photos/`): the phone draws a picked picture again in two sizes, which drops the place it was
   taken, encrypts both and keeps them on the phone. The file store only passes them on: they upload, while the app is open,
   once the family has another parent, whose phone fetches them by itself. When both phones have said that they have a
   photo, an hourly clean-up on the server removes its files (`supabase/functions/clear-photos/`). The family's key comes
   from the server, so whoever runs it could open a photo on its way.
-- Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries and
-  memories that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
+- Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries,
+  memories, and allergies and conditions that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,
   what is gone returns. Its photos come back in a second step: unzip the file, then choose its `photos`
   folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
-  offered first next time, on both phones; a new bottle starts on the last formula logged.
+  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, and a
+  meal takes several foods.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in
@@ -157,6 +173,8 @@ service's address. Put them in `~/.gradle/gradle.properties` (never in the repo)
 environment variables `NESTBABY_SUPABASE_URL`, `NESTBABY_SUPABASE_PUBLISHABLE_KEY` and
 `NESTBABY_POWERSYNC_URL`. Without them the app builds and opens straight on the draft over sample data.
 `nestbaby.reportsKey` (or `NESTBABY_REPORTS_KEY`) is optional and adds crash reports and usage summaries.
+`nestbaby.googleWebClientId` (or `NESTBABY_GOOGLE_WEB_CLIENT_ID`) is optional and adds "Continue with Google";
+[the runbook](docs/runbooks/turn-on-google-sign-in.md) has the set-up.
 
 The app needs Android 8.0 (API 26) or later.
 

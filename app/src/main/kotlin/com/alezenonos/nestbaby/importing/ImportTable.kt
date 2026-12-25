@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * One import into a family. Its records are left out of the log while [undoneAt] is set. [records] is
- * how many of its entries and memories are on this phone.
+ * how many of its entries, memories, allergies and conditions are on this phone.
  */
 data class ImportBatch(
     val id: String,
@@ -28,8 +28,8 @@ interface ImportTable {
     fun batches(familyId: String): Flow<List<ImportBatch>>
 
     /**
-     * The id of every entry and memory of the family on this phone, hidden ones too, each with the
-     * import it belongs to if that import is undone, else null.
+     * The id of every entry, memory, allergy and condition of the family on this phone, hidden ones too,
+     * each with the import it belongs to if that import is undone, else null.
      */
     suspend fun known(familyId: String): Map<String, String?>
 

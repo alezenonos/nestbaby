@@ -264,6 +264,14 @@ select guests.changes_nothing(
   format($$update public.child set name = 'Changed' where id = %L$$, guests.v('child')),
   'a guest cannot edit the baby''s profile');
 
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id)
+values ('78787878-7878-4878-8878-787878787879', guests.v('family')::uuid, guests.v('child')::uuid,
+        'cream', now(), 'Europe/Nicosia', '{"name": "Barrier cream"}', :'gina');
+select guests.check(
+  (select count(*) = 1 from public.entry where id = '78787878-7878-4878-8878-787878787879'),
+  'a guest can log a cream');
+delete from public.entry where id = '78787878-7878-4878-8878-787878787879';
+
 select guests.changes_nothing(
   format($$update public.child set sex = 'girl' where id = %L$$, guests.v('child')),
   'a guest cannot pick the baby''s growth curves');

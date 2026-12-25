@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.exporting
 
 import com.alezenonos.nestbaby.logbook.EntryTable
+import com.alezenonos.nestbaby.logbook.HealthTable
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryTable
 import com.alezenonos.nestbaby.logbook.sameAs
@@ -58,13 +59,19 @@ sealed interface CopyState {
     ) : CopyState
 }
 
+/** The phone's tables a copy is made of. */
+class LogTables(
+    internal val entries: EntryTable,
+    internal val memories: MemoryTable,
+    internal val health: HealthTable,
+)
+
 /**
  * Saves a copy of the signed-in parent's family log, as it is on this phone, wherever they pick, with the full
  * [photos] that can be fetched. Lives as long as the app, so turning the phone does not stop it.
  */
 class CopyFlow(
-    private val entries: EntryTable,
-    private val memories: MemoryTable,
+    private val tables: LogTables,
     private val photos: PhotoStore?,
     context: Flow<LogContext?>,
     private val scope: CoroutineScope,
@@ -146,9 +153,13 @@ class CopyFlow(
         family: LogContext,
         baby: CopiedBaby,
     ): FamilyCopy {
-        val logged = entries.rows(family.familyId, family.childId).first()
-        val remembered = memories.rows(family.familyId, family.childId).first()
-        return FamilyCopy(family, baby, logged, remembered, today(), photos?.photos?.value.orEmpty())
+        val rows =
+            LogRows(
+                tables.entries.rows(family.familyId, family.childId).first(),
+                tables.memories.rows(family.familyId, family.childId).first(),
+                tables.health.rows(family.familyId, family.childId).first(),
+            )
+        return FamilyCopy(family, baby, rows, today(), photos?.photos?.value.orEmpty())
     }
 
     /** Back to the start when the screen closes, unless a copy is being saved: its result shows next time. */

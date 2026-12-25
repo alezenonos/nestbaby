@@ -59,18 +59,20 @@ internal val Entry.icon: Int
             is Entry.Temperature -> R.drawable.ic_thermometer
             is Entry.Vaccine -> R.drawable.ic_vaccine
             is Entry.Growth -> R.drawable.ic_growth
+            is Entry.Cream -> R.drawable.ic_cream
         }
 
-/** A rounded white card with the designs' thin border. */
+/** A rounded card, white unless it has another [color], with the designs' thin border. */
 @Composable
 internal fun Card(
     modifier: Modifier = Modifier,
+    color: Color = Color.White,
     content: @Composable () -> Unit,
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = color,
         border = BorderStroke(1.dp, Line),
         content = content,
     )

@@ -5,6 +5,7 @@ package com.alezenonos.nestbaby.exporting
 
 internal const val ENTRIES_FILE = "entries.csv"
 internal const val MEMORIES_FILE = "memories.csv"
+internal const val HEALTH_FILE = "health.csv"
 internal const val READ_ME_FILE = "read-me.txt"
 internal const val PHOTOS_FOLDER = "photos"
 
@@ -22,6 +23,16 @@ internal const val MEMORY_TITLE = "title"
 internal const val MEMORY_DATE = "date"
 internal const val MEMORY_NOTE = "note"
 internal const val MEMORY_PHOTOS = "photo_names"
+internal const val MEMORY_FESTIVE = "festive"
+
+/** The fields in the [DATA] of an allergy or condition. */
+internal const val HEALTH_KIND = "kind"
+internal const val HEALTH_NAME = "name"
+internal const val HEALTH_NOTE = "note"
+internal const val HEALTH_CREAM = "cream"
+internal const val HEALTH_CREAM_WHEN = "cream_when"
+internal const val HEALTH_AUDIENCE = "audience"
+internal const val HEALTH_ENDED = "ended_on"
 
 private const val QUOTE = "\""
 

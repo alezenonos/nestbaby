@@ -15,10 +15,12 @@ question or request, write to azenresearchlabs@gmail.com.
 
 | What | Details |
 | --- | --- |
-| Your account | Name, email address, a protected form of your password, and which version of this policy and the terms you agreed to |
+| Your account | Name, email address, a protected form of your password if you have one, and which version of this policy and the terms you agreed to and when |
+| Google sign-in, only if you use it | What Google sends us when you choose your account: your name, your email address, Google's number for your account and a link to your profile picture. The app does not use the picture; the link stays in our sign-in provider's record of your account |
 | Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
 | Your baby | Name and date of birth, and whether the baby is a girl or a boy if a parent chooses it for the growth curves |
-| The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
+| The baby's health profile, only what parents add | Allergies and what to do about them, and conditions with a care note (which cream and when), whether guests see each, and the date a condition got better |
+| The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, creams, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
 | Memories | Title, date and note, and the photos you add, with who added each and when. For a photo saved from another app, also its file name |
 | Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
 | Crash reports and usage summaries, only if you switch them on | A crash report has the type of error and where in our code, whether the app closed, when, the app and Android versions and the phone's make and model. A usage summary, once a week, has rough counts of days opened, entries saved, forms left unsaved and sync problems, which parts of the app were used, and the app version. Both carry a random number made on your phone, not linked to your account. They never contain names, notes, photos or what you log |
@@ -35,9 +37,9 @@ would be fine with it.
 
 - **To run your account and share the log with your family.** We need this to provide the service
   you signed up for (GDPR Article 6(1)(b)).
-- **To keep health information.** Much of the log is health data about the baby, and breastfeeding
+- **To keep health information.** The health profile and much of the log are health data about the baby, and breastfeeding
   entries can be health data about the person feeding. We keep it only with explicit consent
-  (Articles 6(1)(a) and 9(2)(a)), given by ticking the box when an account is created: by a parent
+  (Articles 6(1)(a) and 9(2)(a)), given by ticking the box when an account is created or first used with Google: by a parent
   for the baby, and by you for yourself.
 - **To keep the service secure and working.** This covers technical records and limits on wrong
   invite codes. It is our legitimate interest in protecting families' data (Article 6(1)(f)).
@@ -50,8 +52,10 @@ health data we cannot open an account. We make no automated decisions about you 
 ## Who can see it
 
 - **Parents in your family** see the whole log, the memories with their photos, and who logged what.
-- **Guests**, such as a grandparent or carer, see everything kept about your baby (above) and the
-  full log, including health entries. They do not see memories, photos or the names of other members.
+- **Guests**, such as a grandparent or carer, see your baby's name, date of birth and sex, and the full
+  log, including health entries. From the health profile they see allergies unless a parent turns that off,
+  and a condition only while the baby has it and a parent shares it. Hiding a condition does not hide
+  medicines, creams or nappies in the log. They do not see memories, photos or the names of other members.
 - **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.
 - **We** can reach the database to run, repair and back up the service. A photo passes through our server
   encrypted and leaves it once both parents have it (see below). Our server keeps the key, so that the other
@@ -62,6 +66,7 @@ health data we cannot open an account. We make no automated decisions about you 
 | Provider | What it does | Where |
 | --- | --- | --- |
 | Supabase | Accounts, sign-in emails, the main database, encrypted photos on their way to the other parent, and the keys of photos | Database and photo store in Frankfurt, Germany. Its delivery network may keep an encrypted copy of a photo for a short time near where you open it. Some technical records and support access are outside the EU, including Singapore and the US |
+| Google | Confirms who you are if you choose **Continue with Google**. It learns that you use NestBaby and when you sign in, and nothing from the log | Google handles this under its own privacy policy, and it may be outside the EU |
 | PowerSync (Journey Mobile, Inc.) | Keeps the phones in a family in step, and holds a copy of the synced log | Set up for the EU. We are still confirming that all of its handling stays there |
 | Cloudflare | Stores our encrypted backups, which do not include photos. It does not hold the key to read them | EU storage |
 | GitHub | Runs the weekly job that makes and encrypts the backup, so it handles the data for a few minutes | Not confirmed; it may be outside the EU |

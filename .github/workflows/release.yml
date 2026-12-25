@@ -330,7 +330,9 @@ jobs:
       NESTBABY_SUPABASE_URL: ${{ secrets.NESTBABY_SUPABASE_URL }}
       NESTBABY_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NESTBABY_SUPABASE_PUBLISHABLE_KEY }}
       NESTBABY_POWERSYNC_URL: ${{ secrets.NESTBABY_POWERSYNC_URL }}
-      NESTBABY_REPORTS_KEY: ${{ secrets.NESTBABY_REPORTS_KEY }}
+      NESTBABY_REPORTS_KEY: ${{ secrets.NESTBABY_REPORT_KEY }}
+      # Optional: without it the build has no "Continue with Google" (docs/runbooks/turn-on-google-sign-in.md).
+      NESTBABY_GOOGLE_WEB_CLIENT_ID: ${{ secrets.NESTBABY_GOOGLE_WEB_CLIENT_ID }}
       NESTBABY_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -395,7 +397,9 @@ jobs:
       NESTBABY_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NESTBABY_SUPABASE_PUBLISHABLE_KEY }}
       NESTBABY_POWERSYNC_URL: ${{ secrets.NESTBABY_POWERSYNC_URL }}
       # Optional: without it the build has no crash reports or usage summaries (docs/runbooks/turn-on-reports.md).
-      NESTBABY_REPORTS_KEY: ${{ secrets.NESTBABY_REPORTS_KEY }}
+      NESTBABY_REPORTS_KEY: ${{ secrets.NESTBABY_REPORT_KEY }}
+      # Optional: without it the build has no "Continue with Google" (docs/runbooks/turn-on-google-sign-in.md).
+      NESTBABY_GOOGLE_WEB_CLIENT_ID: ${{ secrets.NESTBABY_GOOGLE_WEB_CLIENT_ID }}
       # Play needs a larger versionCode for every upload; the run number only grows.
       NESTBABY_VERSION_CODE: ${{ github.run_number }}
     steps:

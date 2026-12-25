@@ -23,6 +23,7 @@ internal fun Entry.readable(details: String): Readable =
         is Entry.Temperature -> Readable(amount = detail)
         is Entry.Vaccine -> Readable(name)
         is Entry.Growth -> Readable(amount = detail)
+        is Entry.Cream -> Readable(name)
     }.let { if (it.note.isBlank()) it.copy(note = importedNote(details)) else it }
 
 private val Entry.Bottle.volume get() = if (millilitres > 0) "$millilitres ml" else ""

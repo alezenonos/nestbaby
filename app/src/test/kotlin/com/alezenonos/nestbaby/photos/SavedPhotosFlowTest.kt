@@ -53,7 +53,7 @@ class SavedPhotosFlowTest {
                     memory("m3", "At the beach", null),
                 )
             val flow = backgroundScope.flow()
-            assertEquals(2, flow.waiting.value)
+            assertEquals(listOf("First smile", "First word"), flow.missing.value)
             flow.choose(Folder(listOf(file("SMILE.JPG"), file("unrelated.jpg"))))
             val match = flow.found()
             assertEquals(listOf(SavedPhoto("m1", "smile.jpg", "content://SMILE.JPG")), match.toAdd)
@@ -74,7 +74,7 @@ class SavedPhotosFlowTest {
             assertEquals(SavedPhotosStep.Done(added = 3, failed = 0), flow.state.value.step)
             val added = store.added.map { it.memoryId to it.name }
             assertEquals(listOf("m1" to "a.jpg", "m1" to "b.jpg", "m2" to "c.jpg"), added)
-            assertEquals(0, flow.waiting.value)
+            assertEquals(emptyList<String>(), flow.missing.value)
 
             flow.forget()
             assertEquals(SavedPhotosState(), flow.state.value)
@@ -110,7 +110,7 @@ class SavedPhotosFlowTest {
                         ),
                 )
             val flow = backgroundScope.flow()
-            assertEquals(3, flow.waiting.value)
+            assertEquals(listOf("First walk", "First smile", "At the beach"), flow.missing.value)
             val folder = listOf(file("2026-12-06-$lost.jpg"), file("smile.jpg"), file("2026-12-06-arriving.jpg"))
             flow.choose(Folder(folder))
             val found = flow.found()
@@ -213,7 +213,7 @@ class SavedPhotosFlowTest {
             store.photos.value = mapOf("m1" to List(2) { Photo("p$it", "m1") })
             memories.rows.value = listOf(memory("m1", "Party", """["a.jpg","b.jpg"]"""))
             val flow = backgroundScope.flow()
-            assertEquals(1, flow.waiting.value)
+            assertEquals(listOf("Party"), flow.missing.value)
             flow.choose(Folder(listOf(file("a.jpg"), file("b.jpg"))))
             assertEquals(listOf("a.jpg"), flow.found().toAdd.map { it.name })
             assertEquals(1, flow.found().noRoom)
@@ -459,10 +459,10 @@ class SavedPhotosFlowTest {
         test {
             memories.rows.value = listOf(memory("m1", "Smile", "not a list"), memory("m2", "Word", "[1,null]"))
             val flow = backgroundScope.flow()
-            assertEquals(0, flow.waiting.value)
+            assertEquals(emptyList<String>(), flow.missing.value)
             context.value = null
             memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
-            assertEquals(0, flow.waiting.value)
+            assertEquals(emptyList<String>(), flow.missing.value)
             flow.add()
             assertEquals(SavedPhotosState(), flow.state.value)
         }

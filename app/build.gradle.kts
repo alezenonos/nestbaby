@@ -42,6 +42,12 @@ android {
         buildConfigField("String", "POWERSYNC_URL", quoted(setting("nestbaby.powersyncUrl", "NESTBABY_POWERSYNC_URL")))
         // The reports service's public project key. Empty: no crash reports or usage summaries at all.
         buildConfigField("String", "REPORTS_KEY", quoted(setting("nestbaby.reportsKey", "NESTBABY_REPORTS_KEY")))
+        // The web client ID of the project in Google Cloud, not a secret. Empty: no "Continue with Google".
+        buildConfigField(
+            "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            quoted(setting("nestbaby.googleWebClientId", "NESTBABY_GOOGLE_WEB_CLIENT_ID")),
+        )
     }
 
     // The upload key signs release bundles for Google Play, which re-signs them with the app's
@@ -126,6 +132,11 @@ dependencies {
     implementation(libs.supabase.auth)
     implementation(libs.supabase.postgrest)
     implementation(libs.supabase.storage)
+
+    // "Continue with Google": the phone's own account sheet, which needs Play services before Android 14.
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlinx.coroutines.test)

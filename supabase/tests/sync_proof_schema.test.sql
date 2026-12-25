@@ -68,8 +68,8 @@ insert into auth.users (id) values
 select tests.check(
   (select array_agg(tablename::text order by tablename) from pg_publication_tables
     where pubname = 'powersync')
-  = array['child', 'entry', 'family', 'family_member', 'import_batch', 'memory', 'photo'],
-  'the sync publication holds exactly the seven synced tables');
+  = array['child', 'entry', 'family', 'family_member', 'health_item', 'import_batch', 'memory', 'photo'],
+  'the sync publication holds exactly the eight synced tables');
 
 -- The hosted publication once gained tables by hand. Re-applying the reset puts the list back.
 alter publication powersync add table public.invitation, public.deleted_record;
@@ -80,7 +80,7 @@ select tests.check(
   = array['child', 'entry', 'family', 'family_member', 'memory'],
   'resetting the sync publication removes tables added by hand');
 -- That migration predates imports, so re-applying it drops them too; put them back.
-alter publication powersync add table public.import_batch, public.photo;
+alter publication powersync add table public.import_batch, public.photo, public.health_item;
 
 select tests.check(
   (select rolreplication and rolbypassrls and rolcanlogin from pg_roles
@@ -170,6 +170,19 @@ select tests.check(
     where id = '77777777-7777-4777-8777-777777777777'),
   'a parent can log growth');
 delete from public.entry where id = '77777777-7777-4777-8777-777777777777';
+
+-- Health profile design: a cream put on the baby is an entry, by its name only.
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
+                          author_id)
+values ('78787878-7878-4878-8878-787878787878',
+        (select value::uuid from tests.vars where name = 'family'),
+        (select value::uuid from tests.vars where name = 'child'),
+        'cream', now(), 'Europe/Nicosia', '{"name": "Barrier cream"}', :'alice');
+select tests.check(
+  (select details = '{"name": "Barrier cream"}'::jsonb from public.entry
+    where id = '78787878-7878-4878-8878-787878787878'),
+  'a parent can log a cream');
+delete from public.entry where id = '78787878-7878-4878-8878-787878787878';
 
 -- Growth design: a parent picks which curves the baby has, and can take the answer back.
 update public.child set sex = 'girl'

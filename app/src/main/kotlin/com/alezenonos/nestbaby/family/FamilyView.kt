@@ -1,8 +1,10 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.FestiveChoice
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.dateText
+import com.alezenonos.nestbaby.logbook.festiveChoice
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -30,6 +32,8 @@ data class ChildRow(
     val name: String,
     val birthDate: String,
     val sex: String? = null,
+    val festiveOff: String? = null,
+    val easter: String? = null,
 )
 
 /**
@@ -49,7 +53,7 @@ data class FamilyMember(
 /**
  * The signed-in parent's family: who they are in it, the baby, and the parents (owner first). It is
  * also where their entries go: logged by them, into this family and its baby. [sex] picks the growth curves;
- * null until a parent says.
+ * null until a parent says. [festive] is what the memory form suggests.
  */
 data class FamilyView(
     val userId: String,
@@ -60,6 +64,7 @@ data class FamilyView(
     val isOwner: Boolean,
     val members: List<FamilyMember>,
     val sex: Sex? = null,
+    val festive: FestiveChoice = FestiveChoice(),
 ) : LogContext {
     override val authorId get() = userId
 
@@ -78,7 +83,8 @@ data class FamilyView(
     fun canDelete(
         entries: Int,
         memories: Int,
-    ) = isOwner && members.size == 1 && entries == 0 && memories == 0
+        health: Int,
+    ) = isOwner && members.size == 1 && entries == 0 && memories == 0 && health == 0
 
     /**
      * The display name of the member with [userId]; "Someone" for one no longer in the family. A
@@ -117,6 +123,7 @@ fun familyView(
                 .sortedWith(compareBy({ it.role != OWNER }, { it.joinedAt }))
                 .map { FamilyMember(it.userId, it.displayName, it.role, dateOf(it.joinedAt), it.relationship) },
         sex = Sex.of(child.sex),
+        festive = festiveChoice(child.festiveOff, child.easter),
     )
 }
 

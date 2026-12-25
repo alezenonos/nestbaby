@@ -50,11 +50,12 @@ internal class PhotoArt(
 
 /**
  * The family's photos as the screens show them: [saved] by the memory's id, drawn by [art]. [change] saves
- * what the parent did to a memory's photos.
+ * what the parent did to a memory's photos, and [picture] gives one as an image file, null when it cannot be had.
  */
 internal class ShownPhotos(
     private val saved: Map<String, List<Photo>>,
     val art: PhotoArt,
+    val picture: suspend (Photo, PhotoSize) -> ByteArray? = { _, _ -> null },
     val change: (memoryId: String, PhotoDraft) -> Unit = { _, _ -> },
 ) {
     fun of(memoryId: String?): List<Photo> = saved[memoryId].orEmpty()
@@ -83,7 +84,7 @@ internal fun PhotoFields(
         draft.picked.forEach { address ->
             tiles += { tile -> Removable(tile, { onChange(draft.unpick(address)) }) { art.picked(address, it) } }
         }
-        MainPhotoFirst(tiles, Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE))
+        MainPhotoFirst(tiles)
         if (draft.room(saved) > 0) {
             val another = if (tiles.isEmpty()) "+ Add photo" else "+ Add another photo"
             OutlinedButton(onClick = onAdd) { Text(another, fontSize = 16.sp) }
@@ -93,21 +94,24 @@ internal fun PhotoFields(
     }
 }
 
-/** The first of [photos] across the page, as [modifier] shapes it, and the others small in a row under it. */
+/** The first of [photos] large, and the others small in a row under it. */
 @Composable
-private fun MainPhotoFirst(
-    photos: List<@Composable (Modifier) -> Unit>,
-    modifier: Modifier,
-) {
+private fun MainPhotoFirst(photos: List<@Composable (Modifier) -> Unit>) {
     if (photos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        photos.first()(modifier)
-        // More than the limit only from before it was three.
-        photos.drop(1).chunked(PHOTO_LIMIT - 1).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { it(Modifier.weight(1f).aspectRatio(PHOTO_SHAPE)) }
-                repeat(PHOTO_LIMIT - 1 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
+        photos.first()(Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE))
+        SmallPhotos(photos.drop(1))
+    }
+}
+
+/** [photos] small, side by side. */
+@Composable
+private fun SmallPhotos(photos: List<@Composable (Modifier) -> Unit>) {
+    // More than the limit only from before it was three.
+    photos.chunked(PHOTO_LIMIT - 1).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { it(Modifier.weight(1f).aspectRatio(PHOTO_SHAPE)) }
+            repeat(PHOTO_LIMIT - 1 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -131,7 +135,10 @@ private fun Removable(
     }
 }
 
-/** A memory's photos on its own page, the first one large and whole; a tap on one calls [onOpen] with its place. */
+/**
+ * A memory's photos on its own page, the first one whole from edge to edge; a tap on one calls [onOpen] with its
+ * place.
+ */
 @Composable
 internal fun PhotoColumn(
     photos: List<Photo>,
@@ -140,18 +147,18 @@ internal fun PhotoColumn(
 ) {
     if (photos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MainPhotoFirst(
-            photos.mapIndexed { place, photo ->
-                { modifier ->
-                    val shape = modifier.clip(RoundedCornerShape(16.dp))
-                    val open = shape.clickable(onClickLabel = "Open full screen") { onOpen(place) }
-                    if (place == 0) art.whole(photo, open) else art.saved(photo, PhotoSize.SMALL, open)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        WaitingLine(photos)
-        GoneLine(photos)
+        val open = { place: Int -> Modifier.clickable(onClickLabel = "Open full screen") { onOpen(place) } }
+        art.whole(photos.first(), Modifier.fillMaxWidth().then(open(0)))
+        if (photos.size == 1 && !photos.first().let { it.waiting || it.gone }) return@Column
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SmallPhotos(
+                photos.drop(1).mapIndexed { i, photo ->
+                    { art.saved(photo, PhotoSize.SMALL, it.clip(RoundedCornerShape(16.dp)).then(open(i + 1))) }
+                },
+            )
+            WaitingLine(photos)
+            GoneLine(photos)
+        }
     }
 }
 

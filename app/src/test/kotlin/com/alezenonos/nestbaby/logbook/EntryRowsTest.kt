@@ -189,6 +189,14 @@ class EntryRowsTest {
         assertDetails("""{"name":"MMR"}""", vaccine)
     }
 
+    // Health profile design: guests read the log, so a cream says only its name, never what it is for.
+    @Test
+    fun `a cream is saved by its name only`() {
+        val cream = Entry.Cream(twoPm, YOU, "Barrier cream").toRow(me, nicosia)
+        assertEquals("cream", cream.type)
+        assertDetails("""{"name":"Barrier cream"}""", cream)
+    }
+
     @Test
     fun `every kind comes back as it was saved`() {
         val entries =
@@ -205,6 +213,7 @@ class EntryRowsTest {
                 Entry.Medicine(twoPm, YOU, "Nurofen", "0.75", DoseUnit.DROPS),
                 Entry.Temperature(twoPm, YOU, 412),
                 Entry.Vaccine(twoPm, YOU, "6-in-1"),
+                Entry.Cream(twoPm, YOU, "Barrier cream"),
             )
         entries.forEach { assertEquals(it, it.toRow(me, nicosia).toEntry(me, nicosia)) }
     }

@@ -1,5 +1,8 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.Easter
+import com.alezenonos.nestbaby.logbook.Festive
+import com.alezenonos.nestbaby.logbook.FestiveChoice
 import com.alezenonos.nestbaby.logbook.Sex
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -51,6 +54,16 @@ class FamilyViewTest {
         assertNull(familyView("sam", listOf(alex, removed), listOf(child)))
         val view = familyView("alex", listOf(alex, removed), listOf(child))
         assertEquals(listOf("alex"), view?.members?.map { it.userId })
+    }
+
+    @Test
+    fun `the view says which festive touches are suggested, all until a parent says`() {
+        assertEquals(FestiveChoice(), familyView("alex", listOf(alex), listOf(child))?.festive)
+        val picky = child.copy(festiveOff = """["summer"]""", easter = "orthodox")
+        assertEquals(
+            FestiveChoice(setOf(Festive.SUMMER), Easter.ORTHODOX),
+            familyView("alex", listOf(alex), listOf(picky))?.festive,
+        )
     }
 
     @Test
@@ -123,11 +136,12 @@ class FamilyViewTest {
     @Test
     fun `a family can be deleted only by its owner, alone in it, with nothing logged`() {
         val alone = familyView("alex", listOf(alex, sam.copy(status = "removed")), listOf(child))!!
-        assertEquals(true, alone.canDelete(entries = 0, memories = 0))
-        assertEquals(false, alone.canDelete(entries = 1, memories = 0))
-        assertEquals(false, alone.canDelete(entries = 0, memories = 1))
-        assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canDelete(0, 0))
-        assertEquals(false, familyView("sam", listOf(sam), listOf(child))!!.canDelete(0, 0))
+        assertEquals(true, alone.canDelete(entries = 0, memories = 0, health = 0))
+        assertEquals(false, alone.canDelete(entries = 1, memories = 0, health = 0))
+        assertEquals(false, alone.canDelete(entries = 0, memories = 1, health = 0))
+        assertEquals(false, alone.canDelete(entries = 0, memories = 0, health = 1))
+        assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canDelete(0, 0, 0))
+        assertEquals(false, familyView("sam", listOf(sam), listOf(child))!!.canDelete(0, 0, 0))
     }
 
     @Test

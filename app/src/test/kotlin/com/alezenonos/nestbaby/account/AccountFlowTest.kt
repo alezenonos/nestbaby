@@ -57,8 +57,18 @@ class AccountFlowTest {
             newPassword: String,
         ) = answer("resetPassword $email $code $newPassword")
 
+        override suspend fun signInWithGoogle(google: GoogleSignIn): AccountResult {
+            val (token, nonce) = google
+            return answer("signInWithGoogle $token $nonce")
+        }
+
+        override suspend fun finishAccount(
+            name: String?,
+            agreedPolicy: String,
+        ) = answer("finishAccount $name $agreedPolicy")
+
         override suspend fun deleteAccount(
-            password: String,
+            proof: Proof,
             deletesLog: Boolean,
         ) = error("not used")
     }
@@ -396,5 +406,62 @@ class AccountFlowTest {
         flow.signIn("alex@example.com", "password1")
         assertEquals(listOf("signIn alex@example.com password1"), service.calls)
         assertTrue(state.busy)
+    }
+
+    private val google = GoogleSignIn("token", "nonce")
+    private val newAccount = UnfinishedAccount("alex@example.com", "Alex Smith", asksName = true)
+
+    @Test
+    fun `an account chosen in Google's sheet signs in`() {
+        flow.withGoogle(google)
+        assertEquals(listOf("signInWithGoogle token nonce"), service.calls)
+        assertEquals(AccountState(AccountScreen.Welcome), state)
+    }
+
+    @Test
+    fun `a Google sign-in that fails says so on the welcome screen`() {
+        service.next = AccountResult.OFFLINE
+        flow.withGoogle(google)
+        assertEquals("You need a connection for this. Check it and try again.", state.message)
+    }
+
+    @Test
+    fun `closing Google's sheet asks nothing and clears the last message`() {
+        flow.withGoogle(GoogleUnavailable)
+        assertEquals("Google sign-in isn't available on this phone.", state.message)
+        flow.withGoogle(GoogleClosed)
+        assertNull(state.message)
+        assertEquals(emptyList<String>(), service.calls)
+    }
+
+    @Test
+    fun `finishing a Google account keeps the name and the policy agreed to`() {
+        flow.finish(newAccount, " Alex ", agreed = true)
+        assertEquals(listOf("finishAccount Alex 2026-12-25"), service.calls)
+        assertEquals(AccountState(AccountScreen.Welcome), state)
+    }
+
+    @Test
+    fun `finishing checks the name and the box before asking the service`() {
+        flow.finish(newAccount, " ", agreed = true)
+        assertEquals("Enter your name.", state.message)
+        flow.finish(newAccount, "Alex", agreed = false)
+        assertEquals("Tick the box to go on.", state.message)
+        assertEquals(emptyList<String>(), service.calls)
+    }
+
+    @Test
+    fun `an account that already has a name only agrees`() {
+        flow.finish(newAccount.copy(asksName = false), "Someone else", agreed = false)
+        assertEquals("Tick the box to go on.", state.message)
+        flow.finish(newAccount.copy(asksName = false), "Someone else", agreed = true)
+        assertEquals(listOf("finishAccount null 2026-12-25"), service.calls)
+    }
+
+    @Test
+    fun `finishing without a connection says one is needed`() {
+        service.next = AccountResult.OFFLINE
+        flow.finish(newAccount, "Alex", agreed = true)
+        assertEquals("You need a connection for this. Check it and try again.", state.message)
     }
 }

@@ -21,6 +21,7 @@ import java.util.UUID
 import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 
 const val NOT_AN_EXPORT = "That isn't an export file this app can read. Nothing was brought in."
+const val A_PHOTO = "That's a photo, not an export file. The app asks for photos once your history is in."
 const val SEVERAL_BABIES = "That file has records of more than one baby. Nothing was brought in."
 const val UNREADABLE = "The file couldn't be opened. Nothing was brought in."
 const val NOT_SAVED = "This phone couldn't save the records. Nothing was brought in; you can try again."
@@ -225,6 +226,8 @@ internal suspend fun <T> readOneBaby(
     try {
         val file = open()
         if (file.babies > 1) refused(SEVERAL_BABIES) else use(file)
+    } catch (_: PhotoChosen) {
+        refused(A_PHOTO)
     } catch (_: IllegalArgumentException) {
         refused(NOT_AN_EXPORT)
     } catch (cancelled: CancellationException) {
@@ -260,7 +263,7 @@ private class Plan(
     fun summary(): ImportSummary {
         val fresh = all.without(known.keys)
         val byType = fresh.entries.groupingBy { it.type }.eachCount()
-        val counts = KINDS.map { (type, label) -> label to (byType[type] ?: 0) } + ("Memories" to fresh.memories.size)
+        val counts = KINDS.map { (type, label) -> label to (byType[type] ?: 0) } + fresh.others
         return ImportSummary(
             babyInFile = file.baby,
             counts = counts.filter { it.second > 0 },
@@ -273,12 +276,19 @@ private class Plan(
     }
 }
 
-private val ImportedRows.ids get() = entries.map { it.id } + memories.map { it.id }
+private val ImportedRows.ids get() = entries.map { it.id } + memories.map { it.id } + health.map { it.id }
 
-private val ImportedRows.size get() = entries.size + memories.size
+private val ImportedRows.size get() = entries.size + memories.size + health.size
+
+/** The counts of what is not an entry. */
+private val ImportedRows.others get() = listOf("Memories" to memories.size, "Allergies and conditions" to health.size)
 
 private fun ImportedRows.without(ids: Set<String>) =
-    copy(entries = entries.filterNot { it.id in ids }, memories = memories.filterNot { it.id in ids })
+    copy(
+        entries = entries.filterNot { it.id in ids },
+        memories = memories.filterNot { it.id in ids },
+        health = health.filterNot { it.id in ids },
+    )
 
 /** The kinds of entry as the summary lists them. */
 private val KINDS =
@@ -291,4 +301,5 @@ private val KINDS =
         "temperature" to "Temperatures",
         "vaccine" to "Vaccines",
         "growth" to "Growth",
+        "cream" to "Creams",
     )

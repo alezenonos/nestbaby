@@ -32,7 +32,6 @@ import com.alezenonos.nestbaby.photos.PhotoStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /** The photos of [store] as they are now, for the screens; null without a store. */
 @Composable
@@ -48,7 +47,7 @@ internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
                 picked = { address, modifier -> PickedPhoto(store, address, modifier) },
             )
         }
-    return ShownPhotos(saved, art) { memoryId, draft ->
+    return ShownPhotos(saved, art, { photo, size -> store.picture(photo.id, size) }) { memoryId, draft ->
         store.remove(draft.removed)
         store.add(memoryId, draft.picked)
     }
@@ -58,13 +57,13 @@ internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
 @Composable
 internal fun MemoryEditor(
     initial: Memory?,
-    today: LocalDate,
+    help: MemoryHelp,
     photos: ShownPhotos?,
     onBack: () -> Unit,
     onSave: (Memory) -> Unit,
 ) {
     if (photos == null) {
-        MemoryFormScreen(initial, today, onBack, onSave = onSave)
+        MemoryFormScreen(initial, help, onBack, onSave = onSave)
         return
     }
     var draft by rememberSaveable { mutableStateOf(PhotoDraft()) }
@@ -76,7 +75,7 @@ internal fun MemoryEditor(
     val fields: @Composable () -> Unit = {
         PhotoFields(saved, draft, photos.art, onAdd = { picker.launch(draft.room(saved)) }) { draft = it }
     }
-    MemoryFormScreen(initial, today, onBack, fields) { memory ->
+    MemoryFormScreen(initial, help, onBack, fields) { memory ->
         onSave(memory)
         photos.change(memory.id, draft)
     }

@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.FestiveTips
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
@@ -25,8 +27,12 @@ import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.doseQuestion
 import com.alezenonos.nestbaby.logbook.sampleLogbook
+import com.alezenonos.nestbaby.quicklog.LogKind
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
+import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.SyncLabel
+import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.sync.heldChanges
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDateTime
@@ -41,13 +47,16 @@ private val now = LocalDateTime.of(2026, 12, 18, 16, 5)
 private fun App(
     tab: Tab,
     vararg timed: Entry.Breastfeed,
-    sync: SyncLabel? = null,
+    sync: SyncNews? = null,
     memories: MemoryStore? = null,
 ) {
     val book = timed.fold(sampleLogbook(now)) { book, feed -> book.add(feed) }
     val logging = Logging(InMemoryEntryStore(book), sync = sync?.let { MutableStateFlow(it) }, memories = memories)
     NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, start = Start(tab), logging = logging) }
 }
+
+private val usedParacetamol = Logbook(listOf(Entry.Medicine(now, YOU, "Paracetamol", "2.5", DoseUnit.ML)))
+private val usedMedicines = usedParacetamol.add(Entry.Medicine(now.minusHours(1), YOU, "Ibuprofen", "2", DoseUnit.ML))
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -58,7 +67,14 @@ fun TodayScreenshot() = App(Tab.TODAY, Entry.Breastfeed(now.minusSeconds(754), Y
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun TodayOfflineScreenshot() = App(Tab.TODAY, sync = SyncLabel.OFFLINE)
+fun TodayOfflineScreenshot() = App(Tab.TODAY, sync = SyncNews(SyncLabel.OFFLINE))
+
+/** Daily entry limit design: changes over the limit wait on the phone, and Today says so. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayWaitingScreenshot() =
+    App(Tab.TODAY, sync = SyncNews(SyncLabel.WAITING, heldChanges(DailyLimit.LOGGED, waiting = 3)))
 
 /** Design: a feed open an hour or more asks "Still feeding?"; two open feeds both show. */
 @PreviewTest
@@ -92,22 +108,75 @@ fun MemoriesScreenshot() = App(Tab.MEMORIES)
 @Composable
 fun FamilyScreenshot() = App(Tab.FAMILY)
 
+private val newFamily = Logbook(emptyList())
+
+/** The + sheet over [book], for a parent who can choose what it offers. */
+@Composable
+private fun LogSheetOver(
+    book: Logbook,
+    guest: Boolean = false,
+    hidden: Set<LogKind> = emptySet(),
+) = NestBabyTheme { LogSheetContent(LogSheet(now, book, guest, hidden), SheetActions(onTurn = { _, _ -> }) {}) }
+
+/** A family with an older baby: bottles, nappies and solids most, each last logged on another day. */
+private val solidsBook =
+    Logbook(
+        List(9) {
+            val milk = Entry.Bottle(now.minusDays(5L + it), "Sam", listOf(120, 200, 280)[it % 3], Milk.FORMULA)
+            milk.copy(brand = "Kendamil", variation = "Goat")
+        } +
+            List(5) { Entry.Nappy(now.minusDays(5L + it), YOU, NappyKind.WET, rash = false) } +
+            List(4) { Entry.Solids(now.minusDays(5L + it), YOU, "Egg, Yogurt, Rizalevro") } +
+            Entry.Solids(now.minusHours(25), "Sam", "Egg, Yogurt") +
+            Entry.Nappy(now.minusHours(26), "Sam", NappyKind.WET, rash = false) +
+            Entry.Bottle(now.minusHours(4), "Sam", 200, Milk.FORMULA, brand = "Kendamil", variation = "Goat"),
+    )
+
+/** Design: the three kinds logged most, with the family's own amounts and what was last logged. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun LogSheetScreenshot() = NestBabyTheme { LogSheetContent {} }
+fun LogSheetQuickButtonsScreenshot() = LogSheetOver(solidsBook)
+
+/** Design: while a feed runs its card leads to the timer. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun LogSheetFeedingScreenshot() =
+    LogSheetOver(Logbook(listOf(Entry.Breastfeed(now.minusMinutes(5), YOU, Side.LEFT, null))))
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000)
+@Composable
+fun ChooseKindsScreenshot() =
+    NestBabyTheme {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ChooseKinds(LogSheet(now, newFamily, hidden = LogKind.entries.toSet() - LogKind.NAPPY), {}) { _, _ -> }
+        }
+    }
+
+/** Design: after a one-tap save the bar offers Undo and the entry's form. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 160)
+@Composable
+fun SavedBarScreenshot() = NestBabyTheme { Column { SavedBar("Bottle, 200 ml saved", {}) {} } }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun LogSheetScreenshot() = LogSheetOver(newFamily)
 
 // A phone held sideways: the choices below the first row are reached by scrolling (issue #72).
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 844, heightDp = 390)
 @Composable
-fun LogSheetLandscapeScreenshot() = NestBabyTheme { LogSheetContent {} }
+fun LogSheetLandscapeScreenshot() = LogSheetOver(newFamily)
 
 // The phone's largest font size (200%): labels shrink to stay on one line, whole (issue #73).
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, fontScale = 2f)
 @Composable
-fun LogSheetLargestFontScreenshot() = NestBabyTheme { LogSheetContent {} }
+fun LogSheetLargestFontScreenshot() = LogSheetOver(newFamily)
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, fontScale = 2f)
@@ -131,6 +200,11 @@ private val formulaBook =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun BottleLastFormulaScreenshot() = NestBabyTheme { BottleScreen(null, now, formulaBook, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BottleUsualAmountsScreenshot() = NestBabyTheme { BottleScreen(null, now, solidsBook, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -164,14 +238,14 @@ fun EmptyTodayScreenshot() =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MedicineScreenshot() = NestBabyTheme { MedicineScreen(null, now, listOf("Paracetamol", "Ibuprofen"), {}) {} }
+fun MedicineScreenshot() = NestBabyTheme { MedicineScreen(null, Shown(now, usedMedicines), {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun MedicineFilledScreenshot() =
     NestBabyTheme {
-        MedicineScreen(Entry.Medicine(now, "Sam", "Paracetamol", "2.5", DoseUnit.ML), now, listOf("Paracetamol"), {}) {}
+        MedicineScreen(Entry.Medicine(now, "Sam", "Paracetamol", "2.5", DoseUnit.ML), Shown(now, usedParacetamol), {}) {}
     }
 
 @PreviewTest
@@ -179,7 +253,7 @@ fun MedicineFilledScreenshot() =
 @Composable
 fun MedicineWithoutDoseScreenshot() =
     NestBabyTheme {
-        MedicineScreen(Entry.Medicine(now, "Another app", "Vitamin D", "", DoseUnit.ML), now, emptyList(), {}) {}
+        MedicineScreen(Entry.Medicine(now, "Another app", "Vitamin D", "", DoseUnit.ML), Shown(now, Logbook(emptyList())), {}) {}
     }
 
 @PreviewTest
@@ -200,7 +274,7 @@ fun BreastfeedScreenshot() = NestBabyTheme { BreastfeedScreen(null, now, {}) {} 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, now, Logbook(emptyList()), {}) {} }
+fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -208,7 +282,7 @@ fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, now, Logbook(emptyLi
 fun SolidsYourFoodsScreenshot() =
     NestBabyTheme {
         val book = Logbook(listOf(Entry.Solids(now.minusHours(2), "Sam", "Koupepia", 30)))
-        SolidsScreen(null, now, book, {}) {}
+        SolidsScreen(null, Shown(now, book), {}) {}
     }
 
 @PreviewTest
@@ -221,8 +295,8 @@ fun SolidsNotWeighedScreenshot() = NestBabyTheme { Column(Modifier.padding(20.dp
 @Composable
 fun SolidsEditScreenshot() =
     NestBabyTheme {
-        val solids = Entry.Solids(now, YOU, "Banana", grams = 35, size = Portion.HALF)
-        SolidsScreen(solids, now, Logbook(listOf(solids)), {}) {}
+        val solids = Entry.Solids(now, YOU, "Egg, Koupepia", grams = 35, size = Portion.HALF)
+        SolidsScreen(solids, Shown(now, solidsBook), {}) {}
     }
 
 private val changedDose = Entry.Medicine(now.minusMinutes(90), "Sam", "Paracetamol", "2.5", DoseUnit.ML).changed(by = "You")
@@ -240,12 +314,15 @@ fun EntryGuestCannotChangeScreenshot() = NestBabyTheme { EntryScreen(changedDose
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun LogSheetGuestScreenshot() = NestBabyTheme { LogSheetContent(memories = false) {} }
+fun LogSheetGuestScreenshot() = LogSheetOver(newFamily, guest = true)
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, EntryChange({}, {}), startAsking = true) }
+
+/** What the form goes by on a phone set to Cyprus. */
+private val help = MemoryHelp(now.toLocalDate(), FestiveTips(SampleBaby.born, "CY"))
 
 private val changedMemory =
     Memory(
@@ -260,23 +337,23 @@ private val changedMemory =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, now.toLocalDate(), {}) {} }
+fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, help, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, now.toLocalDate(), {}) {} }
+fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, help, {}) {} }
 
 /** Design: a memory's own page says who wrote it and who last changed it. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {})) }
+fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, MemoryAround(SampleBaby.born), MemoryActions({}, EntryChange({}, {}))) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {}), startAsking = true) }
+fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, MemoryAround(SampleBaby.born), MemoryActions({}, EntryChange({}, {})), startAsking = true) }
 
 /** Issue #48: a signed-in family with no memories yet sees none, not the draft's sample memories. */
 @PreviewTest

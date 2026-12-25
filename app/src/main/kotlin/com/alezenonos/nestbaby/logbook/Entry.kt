@@ -252,6 +252,19 @@ sealed interface Entry : Serializable {
         override val detail get() = name
     }
 
+    /** A cream put on the baby, by its [name] only: guests see it, so it never says what it is for. */
+    data class Cream(
+        override val at: LocalDateTime,
+        override val by: String,
+        val name: String,
+        override val id: String = newId(),
+        override val changedBy: String? = null,
+    ) : Entry {
+        override val category = Category.HEALTH
+        override val title get() = "Cream"
+        override val detail get() = name
+    }
+
     /**
      * Measurements taken together: weight in [grams], length or height and head size in millimetres. Any
      * of them may be missing, but not all.
@@ -305,6 +318,7 @@ fun Entry.changed(by: String): Entry =
         is Entry.Temperature -> copy(changedBy = by)
         is Entry.Vaccine -> copy(changedBy = by)
         is Entry.Growth -> copy(changedBy = by)
+        is Entry.Cream -> copy(changedBy = by)
     }
 
 private fun withNote(

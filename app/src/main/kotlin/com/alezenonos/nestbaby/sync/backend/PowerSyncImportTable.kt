@@ -8,7 +8,7 @@ import com.powersync.db.getString
 import com.powersync.db.getStringOptional
 import kotlinx.coroutines.flow.Flow
 
-/** Leaves out the rows of `entry` or `memory` that an undone import brought in. */
+/** Leaves out the rows of `entry`, `memory` or `health_item` that an undone import brought in. */
 internal const val NOT_UNDONE =
     "(import_id IS NULL OR import_id NOT IN (SELECT id FROM import_batch WHERE undone_at IS NOT NULL))"
 
@@ -20,7 +20,8 @@ class PowerSyncImportTable(
         database.watch(
             "SELECT id, family_id, created_by, created_at, undone_at, " +
                 "(SELECT count(*) FROM entry WHERE import_id = import_batch.id) + " +
-                "(SELECT count(*) FROM memory WHERE import_id = import_batch.id) AS records " +
+                "(SELECT count(*) FROM memory WHERE import_id = import_batch.id) + " +
+                "(SELECT count(*) FROM health_item WHERE import_id = import_batch.id) AS records " +
                 "FROM import_batch WHERE family_id = ? ORDER BY created_at DESC",
             listOf(familyId),
         ) { cursor ->
@@ -38,7 +39,8 @@ class PowerSyncImportTable(
         database
             .getAll(
                 "SELECT r.id, b.id FROM (SELECT id, family_id, import_id FROM entry " +
-                    "UNION ALL SELECT id, family_id, import_id FROM memory) r " +
+                    "UNION ALL SELECT id, family_id, import_id FROM memory " +
+                    "UNION ALL SELECT id, family_id, import_id FROM health_item) r " +
                     "LEFT JOIN import_batch b ON b.id = r.import_id AND b.undone_at IS NOT NULL " +
                     "WHERE r.family_id = ?",
                 listOf(familyId),
@@ -68,12 +70,13 @@ class PowerSyncImportTable(
             changes.rows.memories.forEach { row ->
                 tx.execute(
                     "INSERT INTO memory (id, family_id, child_id, title, occurred_on, note, author_id, import_id, " +
-                        "photo_names) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "photo_names, festive) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     with(row) {
-                        listOf(id, familyId, childId, title, occurredOn, note, authorId, importId, photoNames)
+                        listOf(id, familyId, childId, title, occurredOn, note, authorId, importId, photoNames, festive)
                     },
                 )
             }
+            changes.rows.health.forEach { tx.execute(INSERT_HEALTH, it.values()) }
         }
     }
 

@@ -18,7 +18,8 @@ class PowerSyncMemoryTable(
     ): Flow<List<MemoryRow>> =
         database.watch(
             "SELECT id, family_id, child_id, title, occurred_on, note, author_id, updated_by, created_at, " +
-                "updated_at, import_id, photo_names FROM memory WHERE family_id = ? AND child_id = ? AND $NOT_UNDONE",
+                "updated_at, import_id, photo_names, festive FROM memory " +
+                "WHERE family_id = ? AND child_id = ? AND $NOT_UNDONE",
             listOf(familyId, childId),
         ) { cursor ->
             MemoryRow(
@@ -34,6 +35,7 @@ class PowerSyncMemoryTable(
                 updatedAt = cursor.getStringOptional("updated_at"),
                 importId = cursor.getStringOptional("import_id"),
                 photoNames = cursor.getStringOptional("photo_names"),
+                festive = cursor.getStringOptional("festive"),
             )
         }
 
@@ -41,8 +43,10 @@ class PowerSyncMemoryTable(
     override suspend fun insert(row: MemoryRow) {
         database.execute(
             "INSERT INTO memory (id, family_id, child_id, title, occurred_on, note, author_id, created_at, " +
-                "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            with(row) { listOf(id, familyId, childId, title, occurredOn, note, authorId, createdAt, updatedAt) },
+                "updated_at, festive) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            with(row) {
+                listOf(id, familyId, childId, title, occurredOn, note, authorId, createdAt, updatedAt, festive)
+            },
         )
     }
 
@@ -53,12 +57,14 @@ class PowerSyncMemoryTable(
                 "title" to edit.title,
                 "occurred_on" to edit.occurredOn,
                 "note" to edit.note,
+                "festive" to edit.festive,
                 "updated_by" to edit.updatedBy,
                 "updated_at" to edit.updatedAt,
             ).filter { it.second != null }
         database.execute(
             "UPDATE memory SET ${columns.joinToString { "${it.first} = ?" }} WHERE id = ?",
-            columns.map { it.second } + edit.id,
+            // No touch is null on the server, which knows no empty one.
+            columns.map { (column, value) -> value.takeUnless { column == "festive" && it.isNullOrEmpty() } } + edit.id,
         )
     }
 

@@ -3,8 +3,16 @@ package com.alezenonos.nestbaby.importing
 import com.alezenonos.nestbaby.exporting.BABY
 import com.alezenonos.nestbaby.exporting.DATA
 import com.alezenonos.nestbaby.exporting.ENDED
+import com.alezenonos.nestbaby.exporting.HEALTH_AUDIENCE
+import com.alezenonos.nestbaby.exporting.HEALTH_CREAM
+import com.alezenonos.nestbaby.exporting.HEALTH_CREAM_WHEN
+import com.alezenonos.nestbaby.exporting.HEALTH_ENDED
+import com.alezenonos.nestbaby.exporting.HEALTH_KIND
+import com.alezenonos.nestbaby.exporting.HEALTH_NAME
+import com.alezenonos.nestbaby.exporting.HEALTH_NOTE
 import com.alezenonos.nestbaby.exporting.LOGGED_BY
 import com.alezenonos.nestbaby.exporting.MEMORY_DATE
+import com.alezenonos.nestbaby.exporting.MEMORY_FESTIVE
 import com.alezenonos.nestbaby.exporting.MEMORY_NOTE
 import com.alezenonos.nestbaby.exporting.MEMORY_PHOTOS
 import com.alezenonos.nestbaby.exporting.MEMORY_TITLE
@@ -15,10 +23,13 @@ import com.alezenonos.nestbaby.exporting.TIME_ZONE
 import com.alezenonos.nestbaby.exporting.unguarded
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryRow
+import com.alezenonos.nestbaby.logbook.Festive
+import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MEMORY_NOTE_LIMIT
 import com.alezenonos.nestbaby.logbook.MEMORY_TITLE_LIMIT
 import com.alezenonos.nestbaby.logbook.MemoryRow
+import com.alezenonos.nestbaby.logbook.canBeSaved
 import com.alezenonos.nestbaby.logbook.instantOrNull
 import com.alezenonos.nestbaby.logbook.optional
 import com.alezenonos.nestbaby.logbook.text
@@ -37,19 +48,22 @@ import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 private const val UNREADABLE_RECORD = "record this app cannot read"
 
 /**
- * A copy saved from this app, from the text of its two tables. Only the columns that hold the records
+ * A copy saved from this app, from the text of its tables; [healthCsv] is null in a copy from before the baby
+ * had a health profile. Only the columns that hold the records
  * exactly are read, and of the ones for people only who logged an entry.
  *
- * @throws IllegalArgumentException if either is not such a table.
+ * @throws IllegalArgumentException if one of them is not such a table.
  */
 internal class SavedCopy(
     entriesCsv: String,
     memoriesCsv: String,
+    healthCsv: String? = null,
 ) : ImportFile {
     private val entries = table(entriesCsv, setOf(RECORD_ID, RECORD_TYPE, MOMENT, ENDED, TIME_ZONE, DATA))
     private val memories = table(memoriesCsv, setOf(RECORD_ID, DATA))
+    private val health = healthCsv?.let { table(it, setOf(RECORD_ID, DATA)) }.orEmpty()
 
-    override val baby = (entries + memories).firstNotNullOfOrNull { row -> row[BABY]?.ifEmpty { null } }
+    override val baby = (entries + memories + health).firstNotNullOfOrNull { row -> row[BABY]?.ifEmpty { null } }
 
     // A family has one baby, and a copy is of one family.
     override val babies = 1
@@ -64,11 +78,10 @@ internal class SavedCopy(
         known: Set<String>,
     ): ImportedRows {
         val restore = Restore(context, importId, known)
-        return ImportedRows(
-            entries.mapNotNull(restore::entry).distinctBy { it.id },
-            memories.mapNotNull(restore::memory).distinctBy { it.id },
-            restore.leftOut.groupingBy { it }.eachCount(),
-        )
+        val entryRows = entries.mapNotNull(restore::entry).distinctBy { it.id }
+        val memoryRows = memories.mapNotNull(restore::memory).distinctBy { it.id }
+        val healthRows = health.mapNotNull(restore::health).distinctBy { it.id }
+        return ImportedRows(entryRows, memoryRows, restore.leftOut.groupingBy { it }.eachCount(), healthRows)
     }
 }
 
@@ -130,6 +143,7 @@ private class Restore(
                     authorId = context.authorId,
                     importId = importId,
                     photoNames = photoNames(data)?.toString(),
+                    festive = Festive.of(data.optional(MEMORY_FESTIVE))?.key,
                 )
             }.getOrNull()
         val reason =
@@ -137,6 +151,36 @@ private class Restore(
                 id.isBlank() -> NO_IDENTIFIER
                 record?.toMemory(context) == null || record.title.isBlank() -> UNREADABLE_RECORD
                 record.title.length > MEMORY_TITLE_LIMIT || record.note.orEmpty().length > MEMORY_NOTE_LIMIT -> TOO_LONG
+                else -> null
+            }
+        return record.unless(reason)
+    }
+
+    fun health(row: Map<String, String>): HealthRow? {
+        if (row.isEmpty()) return null.unless(UNREADABLE_RECORD)
+        val id = row.getValue(RECORD_ID)
+        val data = json(row)
+        val record =
+            runCatching {
+                HealthRow(
+                    id = idHere(id),
+                    familyId = context.familyId,
+                    childId = context.childId,
+                    kind = data.text(HEALTH_KIND),
+                    name = data.text(HEALTH_NAME),
+                    note = data.optional(HEALTH_NOTE),
+                    cream = data.optional(HEALTH_CREAM),
+                    creamWhen = data.optional(HEALTH_CREAM_WHEN),
+                    audience = data.text(HEALTH_AUDIENCE),
+                    endedOn = data.optional(HEALTH_ENDED).ifEmpty { null },
+                    authorId = context.authorId,
+                    importId = importId,
+                )
+            }.getOrNull()
+        val reason =
+            when {
+                id.isBlank() -> NO_IDENTIFIER
+                record?.canBeSaved() != true -> UNREADABLE_RECORD
                 else -> null
             }
         return record.unless(reason)

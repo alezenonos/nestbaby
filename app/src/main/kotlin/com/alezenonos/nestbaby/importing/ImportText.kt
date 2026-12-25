@@ -48,6 +48,17 @@ fun doneText(done: ImportStep.Done): String =
             .takeIf { done.broughtBack > 0 },
     ).joinToString(", ").ifEmpty { "Everything in this file is already here" }
 
+/** What the import screen says for [message]: with [photosMissing], it also offers a folder of photos to point to. */
+fun messageText(
+    message: String?,
+    photosMissing: Boolean,
+): String? =
+    if (message == A_PHOTO && photosMissing) {
+        "That's a photo. To add photos to your memories, tap “Choose the photo folder” further down."
+    } else {
+        message
+    }
+
 /** The largest file read: many years of records, but not a video picked by mistake. */
 const val MAX_FILE_BYTES = 20 * 1024 * 1024
 

@@ -83,7 +83,8 @@ insert into empty.vars values
   ('entry_a', 'dddddddd-0000-4000-8000-000000000002'),
   ('child_b', 'eeeeeeee-0000-4000-8000-000000000001'),
   ('entry_b', 'eeeeeeee-0000-4000-8000-000000000002'),
-  ('memory_b', 'eeeeeeee-0000-4000-8000-000000000003');
+  ('memory_b', 'eeeeeeee-0000-4000-8000-000000000003'),
+  ('allergy_b', 'eeeeeeee-0000-4000-8000-000000000004');
 
 -- Two families for one baby -----------------------------------------------------------------
 
@@ -123,6 +124,11 @@ values (empty.v('memory_b')::uuid, empty.v('family_b')::uuid, empty.v('child_b')
 select empty.fails_with('select public.delete_family()', 'P0001',
   'C4 a family with a memory is not deleted');
 delete from public.memory where id = empty.v('memory_b')::uuid;
+insert into public.health_item (id, family_id, child_id, kind, name, author_id)
+values (empty.v('allergy_b')::uuid, empty.v('family_b')::uuid, empty.v('child_b')::uuid, 'allergy', 'Egg', :'bob');
+select empty.fails_with('select public.delete_family()', 'P0001',
+  'C4 a family with something in the health profile is not deleted');
+delete from public.health_item where id = empty.v('allergy_b')::uuid;
 
 insert into empty.vars
 values ('code_gina', public.create_invitation(empty.v('family_b')::uuid, 'guest', 'grandmother'));
