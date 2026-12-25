@@ -26,7 +26,10 @@ import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.doseQuestion
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
+import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.SyncLabel
+import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.sync.heldChanges
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDateTime
@@ -41,7 +44,7 @@ private val now = LocalDateTime.of(2026, 12, 18, 16, 5)
 private fun App(
     tab: Tab,
     vararg timed: Entry.Breastfeed,
-    sync: SyncLabel? = null,
+    sync: SyncNews? = null,
     memories: MemoryStore? = null,
 ) {
     val book = timed.fold(sampleLogbook(now)) { book, feed -> book.add(feed) }
@@ -58,7 +61,14 @@ fun TodayScreenshot() = App(Tab.TODAY, Entry.Breastfeed(now.minusSeconds(754), Y
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun TodayOfflineScreenshot() = App(Tab.TODAY, sync = SyncLabel.OFFLINE)
+fun TodayOfflineScreenshot() = App(Tab.TODAY, sync = SyncNews(SyncLabel.OFFLINE))
+
+/** Daily entry limit design: changes over the limit wait on the phone, and Today says so. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayWaitingScreenshot() =
+    App(Tab.TODAY, sync = SyncNews(SyncLabel.WAITING, heldChanges(DailyLimit.LOGGED, waiting = 3)))
 
 /** Design: a feed open an hour or more asks "Still feeding?"; two open feeds both show. */
 @PreviewTest

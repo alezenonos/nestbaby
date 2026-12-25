@@ -109,7 +109,8 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
    `supabase/backup/test.sh` runs steps 2 to 5 on a local Postgres, so the path is tested on every
    change.
 5. **One family's rows damaged:** restore into a scratch database, not the live one, and copy only
-   that family's rows (filter every table by its `family_id`) into the live database. Have a second
+   that family's rows (filter every table by its `family_id`) into the live database, with triggers off as in
+   step 4.3, or the daily limit on entries counts them as new. Have a second
    person review the script before it runs. If the family was deleted, restore its photo keys
    before its phones connect (step 4.5, which adds only keys whose `photo_key` row is there).
 6. **Repeat the deletions.** A copy brings back accounts deleted after it was made. Before phones

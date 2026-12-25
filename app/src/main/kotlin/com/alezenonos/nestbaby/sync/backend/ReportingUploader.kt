@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.sync.backend
 
+import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.alezenonos.nestbaby.sync.UploadFailure
@@ -14,9 +15,12 @@ import com.powersync.db.crud.UpdateType
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Uploads queued changes as the signed-in parent, so the backend's access rules apply. A change the
@@ -24,10 +28,15 @@ import kotlinx.serialization.json.JsonPrimitive
  * Dropping it lets the next download put the server's version back on the phone. A new row the
  * access rules refuse is first sent once more as a plain insert, which a member whose membership
  * has ended may still make for what they logged before it ended.
+ *
+ * An entry over a daily limit is asked about again after each [pause], and [reached] says which limit it is
+ * until the server takes a change again.
  */
 class ReportingUploader(
     client: SupabaseClient,
     private val rejected: RejectedChanges,
+    private val reached: MutableStateFlow<DailyLimit?>,
+    private val pause: suspend () -> Unit = { delay(ASK_AGAIN_AFTER) },
 ) : SupabaseUploader(client) {
     // An import is thousands of new rows in one transaction, so those go in groups rather than one request
     // each. A row already on the server is left as it is: a parent may have changed it since.
@@ -59,7 +68,9 @@ class ReportingUploader(
         try {
             val first = group.first()
             if (first.op == UpdateType.PUT) {
-                supabaseClient.from(first.table).upsert(group.map(::rowOf)) { ignoreDuplicates = true }
+                whenThereIsRoom(first) {
+                    supabaseClient.from(first.table).upsert(group.map(::rowOf)) { ignoreDuplicates = true }
+                }
             } else {
                 uploadCrudEntry(first)
             }
@@ -74,8 +85,28 @@ class ReportingUploader(
         return JsonObject(values + ("id" to JsonPrimitive(entry.id)))
     }
 
+    override suspend fun uploadCrudEntry(entry: CrudEntry) = whenThereIsRoom(entry) { uploadOne(entry) }
+
+    /** Runs [send], which uploads [change], again and again until the daily limit lets it through. */
+    private suspend fun whenThereIsRoom(
+        change: CrudEntry,
+        send: suspend () -> Unit,
+    ) {
+        while (true) {
+            try {
+                send()
+                reached.value = null
+                return
+            } catch (refused: PostgrestRestException) {
+                if (refused.code != DailyLimit.CODE) throw refused
+                reached.value = if (isImported(change)) DailyLimit.IMPORTED else DailyLimit.LOGGED
+            }
+            pause()
+        }
+    }
+
     // Same as the library's upload, except JSON columns are sent as JSON rather than as text.
-    override suspend fun uploadCrudEntry(entry: CrudEntry) {
+    private suspend fun uploadOne(entry: CrudEntry) {
         val table = supabaseClient.from(entry.table)
         val values = UploadValues.forServer(entry.table, entry.opData?.jsonValues ?: JsonObject(emptyMap()))
         when (entry.op) {
@@ -122,5 +153,6 @@ class ReportingUploader(
     private companion object {
         const val IMPORT_TABLE = "import_batch"
         const val GROUP_SIZE = 500
+        val ASK_AGAIN_AFTER = 15.minutes
     }
 }

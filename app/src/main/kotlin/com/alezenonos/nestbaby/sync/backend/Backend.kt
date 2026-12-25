@@ -11,12 +11,14 @@ import com.alezenonos.nestbaby.family.familyView
 import com.alezenonos.nestbaby.reminders.phoneTime
 import com.alezenonos.nestbaby.sync.AuthState
 import com.alezenonos.nestbaby.sync.BackendConfig
+import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.alezenonos.nestbaby.sync.SessionEnder
 import com.alezenonos.nestbaby.sync.SyncEngine
-import com.alezenonos.nestbaby.sync.SyncLabel
 import com.alezenonos.nestbaby.sync.SyncLifecycle
+import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.sync.heldChanges
 import com.alezenonos.nestbaby.sync.syncLabel
 import com.powersync.DatabaseDriverFactory
 import com.powersync.PowerSyncDatabase
@@ -33,6 +35,7 @@ import io.github.jan.supabase.storage.Storage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -81,10 +84,13 @@ class Backend(
     /** Changes the backend refused; the screens tell the parent about them. */
     val rejectedChanges = RejectedChanges()
 
+    /** The daily limit that holds this phone's changes back, if one does. */
+    private val reachedLimit = MutableStateFlow<DailyLimit?>(null)
+
     private val engine =
         object : SyncEngine {
             private val authenticator = SupabaseAuthenticator(client)
-            private val uploader = ReportingUploader(client, rejectedChanges)
+            private val uploader = ReportingUploader(client, rejectedChanges, reachedLimit)
 
             override suspend fun connect() {
                 database.connect(endpoint = config.syncUrl, authenticator = authenticator, uploader = uploader)
@@ -92,6 +98,7 @@ class Backend(
 
             override suspend fun disconnectAndClear() {
                 database.disconnectAndClear()
+                reachedLimit.value = null
                 onCleared()
             }
         }
@@ -124,18 +131,23 @@ class Backend(
             .map { status -> status.lastSyncedAt?.let { phoneTime(it.toEpochMilliseconds(), ZoneId.systemDefault()) } }
             .distinctUntilChanged()
 
-    /** What the Today header says about sync: the service's status and the changes still on this phone. */
-    val syncLabel: Flow<SyncLabel> =
-        combine(
-            database.currentStatus.asFlow(),
-            database.watch("SELECT count(*) FROM ps_crud") { cursor -> cursor.getLong(0) ?: 0 },
-        ) { status, waiting ->
-            syncLabel(
-                connected = status.connected,
-                busy = status.uploading || status.downloading,
-                hasSynced = status.hasSynced == true,
-                waitingChanges = waiting.sum().toInt(),
-            )
+    /** How many changes are still on this phone only. */
+    private val waitingChanges: Flow<Int> =
+        database.watch("SELECT count(*) FROM ps_crud") { cursor -> cursor.getLong(0) ?: 0 }.map { it.sum().toInt() }
+
+    /** What Today says about sync: the service's status, the changes still on this phone and any daily limit. */
+    val syncNews: Flow<SyncNews> =
+        combine(database.currentStatus.asFlow(), waitingChanges, reachedLimit) { status, waiting, limit ->
+            val held = heldChanges(limit, waiting)
+            val label =
+                syncLabel(
+                    connected = status.connected,
+                    busy = status.uploading || status.downloading,
+                    hasSynced = status.hasSynced == true,
+                    waitingChanges = waiting,
+                    limited = held != null,
+                )
+            SyncNews(label, held)
         }.distinctUntilChanged()
 
     /** Whether [userId] belongs to a family, from the phone's copy; null until that is known. */
