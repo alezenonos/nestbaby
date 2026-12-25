@@ -235,7 +235,7 @@ jobs:
       SYNC_TEST_PASSWORD_A: ${{ secrets.SYNC_TEST_PASSWORD_A }}
       # Before the first version tag there is no earlier release: the test build on the owner's phone
       # (2026-12-25) is the version the first release updates.
-      FIRST_PREVIOUS: 76f01311a0c3543d37b6c2bf98fb9b6927dbd1f0
+      FIRST_PREVIOUS: 3cd3723259ca64e904acad54b4ac2561abf9e543
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

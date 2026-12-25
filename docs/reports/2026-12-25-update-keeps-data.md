@@ -22,7 +22,7 @@ update keeps what is only on the phone: photos (the server lets go of them), and
 | How the previous version gets data | through its screens; through the app's own objects in an instrumentation test | the app's own objects (`NestBabyApplication`), so the data lands where the app keeps it | Steadier than screens; same storage, sign-in and keys the app uses | Agent |
 | Previous version's copy of the test | the previous version's own; this version's copy added to it | this version's, copied into the previous version's tree | The first release's previous version (76f0131) has none; the test uses only long-standing APIs | Agent |
 | Staying offline across the update | in-process disconnect; turn the phone's network off | the phone's network off (`svc wifi/data disable`) | The new version must start with the change still unsent | Agent |
-| Previous version | latest `v*` tag; for the first release the test build on the owner's phone (76f0131) | as stated | That is the version each release updates | Agent |
+| Previous version | latest `v*` tag; for the first release the test build on the owner's phone (3cd3723; first tries used the one before, 76f0131) | as stated | That is the version each release updates | Agent |
 | Where it runs | CI on main; the Release workflow | Release, as suite `update` (DEPLOYED), test labelled C4 | It needs the live services and test account A; it takes turns with the two-phone tests | Agent |
 
 ## What was done
@@ -63,6 +63,10 @@ update keeps what is only on the phone: photos (the server lets go of them), and
    app (screens before stores) is closed by the separate commit "a change made just before the family is
    known waits for it" (report 2026-12-25-changes-wait-for-the-family.md).
 4. Run 51828629668: passed.
+5. Runs 51833796926 (fb44073) and 51836280221 (60e7b9e): passed, now also asking the server for both
+   entries. The second run's test build is signed with the certificate Google Play holds as the app
+   signing key (SHA-256 97:91:F9:2E ... E8:FB:B9, compared by hand). The signer of the build already on
+   the owner's phone was not read; it was made with the same repository secret.
 
 The release gate in these runs is blocked by C6 (restore drill not yet reported), as expected.
 

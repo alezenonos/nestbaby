@@ -48,10 +48,10 @@ quick buttons still need two taps), but the loss would be silent.
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | New tests failed before the fix | `:app:testDebugUnitTest --tests '*FamilyWritesTest*'` | 3 of 5 fail | 3 failed (the waiting cases) | ISOLATED | PASS |
-| All unit tests pass with the fix | `:app:testDebugUnitTest` | all pass | 1156 passed (after the review fix) | ISOLATED | PASS |
+| All unit tests pass with the fix | `:app:testDebugUnitTest` | all pass | 1156 passed after the review fix; 1188 after merging main | ISOLATED | PASS |
 | Style, smells, lint, coverage | `ktlintCheck detekt :app:lintDebug :app:koverVerify` | clean | exit 0 | STATIC/ISOLATED | PASS |
 | Quick buttons go through the fixed path | read `ui/QuickLog.kt` (`store.add`) | uses `EntryStore.add` | `DatabaseEntryStore.add` → `FamilyWrites.write` | STATIC | PASS |
-| Mutation strength | `:app:pitestDebug` | ≥ 90% | not run locally; runs on main | — | NOT_ASSESSED |
+| Mutation strength | `:app:pitestDebug` in Release run 51833796926 (fb44073) | ≥ 90% | job passed, before main was merged in | ISOLATED | PASS |
 | On a phone or emulator | — | — | not tried; the race is too short to reproduce by hand | — | NOT_ASSESSED |
 
 ## Outstanding / next steps
