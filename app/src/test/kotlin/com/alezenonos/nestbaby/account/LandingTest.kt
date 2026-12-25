@@ -42,6 +42,15 @@ class LandingTest {
     }
 
     @Test
+    fun `an account that has not agreed yet finishes before anything else`() {
+        assertEquals(Landing.FINISH, landing(signedIn, inFamily = null, finished = false))
+        assertEquals(Landing.FINISH, landing(signedIn, inFamily = false, finished = false))
+        assertEquals(Landing.FINISH, landing(signedIn, inFamily = true, finished = false))
+        assertEquals(Landing.WELCOME, landing(AuthState.SignedOut, inFamily = null, finished = false))
+        assertEquals(Landing.LOADING, landing(AuthState.Unknown, inFamily = null, finished = false))
+    }
+
+    @Test
     fun `family membership is unknown until the phone has it or a sync has finished without it`() {
         assertEquals(true, familyAnswer(hasMembership = true, synced = false))
         assertEquals(true, familyAnswer(hasMembership = true, synced = true))
