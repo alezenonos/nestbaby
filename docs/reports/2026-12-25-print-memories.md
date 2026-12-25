@@ -53,8 +53,8 @@ touches had just been built, so there was a look to print.
 | The PDF is well formed | `PicturePdfTest` | the PDF format | passed | ISOLATED | PASS |
 | One print for a double tap; cancel and "Print without them?" work | `MemoryPrinterTest` | the design | passed | ISOLATED | PASS |
 | The pages look as designed, with Greek, French and emoji | `PrintScreenshotTest`, looked at | the drawings he chose from | as drawn | ISOLATED | PASS |
-| The phone's own PDF reader opens what the app writes | `MemoryPrintTest` on an emulator | 4 pages, A4, red photo, words | GITHUB_RUN | INTEGRATED | GITHUB_STATUS |
-| Print is in the menu and on the tab | `PrintButtonsTest` on an emulator | the design | GITHUB_RUN | INTEGRATED | GITHUB_STATUS |
+| The phone's own PDF reader opens what the app writes | `MemoryPrintTest` on an emulator | 4 pages, A4, red photo, words | runs on GitHub, not run yet | INTEGRATED | NOT_ASSESSED |
+| Print is in the menu and on the tab | `PrintButtonsTest` on an emulator | the design | runs on GitHub, not run yet | INTEGRATED | NOT_ASSESSED |
 | Style, lint, coverage, mutation testing | `scripts/local-ci.sh` | all pass, 90% mutation strength | see the pull request | STATIC, ISOLATED | PASS |
 | A real printer, real photos, "Save as PDF" on a phone | | | not tried | | NOT_ASSESSED |
 
