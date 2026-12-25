@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,12 +37,17 @@ class LargeFontTest {
 
     @Test
     fun theLogSheetKeepsEachChoiceWholeAtTheLargestFont() {
-        show { LogSheetContent {} }
+        show { LogSheetContent(LogSheet(now, Logbook(emptyList())), SheetActions {}) }
         assertWhole(
-            "Breastfeed",
-            "Bottle",
+            "Left",
+            "Right",
+            "60 ml",
+            "120 ml",
+            "Wet",
+            "Dirty",
+            "Both",
+            "Other",
             "Solids",
-            "Nappy",
             "Medicine",
             "Temperature",
             "Vaccine",

@@ -40,7 +40,9 @@ The full scope, including what nestbaby will not do, is in
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
 medicine, temperature, vaccines and growth. Once something was measured, a Growth card on Today opens a
-line of each measure by age. Tapping an entry opens it to see who logged it and who last
+line of each measure by age. The + sheet opens on the three kinds the family logged most, each saying what
+was last logged: one tap saves a bottle in a usual amount or a nappy, with Undo, or starts the timer on a
+side. "Choose" switches off what a parent does not track, on their phone only. Tapping an entry opens it to see who logged it and who last
 changed it, and to edit or delete it. Every form takes the day as well as the time, so an entry can be added
 for an earlier day; an unusually large or small medicine dose is asked about before it is saved, and a
 measurement or vaccine from before the birth is refused. Without backend settings it runs over sample data held in
@@ -107,7 +109,8 @@ Underneath the screens:
   folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
-  offered first next time, on both phones; a new bottle starts on the last formula logged.
+  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, and a
+  meal takes several foods.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in

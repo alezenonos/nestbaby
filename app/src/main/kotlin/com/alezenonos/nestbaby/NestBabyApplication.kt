@@ -26,6 +26,7 @@ import com.alezenonos.nestbaby.photos.PhotoFiles
 import com.alezenonos.nestbaby.photos.PhotoParts
 import com.alezenonos.nestbaby.photos.PhotosOwner
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
+import com.alezenonos.nestbaby.quicklog.SheetKinds
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
 import com.alezenonos.nestbaby.reminders.ReminderPrefs
@@ -59,6 +60,7 @@ import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Leaving
 import com.alezenonos.nestbaby.ui.Logging
 import com.alezenonos.nestbaby.ui.ParentTools
+import com.alezenonos.nestbaby.ui.PhoneSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -111,16 +113,24 @@ class NestBabyApplication : Application() {
         ReminderScheduler(reminderPrefs, AndroidAlarms(this), LocalDateTime::now)
     }
 
+    /** What this phone's + sheet leaves out, kept apart from the family's data. */
+    private val sheetKinds: SheetKinds by lazy {
+        SheetKinds(PreferenceKeyValues(getSharedPreferences("sheet", MODE_PRIVATE)))
+    }
+
     /**
      * Keeps the reminders told of each finished sync, for the offline line, and forgets this phone's
-     * reminders when the parent signs out. Not in [reminders] itself: an alarm that rings while the app
-     * is closed must not start the backend.
+     * reminders and + sheet choices when the parent signs out. Not in [reminders] itself: an alarm that rings
+     * while the app is closed must not start the backend.
      */
     private fun followForReminders(backend: Backend) {
         // On the main thread, like the alarm and the screens, so a sign-out cannot interleave with an update.
         scope.launch(Dispatchers.Main) { backend.lastSyncedAt.collect { reminders.synced(it) } }
         scope.launch(Dispatchers.Main) {
-            backend.authState.filter { it == AuthState.SignedOut }.collect { reminders.clear() }
+            backend.authState.filter { it == AuthState.SignedOut }.collect {
+                reminders.clear()
+                sheetKinds.clear()
+            }
         }
     }
 
@@ -246,7 +256,7 @@ class NestBabyApplication : Application() {
                         .deliveredOnce(scope),
                     photos?.problems ?: emptyFlow(),
                 ),
-                reminders,
+                PhoneSettings(reminders, sheetKinds),
                 it.syncNews.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =
