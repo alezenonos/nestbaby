@@ -277,8 +277,11 @@ private fun match(
     photos: Map<String, List<Photo>>,
     files: List<SavedFile>,
 ): SavedMatch {
-    val byName = files.associateBy { it.name.lowercase() }
-    val byId = files.associateBy { it.name.removeSuffix(".jpg").takeLast(ID_LENGTH) }
+    val named = memories.flatMap { it.names() }.map { it.lowercase() }.toSet()
+    // A file with the exact name wins over a copy of it, and one that a memory names is no copy.
+    val copies = files.filter { it.name.lowercase() !in named }.associateBy { it.name.withoutCopyNumber() }
+    val byName = copies.mapKeys { it.key.lowercase() } + files.associateBy { it.name.lowercase() }
+    val byId = copies.mapKeys { it.key.photoId() } + files.associateBy { it.name.photoId() }
     val toAdd = mutableListOf<SavedPhoto>()
     val missing = mutableListOf<String>()
     var alreadyHere = 0
@@ -311,6 +314,13 @@ private fun match(
 
 // "Save a copy" ends a photo's file name with its id.
 private const val ID_LENGTH = 36
+
+private fun String.photoId() = removeSuffix(".jpg").takeLast(ID_LENGTH)
+
+// What phones add when a folder already has a file with that name: "a 1.jpg", "a (1).jpg" or "a(1).jpg".
+private val COPY_NUMBER = Regex("""( \d{1,2}| ?\(\d{1,2}\))(?=\.[^.]+$)""")
+
+private fun String.withoutCopyNumber() = replace(COPY_NUMBER, "")
 
 private fun List<Photo>.named(name: String?) = any { it.sourceName == name }
 

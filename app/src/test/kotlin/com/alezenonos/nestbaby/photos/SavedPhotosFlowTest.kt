@@ -127,6 +127,87 @@ class SavedPhotosFlowTest {
         }
 
     @Test
+    fun `a photo whose file got a copy number is found, and kept under the name the memory uses`() =
+        test {
+            memories.rows.value =
+                listOf(
+                    memory("m1", "Smile", """["a.jpg"]"""),
+                    memory("m2", "Word", """["b.jpg"]"""),
+                    memory("m3", "Walk", """["c.jpg"]"""),
+                )
+            val folder = listOf(file("a 1.jpg"), file("b (2).JPG"), file("c(12).jpg"))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(folder))
+            val expected =
+                listOf(
+                    SavedPhoto("m1", "a.jpg", "content://a 1.jpg"),
+                    SavedPhoto("m2", "b.jpg", "content://b (2).JPG"),
+                    SavedPhoto("m3", "c.jpg", "content://c(12).jpg"),
+                )
+            assertEquals(expected, flow.found().toAdd)
+            assertEquals(emptyList<String>(), flow.found().missing)
+            flow.add()
+            flow.choose(Folder(folder))
+            assertEquals(SavedMatch(emptyList(), emptyList(), alreadyHere = 3, noRoom = 0), flow.found())
+        }
+
+    @Test
+    fun `the file with the exact name is used before a copy of it`() =
+        test {
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            val flow = backgroundScope.flow()
+            for (folder in listOf(listOf("a.jpg", "a 1.jpg"), listOf("a 1.jpg", "a.jpg"))) {
+                flow.choose(Folder(folder.map(::file)))
+                assertEquals(listOf("content://a.jpg"), flow.found().toAdd.map { it.address })
+            }
+        }
+
+    @Test
+    fun `a file that another memory names is not taken for a copy`() =
+        test {
+            memories.rows.value =
+                listOf(memory("m1", "Smile", """["a.jpg"]"""), memory("m2", "Word", """["a 1.jpg"]"""))
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("a 1.jpg"))))
+            assertEquals(listOf(SavedPhoto("m2", "a 1.jpg", "content://a 1.jpg")), flow.found().toAdd)
+            assertEquals(listOf("Smile"), flow.found().missing)
+        }
+
+    @Test
+    fun `a name that only looks alike is not taken for a copy`() =
+        test {
+            memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
+            val flow = backgroundScope.flow()
+            val others = listOf("a1.jpg", "a 2026.jpg", "a 1.png", "a one.jpg", "ba 1.jpg", "a 1 b.jpg")
+            flow.choose(Folder(others.map(::file)))
+            assertEquals(emptyList<SavedPhoto>(), flow.found().toAdd)
+            assertEquals(listOf("Smile"), flow.found().missing)
+        }
+
+    @Test
+    fun `a lost photo comes back from a file that got a copy number`() =
+        test {
+            val lost = "aaaaaaaa-0000-4000-8000-000000000041"
+            val imported = "aaaaaaaa-0000-4000-8000-000000000042"
+            memories.rows.value =
+                listOf(memory("m1", "First walk", null), memory("m2", "First smile", """["smile.jpg"]"""))
+            store.photos.value =
+                mapOf(
+                    "m1" to listOf(Photo(lost, "m1", here = false, gone = true)),
+                    "m2" to listOf(Photo(imported, "m2", here = false, sourceName = "smile.jpg", gone = true)),
+                )
+            val flow = backgroundScope.flow()
+            flow.choose(Folder(listOf(file("2026-12-06-$lost (1).jpg"), file("smile 1.jpg"))))
+            val found = flow.found().toAdd.map { it.id to it.address }
+            val expected =
+                listOf(lost to "content://2026-12-06-$lost (1).jpg", imported to "content://smile 1.jpg")
+            assertEquals(expected, found)
+
+            flow.choose(Folder(listOf(file("2026-12-06-$lost.jpg"), file("2026-12-06-$lost (1).jpg"))))
+            assertEquals(listOf("content://2026-12-06-$lost.jpg"), flow.found().toAdd.map { it.address })
+        }
+
+    @Test
     fun `a memory never gets more than three photos`() =
         test {
             store.photos.value = mapOf("m1" to List(2) { Photo("p$it", "m1") })
