@@ -66,6 +66,19 @@ class QuickButtonsScreenTest {
     }
 
     @Test
+    fun theSavedBarLeavesWhenAFormOpensSoItNeverCoversSave() {
+        openSheet()
+        composeRule.onNodeWithText("Wet").performClick()
+        composeRule.onNodeWithText("Wet nappy saved").assertIsDisplayed()
+        openSheet()
+        composeRule.onNodeWithContentDescription("Open the bottle form").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Wet nappy saved").assertDoesNotExist()
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals(2, added.size)
+    }
+
+    @Test
     fun aSideStartsTheTimerAndTheSheetThenLeadsBackToIt() {
         openSheet()
         composeRule.onNodeWithText("Right").performClick()

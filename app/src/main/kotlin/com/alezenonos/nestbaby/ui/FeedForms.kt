@@ -29,6 +29,7 @@ import com.alezenonos.nestbaby.feeding.foodsUsed
 import com.alezenonos.nestbaby.feeding.hasFood
 import com.alezenonos.nestbaby.feeding.suggest
 import com.alezenonos.nestbaby.feeding.toggled
+import com.alezenonos.nestbaby.feeding.typedAfter
 import com.alezenonos.nestbaby.feeding.variationFor
 import com.alezenonos.nestbaby.feeding.variationsUsed
 import com.alezenonos.nestbaby.logbook.Entry
@@ -105,7 +106,7 @@ internal fun SolidsScreen(
 ) {
     var picked by rememberSaveable { mutableStateOf(foodsIn(initial?.food.orEmpty())) }
     var typed by rememberSaveable { mutableStateOf("") }
-    val food = foodText(picked, typed)
+    val food = foodText(picked, typed, before = initial?.food.orEmpty())
     var size by rememberSaveable { mutableStateOf(initial?.size) }
     var grams by rememberSaveable { mutableStateOf(initial?.grams) }
     var detailed by rememberSaveable { mutableStateOf(initial?.grams != null) }
@@ -122,7 +123,7 @@ internal fun SolidsScreen(
     ) {
         FoodsField(picked, typed, book, onType = { typed = it }) {
             picked = picked.toggled(it)
-            typed = ""
+            typed = typedAfter(it, typed, allSolids)
         }
         SectionLabel("How much (optional)")
         OptionalChoices(Portion.entries.map { it to it.label.capitalised() }, size) { size = it }

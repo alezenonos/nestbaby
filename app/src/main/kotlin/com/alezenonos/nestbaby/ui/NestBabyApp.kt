@@ -240,7 +240,7 @@ fun NestBabyApp(
         }
         // Over the tabs the message sits above the + button and the tab bar instead (MainScreen).
         if (listOfNotNull(open, entry, memory).isNotEmpty()) {
-            Messages(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+            MessagesOverForms(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         }
     }
 }

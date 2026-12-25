@@ -162,6 +162,12 @@ class QuickButtonsTest {
     }
 
     @Test
+    fun `a quick bottle does not reach back to a brand the last formula bottle did not name`() {
+        val book = book(bottle(now), bottle(sunday, brand = "Kendamil", variation = "Goat"))
+        assertEquals("Bottle, formula", bottleTitle(book.nextBottle(90, now)))
+    }
+
+    @Test
     fun `a bottle card says which milk its buttons save`() {
         assertEquals("Bottle, Kendamil Goat", bottleTitle(bottle(now, brand = "Kendamil", variation = "Goat")))
         assertEquals("Bottle, Kendamil", bottleTitle(bottle(now, brand = "Kendamil")))

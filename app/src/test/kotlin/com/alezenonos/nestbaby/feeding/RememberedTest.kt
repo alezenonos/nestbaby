@@ -166,4 +166,27 @@ class RememberedTest {
         assertEquals(listOf("Egg", "Yogurt", "Banana"), foodChoices(listOf("yogurt"), "", used, list, 3))
         assertEquals(listOf("Pear", "Egg", "Yogurt"), foodChoices(listOf("Pear"), "", used, list, 2))
     }
+
+    @Test
+    fun `a comma inside a number does not split a food`() {
+        assertEquals(listOf("Yogurt 1,5 spoons", "Egg"), foodsIn("Yogurt 1,5 spoons,Egg"))
+        assertEquals(listOf("Stage 2", "Egg"), foodsIn("Stage 2, Egg"))
+        assertEquals(listOf("Egg", "2 figs"), foodsIn("Egg,2 figs"))
+    }
+
+    @Test
+    fun `a meal whose foods were not touched keeps its text`() {
+        assertEquals("Egg,Yogurt", foodText(listOf("Egg", "Yogurt"), " ", before = "Egg,Yogurt"))
+        assertEquals("Egg", foodText(listOf("Egg"), "", before = "Egg,Yogurt"))
+        assertEquals("Egg, Yogurt, Fig", foodText(listOf("Egg", "Yogurt"), "Fig", before = "Egg,Yogurt"))
+    }
+
+    @Test
+    fun `tapping the food searched for clears the search, and tapping another keeps what was typed`() {
+        val list = listOf(FoodOption("b", "Pear", listOf("αχλάδι")), FoodOption("c", "Egg"))
+        assertEquals("", typedAfter("Pear", "pea", list))
+        assertEquals("", typedAfter("Pear", "αχλαδι", list))
+        assertEquals("", typedAfter("Pea mash", "PEA", list))
+        assertEquals("Banana", typedAfter("Egg", "Banana", list))
+    }
 }

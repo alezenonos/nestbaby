@@ -36,8 +36,12 @@ internal suspend fun SnackbarHostState.showSaved(
     message: String,
     onChange: () -> Unit,
 ): Boolean {
-    currentSnackbarData?.takeIf { it.visuals is Saved }?.dismiss()
+    dismissSaved()
     return showSnackbar(Saved(message, onChange)) == SnackbarResult.ActionPerformed
+}
+
+private fun SnackbarHostState.dismissSaved() {
+    currentSnackbarData?.takeIf { it.visuals is Saved }?.dismiss()
 }
 
 /** Keeps the app's short messages, among them each of [refusals]. */
@@ -65,6 +69,19 @@ internal fun Messages(
             }
         }
     }
+}
+
+/**
+ * [Messages] over a form or an entry. The news of a one-tap save goes: it would cover the Save button, and
+ * its buttons are about another entry.
+ */
+@Composable
+internal fun MessagesOverForms(
+    state: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    LaunchedEffect(state) { state.dismissSaved() }
+    Messages(state, modifier)
 }
 
 /** The bar itself: what was saved ([message]), "Undo" and "Change time or details". */

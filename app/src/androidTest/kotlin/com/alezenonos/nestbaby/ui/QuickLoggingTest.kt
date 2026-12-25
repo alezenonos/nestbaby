@@ -57,6 +57,16 @@ class QuickLoggingTest {
     }
 
     @Test
+    fun aTypedFoodStaysWhenAnotherIsTapped() {
+        val book = Logbook(listOf(Entry.Solids(now.minusDays(1), "Sam", "Egg")))
+        show { SolidsScreen(null, now, book, {}) { solids = it } }
+        composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
+        tap("Egg")
+        tap("Save")
+        assertEquals("Egg, Banana", solids?.food)
+    }
+
+    @Test
     fun aBottleStartsAtTheLastAmountWithTheLastMilkFolded() {
         val last = Entry.Bottle(now.minusHours(4), "Sam", 200, Milk.FORMULA, brand = "Kendamil", variation = "Goat")
         var bottle: Entry.Bottle? = null

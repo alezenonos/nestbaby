@@ -1,6 +1,5 @@
 package com.alezenonos.nestbaby.quicklog
 
-import com.alezenonos.nestbaby.feeding.lastFormula
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
@@ -66,14 +65,13 @@ fun Logbook.usualAmounts(
 /** The newest bottle logged, or null when there is none. */
 fun Logbook.lastBottle(): Entry.Bottle? = entries.filterIsInstance<Entry.Bottle>().firstOrNull()
 
-/** A bottle of [millilitres] at [at] with the milk last used and, for formula, the last brand and variation. */
+/** A bottle of [millilitres] at [at] with the milk, brand and variation of the last one. */
 fun Logbook.nextBottle(
     millilitres: Int,
     at: LocalDateTime,
 ): Entry.Bottle {
-    val milk = lastBottle()?.milk ?: Milk.FORMULA
-    val (brand, variation) = lastFormula().takeIf { milk == Milk.FORMULA } ?: ("" to "")
-    return Entry.Bottle(at, YOU, millilitres, milk, brand = brand, variation = variation)
+    val last = lastBottle() ?: return Entry.Bottle(at, YOU, millilitres, Milk.FORMULA)
+    return Entry.Bottle(at, YOU, millilitres, last.milk, brand = last.brand, variation = last.variation)
 }
 
 /** The heading over a bottle's buttons, naming the milk they save: "Bottle, Kendamil Goat". */
