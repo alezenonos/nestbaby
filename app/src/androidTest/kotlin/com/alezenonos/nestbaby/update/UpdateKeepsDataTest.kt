@@ -153,14 +153,22 @@ class UpdateKeepsDataTest {
         }
     }
 
-    private suspend fun familyCount(): Int = backend.database.get("SELECT count(*) FROM family") { it.getLong(0)?.toInt() ?: 0 }
+    private suspend fun familyCount(): Int = count("SELECT count(*) FROM family", emptyList())
 
     private suspend fun rowCount(
         table: String,
         id: String,
-    ): Int = backend.database.get("SELECT count(*) FROM $table WHERE id = ?", listOf(id)) { it.getLong(0)?.toInt() ?: 0 }
+    ): Int = count("SELECT count(*) FROM $table WHERE id = ?", listOf(id))
 
-    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private suspend fun count(
+        sql: String,
+        parameters: List<Any?>,
+    ): Int = backend.database.get(sql, parameters) { it.getLong(0)?.toInt() ?: 0 }
+
+    private fun sha256(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        return digest.joinToString("") { "%02x".format(it) }
+    }
 
     private suspend fun <T : Any> waitFor(
         what: String,

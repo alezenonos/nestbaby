@@ -60,7 +60,8 @@ cp "$repo/$test_file" "$previous/$test_file"
 
 echo "== Starting the emulator"
 image="system-images;android-36;google_apis;x86_64"
-yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$image" emulator platform-tools >/dev/null
+# yes stops with a broken pipe once sdkmanager is done; that is not a failure.
+{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$image" emulator platform-tools >/dev/null
 echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n update-test -k "$image" -d pixel_6 >/dev/null
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 emulator -avd update-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$work/emulator.log" 2>&1 &
