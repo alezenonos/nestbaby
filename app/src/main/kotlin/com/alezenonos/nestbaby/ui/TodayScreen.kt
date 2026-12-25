@@ -40,7 +40,9 @@ import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.dayText
 import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.growth
+import com.alezenonos.nestbaby.logbook.lastCream
 import com.alezenonos.nestbaby.logbook.lastFeedText
+import com.alezenonos.nestbaby.logbook.onToday
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
@@ -66,12 +68,16 @@ internal class FeedCardActions(
     val onSetEnd: (Entry.Breastfeed) -> Unit,
 )
 
-/** Today at a glance: every feed being timed in the family, the day's counts and the latest entries. */
+/**
+ * Today at a glance: every feed being timed in the family, the care the baby needs now, the day's counts and
+ * the latest entries. [onCream] logs a cream, by its name, as put on now.
+ */
 @Composable
 internal fun TodayScreen(
     shown: Shown,
     feedActions: FeedCardActions,
     onOpen: (Entry) -> Unit,
+    onCream: (String) -> Unit = {},
     onGrowth: () -> Unit = {},
 ) {
     val (now, book) = shown
@@ -102,6 +108,10 @@ internal fun TodayScreen(
         items(book.openFeeds(), key = { "timer-${it.id}" }) { feed ->
             // A guest watches a feed someone else is timing; only its own can be opened or stopped.
             RunningFeedCard(feed, book.feedBegan(feed), now, feedActions.takeIf { feed.changeableBy(shown.guest) })
+        }
+        if (shown.guest) item { AllergiesCard(shown.health, shown.syncedAt, now) }
+        items(shown.health.onToday(shown.guest), key = { "care-${it.id}" }) { item ->
+            ConditionCareCard(item, book.lastCream(item.cream), now) { onCream(item.cream) }
         }
         if (access != null && asking) item { ReportsCard(access.onOpen, access.reports::choose) }
         item { StatGrid(book, shown.memories.takeUnless { shown.guest }, now) }

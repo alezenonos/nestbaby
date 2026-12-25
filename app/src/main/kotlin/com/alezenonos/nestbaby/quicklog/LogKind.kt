@@ -17,8 +17,8 @@ enum class LogKind(
     MEMORY("Memory"),
 }
 
-/** The button of the + sheet this entry is logged with. */
-val Entry.kind: LogKind
+/** The button of the + sheet this entry is logged with; null for a cream, logged from Today. */
+val Entry.kind: LogKind?
     get() =
         when (this) {
             is Entry.Breastfeed -> LogKind.BREASTFEED
@@ -29,4 +29,5 @@ val Entry.kind: LogKind
             is Entry.Temperature -> LogKind.TEMPERATURE
             is Entry.Vaccine -> LogKind.VACCINE
             is Entry.Growth -> LogKind.GROWTH
+            is Entry.Cream -> null
         }

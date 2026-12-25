@@ -93,17 +93,17 @@ internal fun BreastfeedScreen(
 
 /**
  * Logs solids: one or more foods, tapped or typed, are all it needs, with an optional rough size. Grams wait
- * under "More detail", open when the entry already has them. Foods logged before, in [book],
- * are offered first. With [initial] it edits it.
+ * under "More detail", open when the entry already has them. Foods logged before, in the [shown] log,
+ * are offered first, under the baby's allergies. With [initial] it edits it.
  */
 @Composable
 internal fun SolidsScreen(
     initial: Entry.Solids?,
-    now: LocalDateTime,
-    book: Logbook,
+    shown: Shown,
     onBack: () -> Unit,
     onSave: (Entry.Solids) -> Unit,
 ) {
+    val (now, book) = shown
     var picked by rememberSaveable { mutableStateOf(foodsIn(initial?.food.orEmpty())) }
     var typed by rememberSaveable { mutableStateOf("") }
     val food = foodText(picked, typed, before = initial?.food.orEmpty())
@@ -121,6 +121,7 @@ internal fun SolidsScreen(
             }
         },
     ) {
+        AllergyLine(shown.health)
         FoodsField(picked, typed, book, onType = { typed = it }) {
             picked = picked.toggled(it)
             typed = typedAfter(it, typed, allSolids)

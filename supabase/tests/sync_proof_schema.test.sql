@@ -171,6 +171,19 @@ select tests.check(
   'a parent can log growth');
 delete from public.entry where id = '77777777-7777-4777-8777-777777777777';
 
+-- Health profile design: a cream put on the baby is an entry, by its name only.
+insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
+                          author_id)
+values ('78787878-7878-4878-8878-787878787878',
+        (select value::uuid from tests.vars where name = 'family'),
+        (select value::uuid from tests.vars where name = 'child'),
+        'cream', now(), 'Europe/Nicosia', '{"name": "Barrier cream"}', :'alice');
+select tests.check(
+  (select details = '{"name": "Barrier cream"}'::jsonb from public.entry
+    where id = '78787878-7878-4878-8878-787878787878'),
+  'a parent can log a cream');
+delete from public.entry where id = '78787878-7878-4878-8878-787878787878';
+
 -- Growth design: a parent picks which curves the baby has, and can take the answer back.
 update public.child set sex = 'girl'
   where id = (select value::uuid from tests.vars where name = 'child');

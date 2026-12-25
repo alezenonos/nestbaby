@@ -157,6 +157,10 @@ class EntryTest {
 
     @Test
     fun `a changed growth entry keeps its measurements`() {
+        val cream = Entry.Cream(at, "Sam", "Barrier cream").changed(by = "You")
+        assertEquals(Entry.Cream(at, "Sam", "Barrier cream", id = cream.id, changedBy = "You"), cream)
+        assertEquals(listOf("Cream", "Barrier cream"), listOf(cream.title, cream.detail))
+        assertEquals(Category.HEALTH, cream.category)
         val changed = Entry.Growth(at, "Sam", grams = 5200).changed(by = "You")
         assertEquals(Entry.Growth(at, "Sam", grams = 5200, id = changed.id, changedBy = "You"), changed)
     }
