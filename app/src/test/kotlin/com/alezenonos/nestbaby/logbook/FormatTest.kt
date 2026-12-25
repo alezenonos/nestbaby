@@ -44,6 +44,25 @@ class FormatTest {
     }
 
     @Test
+    fun `from the first birthday the age is in years, with what has passed since`() {
+        val born = LocalDate.of(2025, 11, 3)
+        val ages =
+            listOf(
+                LocalDate.of(2026, 11, 2) to "52 weeks old",
+                LocalDate.of(2026, 11, 3) to "1 year old",
+                LocalDate.of(2026, 11, 4) to "1 year and 1 day old",
+                LocalDate.of(2026, 11, 9) to "1 year and 6 days old",
+                LocalDate.of(2026, 11, 10) to "1 year and 1 week old",
+                LocalDate.of(2026, 12, 2) to "1 year and 4 weeks old",
+                LocalDate.of(2026, 12, 3) to "1 year and 1 month old",
+                LocalDate.of(2027, 11, 2) to "1 year and 11 months old",
+                LocalDate.of(2027, 11, 3) to "2 years old",
+                LocalDate.of(2027, 11, 17) to "2 years and 2 weeks old",
+            )
+        assertEquals(ages.map { it.second }, ages.map { (today, _) -> ageText(born, today) })
+    }
+
+    @Test
     fun `age is in whole weeks`() {
         assertEquals("9 weeks old", ageText(born = LocalDate.of(2026, 10, 16), today = LocalDate.of(2026, 12, 18)))
         assertEquals("1 week old", ageText(born = LocalDate.of(2026, 12, 10), today = LocalDate.of(2026, 12, 18)))
