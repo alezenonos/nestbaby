@@ -94,6 +94,28 @@ class ImportedRowsTest {
         assertEquals(2, bottles.map { it.id }.toSet().size)
     }
 
+    // Issue 143: it was one feed of 110 ml, whatever it takes to keep both amounts.
+    @Test
+    fun `a mixed bottle counts as one feed with all its millilitres`() {
+        val portions = listOf(MilkPortion(Milk.BREAST_MILK, 20.0), MilkPortion(Milk.FORMULA, 90.0))
+        val book = Book(entries(event(Bottle(portions, "Brand A"))))
+        val day = book.summary(shownNoon.toLocalDate())
+        assertEquals(1 to 110, day.feeds to day.bottleMillilitres)
+        assertEquals(shownNoon, book.lastFeed())
+    }
+
+    @Test
+    fun `two imported bottles of one milk, or at two times, are two feeds`() {
+        val bottle = Entry.Bottle(shownNoon, "Sam", 90, LoggedMilk.FORMULA, imported = true)
+        val expressed = bottle.copy(milk = LoggedMilk.EXPRESSED, id = "other")
+        val feeds = { other: Entry.Bottle -> Book(listOf(bottle, other)).summary(shownNoon.toLocalDate()).feeds }
+        assertEquals(1, feeds(expressed))
+        assertEquals(2, feeds(bottle.copy(id = "other")))
+        assertEquals(2, feeds(expressed.copy(at = shownNoon.plusMinutes(1))))
+        assertEquals(2, feeds(expressed.copy(imported = false)), "logged here, so a feed of its own")
+        assertEquals(1, Book(listOf(bottle)).summary(shownNoon.toLocalDate()).feeds)
+    }
+
     @Test
     fun `a bottle without an amount says so`() {
         val bottle = entries(event(Bottle(listOf(MilkPortion(Milk.BREAST_MILK, null)), null))).single()

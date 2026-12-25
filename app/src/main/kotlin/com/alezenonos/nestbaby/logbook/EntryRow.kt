@@ -61,7 +61,11 @@ fun EntryRow.toEntry(
     val changedBy = updatedBy?.takeIf { changedAfterCreation(createdAt, updatedAt) }?.let(context::nameFor)
     val ended = instantOrNull(endedAt)?.let { LocalDateTime.ofInstant(it, zone) }
     return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy, ended)) }.getOrNull().let {
-        if (it is Entry.Breastfeed) it.copy(imported = importId != null) else it
+        when (it) {
+            is Entry.Breastfeed -> it.copy(imported = importId != null)
+            is Entry.Bottle -> it.copy(imported = importId != null)
+            else -> it
+        }
     }
 }
 
