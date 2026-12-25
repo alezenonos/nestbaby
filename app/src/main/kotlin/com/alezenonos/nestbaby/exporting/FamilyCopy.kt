@@ -130,6 +130,7 @@ class FamilyCopy(
                 put(MEMORY_TITLE, row.title)
                 put(MEMORY_DATE, row.occurredOn)
                 row.note?.let { put(MEMORY_NOTE, it) }
+                row.festive?.let { put(MEMORY_FESTIVE, it) }
                 names?.let { put(MEMORY_PHOTOS, JsonArray(it.map(::JsonPrimitive))) }
             }
         return listOf(

@@ -107,6 +107,13 @@ class SavedCopyTest {
     }
 
     @Test
+    fun `a memory's festive touch comes back, one this version does not know is left out`() {
+        val touches = listOf("christmas", null, "carnival")
+        val memories = touches.mapIndexed { i, touch -> smile.copy(id = "m-$i", festive = touch) }
+        assertEquals(listOf("christmas", null, null), read(memories = memories).into(new).memories.map { it.festive })
+    }
+
+    @Test
     fun `every kind of entry comes back as it was`() {
         val back = read(every).into(new)
         assertEquals(emptyMap<String, Int>(), back.leftOut)

@@ -20,12 +20,14 @@ import kotlinx.coroutines.launch
 /**
  * What one tap on the + sheet does: saves in [store] and says so in [messages], with Undo and a way to
  * change the entry ([onChange] gets its id), or starts [timer].
+ * [kinds] is what this phone's sheet leaves out; without it nothing can be left out.
  */
 internal class QuickLog(
     private val store: EntryStore,
     val timer: FeedTimer,
     val messages: SnackbarHostState,
     private val scope: CoroutineScope,
+    val kinds: SheetKinds?,
     private val onChange: (String) -> Unit,
 ) {
     /** Saves [entry]; [message] tells the parent what was saved. */
@@ -44,11 +46,11 @@ internal class QuickLog(
 @Composable
 internal fun LogSheetHost(
     shown: Shown,
-    kinds: SheetKinds?,
     actions: MainActions,
 ) {
     val (now, book) = shown
     val quick = actions.quick
+    val kinds = quick.kinds
     val close = { actions.onOver(null) }
     val buttons =
         SheetActions(

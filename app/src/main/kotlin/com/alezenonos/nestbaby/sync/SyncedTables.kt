@@ -28,7 +28,11 @@ object SyncedTables {
                     "left_at",
                 ),
             ),
-            SyncedTable("child", listOf("family_id", "name", "birth_date", "sex")),
+            SyncedTable(
+                "child",
+                listOf("family_id", "name", "birth_date", "sex", "festive_off", "easter"),
+                jsonColumns = setOf("festive_off"),
+            ),
             SyncedTable(
                 "entry",
                 listOf(
@@ -61,6 +65,7 @@ object SyncedTables {
                     "updated_by",
                     "import_id",
                     "photo_names",
+                    "festive",
                 ),
                 jsonColumns = setOf("photo_names"),
             ),

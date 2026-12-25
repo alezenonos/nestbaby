@@ -71,6 +71,11 @@ class DatabaseMemoryStore(
                 note = memory.note.takeUnless { it == before?.note },
                 updatedBy = ctx.authorId,
                 updatedAt = now().toString(),
+                festive =
+                    memory.festive
+                        ?.key
+                        .orEmpty()
+                        .takeUnless { memory.festive == before?.festive },
             ),
         )
     }
