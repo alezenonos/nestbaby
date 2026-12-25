@@ -5,7 +5,7 @@ build shows the email screens only. The order matters: the server must be ready 
 
 ## 1. The server's deletion rule
 
-Run the migration `20261225150000_delete_account_with_google.sql`. Someone who only signs in with Google has
+Run the migration `20261225170000_delete_account_with_google.sql`. Someone who only signs in with Google has
 no password, and without it they could not delete their account.
 
 ## 2. A Google Cloud project
