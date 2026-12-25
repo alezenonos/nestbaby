@@ -5,7 +5,7 @@
 #     supabase/backup/drill.sh nestbaby-<time>.dump.age KEY_FILE nestbaby-<time>.photo-keys.age
 #
 # SOURCE_ROWS and SOURCE_PHOTO_KEYS are the "source rows: ..." and "photo keys: N" lines from that
-# night's backup run log, without their labels.
+# backup run's log, without their labels.
 # Needs a local Postgres of the backend's major version or newer (PG* variables select it; the user
 # must be able to create databases and roles), age 1.3 or newer, and the repository at the copy's date.
 #

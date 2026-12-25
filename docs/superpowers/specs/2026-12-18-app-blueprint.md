@@ -274,7 +274,8 @@ To be folded into the sync design when each step is built. Named now so step 1's
 ## Decided by the human partner
 
 - 2026-12-19: the hosted backend stays on its free plan, which makes no automatic backups, and the
-  family's data is kept safe by our own nightly encrypted copy with a tested restore. A paid plan
+  family's data is kept safe by our own nightly encrypted copy with a tested restore. Changed 2026-12-25: the copy is
+  made once a week, to be revisited when many families use the app. A paid plan
   waits until another family joins, photos near the free storage limit, or the backend is paused.
 
 - This blueprint approach (one short page; detailed designs later).

@@ -113,7 +113,7 @@ nestbaby holds a family's private records, so the defaults are strict:
   rule files in `app/src/main/res/xml/`).
 - The backend runs in the EU, and its access rules let each parent read only their own family's
   records.
-- The backend database is copied every night, checked by a test restore, encrypted for the owner's
+- The backend database is copied once a week, checked by a test restore, encrypted for the owner's
   key and kept in EU storage that refuses deletes for 30 days
   ([setup and restore](docs/runbooks/restore-from-backup.md)).
 - Crash reports and a weekly usage summary (`reports/`) are off until a parent switches them on, never carry
@@ -191,8 +191,8 @@ backend.
 | `scripts/linux-screenshots.sh [check\|record]` | Runs the screenshot tests, or records the references, in an x86 Linux Docker image (`scripts/linux-screenshots/Dockerfile`) that matches CI. Needs Docker running; the first run takes about 20 minutes on an Apple-silicon Mac |
 | `./gradlew :app:assembleDebug` | The debug build |
 | `supabase/tests/run.sh` | Backend schema tests: for each test file, applies the migrations to a fresh throwaway database on a local Postgres and checks the access rules, including that two families cannot reach each other's data and what a guest can and cannot do; then checks that the sync configuration hands each user exactly the rows the access rules let them read (`sync_parity.py`). Not part of `ci`: CI runs it as a separate job. Needs Postgres client tools, Python 3 and a server you can create databases and roles on |
-| `supabase/backup/test.sh` | Tests of the nightly backup script (`supabase/backup/backup.sh`): a backup comes out encrypted, restores to the same rows, and fails without a key, without a database (never showing the connection string), or when its test restore comes back short. Uses a post-quantum key. Not part of `ci`: CI runs it in the schema tests job. Needs a local Postgres, its client tools and `age` 1.3 or newer |
-| `supabase/backup/check-photos.test.sh` | Tests of the nightly check that photos only pass through the server (`supabase/backup/check-photos.sh`): it reports files that should have left, files without a record, and lost keys. Not part of `ci`: CI runs it in the schema tests job. Needs a local Postgres |
+| `supabase/backup/test.sh` | Tests of the weekly backup script (`supabase/backup/backup.sh`): a backup comes out encrypted, restores to the same rows, and fails without a key, without a database (never showing the connection string), or when its test restore comes back short. Uses a post-quantum key. Not part of `ci`: CI runs it in the schema tests job. Needs a local Postgres, its client tools and `age` 1.3 or newer |
+| `supabase/backup/check-photos.test.sh` | Tests of the weekly check that photos only pass through the server (`supabase/backup/check-photos.sh`): it reports files that should have left, files without a record, and lost keys. Not part of `ci`: CI runs it in the schema tests job. Needs a local Postgres |
 | `node --test supabase/functions/clear-photos/clear.test.mjs` | Tests of the hourly clean-up of photo files (`supabase/functions/clear-photos/`). Which files go is decided, and tested, in the database. Not part of `ci`: CI runs it in the schema tests job. Needs Node 20 or newer |
 | `python3 -m unittest discover -s tools/release_gate` | Tests of the release gate scripts (`tools/release_gate/`): `gate.py` decides from a release run's test results whether a version may ship. Not part of `ci`: CI runs it as a separate job. Needs Python 3 |
 | `./gradlew :app:pixel6Api36DebugAndroidTest` | Integration tests in `app/src/androidTest/`, on an emulator Gradle creates and boots itself. Not part of `ci`: CI runs it as a separate job on pushes to `main` and hand-started runs. Needs hardware virtualisation (KVM on Linux). Skips the two-phone sync test |
@@ -245,7 +245,7 @@ settings.gradle.kts        Modules and repositories
 .github/                   CI workflow, Dependabot, code owners, issue and pull request templates
 supabase/migrations/       Backend database schema, applied in file-name order
 supabase/tests/            Backend schema tests (run.sh)
-supabase/backup/           Nightly backup script and its tests
+supabase/backup/           Weekly backup script and its tests
 scripts/local-ci.sh        Runs every suite locally and posts the results on the pull request
 scripts/linux-screenshots.sh  Screenshot tests in Linux through Docker, as CI renders them
 powersync/sync-config.yaml Which rows each signed-in phone downloads
