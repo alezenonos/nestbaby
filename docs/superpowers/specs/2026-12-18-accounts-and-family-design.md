@@ -92,7 +92,10 @@ This is step 2 of the blueprint's build order and the first step with screens.
 
 ### The baby's profile
 
-- Fields: the baby's name and birth date (day-month-year; not in the future).
+- Fields: the baby's name and birth date (day-month-year; not in the future), and sex, which is optional
+  and used for the growth curves (added 2026-12-25).
+- "Bring my baby from another app" fills the same screen in from that app's file, for the parent to check,
+  and goes on to the import (see `2026-12-21-import-design.md`).
 - Saving creates the family and the baby together and makes this parent the owner. A parent who is
   already in a family never sees this screen.
 - Only one parent does this; the choice before it says so. The server cannot tell that two profiles
@@ -132,7 +135,7 @@ This is step 2 of the blueprint's build order and the first step with screens.
 |---|---|
 | Signed out | Welcome |
 | Signed up, email not confirmed | The code screen |
-| Signed in, no family | A choice: "Create your baby's profile" or "I have an invite code" |
+| Signed in, no family | A choice: "Create your baby's profile", "Bring my baby from another app" or "I have an invite code" |
 | Signed in, in a family | Today |
 | Was removed from the family | A notice that they no longer have access, then the same choice as "no family"; the phone's copy of the family's data is deleted (sync design) |
 

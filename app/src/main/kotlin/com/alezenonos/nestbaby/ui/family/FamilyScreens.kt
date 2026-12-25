@@ -26,12 +26,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.family.FamilyStep
+import com.alezenonos.nestbaby.family.FoundBaby
 import com.alezenonos.nestbaby.family.Relationship
 import com.alezenonos.nestbaby.family.groupedCode
+import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.Card
 import com.alezenonos.nestbaby.ui.DateDialog
 import com.alezenonos.nestbaby.ui.FormScreen
+import com.alezenonos.nestbaby.ui.OptionalChoices
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.SectionLabel
 import com.alezenonos.nestbaby.ui.account.DeleteAccountButton
@@ -41,13 +44,23 @@ import com.alezenonos.nestbaby.ui.account.SecondaryButton
 import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.LocalDate
 
-/** Signed in without a family: create the baby's profile or join with an invite code. */
+/** What a parent without a family can do. */
+internal class ChoiceActions(
+    val onCreate: () -> Unit = {},
+    val onImport: () -> Unit = {},
+    val onJoin: () -> Unit = {},
+    val onSignOut: () -> Unit = {},
+    val onDeleteAccount: () -> Unit = {},
+)
+
+/**
+ * Signed in without a family: create the baby's profile, bring the baby from another app's file, or join
+ * with an invite code. [status] is about the file.
+ */
 @Composable
 internal fun ChoiceScreen(
-    onCreate: () -> Unit,
-    onJoin: () -> Unit,
-    onSignOut: () -> Unit,
-    onDeleteAccount: () -> Unit,
+    status: FormStatus,
+    actions: ChoiceActions,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -56,40 +69,54 @@ internal fun ChoiceScreen(
         Spacer(Modifier.weight(1f))
         Text("You're in", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
         Text(
-            "Only one parent creates the baby's profile. If the other parent has already started, ask them " +
-                "for an invite code.",
+            "Only one parent sets up the baby. If the other parent has already started, ask them for an " +
+                "invite code.",
             fontSize = 16.sp,
             color = Muted,
         )
         Spacer(Modifier.height(8.dp))
-        SaveButton("Create your baby's profile", onClick = onCreate)
-        SecondaryButton("I have an invite code", onClick = onJoin)
+        SaveButton("Create your baby's profile", onClick = actions.onCreate)
+        val bring = if (status.busy) "Reading the file…" else "Bring my baby from another app"
+        SecondaryButton(bring, enabled = !status.busy, onClick = actions.onImport)
+        SecondaryButton("I have an invite code", onClick = actions.onJoin)
+        Message(status.message)
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
-        DeleteAccountButton(onDeleteAccount)
+        TextButton(onClick = actions.onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+        DeleteAccountButton(actions.onDeleteAccount)
     }
 }
 
+/** What the parent can do on the baby's profile; [onSubmit] gets null for what was not picked. */
+internal class ProfileActions(
+    val onBack: () -> Unit = {},
+    val onSubmit: (name: String, born: LocalDate?, sex: Sex?) -> Unit = { _, _, _ -> },
+)
+
 /**
- * The baby's name and birth date. The date is picked on a calendar that opens on [today] and offers
- * no later day; [onSubmit] gets null for one not picked yet.
+ * The baby's name, birth date and, if the parent wants, sex; filled in with the baby [found] in a file. The
+ * date is picked on a calendar that opens on [today] and offers no later day.
  */
 @Composable
 internal fun BabyProfileScreen(
     status: FormStatus,
     today: LocalDate,
-    onBack: () -> Unit,
+    actions: ProfileActions,
     startPicking: Boolean = false,
-    onSubmit: (name: String, born: LocalDate?) -> Unit,
+    found: FoundBaby? = null,
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var born by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var name by rememberSaveable { mutableStateOf(found?.name.orEmpty()) }
+    var born by rememberSaveable { mutableStateOf(found?.born) }
+    var sex by rememberSaveable { mutableStateOf(found?.sex) }
     var picking by rememberSaveable { mutableStateOf(startPicking) }
     FormScreen(
-        title = "Your baby's profile",
-        onBack = onBack,
-        bottom = { SaveButton("Save", enabled = !status.busy) { onSubmit(name, born) } },
+        title = if (found == null) "Your baby's profile" else "Is this your baby?",
+        onBack = actions.onBack,
+        bottom = {
+            val save = if (found == null) "Save" else "Yes, continue"
+            SaveButton(save, enabled = !status.busy) { actions.onSubmit(name, born, sex) }
+        },
     ) {
+        if (found != null) Text("We found this in your file. Change anything that is wrong.", color = Muted)
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -104,7 +131,12 @@ internal fun BabyProfileScreen(
                 Text(born?.let(::dateText) ?: "Pick a date", fontSize = 16.sp)
             }
         }
-        Text("Saving starts your family's log with you as its owner. You need a connection for this.", color = Muted)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionLabel("Sex (optional)")
+            OptionalChoices(Sex.entries.map { it to it.label }, sex) { sex = it }
+            Text("Used for the growth curves. You can leave it out and add it later.", color = Muted)
+        }
+        Text("This starts your family's log with you as its owner. You need a connection.", color = Muted)
         Message(status.message)
     }
     if (picking) {

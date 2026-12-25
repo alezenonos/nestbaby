@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.Sex
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,7 +29,8 @@ class FamilyFlowTest {
         override suspend fun createFamily(
             childName: String,
             birthDate: LocalDate,
-        ) = answer("createFamily $childName $birthDate")
+            sex: Sex?,
+        ) = answer("createFamily $childName $birthDate" + sex?.let { " ${it.key}" }.orEmpty())
 
         override suspend fun createInvitation(
             familyId: String,
@@ -74,15 +76,40 @@ class FamilyFlowTest {
     fun `saving the baby's profile sends cleaned details and moves to the invite screen`() {
         service.next = FamilyAnswer(FamilyResult.DONE, "fam-1")
         flow.show(FamilyStep.Profile)
-        flow.saveProfile(" Mia ", born)
+        flow.saveProfile(" Mia ", born, sex = null)
         assertEquals(listOf("createFamily Mia 2026-11-05"), service.calls)
         assertEquals(FamilyState(FamilyStep.Invite("fam-1", code = null, firstTime = true)), state)
     }
 
     @Test
+    fun `the baby's sex goes with the profile when it is given`() {
+        flow.show(FamilyStep.Profile)
+        flow.saveProfile("Mia", born, Sex.GIRL)
+        assertEquals(listOf("createFamily Mia 2026-11-05 girl"), service.calls)
+    }
+
+    @Test
+    fun `a baby found in a file waits for the family's log, where the import carries on`() {
+        service.next = FamilyAnswer(FamilyResult.DONE, "fam-1")
+        flow.show(FamilyStep.FoundProfile(FoundBaby("Mia", born, Sex.GIRL)))
+        flow.saveProfile("Mia", born, Sex.GIRL)
+        assertEquals(listOf("createFamily Mia 2026-11-05 girl"), service.calls)
+        assertEquals(FamilyState(FamilyStep.Settling), state)
+    }
+
+    @Test
+    fun `a baby found in a file stays on the screen when saving fails`() {
+        service.next = FamilyAnswer(FamilyResult.OFFLINE)
+        val found = FamilyStep.FoundProfile(FoundBaby("Mia", null, null))
+        flow.show(found)
+        flow.saveProfile("Mia", born, sex = null)
+        assertEquals(FamilyState(found, "You need a connection for this. Check it and try again."), state)
+    }
+
+    @Test
     fun `a missing baby name is said without asking the server`() {
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("  ", born)
+        flow.saveProfile("  ", born, sex = null)
         assertEquals(FamilyState(FamilyStep.Profile, "Enter your baby's name."), state)
         assertTrue(service.calls.isEmpty())
     }
@@ -90,7 +117,7 @@ class FamilyFlowTest {
     @Test
     fun `a birth date not picked yet is said without asking the server`() {
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", null)
+        flow.saveProfile("Mia", null, sex = null)
         assertEquals(FamilyState(FamilyStep.Profile, "Pick the birth date. It can't be in the future."), state)
         assertTrue(service.calls.isEmpty())
     }
@@ -98,10 +125,10 @@ class FamilyFlowTest {
     @Test
     fun `a birth date can be today but not later`() {
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", today.plusDays(1))
+        flow.saveProfile("Mia", today.plusDays(1), sex = null)
         assertEquals(FamilyState(FamilyStep.Profile, "Pick the birth date. It can't be in the future."), state)
         assertTrue(service.calls.isEmpty())
-        flow.saveProfile("Mia", today)
+        flow.saveProfile("Mia", today, sex = null)
         assertEquals(listOf("createFamily Mia 2026-12-19"), service.calls)
     }
 
@@ -109,7 +136,7 @@ class FamilyFlowTest {
     fun `a parent already in a family is told so when saving a profile`() {
         service.next = FamilyAnswer(FamilyResult.ALREADY_IN_FAMILY)
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", born)
+        flow.saveProfile("Mia", born, sex = null)
         assertEquals(FamilyState(FamilyStep.Profile, "You are already in a family."), state)
     }
 
@@ -117,7 +144,7 @@ class FamilyFlowTest {
     fun `saving a profile offline says a connection is needed`() {
         service.next = FamilyAnswer(FamilyResult.OFFLINE)
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", born)
+        flow.saveProfile("Mia", born, sex = null)
         assertEquals(FamilyState(FamilyStep.Profile, "You need a connection for this. Check it and try again."), state)
     }
 
@@ -390,7 +417,7 @@ class FamilyFlowTest {
         service.hold = hold
         service.next = FamilyAnswer(FamilyResult.DONE, "fam-1")
         flow.show(FamilyStep.Profile)
-        flow.saveProfile("Mia", born)
+        flow.saveProfile("Mia", born, sex = null)
         // The phone can receive the new family before the server's answer to creating it.
         flow.tabsShowing()
         hold.complete(Unit)

@@ -80,14 +80,15 @@ data class ImportState(
 class ImportFlow(
     private val table: ImportTable,
     context: Flow<LogContext?>,
-    private val scope: CoroutineScope,
+    internal val scope: CoroutineScope,
     private val now: () -> Instant = Instant::now,
     private val newImportId: () -> String = { UUID.randomUUID().toString() },
 ) {
     private val steps = MutableStateFlow(ImportState())
     val state: StateFlow<ImportState> = steps.asStateFlow()
 
-    private val current: StateFlow<LogContext?> = context.stateIn(scope, SharingStarted.Eagerly, null)
+    /** The signed-in parent's family; null until this phone has one. */
+    internal val current: StateFlow<LogContext?> = context.stateIn(scope, SharingStarted.Eagerly, null)
 
     /** The family's imports so far, newest first. */
     val imports: StateFlow<List<ImportBatch>> =
@@ -112,24 +113,10 @@ class ImportFlow(
         show(ImportState(ImportStep.Reading))
         scope.launch {
             val next =
-                try {
-                    val file = open()
-                    if (file.babies > 1) {
-                        ImportState(message = SEVERAL_BABIES)
-                    } else {
-                        val summary = Plan(file, context, table.known(context.familyId)).summary()
-                        if (mine == turn) read = Read(file, context)
-                        ImportState(ImportStep.Summary(summary))
-                    }
-                } catch (_: IllegalArgumentException) {
-                    ImportState(message = NOT_AN_EXPORT)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
-                ) {
-                    HandledFailures.tell(failed)
-                    ImportState(message = UNREADABLE)
+                readOneBaby(open, refused = { ImportState(message = it) }) { file ->
+                    val summary = Plan(file, context, table.known(context.familyId)).summary()
+                    if (mine == turn) read = Read(file, context)
+                    ImportState(ImportStep.Summary(summary))
                 }
             if (mine == turn) show(next)
         }
@@ -228,6 +215,26 @@ class ImportFlow(
         steps.value = state
     }
 }
+
+/** What [use] makes of the file [open] gives, or what [refused] makes of the reason it can't be used. */
+internal suspend fun <T> readOneBaby(
+    open: suspend () -> ImportFile,
+    refused: (String) -> T,
+    use: suspend (ImportFile) -> T,
+): T =
+    try {
+        val file = open()
+        if (file.babies > 1) refused(SEVERAL_BABIES) else use(file)
+    } catch (_: IllegalArgumentException) {
+        refused(NOT_AN_EXPORT)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (
+        @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
+    ) {
+        HandledFailures.tell(failed)
+        refused(UNREADABLE)
+    }
 
 /** [file] set against what the family already has ([known], see [ImportTable.known]). */
 private class Plan(

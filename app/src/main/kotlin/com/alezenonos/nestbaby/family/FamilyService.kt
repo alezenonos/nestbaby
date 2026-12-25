@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.Sex
 import java.time.LocalDate
 
 /** How the server answered a family request. */
@@ -56,10 +57,14 @@ fun resultForError(message: String?): FamilyResult =
 
 /** Creating a family, inviting the other parent and joining, on the server. All need a connection. */
 interface FamilyService {
-    /** Creates the family with its baby and makes the caller its owner; answers the family's id. */
+    /**
+     * Creates the family with its baby and makes the caller its owner; answers the family's id. [sex] is
+     * null when the parent did not say.
+     */
     suspend fun createFamily(
         childName: String,
         birthDate: LocalDate,
+        sex: Sex?,
     ): FamilyAnswer
 
     /**
