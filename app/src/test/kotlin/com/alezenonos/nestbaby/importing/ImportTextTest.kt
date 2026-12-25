@@ -29,6 +29,15 @@ class ImportTextTest {
     }
 
     @Test
+    fun `a photo chosen as the file points to the photo folder while photos are missing`() {
+        val pointer = "That's a photo. To add photos to your memories, tap “Choose the photo folder” further down."
+        assertEquals(pointer, messageText(A_PHOTO, photosMissing = true))
+        assertEquals(A_PHOTO, messageText(A_PHOTO, photosMissing = false))
+        assertEquals(NOT_AN_EXPORT, messageText(NOT_AN_EXPORT, photosMissing = true))
+        assertEquals(null, messageText(null, photosMissing = true))
+    }
+
+    @Test
     fun `an undone import says its records are hidden`() {
         assertEquals("5,105 records", importDetail(batch))
         assertEquals("Undone: 5,105 records hidden", importDetail(batch.copy(undoneAt = "2026-12-22T08:00:00Z")))

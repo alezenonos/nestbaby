@@ -21,6 +21,7 @@ import java.util.UUID
 import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 
 const val NOT_AN_EXPORT = "That isn't an export file this app can read. Nothing was brought in."
+const val A_PHOTO = "That's a photo, not an export file. The app asks for photos once your history is in."
 const val SEVERAL_BABIES = "That file has records of more than one baby. Nothing was brought in."
 const val UNREADABLE = "The file couldn't be opened. Nothing was brought in."
 const val NOT_SAVED = "This phone couldn't save the records. Nothing was brought in; you can try again."
@@ -225,6 +226,8 @@ internal suspend fun <T> readOneBaby(
     try {
         val file = open()
         if (file.babies > 1) refused(SEVERAL_BABIES) else use(file)
+    } catch (_: PhotoChosen) {
+        refused(A_PHOTO)
     } catch (_: IllegalArgumentException) {
         refused(NOT_AN_EXPORT)
     } catch (cancelled: CancellationException) {

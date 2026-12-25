@@ -90,7 +90,8 @@ Underneath the screens:
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
   is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
-  the photos in, and each goes to the memory that names it. Photos already here are skipped.
+  the photos in, and each goes to the memory that names it. Photos already here are skipped. The screen lists the
+  memories still missing a photo, and says where photos go when a parent chooses a picture as the file.
 - Photos (`photos/`): the phone draws a picked picture again in two sizes, which drops the place it was
   taken, encrypts both and keeps them on the phone. The file store only passes them on: they upload, while the app is open,
   once the family has another parent, whose phone fetches them by itself. When both phones have said that they have a

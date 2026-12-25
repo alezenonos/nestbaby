@@ -32,6 +32,7 @@ import com.alezenonos.nestbaby.importing.ImportSummary
 import com.alezenonos.nestbaby.importing.doneText
 import com.alezenonos.nestbaby.importing.importDetail
 import com.alezenonos.nestbaby.importing.importTitle
+import com.alezenonos.nestbaby.importing.messageText
 import com.alezenonos.nestbaby.importing.readImportFile
 import com.alezenonos.nestbaby.importing.recordsText
 import com.alezenonos.nestbaby.importing.saveLabel
@@ -48,12 +49,15 @@ import com.alezenonos.nestbaby.ui.SectionLabel
 import com.alezenonos.nestbaby.ui.theme.Muted
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.ZoneId
 
 // Some file apps give an exported CSV no type of its own, so every file is offered and the reader decides.
 internal val ANY_FILE = arrayOf("*/*")
+
+private val NOTHING_MISSING = MutableStateFlow(emptyList<String>())
 
 /** Bringing in history over [flow], and its saved photos over [saved], into the log of the baby called [baby]. */
 @Composable
@@ -76,7 +80,7 @@ internal fun ImportHost(
             uri?.let { saved?.choose(PhoneFolder(app.contentResolver, it)) }
         }
     val photos = saved?.state?.collectAsState()?.value ?: SavedPhotosState()
-    val waiting = saved?.waiting?.collectAsState()?.value ?: 0
+    val missing by (saved?.missing ?: NOTHING_MISSING).collectAsState()
     if (saved != null && photos.step != SavedPhotosStep.Idle) {
         // Photos being added go on whatever the parent does.
         val leave = { if (photos.step is SavedPhotosStep.Adding) onBack() else saved.forget() }
@@ -98,7 +102,7 @@ internal fun ImportHost(
             onMilk = flow::answer,
             onSave = flow::save,
             onUndo = { if (it.undoneAt == null) flow.undo(it.id) else flow.bringBack(it.id) },
-            photos = PhotosOffer(waiting, photos.message) { folder.launch(null) },
+            photos = PhotosOffer(missing, photos.message) { folder.launch(null) },
         )
     ImportScreen(state, imports, baby, actions)
 }
@@ -108,7 +112,8 @@ internal suspend fun ContentResolver.read(
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): ImportFile =
     withContext(dispatcher) {
-        openInputStream(uri)?.use(::readImportFile) ?: throw IOException("No file at the picked place")
+        openInputStream(uri)?.use { readImportFile(it, getType(uri)) }
+            ?: throw IOException("No file at the picked place")
     }
 
 /**
@@ -135,7 +140,8 @@ internal fun ImportScreen(
 ) {
     val step = state.step
     FormScreen("Bring in your history", actions.onBack, bottom = { Bottom(step, actions) }) {
-        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
+        val message = messageText(state.message, photosMissing = !actions.photos?.missing.isNullOrEmpty())
+        message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
         when (step) {
             ImportStep.Choose -> {
                 Choose(imports, zone, actions.onUndo)

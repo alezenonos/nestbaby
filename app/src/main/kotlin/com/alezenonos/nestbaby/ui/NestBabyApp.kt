@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -519,7 +521,13 @@ private fun Header(
 ) {
     val today = shown.now.toLocalDate()
     val sync = shown.sync
-    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 8.dp)) {
+    // The status bar's height differs between phones (taller around a camera cutout), so ask for it.
+    Column(
+        modifier =
+            Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
+    ) {
         Row(
             modifier = Modifier.height(40.dp),
             verticalAlignment = Alignment.CenterVertically,

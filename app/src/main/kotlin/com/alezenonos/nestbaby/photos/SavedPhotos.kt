@@ -123,10 +123,10 @@ class SavedPhotosFlow(
                 }
             }.stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** How many photos the memories name that are not here yet and still fit, or that this phone lost. */
-    val waiting: StateFlow<Int> =
-        combine(known, store.photos) { known, photos -> match(known?.rows.orEmpty(), photos, emptyList()).missing.size }
-            .stateIn(scope, SharingStarted.Eagerly, 0)
+    /** The memory's title for each photo it names that is not here yet and still fits, or that this phone lost. */
+    val missing: StateFlow<List<String>> =
+        combine(known, store.photos) { known, photos -> match(known?.rows.orEmpty(), photos, emptyList()).missing }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     // The work the screen shows: a new object each time, so older work stops. Changed only under the lock,
     // together with the step.

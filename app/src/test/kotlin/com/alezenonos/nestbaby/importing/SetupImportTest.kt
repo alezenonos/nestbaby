@@ -152,6 +152,8 @@ class SetupImportTest {
         setupTest {
             setup.choose { readNaraExport("not,an,export\n1,2,3") }
             assertEquals(SetupState(message = NOT_AN_EXPORT), state)
+            setup.choose { readImportFile("not text".byteInputStream(), "image/jpeg") }
+            assertEquals(SetupState(message = A_PHOTO), state)
             setup.choose { throw IOException("gone") }
             assertEquals(SetupState(message = UNREADABLE), state)
             setup.choose { mia.copy(babies = 2) }

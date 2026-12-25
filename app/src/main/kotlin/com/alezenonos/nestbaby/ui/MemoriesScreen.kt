@@ -101,7 +101,7 @@ private fun LazyStaggeredGridScope.heading(month: AlbumMonth) =
                     color = MemoryTint.foreground,
                     textAlign = TextAlign.End,
                     // A long name wraps beside the month instead of pushing it out.
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
