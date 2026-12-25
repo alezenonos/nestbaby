@@ -72,7 +72,7 @@ class UpdateKeepsDataTest {
         runBlocking<Unit> {
             network(on = true)
             backend.signIn(arg("syncTestEmailA"), arg("syncTestPasswordA"))
-            waitFor("the family to arrive") { familyCount().takeIf { it > 0 } }
+            familyReady()
 
             flows.logging.store.add(bottle(onlineEntry, 90))
             waitFor("the first entry to be saved") { rowCount("entry", onlineEntry).takeIf { it == 1 } }
@@ -124,6 +124,7 @@ class UpdateKeepsDataTest {
     // Leaves nothing in the live test family, even when the check fails part-way.
     private suspend fun cleanUp() {
         network(on = true)
+        familyReady()
         flows.logging.store.delete(onlineEntry)
         flows.logging.store.delete(offlineEntry)
         flows.logging.memories?.delete(memoryId)
@@ -153,7 +154,17 @@ class UpdateKeepsDataTest {
         }
     }
 
-    private suspend fun familyCount(): Int = count("SELECT count(*) FROM family", emptyList())
+    /**
+     * Waits until the app knows the signed-in parent's family. Until then the app's stores ignore
+     * changes, as they do for anyone signed out, so a change made sooner would be lost.
+     */
+    private suspend fun familyReady() {
+        val state = waitFor("the sign-in") { backend.authState.first { it != AuthState.Unknown } }
+        val userId = (state as? AuthState.SignedIn)?.userId ?: error("Not signed in")
+        waitFor("the family to arrive", 60.seconds) { backend.familyView(userId).first() }
+        // The stores follow the same family through their own collectors: give those a moment.
+        delay(2.seconds)
+    }
 
     private suspend fun rowCount(
         table: String,
