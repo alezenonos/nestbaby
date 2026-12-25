@@ -41,15 +41,25 @@ private val ZIP_START = "PK".toByteArray()
 /**
  * Reads the file in [input], whichever of the kinds it is.
  *
+ * [type] is the kind of file the phone says it is.
+ *
+ * @throws PhotoChosen if it is a picture.
  * @throws IllegalArgumentException if it is none of them.
  */
-fun readImportFile(input: InputStream): ImportFile {
+fun readImportFile(
+    input: InputStream,
+    type: String? = null,
+): ImportFile {
+    if (type?.startsWith("image/") == true) throw PhotoChosen()
     val file = BufferedInputStream(input)
     file.mark(ZIP_START.size)
     val zipped = ZIP_START.all { file.read() == it.toInt() }
     file.reset()
     return if (zipped) readZip(ZipInputStream(file)) else readNaraExport(readFile(file))
 }
+
+/** The parent chose a picture where the export file goes. */
+class PhotoChosen : IllegalArgumentException()
 
 private fun readZip(zip: ZipInputStream): ImportFile {
     // Only these two are unpacked into memory, each up to the size limit. They come first, before any photos.

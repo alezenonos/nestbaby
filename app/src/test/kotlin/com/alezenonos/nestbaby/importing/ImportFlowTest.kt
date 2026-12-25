@@ -253,6 +253,25 @@ class ImportFlowTest {
         }
 
     @Test
+    fun `a photo chosen as the file is told apart from other files`() =
+        flowTest { flow ->
+            for (type in listOf("image/jpeg", "image/heic")) {
+                flow.read { readImportFile("not text".byteInputStream(), type) }
+                assertEquals(ImportState(ImportStep.Choose, A_PHOTO), flow.state.value)
+            }
+        }
+
+    @Test
+    fun `an export file is read whatever type the phone gives it`() =
+        flowTest { flow ->
+            for (type in listOf("text/csv", "application/octet-stream", null)) {
+                val export = listOf(header, first).joinToString("\n").byteInputStream()
+                flow.read { readImportFile(export, type) }
+                assertEquals(1, flow.summary().fresh)
+            }
+        }
+
+    @Test
     fun `a file that cannot be opened says so`() =
         flowTest { flow ->
             flow.read { throw IOException("gone") }
