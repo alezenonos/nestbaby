@@ -68,9 +68,9 @@ class PowerSyncImportTable(
             changes.rows.memories.forEach { row ->
                 tx.execute(
                     "INSERT INTO memory (id, family_id, child_id, title, occurred_on, note, author_id, import_id, " +
-                        "photo_names) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "photo_names, festive) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     with(row) {
-                        listOf(id, familyId, childId, title, occurredOn, note, authorId, importId, photoNames)
+                        listOf(id, familyId, childId, title, occurredOn, note, authorId, importId, photoNames, festive)
                     },
                 )
             }
