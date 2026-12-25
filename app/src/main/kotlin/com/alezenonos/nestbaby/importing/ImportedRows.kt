@@ -5,6 +5,7 @@ import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.GrowthMeasure
+import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MAX_TENTHS
 import com.alezenonos.nestbaby.logbook.MEMORY_NOTE_LIMIT
@@ -32,6 +33,8 @@ data class ImportedRows(
     val entries: List<EntryRow>,
     val memories: List<MemoryRow>,
     val leftOut: Map<String, Int>,
+    /** Allergies and conditions, which only a saved copy has. */
+    val health: List<HealthRow> = emptyList(),
 )
 
 /**

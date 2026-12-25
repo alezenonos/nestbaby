@@ -17,8 +17,8 @@ class FamilyTab(
 )
 
 /**
- * Opens the Reminders screen, correcting the baby's profile, bringing in history, saving a copy, or the
- * question before deleting the account.
+ * Opens the Reminders screen, correcting the baby's profile, its health profile, bringing in history, saving a
+ * copy, or the question before deleting the account.
  */
 class Openers(
     val onReminders: () -> Unit = {},
@@ -26,6 +26,13 @@ class Openers(
     val onCopy: () -> Unit = {},
     val onDeleteAccount: () -> Unit = {},
     val onBaby: () -> Unit = {},
+    val health: HealthLink = HealthLink(),
+)
+
+/** The row that opens the baby's health profile, with how much is in it. */
+class HealthLink(
+    val summary: String = "Allergies and conditions",
+    val onOpen: () -> Unit = {},
 )
 
 /**

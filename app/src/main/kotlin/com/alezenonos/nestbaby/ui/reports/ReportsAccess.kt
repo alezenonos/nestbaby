@@ -40,6 +40,7 @@ internal fun FamilyTab.counted(access: ReportsAccess?): FamilyTab {
             onCopy = counting(Part.COPY, open.onCopy),
             onDeleteAccount = open.onDeleteAccount,
             onBaby = open.onBaby,
+            health = open.health,
         ),
         membership,
     )

@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.exporting.CopyFlow
+import com.alezenonos.nestbaby.exporting.LogTables
 import com.alezenonos.nestbaby.family.AccountDeletion
 import com.alezenonos.nestbaby.family.BabyCorrection
 import com.alezenonos.nestbaby.family.FamilyFlow
@@ -17,6 +18,7 @@ import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
+import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.photos.FamilyPhotos
 import com.alezenonos.nestbaby.photos.KeystoreSafe
@@ -48,10 +50,12 @@ import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.BackendPhotos
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncHealthTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncPhotoTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
+import com.alezenonos.nestbaby.ui.BabyTools
 import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Leaving
 import com.alezenonos.nestbaby.ui.Logging
@@ -231,6 +235,7 @@ class NestBabyApplication : Application() {
             val contexts = logContexts(it.authState, it::familyView)
             val table = PowerSyncEntryTable(it.database)
             val memories = PowerSyncMemoryTable(it.database)
+            val health = PowerSyncHealthTable(it.database)
             val store = DatabaseEntryStore(table, contexts, scope, zoneChanges = timeZoneChanges())
             scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
             val memoryStore = DatabaseMemoryStore(memories, contexts, scope)
@@ -249,17 +254,20 @@ class NestBabyApplication : Application() {
                 parents =
                     ParentTools(
                         ImportFlow(PowerSyncImportTable(it.database), contexts, scope),
-                        CurveChoice(contexts, scope) { child, sex ->
-                            it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
-                        },
-                        CopyFlow(table, memories, photos, contexts, scope),
-                        BabyCorrection(contexts, scope, LocalDate::now) { child, name, born ->
-                            it.database.execute(
-                                "UPDATE child SET name = COALESCE(?, name), birth_date = COALESCE(?, birth_date) " +
-                                    "WHERE id = ?",
-                                listOf(name, born?.toString(), child),
-                            )
-                        },
+                        CopyFlow(LogTables(table, memories, health), photos, contexts, scope),
+                        BabyTools(
+                            CurveChoice(contexts, scope) { child, sex ->
+                                it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
+                            },
+                            BabyCorrection(contexts, scope, LocalDate::now) { child, name, born ->
+                                it.database.execute(
+                                    "UPDATE child SET name = COALESCE(?, name), " +
+                                        "birth_date = COALESCE(?, birth_date) WHERE id = ?",
+                                    listOf(name, born?.toString(), child),
+                                )
+                            },
+                            HealthProfile(health, contexts, scope),
+                        ),
                         photos,
                         photos?.let { store -> SavedPhotosFlow(memories, store, contexts, scope) },
                     ),

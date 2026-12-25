@@ -18,6 +18,7 @@ question or request, write to azenresearchlabs@gmail.com.
 | Your account | Name, email address, a protected form of your password, and which version of this policy and the terms you agreed to |
 | Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
 | Your baby | Name and date of birth, and whether the baby is a girl or a boy if a parent chooses it for the growth curves |
+| The baby's health profile, only what parents add | Allergies and what to do about them, and conditions with a care note (which cream and when), whether guests see each, and the date a condition got better |
 | The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
 | Memories | Title, date and note, and the photos you add, with who added each and when. For a photo saved from another app, also its file name |
 | Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
@@ -35,7 +36,7 @@ would be fine with it.
 
 - **To run your account and share the log with your family.** We need this to provide the service
   you signed up for (GDPR Article 6(1)(b)).
-- **To keep health information.** Much of the log is health data about the baby, and breastfeeding
+- **To keep health information.** The health profile and much of the log are health data about the baby, and breastfeeding
   entries can be health data about the person feeding. We keep it only with explicit consent
   (Articles 6(1)(a) and 9(2)(a)), given by ticking the box when an account is created: by a parent
   for the baby, and by you for yourself.
@@ -50,8 +51,10 @@ health data we cannot open an account. We make no automated decisions about you 
 ## Who can see it
 
 - **Parents in your family** see the whole log, the memories with their photos, and who logged what.
-- **Guests**, such as a grandparent or carer, see everything kept about your baby (above) and the
-  full log, including health entries. They do not see memories, photos or the names of other members.
+- **Guests**, such as a grandparent or carer, see your baby's name, date of birth and sex, and the full
+  log, including health entries. From the health profile they see allergies unless a parent turns that off,
+  and a condition only while the baby has it and a parent shares it. Hiding a condition does not hide
+  medicines or nappies in the log. They do not see memories, photos or the names of other members.
 - **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.
 - **We** can reach the database to run, repair and back up the service. A photo passes through our server
   encrypted and leaves it once both parents have it (see below). Our server keeps the key, so that the other
