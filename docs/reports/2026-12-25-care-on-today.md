@@ -36,7 +36,7 @@ showed it there, and a cream had no kind of entry: it would have been logged as 
 - Server: `cream` is allowed as a kind of entry.
 - `Entry.Cream`, saved, copied, brought back, edited and deleted like every other kind.
 - `logbook/Care.kt` (what Today and the forms say) and `ui/CareCards.kt` (the cards, the allergy line, the form
-  that edits a cream, and the Undo).
+  that edits a cream). The save and its Undo are the quick buttons' own.
 - `SolidsScreen` and `MedicineScreen` take what the app shows (`Shown`) instead of the log alone, for the allergies.
 - Privacy policy: creams are part of the log and stay visible to guests.
 
@@ -47,7 +47,7 @@ showed it there, and a cream had no kind of entry: it would have been logged as 
 | A parent and a guest can log a cream | `supabase/tests/run.sh` (`sync_proof_schema.test.sql`, `guest_accounts.test.sql`) | Accepted | Accepted | INTEGRATED | PASS |
 | What Today and the forms say, and which cream counts | `CareTest` | The design's rules | As expected | ISOLATED | PASS |
 | A cream is stored by its name only, and is copied and changed like other entries | `EntryRowsTest`, `EntryTest`, `FamilyCopyTest` | Name only | As expected | ISOLATED | PASS |
-| Lint, 975 unit tests, coverage, screenshots, build, mutation strength | `./gradlew ci` on both changes over main at 3cd3723 | Green, at least 90% | Green, 90% | ISOLATED | PASS |
+| Lint, unit tests, coverage, screenshots, build, mutation strength, schema tests | `scripts/local-ci.sh`, on both changes over main at c6ab1e4 | Green, at least 90% | Green; the solids form's reference picture was recorded again, as main changed the form | ISOLATED | PASS |
 | The button, Undo and the message's place on a real phone | | One entry; Undo removes it | Not run | DEPLOYED | NOT_ASSESSED |
 | Emulator tests | They compile | Green | Not run: no emulator here | INTEGRATED | NOT_ASSESSED |
 
