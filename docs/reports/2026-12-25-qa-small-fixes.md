@@ -41,6 +41,8 @@ All three were still there.
 - `ui/WhenRow.kt`: the date picker is given British dates on any English phone, for its headline, its week and what is
   typed. What was picked still survives turning the phone (`pickerSaver`).
 - README: where the main photo shows whole.
+- `.github/workflows/ci.yml`: the main job may take 45 minutes, as in the release workflow. With today's changes the
+  mutation tests no longer fit in 30, so GitHub stopped the run on main and on this branch before they finished.
 
 ## Verification / evidence
 
@@ -50,7 +52,7 @@ All three were still there.
 | A tall picked photo shows whole on the form, and two photos are "Photos" | `PhotoFieldsTallPickedScreenshot`, `MemoryFormPhotosScreenshot`, looked at | both dots in view; "PHOTOS" | as expected | ISOLATED | PASS |
 | On a US phone the picker writes the day first and starts the week on Monday | `DateDialogOnUsPhoneScreenshot`, looked at before (`Dec 3, 2025`) and after | "3 Dec 2025" | as expected | ISOLATED | PASS |
 | Typing a date in the picker, and turning the phone while it is open | by hand | day first; kept | not run | DEPLOYED | NOT_ASSESSED |
-| Back on Growth asks after a change, keeps what was typed, and leaves at once when nothing changed | `GrowthFormTest` (emulator, GitHub only; not seen failing first, as there is no emulator here) | asks; keeps; leaves | see the pull request | INTEGRATED | NOT_ASSESSED |
+| Back on Growth asks after a change, keeps what was typed, and leaves at once when nothing changed | `GrowthFormTest` (emulator, GitHub only; not seen failing first, as there is no emulator here) | asks; keeps; leaves | as expected (run 51843092484) | INTEGRATED | PASS |
 | The other suites | `scripts/local-ci.sh` | pass | see the pull request | ISOLATED | NOT_ASSESSED |
 | Real photos on the form of a phone | by hand | whole | not run | DEPLOYED | NOT_ASSESSED |
 
