@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui
 
 import androidx.annotation.DrawableRes
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.reports.Part
 
 /** The four tabs of the bottom bar. */
@@ -15,8 +16,17 @@ enum class Tab(
     FAMILY("Family", R.drawable.ic_family),
 }
 
-/** What can be shown over the tabs: the + sheet or the Growth screen. */
-internal enum class Over { LOG_SHEET, GROWTH, PRINT }
+/** What can be shown over the tabs: the + sheet, a short one for one [card] on Today, or a whole screen. */
+internal enum class Over(
+    val card: Category? = null,
+) {
+    LOG_SHEET,
+    FEED_SHEET(Category.FEED),
+    NAPPY_SHEET(Category.NAPPY),
+    HEALTH_SHEET(Category.HEALTH),
+    GROWTH,
+    PRINT,
+}
 
 /** The forms the + sheet opens. */
 internal enum class LogChoice(

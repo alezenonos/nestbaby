@@ -2,7 +2,6 @@ package com.alezenonos.nestbaby.logbook
 
 import java.io.Serializable
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 /** One day's entries, newest first. */
 data class Day(
@@ -51,11 +50,8 @@ class Logbook(
         return Logbook(entries.filter { it.category == category })
     }
 
-    /** When the newest feed of any day began, or null when none was ever logged. */
-    fun lastFeed(): LocalDateTime? = entries.firstOrNull(::isFeed)?.at
-
-    // A side that continues a feed (switched breast) is part of that feed, not a feed of its own.
-    private fun isFeed(entry: Entry) =
+    /** Whether a feed is counted by [entry]: a side that continues one (switched breast) is part of that feed. */
+    internal fun isFeed(entry: Entry) =
         when (entry) {
             is Entry.Breastfeed -> startsAFeed(entry)
             else -> entry.category == Category.FEED

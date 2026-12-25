@@ -7,10 +7,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.quicklog.LogKind
 import com.alezenonos.nestbaby.quicklog.SheetKinds
 import com.alezenonos.nestbaby.quicklog.nextBottle
 import com.alezenonos.nestbaby.quicklog.savedText
@@ -41,12 +43,16 @@ internal class QuickLog(
     }
 }
 
-/** The + sheet over the tabs; whatever is tapped on it closes it, except choosing what it offers. */
+/**
+ * The + sheet over the tabs, or with a [card] the short one of that card on Today; whatever is tapped on it
+ * closes it, except choosing what it offers.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LogSheetHost(
     shown: Shown,
     actions: MainActions,
+    card: Category? = null,
 ) {
     val (now, book) = shown
     val quick = actions.quick
@@ -72,16 +78,22 @@ internal fun LogSheetHost(
                 actions.onForm(choice)
             },
         )
-    val hidden =
-        kinds
-            ?.hidden
-            ?.collectAsState()
-            ?.value
-            .orEmpty()
     // Fully open: at half height the last row of choices (Vaccine) sat below the screen edge.
     ModalBottomSheet(
         onDismissRequest = close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
-    ) { LogSheetContent(LogSheet(now, book, shown.guest, hidden), buttons) }
+    ) {
+        val sheet = LogSheet(now, book, shown.guest, quick.hiddenKinds())
+        if (card == null) LogSheetContent(sheet, buttons) else CardSheetContent(card, sheet, buttons)
+    }
 }
+
+/** The kinds switched off on this phone. */
+@Composable
+internal fun QuickLog.hiddenKinds(): Set<LogKind> =
+    kinds
+        ?.hidden
+        ?.collectAsState()
+        ?.value
+        .orEmpty()
