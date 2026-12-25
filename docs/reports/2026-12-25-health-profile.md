@@ -55,8 +55,8 @@ private condition cannot be a field of the baby: it needs a table whose rows are
 | C2: the sync filter hands each user exactly those rows | `sync_parity.py`, run by the same script; taking the "has not ended" rule out made it fail | Same rows as the access rules | Same rows | INTEGRATED | PASS |
 | C4: a family holding a profile item is not deleted as empty | `delete_family.test.sql`, `FamilyViewTest` | Refused | Refused | INTEGRATED | PASS |
 | C5: a copy brings the profile back into the importing parent's family only | `SavedCopyTest` | The file's ids ignored | As expected | ISOLATED | PASS |
-| Lint, unit tests, coverage, screenshots, build | `./gradlew ciQuick` on this change over main at 3cd3723 | Green | Green | ISOLATED | PASS |
-| Mutation strength at least 90% | `./gradlew ci` on this change with the next one (report 2026-12-25 care on Today) | 90% | 90% | ISOLATED | PASS |
+| Lint, unit tests, coverage, screenshots, build, schema tests | `scripts/local-ci.sh`, on this change over main at c6ab1e4 | Green | Green; Lint, unit and backup tests on a second run, after a download and an old tool failed the first | ISOLATED | PASS |
+| Mutation strength at least 90% | `:app:pitestDebug`, in the same run | 90% | Passed | ISOLATED | PASS |
 | The live sync service takes the new filter | | Accepted | Not run | DEPLOYED | NOT_ASSESSED |
 | On a real phone, and between two phones | | Parent adds, guest sees or does not | Not run | DEPLOYED | NOT_ASSESSED |
 | Emulator tests | | Green | Not run: no emulator here | INTEGRATED | NOT_ASSESSED |
