@@ -1,5 +1,8 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.Easter
+import com.alezenonos.nestbaby.logbook.Festive
+import com.alezenonos.nestbaby.logbook.FestiveChoice
 import com.alezenonos.nestbaby.logbook.Sex
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -51,6 +54,16 @@ class FamilyViewTest {
         assertNull(familyView("sam", listOf(alex, removed), listOf(child)))
         val view = familyView("alex", listOf(alex, removed), listOf(child))
         assertEquals(listOf("alex"), view?.members?.map { it.userId })
+    }
+
+    @Test
+    fun `the view says which festive touches are suggested, all until a parent says`() {
+        assertEquals(FestiveChoice(), familyView("alex", listOf(alex), listOf(child))?.festive)
+        val picky = child.copy(festiveOff = """["summer"]""", easter = "orthodox")
+        assertEquals(
+            FestiveChoice(setOf(Festive.SUMMER), Easter.ORTHODOX),
+            familyView("alex", listOf(alex), listOf(picky))?.festive,
+        )
     }
 
     @Test

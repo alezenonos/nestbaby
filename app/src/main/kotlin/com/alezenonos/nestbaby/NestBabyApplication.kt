@@ -18,6 +18,7 @@ import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
+import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.photos.FamilyPhotos
@@ -50,6 +51,7 @@ import com.alezenonos.nestbaby.sync.PendingUploads
 import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.BackendPhotos
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncFestiveTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncHealthTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
@@ -249,7 +251,7 @@ class NestBabyApplication : Application() {
                     photos?.problems ?: emptyFlow(),
                 ),
                 reminders,
-                it.syncLabel.stateIn(scope, SharingStarted.Eagerly, null),
+                it.syncNews.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =
                     ParentTools(
@@ -267,6 +269,7 @@ class NestBabyApplication : Application() {
                                 )
                             },
                             HealthProfile(health, contexts, scope),
+                            FestiveSettings(contexts, scope, PowerSyncFestiveTable(it.database)),
                             it.lastSyncedAt.stateIn(scope, SharingStarted.Eagerly, null),
                         ),
                         photos,

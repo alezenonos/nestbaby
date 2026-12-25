@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.FestiveTips
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
@@ -26,7 +27,10 @@ import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.doseQuestion
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
+import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.SyncLabel
+import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.sync.heldChanges
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDateTime
@@ -41,7 +45,7 @@ private val now = LocalDateTime.of(2026, 12, 18, 16, 5)
 private fun App(
     tab: Tab,
     vararg timed: Entry.Breastfeed,
-    sync: SyncLabel? = null,
+    sync: SyncNews? = null,
     memories: MemoryStore? = null,
 ) {
     val book = timed.fold(sampleLogbook(now)) { book, feed -> book.add(feed) }
@@ -61,7 +65,14 @@ fun TodayScreenshot() = App(Tab.TODAY, Entry.Breastfeed(now.minusSeconds(754), Y
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun TodayOfflineScreenshot() = App(Tab.TODAY, sync = SyncLabel.OFFLINE)
+fun TodayOfflineScreenshot() = App(Tab.TODAY, sync = SyncNews(SyncLabel.OFFLINE))
+
+/** Daily entry limit design: changes over the limit wait on the phone, and Today says so. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun TodayWaitingScreenshot() =
+    App(Tab.TODAY, sync = SyncNews(SyncLabel.WAITING, heldChanges(DailyLimit.LOGGED, waiting = 3)))
 
 /** Design: a feed open an hour or more asks "Still feeding?"; two open feeds both show. */
 @PreviewTest
@@ -250,6 +261,9 @@ fun LogSheetGuestScreenshot() = NestBabyTheme { LogSheetContent(memories = false
 @Composable
 fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, EntryChange({}, {}), startAsking = true) }
 
+/** What the form goes by on a phone set to Cyprus. */
+private val help = MemoryHelp(now.toLocalDate(), FestiveTips(SampleBaby.born, "CY"))
+
 private val changedMemory =
     Memory(
         "First smile",
@@ -263,23 +277,23 @@ private val changedMemory =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, now.toLocalDate(), {}) {} }
+fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, help, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, now.toLocalDate(), {}) {} }
+fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, help, {}) {} }
 
 /** Design: a memory's own page says who wrote it and who last changed it. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {})) }
+fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, MemoryAround(SampleBaby.born), MemoryActions({}, EntryChange({}, {}))) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {}), startAsking = true) }
+fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, MemoryAround(SampleBaby.born), MemoryActions({}, EntryChange({}, {})), startAsking = true) }
 
 /** Issue #48: a signed-in family with no memories yet sees none, not the draft's sample memories. */
 @PreviewTest

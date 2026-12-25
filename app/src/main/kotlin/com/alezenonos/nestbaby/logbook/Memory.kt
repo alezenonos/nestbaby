@@ -18,7 +18,8 @@ const val MEMORY_NOTE_LIMIT = 10_000
 /**
  * A memory: a moment in the parents' own words. [by] wrote it ("You" for the signed-in parent) and
  * [changedBy] last changed it, when someone has. [written] is when it was first saved, used to order
- * memories of one date; null until it has been saved, which counts as the newest.
+ * memories of one date; null until it has been saved, which counts as the newest. [festive] is the decoration a
+ * parent put on it, if any.
  */
 data class Memory(
     val title: String,
@@ -28,9 +29,10 @@ data class Memory(
     val id: String = UUID.randomUUID().toString(),
     val changedBy: String? = null,
     val written: Instant? = null,
+    val festive: Festive? = null,
 ) : Serializable {
     private companion object {
-        private const val serialVersionUID = 1L
+        private const val serialVersionUID = 2L
     }
 }
 
