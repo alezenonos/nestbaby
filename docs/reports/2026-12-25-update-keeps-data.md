@@ -68,5 +68,7 @@ update keeps what is only on the phone: photos (the server lets go of them), and
    signing key (SHA-256 97:91:F9:2E ... E8:FB:B9, compared by hand). The signer of the build already on
    the owner's phone was not read; it was made with the same repository secret.
 
-The release gate in these runs is blocked by C6 (restore drill not yet reported), as expected.
+The release gate in these runs is blocked only by the missing QA record for v0.1.0, as expected. C6 (restore
+drill) is NOT_ASSESSED but signed off, so it does not block; its sign-off still says the drill is due before
+the release.
 
