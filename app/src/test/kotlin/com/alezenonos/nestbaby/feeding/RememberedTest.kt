@@ -123,4 +123,47 @@ class RememberedTest {
         assertEquals("Advanced", variationFor("aptamil", "Aptamil", "Advanced"))
         assertEquals("Advanced", variationFor(" Aptamil ", "Aptamil", "Advanced"))
     }
+
+    // Quick buttons design (2026-12-25): a meal holds several foods, kept as one text separated by commas,
+    // as imported meals already are.
+    @Test
+    fun `a meal's foods come back one by one, newest first`() {
+        val book =
+            Logbook(
+                listOf(
+                    Entry.Solids(hoursAgo(1), "Sam", "Egg, Yogurt"),
+                    Entry.Solids(hoursAgo(4), "You", "Potato,egg , Carrot"),
+                ),
+            )
+        assertEquals(listOf("Egg", "Yogurt", "Potato", "Carrot"), book.foodsUsed())
+    }
+
+    @Test
+    fun `the foods in a text are its names between commas, each once`() {
+        assertEquals(listOf("Egg", "Yogurt"), foodsIn(" Egg, Yogurt ,, EGG"))
+        assertEquals(emptyList<String>(), foodsIn(""))
+    }
+
+    @Test
+    fun `tapped foods and one still being typed are saved together, each once`() {
+        assertEquals("Egg, Yogurt", foodText(listOf("Egg", "Yogurt"), ""))
+        assertEquals("Egg, Pea mash", foodText(listOf("Egg"), " Pea mash "))
+        assertEquals("Egg", foodText(listOf("Egg"), "egg"))
+        assertEquals("", foodText(emptyList(), "  "))
+    }
+
+    @Test
+    fun `tapping a food adds it, and tapping it again takes it away`() {
+        assertEquals(listOf("Egg", "Yogurt"), listOf("Egg").toggled("Yogurt"))
+        assertEquals(listOf("Yogurt"), listOf("Egg", "Yogurt").toggled("egg"))
+    }
+
+    @Test
+    fun `picked foods stay on offer while another is searched for`() {
+        val list = listOf(FoodOption("a", "Banana"), FoodOption("b", "Pear"))
+        val used = listOf("Egg", "Yogurt")
+        assertEquals(listOf("Egg", "Pear"), foodChoices(listOf("Egg"), "pea", used, list, 6))
+        assertEquals(listOf("Egg", "Yogurt", "Banana"), foodChoices(listOf("yogurt"), "", used, list, 3))
+        assertEquals(listOf("Pear", "Egg", "Yogurt"), foodChoices(listOf("Pear"), "", used, list, 2))
+    }
 }

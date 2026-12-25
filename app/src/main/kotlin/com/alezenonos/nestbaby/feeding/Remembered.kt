@@ -7,8 +7,12 @@ import com.alezenonos.nestbaby.logbook.Milk
 // What the family typed before comes back from their own logged entries, which already sync to both
 // phones, so a remembered item needs no list of its own. Each list is newest first, each name once.
 
-/** The foods logged as solids. */
-fun Logbook.foodsUsed(): List<String> = entries.filterIsInstance<Entry.Solids>().map { it.food }.distinctNames()
+/** The foods logged as solids; a meal of several gives each of them. */
+fun Logbook.foodsUsed(): List<String> =
+    entries
+        .filterIsInstance<Entry.Solids>()
+        .flatMap { foodsIn(it.food) }
+        .distinctNames()
 
 /** The formula brands logged on bottles. */
 fun Logbook.brandsUsed(): List<String> = formulaBottles().map { it.brand }.distinctNames()
@@ -54,7 +58,7 @@ fun suggest(
 private fun Logbook.formulaBottles(): List<Entry.Bottle> =
     entries.filterIsInstance<Entry.Bottle>().filter { it.milk == Milk.FORMULA && it.brand.isNotBlank() }
 
-private fun List<String>.distinctNames(): List<String> =
+internal fun List<String>.distinctNames(): List<String> =
     map { it.trim() }
         .filter { it.isNotEmpty() }
         .distinctBy { it.foldForSearch() }
