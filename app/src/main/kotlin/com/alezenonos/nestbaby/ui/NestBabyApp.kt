@@ -78,7 +78,7 @@ import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
-import com.alezenonos.nestbaby.sync.SyncLabel
+import com.alezenonos.nestbaby.sync.SyncNews
 import com.alezenonos.nestbaby.ui.printing.PrintHost
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
@@ -101,7 +101,7 @@ internal data class Shown(
     val now: LocalDateTime,
     val book: Logbook,
     val family: FamilyTab? = null,
-    val sync: SyncLabel? = null,
+    val sync: SyncNews? = null,
     val memories: List<Memory> = emptyList(),
     val curves: CurveChoice? = null,
     val photos: ShownPhotos? = null,
@@ -129,7 +129,7 @@ class Start(
 )
 
 /**
- * Where the app keeps entries: the [store], what the header says about sync ([sync]), and messages about
+ * Where the app keeps entries: the [store], what Today says about sync ([sync]), and messages about
  * changes the server refused ([refusals]),
  * shown briefly at the bottom of the screen. [reminders], when there are any, follows the entries itself.
  * [memories] keeps the memories; without it the app shows the sample memories. [parents] is
@@ -139,7 +139,7 @@ class Logging(
     val store: EntryStore,
     val refusals: Flow<String> = emptyFlow(),
     val reminders: ReminderScheduler? = null,
-    val sync: StateFlow<SyncLabel?>? = null,
+    val sync: StateFlow<SyncNews?>? = null,
     val memories: MemoryStore? = null,
     val parents: ParentTools? = null,
 ) {
@@ -532,7 +532,7 @@ internal fun Header(
     onAddMemory: () -> Unit,
 ) {
     val today = shown.now.toLocalDate()
-    val sync = shown.sync
+    val sync = shown.sync?.label
     // The status bar's height differs between phones (taller around a camera cutout), so ask for it.
     Column(
         modifier =

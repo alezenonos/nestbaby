@@ -56,7 +56,7 @@ import com.alezenonos.nestbaby.logbook.longDateText
 import com.alezenonos.nestbaby.logbook.tidied
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
-import com.alezenonos.nestbaby.ui.printing.AskAboutMissing
+import com.alezenonos.nestbaby.ui.printing.PrinterDialogs
 import com.alezenonos.nestbaby.ui.printing.rememberMemoryPrinter
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -318,7 +318,7 @@ private fun OpenMemory(
             MemoryScreen(memory, MemoryAround(shown.born, before, photos?.small(before)), actions) {
                 photos?.let { PhotoColumn(added, it.art) { place -> viewing = added[place].id } }
             }
-            printer?.let { AskAboutMissing(it) }
+            printer?.let { PrinterDialogs(it) }
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.photos.Photo
+import com.alezenonos.nestbaby.photos.PhotoSize
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,8 +50,8 @@ class MemoryPrintTest {
         return ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
     }
 
-    private fun adapter(load: suspend (Photo) -> ByteArray? = { red }): MemoryPrintAdapter {
-        val withPhoto = PrintedMemory(beach, listOf(PrintedPhoto(photo, 4f / 3)))
+    private fun adapter(load: suspend (Photo, PhotoSize) -> ByteArray? = { _, _ -> red }): MemoryPrintAdapter {
+        val withPhoto = PrintedMemory(beach, listOf(PrintedPhoto(photo, PhotoSize.FULL, 4f / 3)))
         val memories = listOf(withPhoto, PrintedMemory(long, emptyList()))
         return MemoryPrintAdapter(memories, PrintedFor(LocalDate.of(2025, 12, 14), "Alex"), "memories.pdf", load)
     }
@@ -82,7 +83,10 @@ class MemoryPrintTest {
             }
         }
 
-    private fun Bitmap.hasInk(rows: IntRange) = rows.any { y -> (0 until width).any { x -> Color.luminance(this[x, y]) < 0.5f } }
+    private fun Bitmap.hasInk(rows: IntRange): Boolean {
+        val dark = { x: Int, y: Int -> Color.luminance(this[x, y]) < 0.5f }
+        return rows.any { y -> (0 until width).any { x -> dark(x, y) } }
+    }
 
     @Test
     fun aMemoryPrintsItsPhotoAndWordsAndALongNoteCarriesOn() {
@@ -119,7 +123,15 @@ class MemoryPrintTest {
 
     @Test
     fun aPhotoThatGoesMissingWhilePrintingStopsThePrint() {
-        val adapter = adapter { null }
+        val adapter = adapter { _, _ -> null }
+        adapter.layOut(MediaSize.ISO_A4)
+
+        assertEquals("failed", adapter.write(PageRange.ALL_PAGES))
+    }
+
+    @Test
+    fun aPhoneShortOfMemorySaysSoAndGoesOn() {
+        val adapter = adapter { _, _ -> throw OutOfMemoryError() }
         adapter.layOut(MediaSize.ISO_A4)
 
         assertEquals("failed", adapter.write(PageRange.ALL_PAGES))
@@ -139,24 +151,19 @@ class MemoryPrintTest {
         runBlocking {
             val photos = listOf(photo, Photo("gone", beach.id), Photo("broken", beach.id))
             val ready =
-                readyToPrint(listOf(beach, long), { if (it == beach) photos else emptyList() }) {
-                    when (it.id) {
-                        "p" -> red
-                        "broken" -> byteArrayOf(1, 2, 3)
+                readyToPrint(listOf(beach, long), { if (it == beach) photos else emptyList() }) { asked, size ->
+                    when {
+                        asked.id == "broken" -> byteArrayOf(1, 2, 3)
+                        // Only its small copy is here.
+                        asked.id == "p" && size == PhotoSize.SMALL -> red
                         else -> null
                     }
                 }
 
             assertEquals(2, ready.without)
             assertEquals(listOf(1, 0), ready.memories.map { it.photos.size })
-            assertEquals(
-                4f / 3,
-                ready.memories
-                    .first()
-                    .photos
-                    .single()
-                    .shape,
-                0.001f,
-            )
+            val (printed) = ready.memories.first().photos
+            assertEquals(4f / 3, printed.shape, 0.001f)
+            assertEquals(PhotoSize.SMALL, printed.size)
         }
 }

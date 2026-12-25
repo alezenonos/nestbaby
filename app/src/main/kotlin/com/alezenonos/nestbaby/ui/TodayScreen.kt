@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import com.alezenonos.nestbaby.logbook.lastFeedText
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
+import com.alezenonos.nestbaby.sync.HeldChanges
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.reports.ReportsCard
 import com.alezenonos.nestbaby.ui.theme.FeedTint
@@ -79,7 +82,12 @@ internal fun TodayScreen(
             access.reports.state
                 .collectAsState()
                 .value.asking
+    val list = rememberLazyListState()
+    val held = shown.sync?.held
+    // The list keeps its place when a card appears above it, which would hide this one.
+    LaunchedEffect(held != null) { if (held != null) list.scrollToItem(0) }
     LazyColumn(
+        state = list,
         modifier = Modifier.fillMaxWidth(),
         contentPadding =
             androidx.compose.foundation.layout.PaddingValues(
@@ -90,6 +98,7 @@ internal fun TodayScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        held?.let { item { HeldChangesCard(it) } }
         items(book.openFeeds(), key = { "timer-${it.id}" }) { feed ->
             // A guest watches a feed someone else is timing; only its own can be opened or stopped.
             RunningFeedCard(feed, book.feedBegan(feed), now, feedActions.takeIf { feed.changeableBy(shown.guest) })
@@ -102,6 +111,17 @@ internal fun TodayScreen(
             // Without its day, last night's "23:38" reads like tonight.
             val day = entry.at.toLocalDate().takeIf { it != now.toLocalDate() }
             EntryRow(entry, day?.let { dayText(it, now.toLocalDate()) }) { onOpen(entry) }
+        }
+    }
+}
+
+/** Says that changes wait on this phone, for as long as they do. */
+@Composable
+private fun HeldChangesCard(held: HeldChanges) {
+    Card(modifier = Modifier.fillMaxWidth(), color = NappyTint.background) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(held.title, color = NappyTint.foreground, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(held.text, color = NappyTint.foreground, fontSize = 15.sp)
         }
     }
 }

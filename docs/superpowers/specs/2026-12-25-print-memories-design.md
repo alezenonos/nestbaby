@@ -42,6 +42,8 @@ data back; this is for looking at.
 - Pages run from the earliest memory to the latest.*
 - When a photo is not on this phone and cannot be fetched, the app says how many before it prints, and prints the
   rest.
+- While photos are fetched the app says so, with a way to stop. A photo whose large copy cannot be had prints from its
+  small one.
 - Parents only, as memories are. A phone that cannot print shows no print buttons.*
 
 ## How

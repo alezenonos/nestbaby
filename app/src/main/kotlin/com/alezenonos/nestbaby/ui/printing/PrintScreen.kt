@@ -69,9 +69,9 @@ internal fun PrintHost(
                 onToggle = { picks = picks.toggle(it.id, shown.memories, today) },
                 onPrint = { printer?.print(shown.memories.toPrint(ticked)) },
             )
-        PrintScreen(shown.memories, shown.photos, Ticks(picks.choice, ticked), printer?.busy == true, actions)
+        PrintScreen(shown.memories, shown.photos, Ticks(picks.choice, ticked), actions)
     }
-    printer?.let { AskAboutMissing(it) }
+    printer?.let { PrinterDialogs(it) }
 }
 
 /** What is chosen to print: the [choice], and the [ids] of the memories it ticks. */
@@ -88,13 +88,12 @@ internal class PrintActions(
     val onPrint: () -> Unit,
 )
 
-/** The [memories], each with a box to tick, and one button that prints them; [busy] while photos are fetched. */
+/** The [memories], each with a box to tick, and one button that prints them. */
 @Composable
 internal fun PrintScreen(
     memories: List<Memory>,
     photos: ShownPhotos?,
     ticks: Ticks,
-    busy: Boolean,
     actions: PrintActions,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -126,8 +125,7 @@ internal fun PrintScreen(
         }
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("One memory a page. Next, pick the printer and paper, or save a PDF.", fontSize = 14.sp, color = Muted)
-            val label = if (busy) "Getting the photos…" else printLabel(ticks.ids.size)
-            SaveButton(label, enabled = ticks.ids.isNotEmpty() && !busy, onClick = actions.onPrint)
+            SaveButton(printLabel(ticks.ids.size), enabled = ticks.ids.isNotEmpty(), onClick = actions.onPrint)
         }
     }
 }

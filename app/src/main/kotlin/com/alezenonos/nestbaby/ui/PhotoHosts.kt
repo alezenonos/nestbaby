@@ -47,10 +47,7 @@ internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
                 picked = { address, modifier -> PickedPhoto(store, address, modifier) },
             )
         }
-    val printed: suspend (Photo) -> ByteArray? = { photo ->
-        store.picture(photo.id, PhotoSize.FULL) ?: store.picture(photo.id, PhotoSize.SMALL)
-    }
-    return ShownPhotos(saved, art, printed) { memoryId, draft ->
+    return ShownPhotos(saved, art, { photo, size -> store.picture(photo.id, size) }) { memoryId, draft ->
         store.remove(draft.removed)
         store.add(memoryId, draft.picked)
     }

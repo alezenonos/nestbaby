@@ -61,16 +61,17 @@ internal val Entry.icon: Int
             is Entry.Growth -> R.drawable.ic_growth
         }
 
-/** A rounded white card with the designs' thin border. */
+/** A rounded card, white unless it has another [color], with the designs' thin border. */
 @Composable
 internal fun Card(
     modifier: Modifier = Modifier,
+    color: Color = Color.White,
     content: @Composable () -> Unit,
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = color,
         border = BorderStroke(1.dp, Line),
         content = content,
     )

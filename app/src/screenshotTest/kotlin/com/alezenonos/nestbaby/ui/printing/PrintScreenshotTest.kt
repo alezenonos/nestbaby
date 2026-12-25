@@ -137,11 +137,8 @@ private val memories = listOf(beach, cake, tree, word, long)
 private val photos = ShownPhotos(mapOf(beach.id to listOf(Photo("p", beach.id))), art)
 
 @Composable
-private fun Choosing(
-    ticks: Ticks,
-    busy: Boolean = false,
-) = NestBabyTheme {
-    FullScreen { PrintScreen(memories, photos, ticks, busy, PrintActions({}, {}, {}, {})) }
+private fun Choosing(ticks: Ticks) = NestBabyTheme {
+    FullScreen { PrintScreen(memories, photos, ticks, PrintActions({}, {}, {}, {})) }
 }
 
 /** Design: tick some memories, and the button says how many print. */
@@ -156,11 +153,11 @@ fun PrintChooseScreenshot() = Choosing(Ticks(PrintChoice.PICKED, setOf(beach.id,
 @Composable
 fun PrintNothingChosenScreenshot() = Choosing(Ticks(PrintChoice.PICKED, emptySet()))
 
-/** The phone's largest font size, while the photos are fetched. */
+/** The phone's largest font size. */
 @PreviewTest
 @Preview(widthDp = 390, heightDp = 844, fontScale = 2f)
 @Composable
-fun PrintLargestFontScreenshot() = Choosing(Ticks(PrintChoice.ALL, memories.map { it.id }.toSet()), busy = true)
+fun PrintLargestFontScreenshot() = Choosing(Ticks(PrintChoice.ALL, memories.map { it.id }.toSet()))
 
 /** Design: a photo that is not on the phone is said before printing. */
 @PreviewTest
@@ -177,3 +174,9 @@ fun MemoriesHeaderWithPrintScreenshot() =
         val now = LocalDateTime.of(2026, 12, 18, 9, 0)
         Header(Tab.MEMORIES, Shown(now, sampleLogbook(now), memories = memories), onPrint = {}) {}
     }
+
+/** A slow connection: the parent sees what is going on, and can stop it. */
+@PreviewTest
+@Preview(showBackground = true, widthDp = 390, heightDp = 300)
+@Composable
+fun PrintGettingPhotosScreenshot() = NestBabyTheme { GettingPhotosDialog {} }

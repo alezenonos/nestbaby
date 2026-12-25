@@ -13,6 +13,7 @@ import android.print.PrintDocumentInfo
 import androidx.core.graphics.createBitmap
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.photos.Photo
+import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.printing.PagePicture
 import com.alezenonos.nestbaby.printing.PicturePdf
 import com.alezenonos.nestbaby.printing.PlannedPage
@@ -33,9 +34,10 @@ import java.io.IOException
 import java.io.OutputStream
 import kotlin.coroutines.coroutineContext
 
-/** A photo that prints, and its [shape]: its width over its height. */
+/** A photo that prints from its copy of this [size], and its [shape]: its width over its height. */
 internal class PrintedPhoto(
     val photo: Photo,
+    val size: PhotoSize,
     val shape: Float,
 )
 
@@ -47,7 +49,7 @@ internal class PrintedMemory(
 
 /**
  * The pages of [memories] on one kind of paper, of this [width] and [height] in thousandths of an inch, whose outer
- * [unprintable] the printer cannot reach. [load] gives a photo as an image file.
+ * [unprintable] the printer cannot reach. [load] gives a copy of a photo as an image file.
  */
 internal class PrintedPages(
     memories: List<PrintedMemory>,
@@ -55,7 +57,7 @@ internal class PrintedPages(
     private val width: Int,
     private val height: Int,
     unprintable: Int,
-    private val load: suspend (Photo) -> ByteArray?,
+    private val load: suspend (Photo, PhotoSize) -> ByteArray?,
 ) {
     private class Page(
         val of: PrintedMemory,
@@ -109,7 +111,7 @@ internal class PrintedPages(
             // A page that carries on a long note has none.
             page.of.photos
                 .take(page.plan.photos.size)
-                .forEach { bitmaps += picture(it.photo) }
+                .forEach { bitmaps += picture(it) }
             page.drawing.draw(Canvas(sheet), page.plan) { bitmaps[it] }
         } finally {
             bitmaps.forEach { it.recycle() }
@@ -117,8 +119,9 @@ internal class PrintedPages(
     }
 
     /** The parent was told which photos are missing, so another one missing now stops the print. */
-    private suspend fun picture(photo: Photo): Bitmap =
-        load(photo)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: throw IOException("A photo is gone")
+    private suspend fun picture(printed: PrintedPhoto): Bitmap =
+        load(printed.photo, printed.size)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            ?: throw IOException("A photo is gone")
 
     private companion object {
         const val PER_INCH = 1000f
@@ -132,7 +135,7 @@ internal class MemoryPrintAdapter(
     private val memories: List<PrintedMemory>,
     private val about: PrintedFor,
     private val fileName: String,
-    private val load: suspend (Photo) -> ByteArray?,
+    private val load: suspend (Photo, PhotoSize) -> ByteArray?,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : PrintDocumentAdapter() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -197,9 +200,16 @@ internal class MemoryPrintAdapter(
                     onCancelled()
                     throw e
                 } catch (_: IOException) {
-                    onFailed("The pages could not be made. Try again.")
+                    onFailed(FAILED)
+                } catch (_: OutOfMemoryError) {
+                    // A page and its photos are large; the rest of the app goes on.
+                    onFailed(FAILED)
                 }
             }
         signal?.setOnCancelListener { job.cancel() }
+    }
+
+    private companion object {
+        const val FAILED = "The pages could not be made. Try again."
     }
 }
