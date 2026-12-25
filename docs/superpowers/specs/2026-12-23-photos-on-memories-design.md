@@ -102,7 +102,7 @@ What follows from it:
 - The phones have the only copies. A new phone, or one where the parent signed out, starts without the photos handed
   over earlier. "Save a copy" is how they come back, so bringing a copy back also adds photos
   to memories that are still in the log: the id in the file's name says which photo it is.
-- There is no backup of photo files. The families' keys are still in the nightly backup.
+- There is no backup of photo files. The families' keys are still in the weekly backup (nightly until 2026-12-25).
 - The app warns before a sign-out that clears photos only this phone may have.
 - A guest's phone counts for nothing here: guests get no photos.
 - When a parent leaves, the remaining one is "every parent": what their account confirmed goes at the next hour.

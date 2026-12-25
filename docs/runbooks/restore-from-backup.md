@@ -1,11 +1,11 @@
-# Nightly backup: setup and restore
+# Weekly backup: setup and restore
 
 | | |
 |---|---|
 | Created | 2026-12-20 |
-| Last edited | 2026-12-23 |
+| Last edited | 2026-12-25 |
 
-The backend database is copied every night by `.github/workflows/backup.yml`, which runs
+The backend database is copied once a week (Mondays, 00:30 UTC) by `.github/workflows/backup.yml`, which runs
 `supabase/backup/backup.sh`. Each copy is checked by restoring it into a throwaway database before
 it is kept, then encrypted for the owner's public key and uploaded to EU object storage. Only the
 holder of the private key can read a copy. This runbook names no services; the chosen ones are
@@ -13,11 +13,11 @@ recorded outside the repository.
 
 What a copy holds: every table in `public` (families, members, babies, entries, memories,
 invitations, photo records) and `auth` (accounts). The families' photo keys are in a second file of the
-same night, `nestbaby-<time>.photo-keys.age`, encrypted for the same public key.
+same run, `nestbaby-<time>.photo-keys.age`, encrypted for the same public key.
 
 **Photo files are not copied**, on purpose (the owner's decision, 2026-12-23): they only pass through the server.
 An hourly clean-up removes a photo's files once every parent's phone has the photo, and those of deleted photos.
-The nightly run checks that this happens (`supabase/backup/check-photos.sh`).
+The weekly run checks that this happens (`supabase/backup/check-photos.sh`).
 
 ## Setup (once)
 
@@ -47,8 +47,9 @@ The nightly run checks that this happens (`supabase/backup/check-photos.sh`).
    | `BACKUP_S3_BUCKET` | The bucket name |
    | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | The access key from step 2 |
 
-5. Run the workflow once by hand (Actions > Nightly backup > Run workflow) and check a file appears
-   under `daily/`.
+5. Run the workflow once by hand (Actions > Weekly backup > Run workflow) and check a file appears
+   under `daily/` (the folder kept its first name when the copies went from nightly to weekly, so the
+   bucket's rules did not need to change). The first run of each month also copies its files to `monthly/`.
 
 ## Setup of the hourly photo clean-up (once per project)
 
@@ -87,7 +88,7 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
 2. Decrypt it: `age -d -i nestbaby-backup-key.txt -o restore.dump nestbaby-<time>.dump.age`.
 3. Look before you restore: `pg_restore --list restore.dump` lists what it holds.
 4. **Whole database lost:**
-   1. Switch the nightly backup off (Actions > Nightly backup > Disable workflow), so that it does not run
+   1. Switch the weekly backup off (Actions > Weekly backup > Disable workflow), so that it does not run
       half way through. Create a new backend project in an EU region.
    2. Apply every file in `supabase/migrations/`, in name order, from the repository as it was on
       the backup's date. The migrations, not the backup, bring back the access rules, the revoked
@@ -97,13 +98,13 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
       were:
       `PGOPTIONS='-c session_replication_role=replica' pg_restore --data-only --exit-on-error -d "<new database URL>" restore.dump`
    4. Check row counts against the backup run's log line `source rows: ...`.
-   5. Give the new vault the photo keys from the same night:
+   5. Give the new vault the photo keys from the same run:
       `age -d -i nestbaby-backup-key.txt nestbaby-<time>.photo-keys.age | supabase/backup/restore-photo-keys.sh "<new database URL>"`.
       Do this before a phone connects, or the family gets a new key and older photos wait for this step.
    6. Set up the hourly photo clean-up in the new project (see above). Photos that still waited on the old server for
       the other parent are only on the phone that added them, and it does not send them again.
    7. Point the sync service at the new project and check that a test phone syncs, then point the
-      app at it. Point the nightly job's settings at it too, switch the job on and run it by hand.
+      app at it. Point the weekly job's settings at it too, switch the job on and run it by hand.
 
    `supabase/backup/test.sh` runs steps 2 to 5 on a local Postgres, so the path is tested on every
    change.
@@ -121,12 +122,12 @@ Fix the cause and run the workflow by hand; close the issue once a run succeeds.
 
 ## Restore drill (every three months)
 
-Restore the latest copy into a scratch database, compare the row counts with that night's log, and
+Restore the latest copy into a scratch database, compare the row counts with that run's log, and
 note the date and result in a task report. An untested backup does not count.
 
 `supabase/backup/drill.sh` does it on your own computer, which needs a local Postgres of the
-backend's major version or newer and age 1.3 or newer. Download that night's `.dump.age` and
-`.photo-keys.age` (step 1), copy the `source rows: ...` and `photo keys: N` lines from that night's
+backend's major version or newer and age 1.3 or newer. Download that run's `.dump.age` and
+`.photo-keys.age` (step 1), copy the `source rows: ...` and `photo keys: N` lines from that run's
 run log, then:
 
 ```bash

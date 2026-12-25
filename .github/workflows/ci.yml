@@ -108,9 +108,9 @@ jobs:
         run: supabase/tests/run.sh
       - name: Install the Postgres 17 client and age
         run: supabase/backup/install-tools.sh
-      - name: Test the nightly backup script
+      - name: Test the weekly backup script
         run: supabase/backup/test.sh
-      - name: Test the nightly check of the photo files
+      - name: Test the weekly check of the photo files
         run: supabase/backup/check-photos.test.sh
       - name: Test the hourly clean-up of photo files
         run: node --test supabase/functions/clear-photos/clear.test.mjs
