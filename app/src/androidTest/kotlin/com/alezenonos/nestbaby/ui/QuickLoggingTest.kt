@@ -2,10 +2,13 @@ package com.alezenonos.nestbaby.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alezenonos.nestbaby.logbook.Colour
@@ -79,6 +82,28 @@ class QuickLoggingTest {
         tap("Expressed milk")
         tap("Save")
         assertEquals(listOf(200, Milk.EXPRESSED, ""), listOf(bottle?.millilitres, bottle?.milk, bottle?.brand))
+    }
+
+    @Test
+    fun aBottleAmountCanBeTypedOverTheLastOneAndTheButtonsStillWork() {
+        val last = Entry.Bottle(now.minusHours(4), "Sam", 200, Milk.FORMULA)
+        var bottle: Entry.Bottle? = null
+        show { BottleScreen(null, now, Logbook(listOf(last)), {}) { bottle = it } }
+        val amount = composeRule.onNodeWithContentDescription("Amount in millilitres")
+        amount.performTextInput("300")
+        tap("Save")
+        assertEquals(300, bottle?.millilitres)
+        tap("+")
+        tap("Save")
+        assertEquals(310, bottle?.millilitres)
+        // Emptied again, the field shows and keeps the amount it had.
+        amount.performTextInput("25")
+        amount.performTextClearance()
+        tap("Save")
+        assertEquals(310, bottle?.millilitres)
+        amount.performTextInput("450")
+        composeRule.onNodeWithText("The largest bottle is 400 ml").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
     }
 
     @Test

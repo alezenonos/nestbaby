@@ -77,7 +77,7 @@ class Logbook(
     }
 }
 
-/** The largest bottle the amount stepper allows, in millilitres. */
+/** The largest bottle a parent can log, in millilitres. */
 const val MAX_BOTTLE_ML = 400
 private const val STEP_ML = 10
 

@@ -35,7 +35,7 @@ import java.time.LocalDateTime
 private const val DEFAULT_BOTTLE_ML = 70
 
 /**
- * Logs a bottle: amount with a stepper and the family's usual amounts, when, milk, for formula its brand and
+ * Logs a bottle: amount, typed or with a stepper and the family's usual amounts, when, milk, for formula its brand and
  * variation, and an optional note. A new bottle starts on the last amount and milk logged in [book], with the
  * milk folded into one line. With [initial] it edits that bottle instead, keeping its id and author.
  */
