@@ -13,7 +13,7 @@ when the queue is empty or someone signs out; a refused group of an import is no
 ### Task 1: the server's limit
 - [x] `supabase/tests/entry_limit.test.sql`: the rules above, each boundary (500/501, 30/31 days, 50,000/50,001),
   another family unaffected, the count hidden from clients. Run `supabase/tests/run.sh`; it fails.
-- [x] `supabase/migrations/20261225150000_entry_limit.sql`: table `entry_count (family_id, day, imported, entries)`,
+- [x] `supabase/migrations/20261225160000_entry_limit.sql`: table `entry_count (family_id, day, imported, entries)`,
   `take_entry_room(...) returns boolean`, trigger after insert on `entry`. Run again; it passes.
 
 ### Task 2: what the app says

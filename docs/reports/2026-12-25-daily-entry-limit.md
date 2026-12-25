@@ -34,7 +34,7 @@ now, so which kind of refusal the limit gives decides whether anything can be lo
 
 ## What was done
 
-- `supabase/migrations/20261225150000_entry_limit.sql`: the count per family, day and kind, which no client can reach,
+- `supabase/migrations/20261225160000_entry_limit.sql`: the count per family, day and kind, which no client can reach,
   and the check on each new entry.
 - `sync/backend/ReportingUploader.kt`: a change refused for the limit stays at the head of the queue and is sent again
   after a pause; an import carries on with the group that was refused.
@@ -62,7 +62,8 @@ The results of every suite are in the local checks table on the pull request.
 
 ## Outstanding / next steps
 
-- The migration is not live. It needs the owner's go-ahead, and can go live before or after the app is updated.
+- The migration went live on 2026-12-25 with the owner's go-ahead, before the app update. The live history records it as
+  `20261225160118 entry_limit`. The trigger, the revoked access and both functions' text were checked against the file.
 - After the app restarts, the notice returns with the next try, so not while the phone is offline.
 - Someone over the limit who leaves the family or deletes their account is asked to wait until the entries are sent,
   as for any unsent change.

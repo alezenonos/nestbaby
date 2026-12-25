@@ -50,7 +50,7 @@ class SyncedTablesTest {
                         .map { table.groupValues[1] to it.groupValues[1] }
                 }.toSet() + addedColumns(sql).filter { it.third == "jsonb" }.map { it.first to it.second }
         val phone = SyncedTables.all.flatMap { table -> table.jsonColumns.map { table.name to it } }.toSet()
-        assertEquals(setOf("entry" to "details", "memory" to "photo_names"), server)
+        assertEquals(setOf("entry" to "details", "memory" to "photo_names", "child" to "festive_off"), server)
         assertEquals(server, phone)
     }
 

@@ -179,13 +179,15 @@ class Backend(
                 )
             }
         val children =
-            database.watch("SELECT id, family_id, name, birth_date, sex FROM child") { row ->
+            database.watch("SELECT id, family_id, name, birth_date, sex, festive_off, easter FROM child") { row ->
                 ChildRow(
                     id = row.getString(0).orEmpty(),
                     familyId = row.getString(1).orEmpty(),
                     name = row.getString(2).orEmpty(),
                     birthDate = row.getString(3).orEmpty(),
                     sex = row.getString(4),
+                    festiveOff = row.getString(5),
+                    easter = row.getString(6),
                 )
             }
         return combine(members, children) { m, c -> familyView(userId, m, c) }.distinctUntilChanged()
