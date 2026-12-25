@@ -16,7 +16,7 @@ enum class Tab(
 }
 
 /** What can be shown over the tabs: the + sheet or the Growth screen. */
-internal enum class Over { LOG_SHEET, GROWTH }
+internal enum class Over { LOG_SHEET, GROWTH, PRINT }
 
 /** The forms the + sheet opens. */
 internal enum class LogChoice(

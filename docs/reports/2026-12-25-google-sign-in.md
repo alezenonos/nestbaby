@@ -6,7 +6,7 @@
 | Last edited | 2026-12-25 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (awaiting review) |
+| Status | Complete; set-up and phone checks outstanding |
 | Related | Branch `claude/project-thread-vq7rxj`; design `2026-12-25-google-sign-in-design.md` |
 
 ## Task
@@ -38,7 +38,7 @@ Accounts were by email only. Two things assumed so: the consent tick box was on 
 - `account/AccountFlow.kt`, `account/Landing.kt`, `family/AccountDeletion.kt`: signing in, the finishing step, deletion.
 - `sync/backend/GoogleSheet.kt`, `BackendAccounts.kt`, `Backend.kt`: the phone's sheet and the sign-in service.
 - `ui/account/Google.kt` and small changes to the first screen, the deletion question and `AppRoot`.
-- Migration `20261225150000_delete_account_with_google.sql`: `delete_account` also accepts a recent Google sign-in.
+- Migration `20261225170000_delete_account_with_google.sql`: `delete_account` also accepts a recent Google sign-in.
 - Privacy policy, deletion page, README, runbook `turn-on-google-sign-in.md`, and the setting in the release workflow.
 
 The code review before the pull request found seven faults, all fixed: a leftover message after "Use another account", a
@@ -66,7 +66,6 @@ run in a cloud container.
 
 ## Outstanding / next steps
 
-- On the day of merging, the policy's "Last updated" date and `POLICY_VERSION` must be that day's.
 - The migration is not on the live database. It comes before a build that shows the button.
 - The Google set-up is Alexandros's: the runbook has the steps.
 
@@ -78,3 +77,4 @@ run in a cloud container.
 ## Change log
 
 - 2026-12-25: created.
+- 2026-12-25: migration renamed to `20261225170000`; `festive_touches` had been given the same number the same day.
