@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -59,7 +60,8 @@ internal fun BottleAmount(
     if (millilitres > MAX_BOTTLE_ML && millilitres != before) {
         Text("The largest bottle is $MAX_BOTTLE_ML ml", color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // At the largest font the last one goes on the next line, instead of breaking inside its number.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         quick.forEach { ml -> OutlinedButton(onClick = { pick(ml) }) { Text("$ml ml") } }
     }
 }

@@ -33,6 +33,8 @@ or + for every 10 ml.
 - `ui/BottleAmount.kt`: the amount is a number field between the buttons. Tapping a button or a usual
   amount ends the typing.
 - `ui/Forms.kt`: `Stepper` also takes any content between its buttons.
+- The usual amounts wrap to a second line at the largest font: the new drawing showed the third one breaking
+  inside its number.
 - A bottle that already had no amount, or more than 400 ml, can still be saved unchanged.
 
 ## Verification / evidence
