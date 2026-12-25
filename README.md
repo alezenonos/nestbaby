@@ -213,7 +213,8 @@ A release goes through the release gate. Before tagging, commit the version's QA
 needed, the owner's sign-off for gaps) in `docs/releases/`; the formats are in its README. Then
 push a tag such as `v0.1.0`. The Release workflow (`.github/workflows/release.yml`) runs every
 suite on that commit, nothing skipped, and its last job decides: the run page shows the evidence
-report and the job fails if the release is blocked. To check a branch without tagging it, start
+report and the job fails if the release is blocked. One of the suites updates the previous version to this one on an emulator
+(`scripts/update-test.sh`) and checks that entries, photos and changes not sent yet are all still there. To check a branch without tagging it, start
 the workflow by hand (Actions > Release > Run workflow) with the version it would be.
 
 When the gate allows the release, the workflow builds the app bundle, signs it with the upload
