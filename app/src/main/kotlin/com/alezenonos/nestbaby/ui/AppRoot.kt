@@ -276,8 +276,11 @@ private fun ParentHost(
 ) = FullScreen {
     when (screen) {
         ParentScreen.IMPORT -> ImportHost(tools.imports, tools.savedPhotos, view.childName, onBack)
-        ParentScreen.COPY -> CopyHost(tools.copies, CopiedBaby(view.childName, view.birthDate, view.sex), onBack)
-        ParentScreen.HEALTH -> HealthHost(tools.baby.health, tools.baby.correction.today(), onBack)
+        ParentScreen.COPY -> {
+            val baby = CopiedBaby(view.childName, view.birthDate, view.sex, view.early?.due)
+            CopyHost(tools.copies, baby, onBack)
+        }
+        ParentScreen.HEALTH -> HealthHost(tools.baby, view, onBack)
     }
 }
 

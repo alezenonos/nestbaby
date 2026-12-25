@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
@@ -423,6 +424,16 @@ fun GrowthCurvesScreenshot() =
 @Composable
 fun GrowthCurvesGuestScreenshot() =
     NestBabyTheme { GrowthScreen(growthBook, born, GrowthActions({}, {}, {}), Curves(Sex.BOY)) }
+
+/** Health profile design: for a baby born early the curves count from the due date, and say so. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1100)
+@Composable
+fun GrowthCurvesBornEarlyScreenshot() =
+    NestBabyTheme {
+        val curves = Curves(Sex.GIRL, BornEarly(born, born.plusDays(25))) {}
+        GrowthScreen(growthBook, born, GrowthActions({}, {}, {}), curves)
+    }
 
 /** Growth design: one measurement is a single named point, not an empty chart. */
 @PreviewTest

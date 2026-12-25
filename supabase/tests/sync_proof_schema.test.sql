@@ -196,6 +196,20 @@ select tests.fails_with($$update public.child set sex = 'other'$$, '23514',
 update public.child set sex = null
   where id = (select value::uuid from tests.vars where name = 'child');
 
+-- Health profile design: a parent gives the due date of a baby born early, and can take it out.
+select tests.check(
+  (select due_date is null from public.child
+    where id = (select value::uuid from tests.vars where name = 'child')),
+  'a baby has no due date until a parent gives one');
+update public.child set due_date = '2026-12-24'
+  where id = (select value::uuid from tests.vars where name = 'child');
+select tests.check(
+  (select due_date = '2026-12-24' from public.child
+    where id = (select value::uuid from tests.vars where name = 'child')),
+  'a parent can give the due date');
+update public.child set due_date = null
+  where id = (select value::uuid from tests.vars where name = 'child');
+
 insert into public.entry (id, family_id, child_id, type, occurred_at, time_zone, details,
                           author_id)
 values ('55555555-5555-4555-8555-555555555555',

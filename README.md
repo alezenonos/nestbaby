@@ -64,6 +64,8 @@ profile there: allergies with what to do, and conditions with a care note (which
 allergies unless a parent turns that off, and a condition only while it is current and a parent shares it: both are on a guest's Today, which says "Ask the
 parents" rather than that there are no allergies. While a condition has a cream, Today shows its care note with a
 "Cream applied" button and an Undo, for parents too. The solids and medicine forms name the allergies at the top.
+The profile also takes the due date of a baby born early: for one born before 37 weeks the growth curves then count
+from it for one year, or two if born before 32 weeks, with a note that no health professional has checked this.
 Anyone in the family can change
 their own name by tapping it there, and delete their account from the bottom of it: the log
 stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
