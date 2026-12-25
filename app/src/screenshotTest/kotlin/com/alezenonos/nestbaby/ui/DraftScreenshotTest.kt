@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.FestiveTips
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
@@ -247,6 +248,9 @@ fun LogSheetGuestScreenshot() = NestBabyTheme { LogSheetContent(memories = false
 @Composable
 fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, EntryChange({}, {}), startAsking = true) }
 
+/** What the form goes by on a phone set to Cyprus. */
+private val help = MemoryHelp(now.toLocalDate(), FestiveTips(SampleBaby.born, "CY"))
+
 private val changedMemory =
     Memory(
         "First smile",
@@ -260,23 +264,23 @@ private val changedMemory =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, now.toLocalDate(), {}) {} }
+fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, help, {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, now.toLocalDate(), {}) {} }
+fun MemoryEditScreenshot() = NestBabyTheme { MemoryFormScreen(changedMemory, help, {}) {} }
 
 /** Design: a memory's own page says who wrote it and who last changed it. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {})) }
+fun MemoryScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, MemoryAround(SampleBaby.born), MemoryActions({}, EntryChange({}, {}))) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, {}, EntryChange({}, {}), startAsking = true) }
+fun DeleteMemoryDialogScreenshot() = NestBabyTheme { MemoryScreen(changedMemory, MemoryAround(SampleBaby.born), MemoryActions({}, EntryChange({}, {})), startAsking = true) }
 
 /** Issue #48: a signed-in family with no memories yet sees none, not the draft's sample memories. */
 @PreviewTest

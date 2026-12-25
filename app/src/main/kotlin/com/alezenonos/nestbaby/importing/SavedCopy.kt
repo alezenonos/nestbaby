@@ -5,6 +5,7 @@ import com.alezenonos.nestbaby.exporting.DATA
 import com.alezenonos.nestbaby.exporting.ENDED
 import com.alezenonos.nestbaby.exporting.LOGGED_BY
 import com.alezenonos.nestbaby.exporting.MEMORY_DATE
+import com.alezenonos.nestbaby.exporting.MEMORY_FESTIVE
 import com.alezenonos.nestbaby.exporting.MEMORY_NOTE
 import com.alezenonos.nestbaby.exporting.MEMORY_PHOTOS
 import com.alezenonos.nestbaby.exporting.MEMORY_TITLE
@@ -15,6 +16,7 @@ import com.alezenonos.nestbaby.exporting.TIME_ZONE
 import com.alezenonos.nestbaby.exporting.unguarded
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryRow
+import com.alezenonos.nestbaby.logbook.Festive
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MEMORY_NOTE_LIMIT
 import com.alezenonos.nestbaby.logbook.MEMORY_TITLE_LIMIT
@@ -130,6 +132,7 @@ private class Restore(
                     authorId = context.authorId,
                     importId = importId,
                     photoNames = photoNames(data)?.toString(),
+                    festive = Festive.of(data.optional(MEMORY_FESTIVE))?.key,
                 )
             }.getOrNull()
         val reason =

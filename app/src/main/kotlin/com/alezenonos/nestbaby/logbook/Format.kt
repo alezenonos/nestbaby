@@ -101,7 +101,7 @@ private fun daysOrWeeks(days: Long): String {
     return if (weeks == 0L) plural(days, "day") else plural(weeks, "week")
 }
 
-private fun plural(
+internal fun plural(
     count: Long,
     unit: String,
 ) = if (count == 1L) "1 $unit" else "$count ${unit}s"

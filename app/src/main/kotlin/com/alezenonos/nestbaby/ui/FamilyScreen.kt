@@ -79,6 +79,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
                 Setting("Save a copy", "The whole log as one file you keep", onClick = family?.open?.onCopy)
             }
         }
+        FestiveGroup(family)
         Group("This phone") {
             if (family == null) {
                 Setting("Reminders", "Feed after 3 h · nudge after 6 h · quiet at night")
@@ -256,7 +257,7 @@ private fun Members(
 private fun inviteDetail(family: FamilyTab) = if (family.invites.live == null) NO_CODE_DETAIL else NEW_CODE_DETAIL
 
 @Composable
-private fun Group(
+internal fun Group(
     title: String,
     rows: @Composable () -> Unit,
 ) {

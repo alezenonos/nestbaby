@@ -17,6 +17,7 @@ import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
+import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.photos.FamilyPhotos
 import com.alezenonos.nestbaby.photos.KeystoreSafe
@@ -49,10 +50,12 @@ import com.alezenonos.nestbaby.sync.backend.Backend
 import com.alezenonos.nestbaby.sync.backend.BackendPhotos
 import com.alezenonos.nestbaby.sync.backend.GoogleSheet
 import com.alezenonos.nestbaby.sync.backend.PowerSyncEntryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncFestiveTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncPhotoTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
+import com.alezenonos.nestbaby.ui.BabyTools
 import com.alezenonos.nestbaby.ui.Flows
 import com.alezenonos.nestbaby.ui.Leaving
 import com.alezenonos.nestbaby.ui.Logging
@@ -265,13 +268,16 @@ class NestBabyApplication : Application() {
                             it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
                         },
                         CopyFlow(table, memories, photos, contexts, scope),
-                        BabyCorrection(contexts, scope, LocalDate::now) { child, name, born ->
-                            it.database.execute(
-                                "UPDATE child SET name = COALESCE(?, name), birth_date = COALESCE(?, birth_date) " +
-                                    "WHERE id = ?",
-                                listOf(name, born?.toString(), child),
-                            )
-                        },
+                        BabyTools(
+                            BabyCorrection(contexts, scope, LocalDate::now) { child, name, born ->
+                                it.database.execute(
+                                    "UPDATE child SET name = COALESCE(?, name), birth_date = COALESCE(?, birth_date) " +
+                                        "WHERE id = ?",
+                                    listOf(name, born?.toString(), child),
+                                )
+                            },
+                            FestiveSettings(contexts, scope, PowerSyncFestiveTable(it.database)),
+                        ),
                         photos,
                         photos?.let { store -> SavedPhotosFlow(memories, store, contexts, scope) },
                     ),

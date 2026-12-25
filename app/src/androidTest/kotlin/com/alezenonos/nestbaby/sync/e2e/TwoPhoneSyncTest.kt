@@ -16,6 +16,7 @@ import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.FeedTimer
+import com.alezenonos.nestbaby.logbook.Festive
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.Side
@@ -64,6 +65,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -304,12 +306,14 @@ class TwoPhoneSyncTest {
             val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
             val contextB = MutableStateFlow(phoneB.testContext())
             val storeB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
-            val memory = Memory("Memory sync test", LocalDate.now(), YOU, "Written on phone A.")
+            val written = Memory("Memory sync test", LocalDate.now(), YOU, "Written on phone A.")
+            val memory = written.copy(festive = Festive.CHRISTMAS)
             writtenMemories += memory.id
             storeA.add(memory)
             val onB = waitFor("phone B to show A's memory") { storeB.memories.value.withId(memory.id) }
             assertEquals(listOf("Parent A", "Written on phone A."), listOf(onB.by, onB.note))
-            storeB.update(onB.copy(note = "Changed on phone B."), by = YOU, original = onB)
+            assertEquals(Festive.CHRISTMAS, onB.festive)
+            storeB.update(onB.copy(note = "Changed on phone B.", festive = null), by = YOU, original = onB)
             val changed =
                 waitFor("phone A to show B's change") {
                     storeA.memories.value
@@ -317,6 +321,7 @@ class TwoPhoneSyncTest {
                         ?.takeIf { it.changedBy == "Parent B" }
                 }
             assertEquals(listOf("Memory sync test", "Changed on phone B."), listOf(changed.title, changed.note))
+            assertNull(changed.festive)
             storeA.delete(memory.id)
             waitFor("phone B to show the memory deleted") {
                 Unit.takeIf { storeB.memories.value.withId(memory.id) == null }

@@ -7,7 +7,7 @@ import java.time.LocalDate
  * null or empty when there is none. [updatedBy], [createdAt] and [updatedAt] are set by the server; the
  * phone stamps [createdAt] and [updatedAt] when it writes a new memory, so it sorts before the server has seen it.
  * [importId] is the import that brought it in from another app, or null, and [photoNames] a JSON list of the
- * names its photos had there.
+ * names its photos had there. [festive] is the key of its decoration, or null.
  */
 data class MemoryRow(
     val id: String,
@@ -22,11 +22,13 @@ data class MemoryRow(
     val updatedAt: String? = null,
     val importId: String? = null,
     val photoNames: String? = null,
+    val festive: String? = null,
 )
 
 /**
- * A change to one memory. A null title, date or note means that column is unchanged and is not written,
- * so one parent's change does not overwrite the other parent's change to another column. An empty note clears it.
+ * A change to one memory. A null title, date, note or festive touch means that column is unchanged and is not
+ * written, so one parent's change does not overwrite the other parent's change to another column. An empty note or
+ * touch clears it.
  */
 data class MemoryEdit(
     val id: String,
@@ -35,6 +37,7 @@ data class MemoryEdit(
     val note: String?,
     val updatedBy: String,
     val updatedAt: String,
+    val festive: String? = null,
 )
 
 /** This memory as a new row of [context]'s family and child, written at [writtenAt]. */
@@ -52,6 +55,7 @@ fun Memory.toRow(
         authorId = context.authorId,
         createdAt = writtenAt,
         updatedAt = writtenAt,
+        festive = festive?.key,
     )
 
 /** The memory this row holds; null if its date cannot be read. */
@@ -65,5 +69,6 @@ fun MemoryRow.toMemory(context: LogContext): Memory? {
         id = id,
         changedBy = updatedBy?.takeIf { changedAfterCreation(createdAt, updatedAt) }?.let(context::nameFor),
         written = instantOrNull(createdAt),
+        festive = Festive.of(festive),
     )
 }

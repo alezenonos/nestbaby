@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,8 +19,14 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.logbook.ANOTHER_APP
+import com.alezenonos.nestbaby.logbook.Easter
+import com.alezenonos.nestbaby.logbook.Festive
+import com.alezenonos.nestbaby.logbook.FestiveChoice
+import com.alezenonos.nestbaby.logbook.FestiveSwitches
+import com.alezenonos.nestbaby.logbook.FestiveTips
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.album
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
@@ -63,12 +70,26 @@ private fun photosOf(
     count: Int,
 ) = List(count) { Photo("${memory.id}$it", memory.id) }
 
+private val born = LocalDate.of(2025, 12, 14)
+private val help = MemoryHelp(today, FestiveTips(born, "CY"))
+private val actions = MemoryActions({}, EntryChange({}, {}))
+
+/** The album of [memories], with the photos [saved]. */
+@Composable
+private fun Album(
+    memories: List<Memory>,
+    saved: Map<String, List<Photo>>,
+    name: String = "Mia",
+) {
+    MemoriesScreen(memories.album(name, born, today), born, ShownPhotos(saved, art), rememberAlbumPlace()) {}
+}
+
 /**
- * Design: the whole first photo across the top of the card, "Waiting to upload", and a plain placeholder. The last
- * memory came from another app, which its card does not mention.
+ * Design, Album: two columns, each photo whole, "Waiting to upload", a plain placeholder, and a coloured tile for a
+ * memory without a photo.
  */
 @PreviewTest
-@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1250)
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun MemoriesWithPhotosScreenshot() =
     NestBabyTheme {
@@ -77,7 +98,7 @@ fun MemoriesWithPhotosScreenshot() =
                 beach.id to listOf(Photo("p1", beach.id, waiting = true)),
                 smile.id to listOf(Photo("p2", smile.id, here = false)),
             )
-        MemoriesScreen(listOf(beach, smile, steps), ShownPhotos(saved, art), {}, {})
+        Album(listOf(beach, smile, steps), saved)
     }
 
 /** A picture of one [width] and [height], with a dark dot in the middle of its top and bottom edges. */
@@ -112,7 +133,7 @@ fun WholePicturesScreenshot() =
 @Composable
 fun MemoryFormPhotosScreenshot() =
     NestBabyTheme {
-        MemoryFormScreen(beach, today, {}, photos = {
+        MemoryFormScreen(beach, help, {}, photos = {
             PhotoFields(photosOf(beach, 1), PhotoDraft(picked = listOf("a")), art, {}) {}
         }) {}
     }
@@ -123,7 +144,7 @@ fun MemoryFormPhotosScreenshot() =
 @Composable
 fun MemoryFormFullOfPhotosScreenshot() =
     NestBabyTheme {
-        MemoryFormScreen(beach, today, {}, photos = { PhotoFields(photosOf(beach, 3), PhotoDraft(), art, {}) {} }) {}
+        MemoryFormScreen(beach, help, {}, photos = { PhotoFields(photosOf(beach, 3), PhotoDraft(), art, {}) {} }) {}
     }
 
 @PreviewTest
@@ -131,7 +152,7 @@ fun MemoryFormFullOfPhotosScreenshot() =
 @Composable
 fun MemoryWithPhotosScreenshot() =
     NestBabyTheme {
-        MemoryScreen(beach, {}, EntryChange({}, {}), photos = { PhotoColumn(photosOf(beach, 3), art) {} })
+        MemoryScreen(beach, MemoryAround(born, smile), actions, photos = { PhotoColumn(photosOf(beach, 3), art) {} })
     }
 
 /** Design, Passing through: a photo that is no longer here says how it can come back. */
@@ -141,10 +162,89 @@ fun MemoryWithPhotosScreenshot() =
 fun MemoryWithPhotoGoneScreenshot() =
     NestBabyTheme {
         val photos = photosOf(beach, 1) + Photo("p2", beach.id, here = false, gone = true)
-        MemoryScreen(beach, {}, EntryChange({}, {}), photos = { PhotoColumn(photos, art) {} })
+        MemoryScreen(beach, MemoryAround(born, smile), actions, photos = { PhotoColumn(photos, art) {} })
     }
 
 @PreviewTest
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
 fun PhotoFullScreenScreenshot() = NestBabyTheme { PhotoViewer(photosOf(beach, 3), 1, art) {} }
+
+private val festive =
+    listOf(
+        Memory("First birthday", LocalDate.of(2026, 12, 14), YOU, id = "birthday", festive = Festive.BIRTHDAY),
+        Memory("The tree is up", LocalDate.of(2026, 12, 6), "Sam", "Hello, lights.", id = "tree", festive = Festive.CHRISTMAS),
+        Memory("First word", LocalDate.of(2026, 12, 2), YOU, "\"Mama\", twice, to the cat.", id = "word"),
+        Memory("Waves", LocalDate.of(2026, 7, 11), YOU, "She laughed at each one.", id = "waves", festive = Festive.SUMMER),
+        Memory("Red eggs", LocalDate.of(2026, 4, 12), "Sam", id = "eggs", festive = Festive.EASTER),
+        Memory("Came home", LocalDate.of(2025, 12, 17), YOU, "Three days old.", id = "home"),
+    )
+
+/** Design, Festive touches: decorated memories stand out a little beside plain ones, month by month. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1400)
+@Composable
+fun FestiveAlbumScreenshot() =
+    NestBabyTheme {
+        Album(festive, (festive.take(2) + festive[4]).associate { it.id to photosOf(it, 1) })
+    }
+
+/** The phone's largest font size: nothing in the album is cut off. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1400, fontScale = 2f)
+@Composable
+fun AlbumLargestFontScreenshot() = NestBabyTheme { Album(festive.take(3), emptyMap(), "Wilhelmina Bartholomew") }
+
+/** Design: the decoration sits above the photo, never on it. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000)
+@Composable
+fun FestiveMemoryScreenshot() =
+    NestBabyTheme {
+        val around = MemoryAround(born, festive[2])
+        MemoryScreen(festive[1], around, actions, photos = { PhotoColumn(photosOf(festive[1], 1), art) {} })
+    }
+
+/** The four decorations, as wide as a phone. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 260)
+@Composable
+fun FestiveBandsScreenshot() =
+    NestBabyTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Festive.entries.forEach { FestiveBand(it, Modifier.fillMaxWidth().height(46.dp)) }
+        }
+    }
+
+/** Design: None is chosen first, and the date's own touch is one tap away. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MemoryFormSuggestionScreenshot() =
+    NestBabyTheme { MemoryFormScreen(Memory("The tree is up", LocalDate.of(2026, 12, 6), YOU), help, {}) {} }
+
+/** A touch already chosen stays chosen, beside the one its date suggests. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MemoryFormChosenTouchScreenshot() =
+    NestBabyTheme { MemoryFormScreen(festive[1].copy(festive = Festive.SUMMER), help, {}) {} }
+
+private val noSwitches =
+    object : FestiveSwitches {
+        override fun turn(
+            touch: Festive,
+            on: Boolean,
+        ) = Unit
+
+        override fun keep(easter: Easter?) = Unit
+    }
+
+/** Design: each touch can be turned off, and the family says which Easter it keeps. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 400)
+@Composable
+fun FestiveSettingsScreenshot() =
+    NestBabyTheme {
+        Column { FestiveRows(FestiveChoice(setOf(Festive.SUMMER), Easter.ORTHODOX), noSwitches) }
+    }
