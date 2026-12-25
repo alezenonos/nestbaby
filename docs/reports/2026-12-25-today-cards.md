@@ -50,8 +50,8 @@ was did not show at all. The + sheet always offers everything.
 | Each short sheet offers only its card's kinds, without those switched off | `CardKindsTest`, seen failing first | The design's rules | As expected | ISOLATED | PASS |
 | The cards look like the sketch, light and dark, for a guest, on a narrow phone and at the largest letters | Screenshot references, looked at one by one | The approved sketch; nothing cut off or tiny | Two faults found and fixed (below) | ISOLATED | PASS |
 | No other screen changed | The other screenshot references | No difference | Only screens that show Today changed | ISOLATED | PASS |
-| A + opens its sheet, one tap saves, and the memory + opens the form | `CardSheetTest` on an emulator | The design | Compiled only; no emulator in this environment | INTEGRATED | NOT_ASSESSED |
-| Style, code smells, Lint, unit tests, coverage, mutation testing, debug build | `scripts/local-ci.sh` | Green | See the local checks table on the pull request | ISOLATED | NOT_ASSESSED at the time of writing |
+| A + opens its sheet, one tap saves, and the memory + opens the form | `CardSheetTest` on an emulator | The design | Passed in the hand-started CI run on this branch | INTEGRATED | PASS |
+| Style, code smells, Lint, unit tests, coverage, mutation testing, debug build | `scripts/local-ci.sh` | Green | All green; test strength 90%. Mutation testing needed a second run: the first could not download a library | ISOLATED | PASS |
 | It is quicker to read at night on a real phone | By hand | Readable at arm's length | Not tried | DEPLOYED | NOT_ASSESSED |
 
 The review of the change found two faults, both fixed: the amount shrank to tiny letters when a long time
