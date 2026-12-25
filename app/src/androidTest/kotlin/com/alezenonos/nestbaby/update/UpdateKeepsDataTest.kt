@@ -71,6 +71,8 @@ class UpdateKeepsDataTest {
     fun seedBeforeTheUpdate() =
         runBlocking<Unit> {
             network(on = true)
+            // Made on first use: made now, the stores follow the sign-in below from its start.
+            flows.logging.store
             backend.signIn(arg("syncTestEmailA"), arg("syncTestPasswordA"))
             familyReady()
 
@@ -99,6 +101,7 @@ class UpdateKeepsDataTest {
     fun `C4_anUpdateKeepsEntriesPhotosAndUnsentChanges`() =
         runBlocking<Unit> {
             val (photoId, fullHash) = record.readLines()
+            flows.logging.store
             try {
                 // Still offline: what is checked here is what the update kept on the phone.
                 val state = waitFor("the saved sign-in to load") { backend.authState.first { it != AuthState.Unknown } }
