@@ -5,7 +5,7 @@
 | Date | 2026-12-25 |
 | Author | Claude (Claude Code) |
 | Human partner | alezenonos |
-| Status | Direction approved 2026-12-25: Google next to email. Build now, merge after the first Play install |
+| Status | Direction approved 2026-12-25: Google next to email. In the first version |
 | Builds on | `2026-12-18-accounts-and-family-design.md`, `2026-12-22-delete-account-design.md` |
 
 ## Why

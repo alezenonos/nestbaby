@@ -6,14 +6,14 @@
 | Last edited | 2026-12-25 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (awaiting review; to be merged after the first Google Play install) |
+| Status | In progress (awaiting review) |
 | Related | Branch `claude/project-thread-vq7rxj`; design `2026-12-25-google-sign-in-design.md` |
 
 ## Task
 
 "The sign up code arrived. I might want to login with Google instead though." He chose "Google and email", and then
-asked to have it built before the first Google Play version is out. Goal: Google next to email, with consent, deletion
-and the privacy policy still right, kept unmerged until that version is on his phone.
+asked to have it built before the first Google Play version is out, and to have all changes in that version. Goal: Google
+next to email, with consent, deletion and the privacy policy still right.
 
 ## Context
 
@@ -25,7 +25,7 @@ Accounts were by email only. Two things assumed so: the consent tick box was on 
 | Decision | Options | Chosen | Why | Decided by |
 |----------|---------|--------|-----|------------|
 | Ways to sign in | Google only; email only; both | both | Nobody needs a Google account to use the app | Human |
-| When | wait; build now and merge later | build now, merge after the first Play install | The first version stays small | Human |
+| When | after the first Play install; now | now, in the first version | He wants to give his wife one stable version with everything in it | Human |
 | How Google is asked | a web page; the phone's own sheet | the phone's own sheet | Two taps, and no web address to keep | Agent |
 | Consent for a new Google account | tick on the first screen; a screen after signing in | a screen after signing in | The first screen stays short, and people with an account are not asked again | Agent (shown in the proposal) |
 | Proof before deleting without a password | nothing; an emailed code; Google again | Google again | Same moment, same five-minute rule | Agent (shown in the proposal) |
@@ -66,8 +66,7 @@ run in a cloud container.
 
 ## Outstanding / next steps
 
-- Merge only after the first Google Play version is on Alexandros's phone. Before merging, set the policy's "Last
-  updated" date and `POLICY_VERSION` to that day.
+- On the day of merging, the policy's "Last updated" date and `POLICY_VERSION` must be that day's.
 - The migration is not on the live database. It comes before a build that shows the button.
 - The Google set-up is Alexandros's: the runbook has the steps.
 
