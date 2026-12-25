@@ -60,6 +60,7 @@ private val art =
             }
         },
         picked = { _, modifier -> Box(modifier.background(dusk)) },
+        pickedWhole = { _, modifier -> WholePicture(dotted(450, 1200), modifier) },
     )
 private const val TALL = 3f / 4f
 private val sky = Brush.verticalGradient(listOf(Color(0xFF8EC5E8), Color(0xFFF2DFB3)))
@@ -137,6 +138,13 @@ fun MemoryFormPhotosScreenshot() =
             PhotoFields(photosOf(beach, 1), PhotoDraft(picked = listOf("a")), art, {}) {}
         }) {}
     }
+
+/** Issue 151: a tall photo just picked shows whole, both dots in view, and two photos are "Photos". */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1400)
+@Composable
+fun PhotoFieldsTallPickedScreenshot() =
+    NestBabyTheme { PhotoFields(emptyList(), PhotoDraft(picked = listOf("a", "b")), art, {}) {} }
 
 /** Design: three photos are all a memory can have. */
 @PreviewTest

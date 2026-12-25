@@ -389,6 +389,12 @@ fun GrowthFormScreenshot() = NestBabyTheme { GrowthFormScreen(null, now, born, {
 fun GrowthEditScreenshot() =
     NestBabyTheme { GrowthFormScreen(Entry.Growth(now, YOU, grams = 5240, headMm = 385), now, born, {}) {} }
 
+/** Issue 151: going back from a form that was filled in asks first. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun DiscardDialogScreenshot() = NestBabyTheme { ConfirmDiscard({}) {} }
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
