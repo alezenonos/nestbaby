@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
+import com.alezenonos.nestbaby.logbook.Festive
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.ageAt
 import com.alezenonos.nestbaby.logbook.longDateText
@@ -125,19 +126,7 @@ internal class MemoryPages(
     private fun band(
         canvas: Canvas,
         box: Box,
-    ) = canvas.withTranslation(box.left, box.top) {
-        val size = Size(box.width, box.height)
-        CanvasDrawScope().draw(
-            Density(1f),
-            LayoutDirection.Ltr,
-            androidx.compose.ui.graphics
-                .Canvas(this),
-            size,
-        ) {
-            drawRect(tint.background)
-            memory.festive?.let { festive(it) }
-        }
-    }
+    ) = canvas.strip(box, memory.festive, tint.background)
 
     /** Draws the words of [page]; [alone], in a picture of their own, on the colour they stand on. */
     fun drawWords(
@@ -217,4 +206,53 @@ internal class MemoryPages(
     }
 }
 
-private fun Box.rect() = RectF(left, top, right, bottom)
+internal fun Box.rect() = RectF(left, top, right, bottom)
+
+/** Draws the decoration of [touch] into [box], on this [background]. */
+internal fun Canvas.strip(
+    box: Box,
+    touch: Festive?,
+    background: Color,
+) = withTranslation(box.left, box.top) {
+    val size = Size(box.width, box.height)
+    CanvasDrawScope().draw(
+        Density(1f),
+        LayoutDirection.Ltr,
+        androidx.compose.ui.graphics
+            .Canvas(this),
+        size,
+    ) {
+        drawRect(background)
+        touch?.let { festive(it) }
+    }
+}
+
+/** One of the [pages] of a memory with these [photos] that prints. */
+private class MemoryPage(
+    private val pages: MemoryPages,
+    private val plan: PlannedPage,
+    photos: List<PrintedPhoto>,
+) : PrintedPage {
+    // A page that carries on a long note has none.
+    override val photos = plan.photos.zip(photos)
+    override val words = listOfNotNull(pages.wordsBox(plan))
+
+    override fun drawPhotos(
+        canvas: Canvas,
+        pictures: List<Bitmap>,
+    ) = pages.drawPhotos(canvas, plan) { pictures[it] }
+
+    override fun drawWords(
+        canvas: Canvas,
+        alone: Boolean,
+    ) = pages.drawWords(canvas, plan, alone)
+}
+
+/** Each memory on a page of its own, or more when its note is long. */
+internal fun memoryLayout(about: PrintedFor): PageLayout =
+    { memories, sheet ->
+        memories.flatMap { printed ->
+            val pages = MemoryPages(printed.memory, printed.photos.map { it.shape }, sheet, about)
+            pages.pages.map { MemoryPage(pages, it, printed.photos) }
+        }
+    }

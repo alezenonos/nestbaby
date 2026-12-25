@@ -92,6 +92,14 @@ fun studioPagesText(
     }
 }
 
+/** What prints: chosen [MEMORIES], one a page, or the one page of the [FIRST_YEAR]. */
+enum class PrintKind(
+    val file: String,
+) {
+    MEMORIES("memories"),
+    FIRST_YEAR("first-year"),
+}
+
 /** What the studio gets: one [BOOK] file with every page and room to cut, or [PICTURES], one for each page. */
 enum class StudioKind(
     val label: String,
@@ -100,15 +108,19 @@ enum class StudioKind(
     PICTURES("Pictures, for a photo lab"),
 }
 
-/** The name of the folder for the pictures of this [size]. */
-fun studioFolderName(size: StudioSize): String = "nestbaby-memories-${size.file}"
+/** The name of the folder for the pictures of [what] in this [size]. */
+fun studioFolderName(
+    size: StudioSize,
+    what: PrintKind = PrintKind.MEMORIES,
+): String = "nestbaby-${what.file}-${size.file}"
 
-/** The name of the file for this [size], or of the picture of page [number] when there is one for each. */
+/** The name of the file of [what] in this [size], or of the picture of page [number] when there is one for each. */
 fun studioFileName(
     size: StudioSize,
     number: Int? = null,
+    what: PrintKind = PrintKind.MEMORIES,
 ): String {
-    val base = studioFolderName(size)
+    val base = studioFolderName(size, what)
     return if (number == null) "$base.pdf" else "$base-${number.toString().padStart(DIGITS, '0')}.jpg"
 }
 

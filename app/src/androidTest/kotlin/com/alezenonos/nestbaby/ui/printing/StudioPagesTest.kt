@@ -9,13 +9,17 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
+import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.printing.BLEED
 import com.alezenonos.nestbaby.printing.StudioSize
 import com.alezenonos.nestbaby.printing.colourProfile
+import com.alezenonos.nestbaby.printing.firstYear
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,13 +44,18 @@ class StudioPagesTest {
         file.delete()
     }
 
-    private fun pages(size: StudioSize): PrintedPages {
+    private fun red(): ByteArray {
         val picture = createBitmap(4000, 3000).apply { eraseColor(Color.RED) }
-        val red = ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
+        return ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
+    }
+
+    private fun pages(size: StudioSize): PrintedPages {
+        val red = red()
         val withPhoto = PrintedMemory(beach, listOf(PrintedPhoto(Photo("p", beach.id), PhotoSize.FULL, 4f / 3)))
         val memories = listOf(withPhoto, PrintedMemory(word, emptyList()))
         val paper = PrintPaper(size.width, size.height, size = size.page)
-        return PrintedPages(memories, PrintedFor(LocalDate.of(2025, 12, 14), "Alex"), paper) { _, _ -> red }
+        val layout = memoryLayout(PrintedFor(LocalDate.of(2025, 12, 14), "Alex"))
+        return PrintedPages(memories, layout, paper) { _, _ -> red }
     }
 
     @Test
@@ -107,6 +116,37 @@ class StudioPagesTest {
             BitmapFactory.decodeByteArray(first, 0, first.size, shape)
             assertEquals(2.0 / 3, shape.outWidth.toDouble() / shape.outHeight, 0.001)
         }
+
+    /** Design (2026-12-25-first-year-page-design.md): the page of the first year goes the same way. */
+    @Test
+    fun theFirstYearIsOnePageWithItsPhotoWordsAndChart() =
+        runBlocking {
+            val born = LocalDate.of(2025, 12, 14)
+            val feeds = List(20) { Entry.Bottle(born.plusDays(it * 18L).atTime(9, 0), YOU, 150, Milk.FORMULA) }
+            val year = checkNotNull(Logbook(feeds).firstYear(born, "Alex"))
+            val photo = PrintedMemory(beach, listOf(PrintedPhoto(Photo("p", beach.id), PhotoSize.FULL, 4f / 3)))
+            val paper = PrintPaper(StudioSize.A4.width, StudioSize.A4.height)
+            val page = PrintedPages(listOf(photo), firstYearLayout(year, "Mia"), paper) { _, _ -> red() }
+            assertEquals(1, page.count)
+            file.outputStream().use { page.write(listOf(0), it, BLEED) }
+
+            PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use {
+                assertEquals(1, it.pageCount)
+                val look = it.look(0)
+                assertEquals("the edge is white", Color.WHITE, look[2, 2])
+                assertTrue("the title", look.hasInk(look.height / 10 until look.height / 4))
+                val rows = look.height / 5 until look.height / 2
+                val middle = rows.map { y -> look[look.width / 2, y] }
+                val red = middle.any { dot -> Color.red(dot) > 200 && Color.green(dot) < 60 }
+                assertTrue("the photo is in the middle, as nothing was measured", red)
+                val bars = look.height / 2 until look.height
+                val orange = bars.any { y -> (0 until look.width).any { x -> look[x, y].isBottle() } }
+                assertTrue("bars for the bottles", orange)
+            }
+        }
+
+    /** The chart's colour for bottles, #C47A0C, give or take what drawing it again changes. */
+    private fun Int.isBottle() = Color.red(this) in 180..212 && Color.green(this) in 106..138 && Color.blue(this) < 40
 
     private fun PdfRenderer.look(page: Int): Bitmap =
         openPage(page).use {

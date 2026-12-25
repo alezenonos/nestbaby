@@ -83,6 +83,12 @@ class StudioChoiceTest {
     }
 
     @Test
+    fun `the first year has a name of its own`() {
+        assertEquals("nestbaby-first-year-a3.pdf", studioFileName(StudioSize.A3, what = PrintKind.FIRST_YEAR))
+        assertEquals("nestbaby-first-year-a4", studioFolderName(StudioSize.A4, PrintKind.FIRST_YEAR))
+    }
+
+    @Test
     fun `it asks about photos that are missing or would print blurry`() {
         assertEquals("2 photos aren't on this phone. Save without them?", studioQuestion(2, 0))
         assertEquals("1 photo is here only as a small copy and will look blurry. Save anyway?", studioQuestion(0, 1))
