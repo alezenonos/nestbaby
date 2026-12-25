@@ -1,6 +1,6 @@
 # Delete your NestBaby account
 
-Last updated: 24 December 2026
+Last updated: 25 December 2026
 
 You can delete your NestBaby account and its data in the app, or ask us to do it without the app.
 
