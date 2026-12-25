@@ -1,5 +1,8 @@
 package com.alezenonos.nestbaby.sync
 
+import java.time.Duration
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /**
@@ -42,4 +45,22 @@ fun heldChanges(
                 "Until then, this phone and the others don't get each other's changes, " +
                 "so tell the others about any medicine you give.",
     )
+}
+
+private val ASK_AGAIN_AFTER = Duration.ofMinutes(15)
+
+/**
+ * Makes short waits with [wait] until it is worth asking the server for room again: after 15 minutes, or when a
+ * new UTC day starts. It goes by the clock [now], because one long wait would stand still while the phone sleeps.
+ */
+suspend fun untilAskingAgain(
+    now: () -> Instant,
+    wait: suspend () -> Unit,
+) {
+    val start = now()
+    val day = start.truncatedTo(ChronoUnit.DAYS)
+    do {
+        wait()
+        val time = now()
+    } while (time.truncatedTo(ChronoUnit.DAYS) == day && Duration.between(start, time).abs() < ASK_AGAIN_AFTER)
 }

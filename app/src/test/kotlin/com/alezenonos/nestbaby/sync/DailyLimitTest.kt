@@ -1,8 +1,11 @@
 package com.alezenonos.nestbaby.sync
 
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.time.Instant
 
 // Expected values follow the daily entry limit design of 2026-12-25.
 class DailyLimitTest {
@@ -42,5 +45,42 @@ class DailyLimitTest {
                 "so tell the others about any medicine you give.",
             held?.text,
         )
+    }
+
+    /** How many 20-second waits [untilAskingAgain] makes from [start], with the clock [jump] ahead after the first. */
+    private fun waits(
+        start: String,
+        jump: Duration = Duration.ZERO,
+    ): Int {
+        var now = Instant.parse(start)
+        var waits = 0
+        runBlocking {
+            untilAskingAgain({ now }) {
+                now += Duration.ofSeconds(20)
+                if (waits++ == 0) now += jump
+            }
+        }
+        return waits
+    }
+
+    @Test
+    fun `the server is asked again after 15 minutes`() {
+        assertEquals(45, waits("2026-12-25T12:00:00Z"))
+    }
+
+    // The limit is per UTC day.
+    @Test
+    fun `it is asked again as soon as a new day starts`() {
+        assertEquals(3, waits("2026-12-25T23:59:00Z"))
+    }
+
+    @Test
+    fun `a phone that slept through the wait asks again on waking`() {
+        assertEquals(1, waits("2026-12-25T12:00:00Z", jump = Duration.ofHours(7)))
+    }
+
+    @Test
+    fun `a clock set back does not make the wait longer`() {
+        assertEquals(1, waits("2026-12-25T12:00:00Z", jump = Duration.ofHours(-7)))
     }
 }

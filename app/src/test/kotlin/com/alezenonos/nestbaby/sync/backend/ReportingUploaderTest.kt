@@ -83,6 +83,13 @@ class ReportingUploaderTest {
         assertEquals(emptyList<RejectedChange>(), rejected.events.replayCache)
     }
 
+    @Test
+    fun `an entry refused for good while it waits no longer says the limit was reached`() {
+        uploadAll(listOf(put("entry", "a")), Answer.FULL, Answer(409, "23503"))
+        assertEquals(listOf(RejectedChange("entry", "a", "23503")), rejected.events.replayCache)
+        assertNull(reached.value)
+    }
+
     private fun put(
         table: String,
         id: String,

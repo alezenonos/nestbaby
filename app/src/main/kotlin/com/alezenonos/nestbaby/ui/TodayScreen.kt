@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +82,12 @@ internal fun TodayScreen(
             access.reports.state
                 .collectAsState()
                 .value.asking
+    val list = rememberLazyListState()
+    val held = shown.sync?.held
+    // The list keeps its place when a card appears above it, which would hide this one.
+    LaunchedEffect(held != null) { if (held != null) list.scrollToItem(0) }
     LazyColumn(
+        state = list,
         modifier = Modifier.fillMaxWidth(),
         contentPadding =
             androidx.compose.foundation.layout.PaddingValues(
@@ -91,7 +98,7 @@ internal fun TodayScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        shown.sync?.held?.let { item { HeldChangesCard(it) } }
+        held?.let { item { HeldChangesCard(it) } }
         items(book.openFeeds(), key = { "timer-${it.id}" }) { feed ->
             // A guest watches a feed someone else is timing; only its own can be opened or stopped.
             RunningFeedCard(feed, book.feedBegan(feed), now, feedActions.takeIf { feed.changeableBy(shown.guest) })

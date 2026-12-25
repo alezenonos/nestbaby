@@ -26,10 +26,13 @@ entries on a busy day, so 500 stops abuse without touching normal use.
 - A day is a UTC day, on the server's clock.
 - A new entry counts for the day it happened, if that is today or one of the 30 days before. If that day is full, or
   the entry is older or in the future, it counts for today. If today is full too, the server refuses it for now.
-- An entry that belongs to an import counts for today, against 50,000 a day.
+- An entry that belongs to a parent's import counts for today, against 50,000 a day.
+- What a member had not sent before leaving counts for today, against 500 a day of its own, so nobody who was removed
+  can use up the family's day.
 - Editing, deleting or sending an entry again never counts. Deleting makes no room.
 - The server's refusal is one the app treats as temporary, also in versions from before this change.
-- The phone keeps the change at the head of its queue and asks again every 15 minutes. An import carries on where it
+- The phone keeps the change at the head of its queue and asks again after 15 minutes, or as soon as it wakes later than that
+  or a new day starts. An import carries on where it
   stopped.
 
 ## What the person sees
@@ -50,5 +53,5 @@ entries on a busy day, so 500 stops abuse without touching normal use.
 | Refuse for good | The app would undo the entry: data loss |
 | Limit in the app only | Anyone calling the server directly passes it |
 
-The count is a small table on the server, one row per family, day and kind. Counting the entries themselves would be
+The count is a small table on the server, one row per family, day and kind (logged, imported, left). Counting the entries themselves would be
 slower and could be got round by deleting them or moving their time.

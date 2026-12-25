@@ -6,6 +6,7 @@ import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.alezenonos.nestbaby.sync.UploadFailure
 import com.alezenonos.nestbaby.sync.UploadValues
 import com.alezenonos.nestbaby.sync.sendDroppingRefused
+import com.alezenonos.nestbaby.sync.untilAskingAgain
 import com.alezenonos.nestbaby.sync.uploadGroups
 import com.powersync.PowerSyncDatabase
 import com.powersync.connector.supabase.SupabaseUploader
@@ -20,7 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlin.time.Duration.Companion.minutes
+import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Uploads queued changes as the signed-in parent, so the backend's access rules apply. A change the
@@ -30,13 +32,13 @@ import kotlin.time.Duration.Companion.minutes
  * has ended may still make for what they logged before it ended.
  *
  * An entry over a daily limit is asked about again after each [pause], and [reached] says which limit it is
- * until the server takes a change again.
+ * until the server takes a change again or refuses it for good.
  */
 class ReportingUploader(
     client: SupabaseClient,
     private val rejected: RejectedChanges,
     private val reached: MutableStateFlow<DailyLimit?>,
-    private val pause: suspend () -> Unit = { delay(ASK_AGAIN_AFTER) },
+    private val pause: suspend () -> Unit = { untilAskingAgain(Instant::now) { delay(LOOK_AT_CLOCK_AFTER) } },
 ) : SupabaseUploader(client) {
     // An import is thousands of new rows in one transaction, so those go in groups rather than one request
     // each. A row already on the server is left as it is: a parent may have changed it since.
@@ -98,7 +100,11 @@ class ReportingUploader(
                 reached.value = null
                 return
             } catch (refused: PostgrestRestException) {
-                if (refused.code != DailyLimit.CODE) throw refused
+                if (refused.code != DailyLimit.CODE) {
+                    val dropped = UploadFailure.of(refused.code, refused.statusCode) == UploadFailure.PERMANENT
+                    if (dropped) reached.value = null
+                    throw refused
+                }
                 reached.value = if (isImported(change)) DailyLimit.IMPORTED else DailyLimit.LOGGED
             }
             pause()
@@ -153,6 +159,6 @@ class ReportingUploader(
     private companion object {
         const val IMPORT_TABLE = "import_batch"
         const val GROUP_SIZE = 500
-        val ASK_AGAIN_AFTER = 15.minutes
+        val LOOK_AT_CLOCK_AFTER = 20.seconds
     }
 }
