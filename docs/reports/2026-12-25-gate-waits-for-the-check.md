@@ -6,8 +6,8 @@
 | Last edited | 2026-12-25 |
 | Author | Claude Opus 5.6 (Claude Code) |
 | Human partner | Alexandros Zenonos |
-| Status | In progress: waits for review and a Release run on GitHub |
-| Related | Branch `claude/project-thread-ht173e`; design `docs/superpowers/specs/2026-12-18-release-gate-design.md` |
+| Status | Complete, waits for the owner's review |
+| Related | PR 154, branch `claude/project-thread-ht173e`; design `docs/superpowers/specs/2026-12-18-release-gate-design.md` |
 
 ## Task
 
@@ -45,11 +45,12 @@ the same as a real problem.
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | Waiting only when the missing record is the sole reason | `python3 -m unittest discover -s tools/release_gate` (new tests seen failing first) | All pass | 79 passed | ISOLATED | PASS |
 | The workflow's `Decide` step maps outcomes as designed | That step's own script, taken from the workflow file, run on made-up results for 8 cases | Hand run without a record: waiting. Tag without one, failed suite, missing suite, blocking finding: fails with no decision. Record and all green: allowed | As expected | ISOLATED | PASS |
-| On GitHub a waiting run is not red and builds no bundle | Release run started by hand on the branch | Gate green, "Waiting for your check" runs, bundle job skipped | Not run yet | INTEGRATED | NOT_ASSESSED |
+| On GitHub a waiting run is not red and builds no bundle | Release run started by hand on the branch | Gate green, "Waiting for your check" runs, bundle job skipped | As expected: run 51844507869 on 4276c46, with every suite green, mutation testing and the update check included | INTEGRATED | PASS |
 | With a record, the bundle is still built | Release run with a committed QA record | Bundle job runs | No record exists yet | INTEGRATED | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
+- No automated review ran on the PR: the reviewer had reached its usage limit.
 - The last row is first exercised by the v0.1.0 release itself.
 
 ## References
