@@ -112,8 +112,8 @@ Underneath the screens:
   folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
-  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, and a
-  meal takes several foods.
+  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, the
+  amount can be typed as well as stepped, and a meal takes several foods.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in
