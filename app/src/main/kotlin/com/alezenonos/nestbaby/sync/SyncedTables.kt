@@ -82,6 +82,25 @@ object SyncedTables {
                     "delivered_at",
                 ),
             ),
+            SyncedTable(
+                "health_item",
+                listOf(
+                    "family_id",
+                    "child_id",
+                    "kind",
+                    "name",
+                    "note",
+                    "cream",
+                    "cream_when",
+                    "audience",
+                    "ended_on",
+                    "author_id",
+                    "created_at",
+                    "updated_at",
+                    "updated_by",
+                    "import_id",
+                ),
+            ),
             SyncedTable("import_batch", listOf("family_id", "created_by", "created_at", "undone_at")),
         )
 }

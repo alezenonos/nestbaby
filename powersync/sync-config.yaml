@@ -3,8 +3,8 @@
 #
 # Must stay in step with the backend's row-level security in supabase/migrations: a parent gets
 # every row of the family they are an active member of; a guest gets the family, the baby, the
-# entries, the imports and their own membership, so no memories, no photos and no other member's
-# name; nobody gets anything else.
+# entries, the imports, their own membership and what the health profile shares and is still current, so
+# no memories, no photos and no other member's name; nobody gets anything else.
 
 config:
   edition: 3
@@ -25,3 +25,5 @@ streams:
       - SELECT * FROM import_batch WHERE family_id IN my_families
       - SELECT * FROM memory WHERE family_id IN my_parent_families
       - SELECT * FROM photo WHERE family_id IN my_parent_families
+      - SELECT * FROM health_item WHERE family_id IN my_parent_families
+      - SELECT * FROM health_item WHERE family_id IN my_families AND audience = 'everyone' AND ended_on IS NULL

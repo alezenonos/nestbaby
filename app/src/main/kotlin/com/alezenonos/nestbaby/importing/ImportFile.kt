@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.importing
 
 import com.alezenonos.nestbaby.exporting.ENTRIES_FILE
+import com.alezenonos.nestbaby.exporting.HEALTH_FILE
 import com.alezenonos.nestbaby.exporting.MEMORIES_FILE
 import com.alezenonos.nestbaby.logbook.LogContext
 import java.io.BufferedInputStream
@@ -36,6 +37,8 @@ interface ImportFile {
     ): ImportedRows
 }
 
+private val LOG_TABLES = setOf(ENTRIES_FILE, MEMORIES_FILE)
+private val TABLES = LOG_TABLES + HEALTH_FILE
 private val ZIP_START = "PK".toByteArray()
 
 /**
@@ -62,13 +65,14 @@ fun readImportFile(
 class PhotoChosen : IllegalArgumentException()
 
 private fun readZip(zip: ZipInputStream): ImportFile {
-    // Only these two are unpacked into memory, each up to the size limit. They come first, before any photos.
-    val tables =
-        generateSequence { zip.nextEntry }
-            .filter { it.name == ENTRIES_FILE || it.name == MEMORIES_FILE }
-            .take(2)
-            .associate { it.name to readFile(zip) }
-    return SavedCopy(tables[ENTRIES_FILE].orEmpty(), tables[MEMORIES_FILE].orEmpty())
+    // Only these are unpacked into memory, each up to the size limit. They come first, before any photos. A copy
+    // saved before the health profile has no table of it, so anything else after the log ends the reading.
+    val tables = mutableMapOf<String, String>()
+    generateSequence { zip.nextEntry }
+        .takeWhile { it.name in TABLES || !tables.keys.containsAll(LOG_TABLES) }
+        .filter { it.name in TABLES }
+        .forEach { tables[it.name] = readFile(zip) }
+    return SavedCopy(tables[ENTRIES_FILE].orEmpty(), tables[MEMORIES_FILE].orEmpty(), tables[HEALTH_FILE])
 }
 
 /**

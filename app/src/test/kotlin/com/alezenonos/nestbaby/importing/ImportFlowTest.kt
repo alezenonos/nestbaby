@@ -2,7 +2,9 @@ package com.alezenonos.nestbaby.importing
 
 import com.alezenonos.nestbaby.exporting.CopiedBaby
 import com.alezenonos.nestbaby.exporting.FamilyCopy
+import com.alezenonos.nestbaby.exporting.LogRows
 import com.alezenonos.nestbaby.logbook.EntryRow
+import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import kotlinx.coroutines.CompletableDeferred
@@ -39,7 +41,10 @@ class ImportFlowTest {
         val stored = MutableStateFlow(emptyList<ImportBatch>())
         val entries = mutableListOf<EntryRow>()
         val memories = mutableListOf<MemoryRow>()
+        val health = mutableListOf<HealthRow>()
         var full = false
+
+        fun rows() = LogRows(entries.toList(), memories.toList(), health.toList())
 
         /** Holds up looking up the rows here until it is completed. */
         var gate = CompletableDeferred(Unit)
@@ -52,7 +57,9 @@ class ImportFlowTest {
         override suspend fun known(familyId: String): Map<String, String?> {
             gate.await()
             val undone = stored.value.filter { it.undoneAt != null }.map { it.id }
-            val rows = entries.map { it.id to it.importId } + memories.map { it.id to it.importId }
+            val rows =
+                entries.map { it.id to it.importId } + memories.map { it.id to it.importId } +
+                    health.map { it.id to it.importId }
             return rows.associate { (id, importId) -> id to importId.takeIf { it in undone } }
         }
 
@@ -61,6 +68,7 @@ class ImportFlowTest {
             changes.batch?.let { stored.value += it.copy(records = changes.rows.entries.size) }
             entries += changes.rows.entries
             memories += changes.rows.memories
+            health += changes.rows.health
             changes.bringBack.forEach { setUndone(it, null) }
         }
 
@@ -383,22 +391,27 @@ class ImportFlowTest {
             flow.read { nara(vaccine, bottle, first) }
             flow.answer(LoggedMilk.FORMULA)
             flow.save()
+            val egg = HealthRow("h1", "family-1", "child-1", "allergy", "Egg", audience = "everyone", authorId = "x")
+            table.health += listOf(egg, egg.copy(id = "h2", kind = "condition", name = "Reflux"))
             val saved = ByteArrayOutputStream()
             val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
-            FamilyCopy(Context(), baby, table.entries.toList(), table.memories.toList(), LocalDate.of(2026, 12, 21))
-                .writeTo(saved)
+            FamilyCopy(Context(), baby, table.rows(), LocalDate.of(2026, 12, 21)).writeTo(saved)
             table.entries.removeAll { it.type == "vaccine" }
             table.memories.clear()
+            table.health.removeAll { it.id == "h1" }
 
             flow.read { readImportFile(saved.toByteArray().inputStream()) }
             assertEquals("Mia", flow.summary().babyInFile)
-            assertEquals(listOf("Vaccines" to 1, "Memories" to 1), flow.summary().counts)
-            assertEquals(1, flow.summary().alreadyHere)
+            assertEquals(
+                listOf("Vaccines" to 1, "Memories" to 1, "Allergies and conditions" to 1),
+                flow.summary().counts,
+            )
+            assertEquals(2, flow.summary().alreadyHere)
             flow.save()
-            assertEquals(ImportStep.Done(added = 2, broughtBack = 0), flow.state.value.step)
-            assertEquals(2 to 1, table.entries.size to table.memories.size)
+            assertEquals(ImportStep.Done(added = 3, broughtBack = 0), flow.state.value.step)
+            assertEquals(Triple(2, 1, 2), Triple(table.entries.size, table.memories.size, table.health.size))
 
             flow.read { readImportFile(saved.toByteArray().inputStream()) }
-            assertEquals(0 to 3, flow.summary().fresh to flow.summary().alreadyHere)
+            assertEquals(0 to 5, flow.summary().fresh to flow.summary().alreadyHere)
         }
 }

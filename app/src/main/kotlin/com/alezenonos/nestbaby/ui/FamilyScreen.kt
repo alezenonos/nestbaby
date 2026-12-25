@@ -68,12 +68,15 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         }
         Group("Baby") {
             val name = family?.view?.childName ?: SampleBaby.NAME
+            val links = family?.open?.baby
             // Only a parent can correct the baby's profile; the server refuses a guest.
-            val correct = family?.takeUnless { it.view.isGuest }?.open?.onBaby
+            val correct = links?.onCorrect.takeUnless { family?.view?.isGuest == true }
             val born = dateText(family?.view?.birthDate ?: SampleBaby.born)
             Setting(name, "Born $born", onClick = correct)
-            // Bringing in history and saving a copy are for parents (guest accounts design).
+            // The health profile, bringing in history and saving a copy are for parents (guest accounts design).
             if (family?.view?.isGuest != true) {
+                val health = links?.health ?: HealthLink()
+                Setting("Health profile", health.summary, onClick = health.onOpen.takeIf { family != null })
                 val source = "From another baby app's file, or a saved copy"
                 Setting("Bring in your history", source, onClick = family?.open?.onImport)
                 Setting("Save a copy", "The whole log as one file you keep", onClick = family?.open?.onCopy)

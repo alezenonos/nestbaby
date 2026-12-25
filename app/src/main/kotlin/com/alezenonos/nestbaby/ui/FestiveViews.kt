@@ -80,7 +80,12 @@ internal fun FestiveField(
 /** Which touches the memory form suggests; for parents only, as memories are. */
 @Composable
 internal fun FestiveGroup(family: FamilyTab?) {
-    val switches = family?.takeUnless { it.view.isGuest }?.open?.festive ?: return
+    val switches =
+        family
+            ?.takeUnless { it.view.isGuest }
+            ?.open
+            ?.baby
+            ?.festive ?: return
     Group("Festive touches on memories") { FestiveRows(family.view.festive, switches) }
 }
 

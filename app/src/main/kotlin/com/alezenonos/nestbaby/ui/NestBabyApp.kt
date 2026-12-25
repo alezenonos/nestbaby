@@ -53,6 +53,7 @@ import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.FestiveSettings
+import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
@@ -157,21 +158,11 @@ class PhoneSettings(
 )
 
 /**
- * What a parent can change on the baby itself: the profile, with [correction], and which [festive] touches the
- * memory form suggests.
- */
-class BabyTools(
-    val correction: BabyCorrection,
-    val festive: FestiveSettings,
-)
-
-/**
- * What a guest cannot do: bring in history, choose the growth curves, save a copy of the log, change
- * what is kept on the [baby], and keep [photos] on memories, [savedPhotos] from another app too.
+ * What a guest cannot do: bring in history, save a copy of the log, change what is known about the [baby], and
+ * keep [photos] on memories, [savedPhotos] from another app too.
  */
 class ParentTools(
     val imports: ImportFlow,
-    val curves: CurveChoice,
     val copies: CopyFlow,
     val baby: BabyTools,
     val photos: PhotoStore?,
@@ -184,6 +175,18 @@ class ParentTools(
         savedPhotos?.forget()
     }
 }
+
+/**
+ * What the parents keep about the baby itself: which growth curves to draw, the name and birth date, and the
+ * [health] profile, which holds only what is shared on a guest's phone. [festive] says which touches the memory
+ * form suggests.
+ */
+class BabyTools(
+    val curves: CurveChoice,
+    val correction: BabyCorrection,
+    val health: HealthProfile,
+    val festive: FestiveSettings,
+)
 
 /**
  * The app: tabs, the + sheet, the logging forms and the Entry screen, over [logging]'s entries, or over
@@ -225,7 +228,7 @@ fun NestBabyApp(
     }
 
     val sync = logging?.sync?.collectAsState()?.value
-    val shown = Shown(now, book, family, sync, memories, logging?.parents?.curves, shownPhotos(logging?.photos))
+    val shown = Shown(now, book, family, sync, memories, logging?.parents?.baby?.curves, shownPhotos(logging?.photos))
     val open = form
     val entry = opened?.let(book::find)
     val memory = opened?.let(memories::withId)

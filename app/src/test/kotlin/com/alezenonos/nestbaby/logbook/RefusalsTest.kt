@@ -39,6 +39,14 @@ class RefusalsTest {
     }
 
     @Test
+    fun `a refused change to the health profile gets the message`() {
+        assertEquals(
+            "A change couldn't be saved. It has been undone on this phone.",
+            refusalMessage(RejectedChange(table = "health_item", id = "h1", errorCode = "23514")),
+        )
+    }
+
+    @Test
     fun `a photo refusal gets the message`() {
         assertEquals(
             "A change couldn't be saved. It has been undone on this phone.",

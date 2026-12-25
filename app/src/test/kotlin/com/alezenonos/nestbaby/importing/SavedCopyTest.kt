@@ -2,7 +2,9 @@ package com.alezenonos.nestbaby.importing
 
 import com.alezenonos.nestbaby.exporting.CopiedBaby
 import com.alezenonos.nestbaby.exporting.FamilyCopy
+import com.alezenonos.nestbaby.exporting.LogRows
 import com.alezenonos.nestbaby.logbook.EntryRow
+import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.MemoryRow
@@ -79,16 +81,18 @@ class SavedCopyTest {
     private fun bytes(
         entries: List<EntryRow> = emptyList(),
         memories: List<MemoryRow> = emptyList(),
+        health: List<HealthRow> = emptyList(),
     ): ByteArray {
         val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
-        val copy = FamilyCopy(old, baby, entries, memories, LocalDate.of(2026, 12, 19))
+        val copy = FamilyCopy(old, baby, LogRows(entries, memories, health), LocalDate.of(2026, 12, 19))
         return ByteArrayOutputStream().also { runBlocking { copy.writeTo(it) } }.toByteArray()
     }
 
     private fun read(
         entries: List<EntryRow> = emptyList(),
         memories: List<MemoryRow> = emptyList(),
-    ) = readImportFile(bytes(entries, memories).inputStream())
+        health: List<HealthRow> = emptyList(),
+    ) = readImportFile(bytes(entries, memories, health).inputStream())
 
     private fun ImportFile.into(
         context: LogContext,
@@ -186,7 +190,7 @@ class SavedCopyTest {
                 .copy(occurredAt = "2026-12-19 04:52:09.5+00", authorId = "user-sam")
         val file = ByteArrayOutputStream()
         val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
-        val copy = FamilyCopy(two, baby, listOf(left, right), emptyList(), LocalDate.of(2026, 12, 19))
+        val copy = FamilyCopy(two, baby, LogRows(listOf(left, right), emptyList()), LocalDate.of(2026, 12, 19))
         runBlocking { copy.writeTo(file) }
         val back = readImportFile(file.toByteArray().inputStream()).into(two).entries
         val book = Logbook(back.map { it.toEntry(two, UTC)!! })
@@ -228,11 +232,107 @@ class SavedCopyTest {
     fun `a memory comes back naming its photos as the files in the copy are named`() {
         val baby = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
         val photos = mapOf("m-1" to listOf(Photo("p1", "m-1", sourceName = "a.jpg")))
-        val copy = FamilyCopy(old, baby, emptyList(), listOf(smile), LocalDate.of(2026, 12, 19), photos)
+        val copy = FamilyCopy(old, baby, LogRows(emptyList(), listOf(smile)), LocalDate.of(2026, 12, 19), photos)
         val out = ByteArrayOutputStream()
         runBlocking { copy.writeTo(out, copy.photoIds) { "picture".toByteArray() } }
         val back = readImportFile(out.toByteArray().inputStream()).into(new).memories.single()
         assertEquals("""["2026-12-18-p1.jpg","b.jpg"]""", back.photoNames)
+    }
+
+    private val egg =
+        HealthRow(
+            id = "h-1",
+            familyId = "family-1",
+            childId = "child-1",
+            kind = "allergy",
+            name = "=Egg",
+            note = "Call us",
+            cream = "",
+            creamWhen = "",
+            audience = "everyone",
+            authorId = "user-me",
+        )
+
+    private val rash =
+        HealthRow(
+            id = "h-2",
+            familyId = "family-1",
+            childId = "child-1",
+            kind = "condition",
+            name = "Nappy rash",
+            note = "",
+            cream = "Barrier cream",
+            creamWhen = "At every change",
+            audience = "parents",
+            endedOn = "2026-12-10",
+            authorId = "user-me",
+        )
+
+    // C5 as well: the family, baby and writer are the importing parent's.
+    @Test
+    fun `C5 the health profile comes back as it was, shared or not, into the family that brings it in`() {
+        val back = read(health = listOf(egg, rash)).into(new).health
+        val here = { row: HealthRow, id: String ->
+            row.copy(
+                id = id,
+                familyId = "family-2",
+                childId = "child-of-family-2",
+                authorId = "user-new",
+                importId = "import-1",
+            )
+        }
+        assertEquals(listOf(here(egg, back[0].id), here(rash, back[1].id)), back)
+        assertTrue(back.none { it.id == "h-1" || it.id == "h-2" })
+        assertEquals(listOf("h-1"), read(health = listOf(egg)).into(old, setOf("h-1")).health.map { it.id })
+    }
+
+    @Test
+    fun `a copy from before the health profile is still read`() {
+        val entries = "Record id,Record type,Moment,Ended,Time zone,Data\n"
+        val before = zip("entries.csv" to entries, "memories.csv" to "Record id,Data\n", "read-me.txt" to "Hello")
+        val back = readImportFile(before.inputStream()).into(new)
+        assertEquals(emptyList<HealthRow>(), back.health)
+        assertEquals(emptyMap<String, Int>(), back.leftOut)
+    }
+
+    /** The photos of an old copy may be large, or cut short: its log is read without going through them. */
+    @Test
+    fun `a copy from before the health profile is read without its photos`() {
+        val header = "Record id,Record type,Moment,Ended,Time zone,Data\n"
+        val log = arrayOf("entries.csv" to header, "memories.csv" to "Record id,Data\n", "read-me.txt" to "Hello")
+        val whole = zip(*log, "photos/a.jpg" to (1..5000).joinToString(), "photos/b.jpg" to "b")
+        val cut = whole.copyOf(whole.size / 2)
+        assertEquals(emptyMap<String, Int>(), readImportFile(cut.inputStream()).into(new).leftOut)
+    }
+
+    /** Kept out rather than guessed at: a wrong one could tell guests what a parent kept private. */
+    @Test
+    fun `an allergy or condition that cannot be read, or that the server would refuse, is counted`() {
+        val broken =
+            listOf(
+                egg.copy(id = "a", kind = "operation"),
+                egg.copy(id = "b", name = " "),
+                egg.copy(id = "c", audience = "world"),
+                egg.copy(id = "d", endedOn = "?"),
+                egg.copy(id = "e", name = "a".repeat(101)),
+                egg.copy(id = "f", note = "a".repeat(501)),
+                egg.copy(id = "g", cream = "a".repeat(101)),
+                egg.copy(id = "h", creamWhen = "a".repeat(201)),
+            )
+        val longest =
+            egg.copy(
+                name = "a".repeat(100),
+                note = "a".repeat(500),
+                cream = "a".repeat(100),
+                creamWhen = "a".repeat(200),
+            )
+        val back = read(health = broken + longest).into(new)
+        assertEquals(1, back.health.size)
+        assertEquals(mapOf("record this app cannot read" to 8), back.leftOut)
+        assertEquals(
+            mapOf("no identifier in the file" to 1),
+            read(health = listOf(egg.copy(id = ""))).into(new).leftOut,
+        )
     }
 
     @Test

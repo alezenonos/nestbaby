@@ -3,6 +3,8 @@ package com.alezenonos.nestbaby.exporting
 import com.alezenonos.nestbaby.logbook.EntryEdit
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.EntryTable
+import com.alezenonos.nestbaby.logbook.HealthRow
+import com.alezenonos.nestbaby.logbook.HealthTable
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryEdit
 import com.alezenonos.nestbaby.logbook.MemoryRow
@@ -82,6 +84,28 @@ class CopyFlowTest {
             override suspend fun delete(id: String) = Unit
         }
 
+    private val health =
+        object : HealthTable {
+            override fun rows(
+                familyId: String,
+                childId: String,
+            ): Flow<List<HealthRow>> =
+                flow {
+                    asked += familyId to childId
+                    val egg = HealthRow("h", familyId, childId, "allergy", "Egg", audience = "parents", authorId = "x")
+                    emit(listOf(egg))
+                }
+
+            override suspend fun insert(row: HealthRow) = Unit
+
+            override suspend fun update(
+                id: String,
+                changes: Map<String, String?>,
+            ) = Unit
+
+            override suspend fun delete(id: String) = Unit
+        }
+
     /** The file the parent picked; [content] is what was in it before, if anything. */
     private class Place(
         var content: ByteArray? = ByteArray(0),
@@ -136,11 +160,12 @@ class CopyFlowTest {
     private val context = MutableStateFlow<LogContext?>(Context())
     private val file = Place()
     private val mia = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
-    private val done = CopyState.Done(3, LocalDate.of(2026, 12, 19))
+    private val done = CopyState.Done(4, LocalDate.of(2026, 12, 19))
 
     private fun flowTest(body: suspend CoroutineScope.(CopyFlow) -> Unit) =
         runTest(UnconfinedTestDispatcher()) {
-            val flow = CopyFlow(entries, memories, photos, context, backgroundScope) { LocalDate.of(2026, 12, 19) }
+            val tables = LogTables(entries, memories, health)
+            val flow = CopyFlow(tables, photos, context, backgroundScope) { LocalDate.of(2026, 12, 19) }
             backgroundScope.body(flow)
         }
 
@@ -150,7 +175,7 @@ class CopyFlowTest {
             assertEquals(CopyState.Ready(), flow.state.value)
             flow.save(mia, file)
             assertEquals(done, flow.state.value)
-            assertEquals(listOf("family-1" to "child-1", "family-1" to "child-1"), asked)
+            assertEquals(List(3) { "family-1" to "child-1" }, asked)
             assertEquals("PK", file.content?.decodeToString(0, 2))
         }
 

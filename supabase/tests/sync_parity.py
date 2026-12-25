@@ -10,7 +10,8 @@ Usage: python3 sync_parity.py path/to/sync-config.yaml | psql -d <test database>
 
 The configuration is read as text, not with a YAML library, so the check needs only python3. It
 accepts exactly the shape the file has today (one stream, named `with` subqueries, and
-`SELECT * FROM <table> WHERE <column> IN <subquery>` lines, one or more per table) and stops with an error on
+`SELECT * FROM <table> WHERE <column> IN <subquery>` lines, one or more per table, each with any number of
+`AND <column> = '<value>'` or `AND <column> IS NULL` after it) and stops with an error on
 anything else, so a change to the file's shape cannot silently skip the check.
 """
 
@@ -18,12 +19,13 @@ import re
 import sys
 
 WITH_LINE = re.compile(r"^\s+(\w+):\s+(SELECT .+)$")
-QUERY_LINE = re.compile(r"^\s+-\s+SELECT \* FROM (\w+) WHERE (\w+) IN (\w+)\s*$")
+CONDITION = r"(?: AND \w+ (?:= '\w+'|IS NULL))*"
+QUERY_LINE = re.compile(rf"^\s+-\s+SELECT \* FROM (\w+) WHERE (\w+) IN (\w+)({CONDITION})\s*$")
 USER_ID = "auth.user_id()"
 
 
 def read_config(path):
-    """Returns ({subquery name: SQL}, [(table, column, subquery name)]) from the configuration."""
+    """Returns ({subquery name: SQL}, [(table, column, subquery name, conditions)]) from the configuration."""
     subqueries, queries = {}, []
     section = None
     with open(path, encoding="utf-8") as config:
@@ -45,7 +47,7 @@ def read_config(path):
                 section = None
     if not subqueries or not queries:
         sys.exit(f"sync_parity: found no stream queries in {path}")
-    for table, _, name in queries:
+    for table, _, name, _ in queries:
         if name not in subqueries:
             sys.exit(f"sync_parity: {table} uses unknown subquery {name}")
     return subqueries, queries
@@ -61,7 +63,7 @@ def owner_sql(subquery):
 
 def main():
     subqueries, queries = read_config(sys.argv[1])
-    tables = sorted({table for table, _, _ in queries})
+    tables = sorted({table for table, _, _, _ in queries})
     out = [
         "\\set ON_ERROR_STOP 1",
         "\\set QUIET 1",
@@ -78,11 +80,11 @@ def main():
         " end if; end $$;",
     ]
     # What the sync service would send: its own queries, run past the access rules.
-    for table, column, name in queries:
+    for table, column, name, conditions in queries:
         out.append(
             "do $$ declare u uuid; begin for u in select id from auth.users loop "
             "execute format($q$insert into parity.seen select %L, " + repr(table) + ", id, 'sync' "
-            f"from public.{table} where {column} in ({owner_sql(subqueries[name])})$q$, u, u::text); "
+            f"from public.{table} where {column} in ({owner_sql(subqueries[name])}){conditions}$q$, u, u::text); "
             "end loop; end $$;"
         )
     # What the access rules let each user read, run as that user.

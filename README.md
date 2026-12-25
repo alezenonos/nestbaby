@@ -59,7 +59,9 @@ tab, no memory in the + sheet, "Family" instead of other people's names, and Edi
 on what they logged. A parent or guest can leave the family, and the owner can remove anyone else;
 what they logged stays. An owner alone in a family with nothing logged can delete it, for example to
 join the family the other parent made for the same baby. A parent can
-correct the baby's name and birth date by tapping the baby on the Family tab. Anyone in the family can change
+correct the baby's name and birth date by tapping the baby on the Family tab, and keep the baby's health
+profile there: allergies with what to do, and conditions with a care note (which cream, when). Guests get the
+allergies unless a parent turns that off, and a condition only while it is current and a parent shares it. Anyone in the family can change
 their own name by tapping it there, and delete their account from the bottom of it: the log
 stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
 Leaving waits until the phone has uploaded what it logged, and the server still accepts what a
@@ -103,8 +105,8 @@ Underneath the screens:
   once the family has another parent, whose phone fetches them by itself. When both phones have said that they have a
   photo, an hourly clean-up on the server removes its files (`supabase/functions/clear-photos/`). The family's key comes
   from the server, so whoever runs it could open a photo on its way.
-- Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries and
-  memories that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
+- Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries,
+  memories, and allergies and conditions that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,
   what is gone returns. Its photos come back in a second step: unzip the file, then choose its `photos`
   folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.

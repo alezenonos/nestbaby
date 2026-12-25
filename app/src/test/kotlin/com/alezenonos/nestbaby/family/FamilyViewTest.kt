@@ -136,11 +136,12 @@ class FamilyViewTest {
     @Test
     fun `a family can be deleted only by its owner, alone in it, with nothing logged`() {
         val alone = familyView("alex", listOf(alex, sam.copy(status = "removed")), listOf(child))!!
-        assertEquals(true, alone.canDelete(entries = 0, memories = 0))
-        assertEquals(false, alone.canDelete(entries = 1, memories = 0))
-        assertEquals(false, alone.canDelete(entries = 0, memories = 1))
-        assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canDelete(0, 0))
-        assertEquals(false, familyView("sam", listOf(sam), listOf(child))!!.canDelete(0, 0))
+        assertEquals(true, alone.canDelete(entries = 0, memories = 0, health = 0))
+        assertEquals(false, alone.canDelete(entries = 1, memories = 0, health = 0))
+        assertEquals(false, alone.canDelete(entries = 0, memories = 1, health = 0))
+        assertEquals(false, alone.canDelete(entries = 0, memories = 0, health = 1))
+        assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canDelete(0, 0, 0))
+        assertEquals(false, familyView("sam", listOf(sam), listOf(child))!!.canDelete(0, 0, 0))
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.exporting
 
 import com.alezenonos.nestbaby.importing.parseCsv
 import com.alezenonos.nestbaby.logbook.EntryRow
+import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import com.alezenonos.nestbaby.logbook.Sex
@@ -70,7 +71,8 @@ class FamilyCopyTest {
         entries: List<EntryRow> = emptyList(),
         memories: List<MemoryRow> = emptyList(),
         baby: CopiedBaby = mia,
-    ) = files(FamilyCopy(Me, baby, entries, memories, LocalDate.of(2026, 12, 19)))
+        health: List<HealthRow> = emptyList(),
+    ) = files(FamilyCopy(Me, baby, LogRows(entries, memories, health), LocalDate.of(2026, 12, 19)))
 
     private fun table(csv: String): List<Map<String, String>> {
         val rows = parseCsv(csv)
@@ -83,8 +85,8 @@ class FamilyCopyTest {
     }
 
     @Test
-    fun `the file holds the entries, the memories and a note on what they mean`() {
-        assertEquals(setOf("entries.csv", "memories.csv", "read-me.txt"), copy().keys)
+    fun `the file holds the entries, the memories, the health profile and a note on what they mean`() {
+        assertEquals(setOf("entries.csv", "memories.csv", "health.csv", "read-me.txt"), copy().keys)
         assertEquals("nestbaby-copy-2026-12-19.zip", copyFileName(LocalDate.of(2026, 12, 19)))
     }
 
@@ -158,7 +160,7 @@ class FamilyCopyTest {
     fun `photos are in a folder of their own, under the names their memory gives them`() {
         val memory = memory(photos = """["a.jpg","never-added.jpg"]""")
         val photos = mapOf("m-1" to listOf(Photo("p1", "m-1", sourceName = "a.jpg"), Photo("p2", "m-1")))
-        val copy = FamilyCopy(Me, mia, emptyList(), listOf(memory), LocalDate.of(2026, 12, 19), photos)
+        val copy = FamilyCopy(Me, mia, LogRows(emptyList(), listOf(memory)), LocalDate.of(2026, 12, 19), photos)
         assertEquals(listOf("p1", "p2"), copy.photoIds)
         val files = files(copy, included = listOf("p1", "p2"))
         assertEquals("picture p1", files["photos/2026-12-18-p1.jpg"])
@@ -171,7 +173,7 @@ class FamilyCopyTest {
     @Test
     fun `a photo that could not be fetched is still named, but has no file`() {
         val photos = mapOf("m-1" to listOf(Photo("p1", "m-1"), Photo("p2", "m-1")))
-        val copy = FamilyCopy(Me, mia, emptyList(), listOf(memory()), LocalDate.of(2026, 12, 19), photos)
+        val copy = FamilyCopy(Me, mia, LogRows(emptyList(), listOf(memory())), LocalDate.of(2026, 12, 19), photos)
         val files = files(copy, included = listOf("p2"))
         assertEquals(listOf("photos/2026-12-18-p2.jpg"), files.keys.filter { it.startsWith("photos/") })
         val line = table(files.getValue("memories.csv")).single()
@@ -181,8 +183,39 @@ class FamilyCopyTest {
     @Test
     fun `photos of a memory that is not in the copy are left out`() {
         val photos = mapOf("gone" to listOf(Photo("p1", "gone")))
-        val copy = FamilyCopy(Me, mia, emptyList(), listOf(memory()), LocalDate.of(2026, 12, 19), photos)
+        val copy = FamilyCopy(Me, mia, LogRows(emptyList(), listOf(memory())), LocalDate.of(2026, 12, 19), photos)
         assertEquals(emptyList<String>(), copy.photoIds)
+    }
+
+    // Design (health profile): a copy includes all of it, the past and what guests do not see too.
+    @Test
+    fun `an allergy and a condition say what they are, what to do and who sees them`() {
+        val egg =
+            HealthRow("h1", "family-1", "child-1", "allergy", "Egg", "Call us", audience = "everyone", authorId = "x")
+        val rash =
+            HealthRow(
+                id = "h2",
+                familyId = "family-1",
+                childId = "child-1",
+                kind = "condition",
+                name = "Nappy rash",
+                cream = "Barrier cream",
+                creamWhen = "At every change",
+                audience = "parents",
+                endedOn = "2026-12-10",
+                authorId = "x",
+            )
+        val lines = table(copy(health = listOf(egg, rash)).getValue("health.csv"))
+        val columns = listOf("Kind", "Name", "What to do", "Cream", "When", "Guests see it", "Better on", "Baby")
+        assertEquals(
+            listOf(
+                listOf("Allergy", "Egg", "Call us", "", "", "Yes", "", "Mia"),
+                listOf("Condition", "Nappy rash", "", "Barrier cream", "At every change", "No", "2026-12-10", "Mia"),
+            ),
+            lines.map { line -> columns.map(line::get) },
+        )
+        assertTrue("health.csv" in copy().getValue("read-me.txt"))
+        assertEquals(1, FamilyCopy(Me, mia, LogRows(emptyList(), emptyList(), listOf(egg)), LocalDate.MIN).size)
     }
 
     @Test

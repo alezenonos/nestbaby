@@ -68,8 +68,8 @@ insert into auth.users (id) values
 select tests.check(
   (select array_agg(tablename::text order by tablename) from pg_publication_tables
     where pubname = 'powersync')
-  = array['child', 'entry', 'family', 'family_member', 'import_batch', 'memory', 'photo'],
-  'the sync publication holds exactly the seven synced tables');
+  = array['child', 'entry', 'family', 'family_member', 'health_item', 'import_batch', 'memory', 'photo'],
+  'the sync publication holds exactly the eight synced tables');
 
 -- The hosted publication once gained tables by hand. Re-applying the reset puts the list back.
 alter publication powersync add table public.invitation, public.deleted_record;
@@ -80,7 +80,7 @@ select tests.check(
   = array['child', 'entry', 'family', 'family_member', 'memory'],
   'resetting the sync publication removes tables added by hand');
 -- That migration predates imports, so re-applying it drops them too; put them back.
-alter publication powersync add table public.import_batch, public.photo;
+alter publication powersync add table public.import_batch, public.photo, public.health_item;
 
 select tests.check(
   (select rolreplication and rolbypassrls and rolcanlogin from pg_roles

@@ -83,7 +83,8 @@ data class FamilyView(
     fun canDelete(
         entries: Int,
         memories: Int,
-    ) = isOwner && members.size == 1 && entries == 0 && memories == 0
+        health: Int,
+    ) = isOwner && members.size == 1 && entries == 0 && memories == 0 && health == 0
 
     /**
      * The display name of the member with [userId]; "Someone" for one no longer in the family. A

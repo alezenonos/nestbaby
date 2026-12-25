@@ -263,7 +263,7 @@ private class Plan(
     fun summary(): ImportSummary {
         val fresh = all.without(known.keys)
         val byType = fresh.entries.groupingBy { it.type }.eachCount()
-        val counts = KINDS.map { (type, label) -> label to (byType[type] ?: 0) } + ("Memories" to fresh.memories.size)
+        val counts = KINDS.map { (type, label) -> label to (byType[type] ?: 0) } + fresh.others
         return ImportSummary(
             babyInFile = file.baby,
             counts = counts.filter { it.second > 0 },
@@ -276,12 +276,19 @@ private class Plan(
     }
 }
 
-private val ImportedRows.ids get() = entries.map { it.id } + memories.map { it.id }
+private val ImportedRows.ids get() = entries.map { it.id } + memories.map { it.id } + health.map { it.id }
 
-private val ImportedRows.size get() = entries.size + memories.size
+private val ImportedRows.size get() = entries.size + memories.size + health.size
+
+/** The counts of what is not an entry. */
+private val ImportedRows.others get() = listOf("Memories" to memories.size, "Allergies and conditions" to health.size)
 
 private fun ImportedRows.without(ids: Set<String>) =
-    copy(entries = entries.filterNot { it.id in ids }, memories = memories.filterNot { it.id in ids })
+    copy(
+        entries = entries.filterNot { it.id in ids },
+        memories = memories.filterNot { it.id in ids },
+        health = health.filterNot { it.id in ids },
+    )
 
 /** The kinds of entry as the summary lists them. */
 private val KINDS =
