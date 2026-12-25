@@ -207,6 +207,19 @@ fun BottleLastFormulaScreenshot() = NestBabyTheme { BottleScreen(null, now, form
 fun BottleUsualAmountsScreenshot() = NestBabyTheme { BottleScreen(null, now, solidsBook, {}) {} }
 
 @PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, fontScale = 2f)
+@Composable
+fun BottleLargestFontScreenshot() = NestBabyTheme { BottleScreen(null, now, solidsBook, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BottleWithoutAmountScreenshot() {
+    val bottle = Entry.Bottle(now.minusHours(3), "Sam", 0, Milk.FORMULA)
+    NestBabyTheme { BottleScreen(bottle, now, solidsBook, {}) {} }
+}
+
+@PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun NappyScreenshot() = NestBabyTheme { NappyScreen(null, now, {}) {} }

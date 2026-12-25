@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -118,23 +119,32 @@ internal fun <T : Any> OptionalChoices(
 
 internal fun String.capitalised() = replaceFirstChar { it.uppercase() }
 
-/** A big value between − and + buttons, as on the bottle form. */
+/** A big value between − and + buttons, as on the breastfeed form. */
 @Composable
 internal fun Stepper(
     value: String,
     onStep: (up: Boolean) -> Unit,
+) = Stepper(onStep) {
+    Text(
+        value,
+        fontSize = 34.sp,
+        fontWeight = FontWeight.ExtraBold,
+        modifier = Modifier.weight(1f),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+    )
+}
+
+/** Any [value] between − and + buttons, such as one that can also be typed. */
+@Composable
+internal fun Stepper(
+    onStep: (up: Boolean) -> Unit,
+    value: @Composable RowScope.() -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         FilledTonalIconButton(onClick = { onStep(false) }, modifier = Modifier.size(56.dp)) {
             Text("−", fontSize = 26.sp)
         }
-        Text(
-            value,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.weight(1f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        value()
         FilledTonalIconButton(onClick = { onStep(true) }, modifier = Modifier.size(56.dp)) {
             Text("+", fontSize = 26.sp)
         }
