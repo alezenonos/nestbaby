@@ -55,6 +55,9 @@ private fun App(
     NestBabyTheme { NestBabyApp(clock = { now }, ticking = false, start = Start(tab), logging = logging) }
 }
 
+private val usedParacetamol = Logbook(listOf(Entry.Medicine(now, YOU, "Paracetamol", "2.5", DoseUnit.ML)))
+private val usedMedicines = usedParacetamol.add(Entry.Medicine(now.minusHours(1), YOU, "Ibuprofen", "2", DoseUnit.ML))
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
@@ -248,14 +251,14 @@ fun EmptyTodayScreenshot() =
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun MedicineScreenshot() = NestBabyTheme { MedicineScreen(null, now, listOf("Paracetamol", "Ibuprofen"), {}) {} }
+fun MedicineScreenshot() = NestBabyTheme { MedicineScreen(null, Shown(now, usedMedicines), {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun MedicineFilledScreenshot() =
     NestBabyTheme {
-        MedicineScreen(Entry.Medicine(now, "Sam", "Paracetamol", "2.5", DoseUnit.ML), now, listOf("Paracetamol"), {}) {}
+        MedicineScreen(Entry.Medicine(now, "Sam", "Paracetamol", "2.5", DoseUnit.ML), Shown(now, usedParacetamol), {}) {}
     }
 
 @PreviewTest
@@ -263,7 +266,7 @@ fun MedicineFilledScreenshot() =
 @Composable
 fun MedicineWithoutDoseScreenshot() =
     NestBabyTheme {
-        MedicineScreen(Entry.Medicine(now, "Another app", "Vitamin D", "", DoseUnit.ML), now, emptyList(), {}) {}
+        MedicineScreen(Entry.Medicine(now, "Another app", "Vitamin D", "", DoseUnit.ML), Shown(now, Logbook(emptyList())), {}) {}
     }
 
 @PreviewTest
@@ -284,7 +287,7 @@ fun BreastfeedScreenshot() = NestBabyTheme { BreastfeedScreen(null, now, {}) {} 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, now, Logbook(emptyList()), {}) {} }
+fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -292,7 +295,7 @@ fun SolidsScreenshot() = NestBabyTheme { SolidsScreen(null, now, Logbook(emptyLi
 fun SolidsYourFoodsScreenshot() =
     NestBabyTheme {
         val book = Logbook(listOf(Entry.Solids(now.minusHours(2), "Sam", "Koupepia", 30)))
-        SolidsScreen(null, now, book, {}) {}
+        SolidsScreen(null, Shown(now, book), {}) {}
     }
 
 @PreviewTest
@@ -306,7 +309,7 @@ fun SolidsNotWeighedScreenshot() = NestBabyTheme { Column(Modifier.padding(20.dp
 fun SolidsEditScreenshot() =
     NestBabyTheme {
         val solids = Entry.Solids(now, YOU, "Egg, Koupepia", grams = 35, size = Portion.HALF)
-        SolidsScreen(solids, now, solidsBook, {}) {}
+        SolidsScreen(solids, Shown(now, solidsBook), {}) {}
     }
 
 private val changedDose = Entry.Medicine(now.minusMinutes(90), "Sam", "Paracetamol", "2.5", DoseUnit.ML).changed(by = "You")
