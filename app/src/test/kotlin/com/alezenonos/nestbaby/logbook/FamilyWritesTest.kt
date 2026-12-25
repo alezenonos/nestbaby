@@ -70,6 +70,24 @@ class FamilyWritesTest {
             assertEquals(emptyList<String>(), saved)
         }
 
+    // Each change's wait starts when it is made, not when the changes before it are done waiting.
+    @Test
+    fun `changes waiting together are all dropped once the wait has passed`() =
+        runTest {
+            val context = MutableStateFlow<Context?>(null)
+            val writes = FamilyWrites(context, backgroundScope)
+            val saved = mutableListOf<String>()
+
+            writes.write { saved += "first" }
+            writes.write { saved += "second" }
+            runCurrent()
+            advanceTimeBy(FAMILY_WAIT_MILLIS + 1_000)
+            context.value = Context("family-1")
+            runCurrent()
+
+            assertEquals(emptyList<String>(), saved)
+        }
+
     @Test
     fun `a change made just within the wait is saved`() =
         runTest {

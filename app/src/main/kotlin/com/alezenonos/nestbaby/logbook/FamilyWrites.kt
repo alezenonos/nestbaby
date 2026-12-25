@@ -2,7 +2,10 @@ package com.alezenonos.nestbaby.logbook
 
 import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 internal class FamilyWrites(
     context: Flow<LogContext?>,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) {
     /**
      * The signed-in family. One that is already known is used at once, so a change made before [scope]
@@ -39,11 +42,15 @@ internal class FamilyWrites(
     }
 
     fun write(change: suspend (LogContext) -> Unit) {
-        writes.trySend(Write(current.value, change))
+        // The wait starts now, not once the changes queued before this one are done waiting.
+        val family =
+            current.value?.let { CompletableDeferred<LogContext?>(it) }
+                ?: scope.async { withTimeoutOrNull(FAMILY_WAIT) { current.filterNotNull().first() } }
+        writes.trySend(Write(family, change))
     }
 
     private suspend fun save(write: Write) {
-        val context = write.context ?: withTimeoutOrNull(FAMILY_WAIT) { current.filterNotNull().first() } ?: return
+        val context = write.context.await() ?: return
         val now = current.value
         if (now?.familyId != context.familyId || now.authorId != context.authorId) return
         try {
@@ -60,8 +67,8 @@ internal class FamilyWrites(
     }
 
     private class Write(
-        // Null when made before the family was known.
-        val context: LogContext?,
+        // The family when the change was made, or once it became known within the wait; null if it did not.
+        val context: Deferred<LogContext?>,
         val change: suspend (LogContext) -> Unit,
     )
 

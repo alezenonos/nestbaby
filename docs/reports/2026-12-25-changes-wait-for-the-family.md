@@ -39,7 +39,7 @@ quick buttons still need two taps), but the loss would be silent.
   for the family, then is saved in it; changes keep their order. The existing rules stay: a
   change made in one family is not saved after moving to another, and one made with nobody
   signed in for longer than the wait is ignored.
-- `logbook/FamilyWritesTest.kt`: five tests (saved when the family arrives, order kept, dropped
+- `logbook/FamilyWritesTest.kt`: six tests (saved when the family arrives, order kept, several waiting changes all dropped once the wait has passed (each wait starts when its change is made; Codex review), dropped
   after the wait, saved just within the wait, not saved after moving family).
 - KDoc of `DatabaseEntryStore` updated.
 
@@ -48,7 +48,7 @@ quick buttons still need two taps), but the loss would be silent.
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | New tests failed before the fix | `:app:testDebugUnitTest --tests '*FamilyWritesTest*'` | 3 of 5 fail | 3 failed (the waiting cases) | ISOLATED | PASS |
-| All unit tests pass with the fix | `:app:testDebugUnitTest` | all pass | 1155 passed | ISOLATED | PASS |
+| All unit tests pass with the fix | `:app:testDebugUnitTest` | all pass | 1156 passed (after the review fix) | ISOLATED | PASS |
 | Style, smells, lint, coverage | `ktlintCheck detekt :app:lintDebug :app:koverVerify` | clean | exit 0 | STATIC/ISOLATED | PASS |
 | Quick buttons go through the fixed path | read `ui/QuickLog.kt` (`store.add`) | uses `EntryStore.add` | `DatabaseEntryStore.add` → `FamilyWrites.write` | STATIC | PASS |
 | Mutation strength | `:app:pitestDebug` | ≥ 90% | not run locally; runs on main | — | NOT_ASSESSED |
