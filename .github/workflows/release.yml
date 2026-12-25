@@ -255,6 +255,8 @@ jobs:
       # The latest version tag before this commit, or the first release's starting point.
       - name: Update from the previous version
         id: run
+        # It holds the two-phone tests' turn, so a hang must not hold it long.
+        timeout-minutes: 30
         run: |
           previous="$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA^" 2>/dev/null || true)"
           export PREVIOUS="${previous:-$FIRST_PREVIOUS}"

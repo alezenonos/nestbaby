@@ -64,18 +64,24 @@ image="system-images;android-36;google_apis;x86_64"
 { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$image" emulator platform-tools >/dev/null
 echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n update-test -k "$image" -d pixel_6 >/dev/null
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-emulator -avd update-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$work/emulator.log" 2>&1 &
-adb wait-for-device
-for _ in $(seq 1 180); do
-  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+emulator -avd update-test -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+  -gpu swiftshader_indirect >"$work/emulator.log" 2>&1 &
+# Gives up after 5 minutes, showing the emulator's own output, rather than waiting for ever.
+booted=no
+for _ in $(seq 1 150); do
+  if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=yes; break; fi
   sleep 2
 done
-[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { echo "the emulator did not start" >&2; exit 1; }
+if [ "$booted" != yes ]; then
+  echo "the emulator did not start; its output:" >&2
+  tail -n 40 "$work/emulator.log" >&2
+  exit 1
+fi
 
 # Runs one half of the test; true when it passed. Shows the runner's output with the password masked.
 run_half() {
   local output
-  output="$(adb shell am instrument -w \
+  output="$(timeout 600 adb shell am instrument -w \
     -e class "com.alezenonos.nestbaby.update.UpdateKeepsDataTest#$1" \
     -e updateRunId "$run_id" \
     -e syncTestEmailA "$SYNC_TEST_EMAIL_A" \
