@@ -382,13 +382,7 @@ class TwoPhoneSyncTest {
             waitFor("phone B to upload its switch") { phoneB.pendingCount().takeIf { it == 0 } }
 
             for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
-                val book =
-                    waitFor("phone $name to show phone A's switch") {
-                        phone
-                            .entryStore()
-                            .book.value
-                            .takeIf { (it.find(left.id) as? Entry.Breastfeed)?.minutes == 3 }
-                    }
+                val book = phone.bookOnceEnded(left.id, minutes = 3, name)
                 val sides = book.entries.filterIsInstance<Entry.Breastfeed>().filter { !it.at.isBefore(began) }
                 assertEquals(listOf(right.id), sides.filter { it.running }.map { it.id })
                 assertEquals(began.plusMinutes(3), book.find(right.id)?.at)
@@ -397,12 +391,36 @@ class TwoPhoneSyncTest {
             listOf(left, right).forEach { goneFromTheServer(it.id) }
         }
 
+    // Issue 204: the owner decided that the stop wins.
+    @Test
+    fun `C4_aFeedStoppedOnOnePhoneStaysStoppedWhenTheOtherSwitchedItOffline`() =
+        runBlocking<Unit> {
+            val began = LocalDateTime.now().withNano(0).minusMinutes(9)
+            val left = Entry.Breastfeed(began, YOU, Side.LEFT, null)
+            writtenEntries += left.id
+            phoneA.entryStore().add(left)
+            val onB = waitFor("phone B to show the feed") { phoneB.shownEntry(left.id) as? Entry.Breastfeed }
+
+            phoneB.disconnect()
+            val right = FeedTimer(phoneB.entryStore()).switch(onB, Side.RIGHT, began.plusMinutes(5))
+            writtenEntries += right.id
+            waitFor("phone B to hold its switch") { phoneB.pendingCount().takeIf { it == 2 } }
+            FeedTimer(phoneA.entryStore()).stop(left, began.plusMinutes(3))
+            waitFor("phone A to upload its stop") { phoneA.pendingCount().takeIf { it == 0 } }
+            phoneB.connect()
+            waitFor("phone B to upload its switch") { phoneB.pendingCount().takeIf { it == 0 } }
+
+            for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+                assertNull(phone.bookOnceEnded(left.id, minutes = 3, name).find(right.id))
+            }
+        }
+
     @Test
     fun `C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`() =
         runBlocking<Unit> {
-            val contextA = MutableStateFlow(phoneA.testContext())
+            val contextA = MutableStateFlow(phoneA.testContext(familyId, childId))
             val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
-            val contextB = MutableStateFlow(phoneB.testContext())
+            val contextB = MutableStateFlow(phoneB.testContext(familyId, childId))
             val storeB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
             val written = Memory("Memory sync test", LocalDate.now(), YOU, "Written on phone A.")
             val memory = written.copy(festive = Festive.CHRISTMAS)
@@ -436,7 +454,7 @@ class TwoPhoneSyncTest {
             writtenMemories += memory.id
             val photosA = phoneA.photos("a")
             val photosB = phoneB.photos("b")
-            val contextA = MutableStateFlow(phoneA.testContext())
+            val contextA = MutableStateFlow(phoneA.testContext(familyId, childId))
             val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
             storeA.add(memory)
             val problem = photosA.addSaved(SavedPhoto(memory.id, "smile.jpg", "picked"))
@@ -468,7 +486,7 @@ class TwoPhoneSyncTest {
             val photosA = phoneA.photos("a")
             val photosB = phoneB.photos("b")
             val table = PowerSyncEntryTable(phoneA.database)
-            val storeA = DatabaseEntryStore(table, MutableStateFlow(phoneA.testContext()), scope)
+            val storeA = DatabaseEntryStore(table, MutableStateFlow(phoneA.testContext(familyId, childId)), scope)
             storeA.add(nappy)
             photosA.addToNappy(nappy.id, "picked")
             val onB = waitFor("phone B to have the nappy's photo") { photosB.of(nappy.id)?.takeIf { it.here } }
@@ -504,7 +522,7 @@ class TwoPhoneSyncTest {
                 picker,
                 PhotosOwner(File(folder, "owner"), files),
             )
-        return FamilyPhotos(parts, MutableStateFlow(testContext()), scope)
+        return FamilyPhotos(parts, MutableStateFlow(testContext(familyId, childId)), scope)
     }
 
     // Design (2026-12-21-import-design.md): what one parent brings in shows on the other phone, in their
@@ -518,7 +536,7 @@ class TwoPhoneSyncTest {
                     "[Vaccine] Vaccine,[Baby First] Baby First\n" +
                     "Vaccine,${System.currentTimeMillis()},Europe/Athens,Sam,$run-1,other,Import test,\n" +
                     "Baby First,${System.currentTimeMillis()},Europe/Athens,Sam,$run-2,other,,Import test"
-            val contextA = phoneA.testContext()
+            val contextA = phoneA.testContext(familyId, childId)
             val rows = readNaraExport(file).toRows(contextA, IMPORT_ID, unsaidMilk = null)
             val vaccine = rows.entries.single().id
             val first = rows.memories.single().id
@@ -533,7 +551,7 @@ class TwoPhoneSyncTest {
                 val onB = waitFor("phone B to show the import") { phoneB.shownEntry(vaccine) }
                 assertEquals(listOf(ANOTHER_APP, "Import test"), listOf(onB.by, onB.detail))
                 assertEquals(familyId, phoneB.familyOfEntry(vaccine))
-                val contextB = MutableStateFlow(phoneB.testContext())
+                val contextB = MutableStateFlow(phoneB.testContext(familyId, childId))
                 val memoriesB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
                 waitFor("phone B to show the memory") { memoriesB.memories.value.withId(first) }
 
@@ -549,7 +567,7 @@ class TwoPhoneSyncTest {
 
     private suspend fun Backend.shownEntry(id: String): Entry? =
         PowerSyncEntryTable(database).rows(familyId, childId).first().find { it.id == id }?.toEntry(
-            testContext(),
+            testContext(familyId, childId),
             ZoneId.systemDefault(),
         )
 
@@ -733,30 +751,11 @@ class TwoPhoneSyncTest {
 
     private val stores = mutableMapOf<Backend, DatabaseEntryStore>()
 
-    /** Where this phone's entries and memories go: the test family, its baby and its parents' names. */
-    private suspend fun Backend.testContext(): LogContext {
-        val names =
-            database
-                .getAll("SELECT user_id, display_name FROM family_member WHERE family_id = ?", listOf(familyId)) {
-                    it.getString(0)!! to it.getString(1).orEmpty()
-                }.toMap()
-        val context =
-            object : LogContext {
-                override val authorId = userId()
-                override val familyId = this@TwoPhoneSyncTest.familyId
-                override val childId = this@TwoPhoneSyncTest.childId
-                override val hasOtherParent = true
-
-                override fun nameOf(userId: String) = names[userId] ?: "Someone"
-            }
-        return context
-    }
-
     /** This phone's entries as the app would show them, for the test family. */
     private suspend fun Backend.entryStore(): DatabaseEntryStore {
         stores[this]?.let { return it }
         // Already known, so the store uses it before the test's first write.
-        val known = MutableStateFlow(testContext())
+        val known = MutableStateFlow(testContext(familyId, childId))
         return DatabaseEntryStore(PowerSyncEntryTable(database), known, scope).also { stores[this] = it }
     }
 
@@ -764,6 +763,15 @@ class TwoPhoneSyncTest {
     private fun Backend.log(): StateFlow<LogContext?> {
         val contexts = logContexts(authState, ::familyView)
         return contexts.stateIn(scope, SharingStarted.Eagerly, null)
+    }
+
+    /** What this phone shows once the breastfeed with [id] has ended at [minutes]. */
+    private suspend fun Backend.bookOnceEnded(
+        id: String,
+        minutes: Int,
+        name: String,
+    ) = waitFor("phone $name to show the end of the feed") {
+        entryStore().book.value.takeIf { (it.find(id) as? Entry.Breastfeed)?.minutes == minutes }
     }
 
     private suspend fun <T : Any> waitFor(
@@ -803,6 +811,26 @@ class TwoPhoneSyncTest {
 
 private suspend fun Backend.familyOfEntry(id: String): String? =
     database.getOptional("SELECT family_id FROM entry WHERE id = ?", listOf(id)) { it.getString(0)!! }
+
+/** Where this phone's entries and memories go: the test [family], its baby [child] and its parents' names. */
+private suspend fun Backend.testContext(
+    family: String,
+    child: String,
+): LogContext {
+    val names =
+        database
+            .getAll("SELECT user_id, display_name FROM family_member WHERE family_id = ?", listOf(family)) {
+                it.getString(0)!! to it.getString(1).orEmpty()
+            }.toMap()
+    return object : LogContext {
+        override val authorId = userId()
+        override val familyId = family
+        override val childId = child
+        override val hasOtherParent = true
+
+        override fun nameOf(userId: String) = names[userId] ?: "Someone"
+    }
+}
 
 private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id
 

@@ -37,8 +37,8 @@ import kotlin.time.Duration.Companion.seconds
  * has ended may still make for what they logged before it ended.
  *
  * An edit of an entry's details changes only the fields this phone changed, in the details as the server has
- * them by then, so it does not undo what the other parent changed while this phone was offline. A switch of breast
- * they made first is not made again.
+ * them by then, so it does not undo what the other parent changed while this phone was offline. A feed they
+ * stopped or switched first is not switched again.
  *
  * An entry over a daily limit is asked about again after each [pause], and [reached] says which limit it is
  * until the server takes a change again or refuses it for good.

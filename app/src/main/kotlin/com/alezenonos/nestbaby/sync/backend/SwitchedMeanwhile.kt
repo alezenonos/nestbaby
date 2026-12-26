@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.sync.backend
 
 import com.alezenonos.nestbaby.logbook.endedMeanwhile
+import com.alezenonos.nestbaby.logbook.instantOrNull
 import com.alezenonos.nestbaby.logbook.isRunningSide
 import com.powersync.PowerSyncDatabase
 import com.powersync.db.crud.CrudEntry
@@ -18,9 +19,9 @@ private const val ENDED_AT = "ended_at"
 
 /**
  * Removes the new side from [phone] when [changes], queued together, switch breast on a feed that the other parent
- * switched while this phone was offline and both new sides are still being timed; whether it did. The feed is on its
- * next side already, so saving this one too would leave it running with nobody feeding. A side already stopped is a
- * feed to keep.
+ * stopped or switched while this phone was offline, and the new side is still being timed; whether it did. A stop
+ * wins, and a feed already on its next side needs no other: either way this side would run with nobody feeding. A side
+ * already stopped is a feed to keep.
  */
 internal suspend fun SupabaseClient.removeSwitchedMeanwhile(
     changes: List<CrudEntry>,
@@ -29,8 +30,7 @@ internal suspend fun SupabaseClient.removeSwitchedMeanwhile(
     val end = changes.singleOrNull { it.table == ENTRY && it.op == UpdateType.PATCH }
     val next = changes.singleOrNull { it.table == ENTRY && it.op == UpdateType.PUT }
     if (end == null || next == null) return false
-    val since = endByTheOther(end)
-    return since != null && anotherRunsSince(since, next) && phone.removeRunning(next.id)
+    return endedByTheOther(end) && phone.removeRunning(next.id)
 }
 
 /**
@@ -45,32 +45,20 @@ private suspend fun PowerSyncDatabase.removeRunning(id: String): Boolean =
         running
     }
 
-/** When the other parent ended the side that [end] ends too; null when they did not. */
-private suspend fun SupabaseClient.endByTheOther(end: CrudEntry): String? {
+/**
+ * Whether the other parent ended the side that [end] ends too. An end at the very moment of [end] is this phone's own,
+ * from an upload that was cut short before the new side was sent.
+ */
+private suspend fun SupabaseClient.endedByTheOther(end: CrudEntry): Boolean {
     val before = end.previousValues?.get(DETAILS)
     val after = end.opData?.get(DETAILS)
-    if (before == null || after == null) return null
-    return from(ENTRY)
-        .select(Columns.list(DETAILS, ENDED_AT)) { filter { eq("id", end.id) } }
-        .decodeSingleOrNull<JsonObject>()
-        ?.takeIf { endedMeanwhile(it[DETAILS].toString(), before, after) }
-        ?.get(ENDED_AT)
-        ?.jsonPrimitive
-        ?.contentOrNull
+    if (before == null || after == null) return false
+    val stored =
+        from(ENTRY)
+            .select(Columns.list(DETAILS, ENDED_AT)) { filter { eq("id", end.id) } }
+            .decodeSingleOrNull<JsonObject>()
+    val ended = instantOrNull(stored?.get(ENDED_AT)?.jsonPrimitive?.contentOrNull)
+    return stored != null &&
+        endedMeanwhile(stored[DETAILS].toString(), before, after) &&
+        ended != instantOrNull(end.opData?.get(ENDED_AT))
 }
-
-/** Whether another side than [next] of the same baby began at [since], where a switch begins one, and still runs. */
-private suspend fun SupabaseClient.anotherRunsSince(
-    since: String,
-    next: CrudEntry,
-): Boolean =
-    from(ENTRY)
-        .select(Columns.list(DETAILS)) {
-            filter {
-                eq("child_id", next.opData?.get("child_id").orEmpty())
-                eq("type", "breastfeed")
-                eq("occurred_at", since)
-                neq("id", next.id)
-            }
-        }.decodeList<JsonObject>()
-        .any { isRunningSide(it[DETAILS].toString()) }

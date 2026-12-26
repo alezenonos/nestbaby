@@ -24,7 +24,7 @@ Both parents see a feed being timed and either can switch breast. If the other p
 |----------|---------|--------|-----|------------|
 | A switch on a side that is no longer running | Open the new side anyway; do nothing | Do nothing | The feed is over, or already on its next side | Agent |
 | Both parents switch the same feed while apart | Two sides; one side | One side: the phone that uploads second leaves its switch out while the first one's side still runs | One feed has one next side | Agent |
-| One stops or deletes the feed, the other switches it while offline | Drop the new side; keep it | Keep it | Dropping could lose a feed that really went on; stopping an extra one is one tap | Agent, please confirm |
+| One stops or deletes the feed, the other switches it while offline | Drop the new side; keep it | Keep it | Dropping could lose a feed that really went on; stopping an extra one is one tap | Agent; the owner decided otherwise for a stop, see report 2026-12-26 stop wins over switch |
 
 ## What was done
 
