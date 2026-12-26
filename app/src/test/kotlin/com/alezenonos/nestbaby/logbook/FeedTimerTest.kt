@@ -193,6 +193,15 @@ class FeedTimerTest {
             waiting += { it.update(entry, by, original) }
         }
 
+        override fun switchSide(
+            ended: Entry.Breastfeed,
+            by: String,
+            original: Entry.Breastfeed,
+            next: Entry.Breastfeed,
+        ) {
+            waiting += { it.switchSide(ended, by, original, next) }
+        }
+
         override fun delete(id: String) {
             waiting += { it.delete(id) }
         }

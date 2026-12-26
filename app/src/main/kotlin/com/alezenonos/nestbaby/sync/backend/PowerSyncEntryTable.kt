@@ -40,15 +40,32 @@ class PowerSyncEntryTable(
         }
 
     override suspend fun insert(row: EntryRow) {
-        database.execute(
-            "INSERT INTO entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id, ended_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            with(row) { listOf(id, familyId, childId, type, occurredAt, timeZone, details, authorId, endedAt) },
-        )
+        database.execute(INSERT, row.values())
+    }
+
+    override suspend fun update(edit: EntryEdit) {
+        val (sql, values) = updateOf(edit)
+        database.execute(sql, values)
+    }
+
+    override suspend fun switch(
+        edit: EntryEdit,
+        row: EntryRow,
+    ) {
+        val (sql, values) = updateOf(edit)
+        database.writeTransaction { tx ->
+            tx.execute(sql, values)
+            tx.execute(INSERT, row.values())
+        }
+    }
+
+    private fun EntryRow.values(): List<String?> {
+        val times = listOf(occurredAt, timeZone)
+        return listOf(id, familyId, childId, type) + times + listOf(details, authorId, endedAt)
     }
 
     // Only the columns that changed are written, so the upload carries only those.
-    override suspend fun update(edit: EntryEdit) {
+    private fun updateOf(edit: EntryEdit): Pair<String, List<String?>> {
         val columns =
             listOf(
                 "type" to edit.type,
@@ -59,13 +76,17 @@ class PowerSyncEntryTable(
                 "updated_by" to edit.updatedBy,
                 "updated_at" to edit.updatedAt,
             ).filter { it.second != null }
-        database.execute(
-            "UPDATE entry SET ${columns.joinToString { "${it.first} = ?" }} WHERE id = ?",
-            columns.map { it.second } + edit.id,
-        )
+        val changed = columns.joinToString { "${it.first} = ?" }
+        return "UPDATE entry SET $changed WHERE id = ?" to columns.map { it.second } + edit.id
     }
 
     override suspend fun delete(id: String) {
         database.execute("DELETE FROM entry WHERE id = ?", listOf(id))
+    }
+
+    private companion object {
+        const val INSERT =
+            "INSERT INTO entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id, ended_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
     }
 }

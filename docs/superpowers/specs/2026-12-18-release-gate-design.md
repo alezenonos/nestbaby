@@ -148,6 +148,12 @@ line. A finding that is fixed is changed to `NOTE` with the fix named. Its findi
 evidence for C1 to C7: the agent judges its own expected results and does not repeat exactly.
 Every real finding becomes a scripted test, so the next release checks it in the gate.
 
+Waiting, added on 2026-12-25 at the owner's request: when the missing record is the only thing
+that blocks, the gate says "waiting for your check" (exit 3) and a run started by hand is not
+marked as failed. The rule is unchanged: the release is not allowed, and the bundle is built only
+when the gate's decision is "allowed". Any other reason, such as a failed suite, a claim without
+a sign-off or an open `BLOCKING` line, still fails the run, and so does a tag without a record.
+
 ## Order of work (each a small PR)
 
 1. Gate script, its tests and the evidence report (works on any result files).
