@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -87,7 +88,7 @@ class LogbookTest {
         side: Side,
         end: LocalDateTime?,
         by: String = "You",
-    ) = Entry.Breastfeed(start, by, side, end?.let { minutesBetween(start, it) }, ended = end)
+    ) = Entry.Breastfeed(start, by, side, end?.let { minutesIn(Duration.between(start, it)) }, ended = end)
 
     @Test
     fun `a feed that switched sides counts once, from its first side`() {

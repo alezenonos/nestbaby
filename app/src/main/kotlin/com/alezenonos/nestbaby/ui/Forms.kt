@@ -40,7 +40,6 @@ import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.tealButton
-import java.time.Duration
 import java.time.LocalDateTime
 
 /**
@@ -224,12 +223,6 @@ internal fun NappyScreen(
 private val NappyKind.shortLabel
     get() = if (this == NappyKind.BOTH) "Both" else label.capitalised()
 
-/** A breastfeed side being timed ([side]), and when the feed it belongs to [began]: its first side's start. */
-internal data class OpenFeed(
-    val side: Entry.Breastfeed,
-    val began: LocalDateTime,
-)
-
 /**
  * Times a breastfeed: [open] is the side open now, or null before it starts; the clock counts from the start
  * of the feed's first side. [onSide] starts the timer or switches side; [onFinish] stops it, saving or
@@ -237,7 +230,6 @@ internal data class OpenFeed(
  */
 @Composable
 internal fun FeedTimerScreen(
-    now: LocalDateTime,
     open: OpenFeed?,
     onBack: () -> Unit,
     onSide: (Side) -> Unit,
@@ -268,7 +260,7 @@ internal fun FeedTimerScreen(
             }
         },
     ) {
-        val seconds = open?.let { Duration.between(it.began, now).seconds } ?: 0
+        val seconds = open?.run?.seconds ?: 0
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

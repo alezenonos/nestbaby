@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.LocalDateTime
 
 // Expected values come from the design (docs/superpowers/specs/2026-12-19-memories-and-shared-timer-design.md,
@@ -14,6 +15,8 @@ class FeedTimerTest {
     private val start = LocalDateTime.of(2026, 12, 19, 15, 52)
     private val store = InMemoryEntryStore(Logbook(emptyList()))
     private val timer = FeedTimer(store)
+
+    private fun began(side: Entry.Breastfeed) = store.book.value.let { it.firstSide(side).at }
 
     private fun entries() = store.book.value.entries
 
@@ -134,7 +137,7 @@ class FeedTimerTest {
         val left = timer.start(Side.LEFT, start)
         val right = timer.switch(left, Side.RIGHT, start.plusMinutes(10))
         val third = timer.switch(right, Side.LEFT, start.plusMinutes(25))
-        assertEquals(start, store.book.value.feedBegan(third))
+        assertEquals(start, began(third))
     }
 
     @Test
@@ -142,7 +145,7 @@ class FeedTimerTest {
         val byHand = Entry.Breastfeed(start.minusMinutes(10), YOU, Side.LEFT, 10)
         store.add(byHand)
         val open = timer.start(Side.RIGHT, start)
-        assertEquals(start, store.book.value.feedBegan(open))
+        assertEquals(start, began(open))
     }
 
     @Test
@@ -150,21 +153,21 @@ class FeedTimerTest {
         // Review finding: a side that ends the moment it starts must not count as its own earlier side.
         val left = timer.start(Side.LEFT, start)
         val right = timer.switch(left, Side.RIGHT, start)
-        assertEquals(start, store.book.value.feedBegan(right))
+        assertEquals(start, began(right))
     }
 
     @Test
     fun `another parent's feed that ended as this one began is not part of it`() {
         store.add(Entry.Breastfeed(start.minusMinutes(13), "Sam", Side.LEFT, 13, ended = start))
         val open = timer.start(Side.RIGHT, start)
-        assertEquals(start, store.book.value.feedBegan(open))
+        assertEquals(start, began(open))
     }
 
     @Test
     fun `a side on the same breast that ended as this one began is another feed`() {
         store.add(Entry.Breastfeed(start.minusMinutes(13), YOU, Side.RIGHT, 13, ended = start))
         val open = timer.start(Side.RIGHT, start)
-        assertEquals(start, store.book.value.feedBegan(open))
+        assertEquals(start, began(open))
     }
 
     @Test
@@ -350,7 +353,7 @@ class FeedTimerTest {
     fun `when the other parent switches side the clock still counts from the first side`() {
         val mine = timer.start(Side.LEFT, start)
         val samsSide = FeedTimer(store, by = "Sam").switch(mine, Side.RIGHT, start.plusMinutes(10))
-        assertEquals(start, store.book.value.feedBegan(samsSide))
+        assertEquals(start, began(samsSide))
     }
 
     @Test
@@ -367,34 +370,34 @@ class FeedTimerTest {
     fun `editing a timed side's start or minutes moves its end to match`() {
         val timed = Entry.Breastfeed(start, YOU, Side.LEFT, 13, ended = start.plusSeconds(754))
         val later = start.plusMinutes(30)
-        assertEquals(later.plusMinutes(13), timed.edited(later, Side.LEFT, 13).ended)
-        assertEquals(start.plusMinutes(20), timed.edited(start, Side.LEFT, 20).ended)
-        assertEquals(start.plusSeconds(754), timed.edited(start, Side.RIGHT, 13).ended)
+        assertEquals(later.plusMinutes(13), Logbook(listOf(timed)).edited(timed, later, Side.LEFT, 13).ended)
+        assertEquals(start.plusMinutes(20), Logbook(listOf(timed)).edited(timed, start, Side.LEFT, 20).ended)
+        assertEquals(start.plusSeconds(754), Logbook(listOf(timed)).edited(timed, start, Side.RIGHT, 13).ended)
     }
 
     @Test
     fun `setting the end of a running side gives it minutes and an end, and a side logged by hand gets none`() {
         val running = Entry.Breastfeed(start, YOU, Side.LEFT, null)
-        val set = running.edited(start, Side.LEFT, 25)
+        val set = Logbook(listOf(running)).edited(running, start, Side.LEFT, 25)
         assertEquals(25, set.minutes)
         assertEquals(start.plusMinutes(25), set.ended)
         val byHand = Entry.Breastfeed(start, YOU, Side.LEFT, 10)
-        assertNull(byHand.edited(start.plusMinutes(5), Side.RIGHT, 12).ended)
+        assertNull(Logbook(listOf(byHand)).edited(byHand, start.plusMinutes(5), Side.RIGHT, 12).ended)
     }
 
     @Test
     fun `still feeding is asked once the feed has run an hour`() {
-        assertFalse(askStillFeeding(start, start.plusMinutes(59).plusSeconds(59)))
-        assertTrue(askStillFeeding(start, start.plusHours(1)))
-        assertTrue(askStillFeeding(start, start.plusHours(3)))
+        assertFalse(askStillFeeding(Duration.ofMinutes(59).plusSeconds(59)))
+        assertTrue(askStillFeeding(Duration.ofHours(1)))
+        assertTrue(askStillFeeding(Duration.ofHours(3)))
     }
 
     @Test
     fun `minutes between two times round a part minute up and are at least one`() {
-        assertEquals(1, minutesBetween(start, start))
-        assertEquals(1, minutesBetween(start, start.plusSeconds(1)))
-        assertEquals(1, minutesBetween(start, start.plusSeconds(60)))
-        assertEquals(2, minutesBetween(start, start.plusSeconds(61)))
-        assertEquals(14, minutesBetween(start, start.plusMinutes(14)))
+        assertEquals(1, minutesIn(Duration.between(start, start)))
+        assertEquals(1, minutesIn(Duration.between(start, start.plusSeconds(1))))
+        assertEquals(1, minutesIn(Duration.between(start, start.plusSeconds(60))))
+        assertEquals(2, minutesIn(Duration.between(start, start.plusSeconds(61))))
+        assertEquals(14, minutesIn(Duration.between(start, start.plusMinutes(14))))
     }
 }

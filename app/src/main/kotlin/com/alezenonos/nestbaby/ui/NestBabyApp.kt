@@ -67,7 +67,6 @@ import com.alezenonos.nestbaby.logbook.ageText
 import com.alezenonos.nestbaby.logbook.album
 import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.dateText
-import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
@@ -430,7 +429,7 @@ private fun EditForm(
     val (now, book) = shown
     when (entry) {
         is Entry.Bottle -> BottleScreen(entry, now, book, onBack, onSave)
-        is Entry.Breastfeed -> BreastfeedScreen(entry, now, onBack, onSave)
+        is Entry.Breastfeed -> BreastfeedScreen(entry, now, book, onBack, onSave)
         is Entry.Solids -> SolidsScreen(entry, shown, onBack, onSave)
         is Entry.Nappy -> NappyEditor(entry, shown, onBack, onSave)
         is Entry.Medicine -> MedicineScreen(entry, shown, onBack, onSave)
@@ -469,7 +468,7 @@ private fun FormHost(
         when (open) {
             LogChoice.BOTTLE -> BottleScreen(null, now, book, onClose) { onDone(listOf(it)) }
             LogChoice.NAPPY -> NappyEditor(null, shown, onClose) { onDone(listOf(it)) }
-            LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.BREASTFEED -> BreastfeedScreen(null, now, book, onClose) { onDone(listOf(it)) }
             LogChoice.SOLIDS -> SolidsScreen(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.MEDICINE -> MedicineScreen(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.TEMPERATURE -> TemperatureScreen(null, now, onClose) { onDone(listOf(it)) }
@@ -496,8 +495,7 @@ private fun TimerHost(
     val timer = timing.timer
     val feed = timer.current(book, timing.timed)
     FeedTimerScreen(
-        now = now,
-        open = feed?.let { OpenFeed(it, book.feedBegan(it)) },
+        open = feed?.let { openFeed(it, shown) },
         onBack = onClose,
         onSide = { side ->
             val current = feed?.let { timer.switch(it, side, now) } ?: timer.start(side, now)
