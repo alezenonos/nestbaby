@@ -80,7 +80,8 @@ Leaving waits until the phone has uploaded what it logged, and the server still 
 removed member's phone had not sent, if it happened while they were a member. What a parent
 in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
-on its own clock. When a parent saves an edit, what the other parent corrected in the same entry meanwhile stays.
+on its own clock. When both parents change the same entry, also while
+one of them has no signal, both changes stay, unless they changed the same thing: then the later one counts.
 A breastfeed being timed is saved as it starts, so it keeps running when the app
 closes and shows on both phones, where either parent can switch side, stop or discard it; after an
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
