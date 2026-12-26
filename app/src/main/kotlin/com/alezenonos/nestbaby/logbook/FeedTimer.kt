@@ -25,7 +25,16 @@ class FeedTimer(
     // The store may show a change a moment after it is made, so a second tap must not act on the book alone:
     // the side this timer opened last, until the book has it, and the sides it stopped.
     private var opened: Entry.Breastfeed? = null
+    private var openedShown = false
     private val stopped = mutableSetOf<String>()
+
+    /**
+     * Takes note of each [book] the store shows. Once one has the side this timer opened, a later book
+     * without it means someone deleted it.
+     */
+    fun seen(book: Logbook) {
+        if (opened?.let { book.find(it.id) } != null) openedShown = true
+    }
 
     /** Starts a feed on [side] at [now], or, when one is open already, returns that one and starts nothing. */
     fun start(
@@ -33,7 +42,7 @@ class FeedTimer(
         now: LocalDateTime,
     ): Entry.Breastfeed {
         current(store.book.value, null)?.let { return it }
-        return open(Entry.Breastfeed(now.withNano(0), by, side, null))
+        return open(Entry.Breastfeed(now.withNano(0), by, side, null)).also(store::add)
     }
 
     /**
@@ -46,13 +55,13 @@ class FeedTimer(
     ): Entry.Breastfeed? {
         val open = book.openFeeds().filterNot { it.id in stopped || (ownOnly && it.by != by) }
         return open.firstOrNull { it.id == wanted }
-            ?: opened?.takeIf { it.id !in stopped && book.find(it.id) == null }
+            ?: opened?.takeIf { !openedShown && it.id !in stopped && book.find(it.id) == null }
             ?: open.firstOrNull()
     }
 
     private fun open(side: Entry.Breastfeed): Entry.Breastfeed {
         opened = side
-        store.add(side)
+        openedShown = false
         return side
     }
 
@@ -68,8 +77,8 @@ class FeedTimer(
             open.id in stopped -> opened?.takeIf { it.id !in stopped } ?: open
             else -> {
                 val at = now.withNano(0)
-                stop(open, at)
-                open(Entry.Breastfeed(at, by, side, null))
+                stopped += open.id
+                open(Entry.Breastfeed(at, by, side, null)).also { store.switchSide(open.endedAt(at), by, open, it) }
             }
         }
     }
@@ -83,8 +92,13 @@ class FeedTimer(
         end: LocalDateTime,
     ) {
         if (!stopped.add(open.id)) return
-        val at = maxOf(end.withNano(0), open.at)
-        store.update(open.copy(minutes = minutesBetween(open.at, at), ended = at), by = by, original = open)
+        store.update(open.endedAt(end.withNano(0)), by = by, original = open)
+    }
+
+    // Never before it began, when this phone's clock is behind.
+    private fun Entry.Breastfeed.endedAt(end: LocalDateTime): Entry.Breastfeed {
+        val stop = maxOf(end, at)
+        return copy(minutes = minutesBetween(at, stop), ended = stop)
     }
 
     /** Deletes [open]; sides of the same feed that already stopped stay. */

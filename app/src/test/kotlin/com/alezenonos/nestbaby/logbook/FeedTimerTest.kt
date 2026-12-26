@@ -193,6 +193,15 @@ class FeedTimerTest {
             waiting += { it.update(entry, by, original) }
         }
 
+        override fun switchSide(
+            ended: Entry.Breastfeed,
+            by: String,
+            original: Entry.Breastfeed,
+            next: Entry.Breastfeed,
+        ) {
+            waiting += { it.switchSide(ended, by, original, next) }
+        }
+
         override fun delete(id: String) {
             waiting += { it.delete(id) }
         }
@@ -223,6 +232,37 @@ class FeedTimerTest {
         val right = timer.switch(left, Side.RIGHT, start.plusMinutes(5))
         assertEquals(right, timer.current(slow.book.value, right.id))
         slow.catchUp()
+        assertEquals(right, timer.current(slow.book.value, right.id))
+    }
+
+    // Issue 139: the timer's own side stands in only until the book has shown it once.
+    @Test
+    fun `a feed started here that the other parent deletes is gone, and a new one is saved`() {
+        val mine = timer.start(Side.LEFT, start)
+        timer.seen(store.book.value)
+        store.delete(mine.id)
+        assertNull(timer.current(store.book.value, mine.id))
+        val next = timer.start(Side.RIGHT, start.plusMinutes(20))
+        assertEquals(listOf(next), entries())
+    }
+
+    @Test
+    fun `a book without the side just started does not end its stand-in`() {
+        val slow = SlowStore()
+        val timer = FeedTimer(slow)
+        val first = timer.start(Side.LEFT, start)
+        timer.seen(slow.book.value)
+        assertEquals(first, timer.current(slow.book.value, null))
+    }
+
+    @Test
+    fun `each side started here stands in until it is shown itself`() {
+        val slow = SlowStore()
+        val timer = FeedTimer(slow)
+        val left = timer.start(Side.LEFT, start)
+        slow.catchUp()
+        timer.seen(slow.book.value)
+        val right = timer.switch(left, Side.RIGHT, start.plusMinutes(5))
         assertEquals(right, timer.current(slow.book.value, right.id))
     }
 

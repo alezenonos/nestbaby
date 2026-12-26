@@ -275,6 +275,9 @@ delete from public.entry where id = '78787878-7878-4878-8878-787878787879';
 select guests.changes_nothing(
   format($$update public.child set sex = 'girl' where id = %L$$, guests.v('child')),
   'a guest cannot pick the baby''s growth curves');
+select guests.changes_nothing(
+  format($$update public.child set due_date = '2026-12-24' where id = %L$$, guests.v('child')),
+  'a guest cannot change the due date');
 
 select guests.fails_with(
   format($$insert into public.memory (id, family_id, child_id, title, occurred_on, author_id)

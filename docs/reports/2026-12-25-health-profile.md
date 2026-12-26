@@ -69,7 +69,7 @@ private condition cannot be a field of the baby: it needs a table whose rows are
   show them, so the "Guests see" switches would promise too much.
 - The policy's "Last updated" date and `POLICY_VERSION` change together on the day this ships.
 - Google Play's health form: "Diseases and Conditions Management" needs adding.
-- The baby born early (curves from the due date) waits for a health professional's check.
+- The baby born early (curves from the due date) follows in [its own report](2026-12-25-born-early.md).
 
 ## References
 

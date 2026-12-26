@@ -23,7 +23,7 @@ class ReminderTextTest {
         since: LocalDateTime,
         now: LocalDateTime,
         lastSynced: LocalDateTime? = now,
-    ) = reminderText(Reminder(kind, since, now), now, lastSynced)
+    ) = reminderText(reminder(kind, since, now), now.atZone(nicosia).toInstant(), lastSynced, nicosia)
 
     @Test
     fun `a feed reminder says how long ago the last feed started`() {
@@ -86,5 +86,12 @@ class ReminderTextTest {
             ReminderText("Last feed 7 h 10 min ago", "Started at 23:50. Tap to log a feed."),
             text(FEED, at(23, 50, day = yesterday), at(7)),
         )
+    }
+
+    // Issue 141: the clocks go from 03:00 to 04:00 on 28 March 2027, so 02:00 to 06:00 is three hours.
+    @Test
+    fun `the gap is the time that passed on the night the clocks change`() {
+        val night = LocalDate.of(2027, 3, 28)
+        assertEquals("Last feed 3 h ago", text(FEED, at(2, day = night), at(6, day = night)).title)
     }
 }

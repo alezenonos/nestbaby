@@ -18,6 +18,7 @@ import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
+import com.alezenonos.nestbaby.logbook.DueDate
 import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.PhoneSaves
@@ -79,8 +80,8 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 /**
  * Holds what must outlive a screen rotation: the backend connection, the account and family screens'
@@ -128,7 +129,7 @@ class NestBabyApplication : Application() {
 
     /** This phone's reminder alarm, kept in step with its entries, its settings and its last sync. */
     val reminders: ReminderScheduler by lazy {
-        ReminderScheduler(reminderPrefs, AndroidAlarms(this), LocalDateTime::now)
+        ReminderScheduler(reminderPrefs, AndroidAlarms(this), Instant::now)
     }
 
     /** What this phone's + sheet leaves out, kept apart from the family's data. */
@@ -295,6 +296,9 @@ class NestBabyApplication : Application() {
                                 )
                             },
                             HealthProfile(health, contexts, scope),
+                            DueDate(contexts, scope) { child, due ->
+                                it.database.execute("UPDATE child SET due_date = ? WHERE id = ?", listOf(due, child))
+                            },
                             FestiveSettings(contexts, scope, PowerSyncFestiveTable(it.database)),
                             it.lastSyncedAt.stateIn(scope, SharingStarted.Eagerly, null),
                         ),
@@ -313,8 +317,9 @@ class NestBabyApplication : Application() {
         val family = familyFlow ?: return@lazy null
         val entries = logging ?: return@lazy null
         val joins = JoinNotices(PhoneSeenMembers(this))
+        // Changes still on their way into the phone's database wait to upload too, so they are let in first.
         // A photo is not safe with its record alone: its files upload after it.
-        val pending = PendingUploads { backend.pendingCount() + (photos?.waitingCount() ?: 0) }
+        val pending = PendingUploads { saves.settled() + backend.pendingCount() + (photos?.waitingCount() ?: 0) }
         val leaving =
             Leaving(
                 MemberChanges(service, pending, scope),
