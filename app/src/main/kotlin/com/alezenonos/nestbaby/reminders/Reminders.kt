@@ -1,6 +1,5 @@
 package com.alezenonos.nestbaby.reminders
 
-import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import java.time.Duration
@@ -74,8 +73,8 @@ data class Reminder(
 /**
  * Every reminder [settings] switch on that has not been [shown] yet, soonest first, including any whose
  * time has passed. Feeds of every kind count for feed reminders, nappies for nappy reminders, and
- * health entries for none. A breastfeed being timed, on either phone, counts as a feed from its start.
- * Entries show on the clock of [zone].
+ * health entries for none. A breastfeed being timed, on either phone, counts as a feed from its start, and
+ * switching breast goes on with the same feed. Entries show on the clock of [zone].
  */
 fun dueReminders(
     book: Logbook,
@@ -83,7 +82,7 @@ fun dueReminders(
     shown: Set<Pair<ReminderKind, LocalDateTime>>,
     zone: ZoneId,
 ): List<Reminder> {
-    val lastFeed = book.entries.firstOrNull { it.category == Category.FEED }?.at
+    val lastFeed = book.lastFeed()
     val lastNappy = book.entries.firstOrNull { it is Entry.Nappy }?.at
     val candidates =
         listOf(
