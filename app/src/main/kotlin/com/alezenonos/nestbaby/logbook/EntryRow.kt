@@ -34,23 +34,24 @@ data class EntryRow(
 
 /**
  * This entry as a row of [context]'s family and child, its time read on a phone in [zone] at [now]: that tells which
- * of the two is meant when the clock shows a time twice (see [momentBy]).
+ * of the two is meant when the clock shows a time twice (see [momentBy]). [began] is its start when that is known.
  */
 fun Entry.toRow(
     context: LogContext,
     zone: ZoneId,
     now: Instant = Instant.MIN,
+    began: Instant = at.momentBy(now, zone),
 ): EntryRow =
     EntryRow(
         id = id,
         familyId = context.familyId,
         childId = context.childId,
         type = typeName(),
-        occurredAt = at.momentBy(now, zone).toString(),
+        occurredAt = began.toString(),
         timeZone = zone.id,
         details = details().toString(),
         authorId = context.authorId,
-        endedAt = (this as? Entry.Breastfeed)?.ended?.let { it.momentBy(now, zone).toString() },
+        endedAt = (this as? Entry.Breastfeed)?.ended?.let { it.endBy(now, zone, began).toString() },
     )
 
 /** The entry this row holds, its time shown on a phone in [zone]; null if the row cannot be read. */

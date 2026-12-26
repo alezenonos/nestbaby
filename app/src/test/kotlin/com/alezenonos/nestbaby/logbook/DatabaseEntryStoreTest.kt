@@ -329,6 +329,31 @@ class DatabaseEntryStoreTest {
             )
         }
 
+    // The server refuses an end before the start, and the edit would be dropped.
+    @Test
+    fun `C4 an edited side never ends before it begins, in the hour that comes twice`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            var now = Instant.parse("2026-10-25T01:25:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val three = LocalDateTime.of(2026, 10, 25, 3, 0)
+            val row = { table.stored.value.single() }
+            val times = { row().occurredAt to row().endedAt }
+            val running = Entry.Breastfeed(three.plusMinutes(20), YOU, Side.LEFT, null)
+            store.add(running)
+
+            // At 03:25 the second time, a side begun at 03:20 is given 20 minutes: the second 03:40 is still to come.
+            val given = running.copy(minutes = 20, ended = three.plusMinutes(40))
+            store.update(given, by = YOU, original = running)
+            assertEquals("2026-10-25T01:20:00Z" to "2026-10-25T01:40:00Z", times())
+
+            // One of the first hour, begun later when looked at the next day, with the same end.
+            table.stored.value = listOf(row().copy(occurredAt = FIRST_20, endedAt = FIRST_40))
+            now = Instant.parse("2026-10-26T12:00:00Z")
+            store.update(given.copy(at = three.plusMinutes(30), minutes = 10), by = YOU, original = given)
+            assertEquals("2026-10-25T01:30:00Z" to "2026-10-25T01:40:00Z", times())
+        }
+
     @Test
     fun `changing only the time does not resend the details`() =
         runTest(UnconfinedTestDispatcher()) {
@@ -612,6 +637,10 @@ class DatabaseEntryStoreTest {
 
     private companion object {
         const val NOON = "2026-12-18T12:00:00Z"
+
+        /** 03:20 and 03:40 in Cyprus the first time on 25 October 2026, before the clocks go back. */
+        const val FIRST_20 = "2026-10-25T00:20:00Z"
+        const val FIRST_40 = "2026-10-25T00:40:00Z"
     }
 
     @Test

@@ -37,6 +37,7 @@ In Cyprus 03:00 to 04:00 comes twice on the last Sunday of October. The app save
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | C3: what is logged in the second hour is kept in it, and in order | `DatabaseEntryStoreTest`, `MomentsTest` with 2026-10-25 in Cyprus; they failed with the old code put back | 01:05 UTC for 03:05 the second time | 01:05 UTC | ISOLATED | PASS |
 | C3: an edit that leaves the time alone does not move the entry | `DatabaseEntryStoreTest` | Same moment | Same moment | ISOLATED | PASS |
+| C4: an edited side never ends before it begins, which the server would refuse | `DatabaseEntryStoreTest`; both halves failed before the check was added | 01:40 UTC for a side from 01:20 UTC given 20 minutes | 01:40 UTC | ISOLATED | PASS |
 | Reminders ring an interval after the entry | `RemindersTest` | The interval, in real time | The interval | ISOLATED | PASS |
 | Style, lint, unit tests, coverage, mutation and screenshots | `scripts/local-ci.sh` | No failure | See the table on the PR | STATIC, ISOLATED | See the PR |
 | It works on a device | Emulator tests on GitHub, on all the audit's fixes together | Green | See the PR | INTEGRATED | See the PR |
@@ -50,3 +51,4 @@ In Cyprus 03:00 to 04:00 comes twice on the last Sunday of October. The app save
 ## Change log
 
 - 2026-12-26: created.
+- 2026-12-26: after the review of the pull request, a side's end is worked out from its start.
