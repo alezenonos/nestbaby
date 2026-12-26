@@ -51,6 +51,16 @@ class ImportTextTest {
         assertEquals("Nothing new to bring in", saveLabel(fresh = 0, comingBack = 0))
     }
 
+    // Issue 138: an undone import comes back whole, so the parent is told when that is more than the file has.
+    @Test
+    fun `what comes back is told in full`() {
+        assertEquals("1 record from an import you undid will show again.", comingBackText(1, notInFile = 0))
+        assertEquals(
+            "210 records from an import you undid will show again: all of it, not only the records in this file.",
+            comingBackText(210, notInFile = 209),
+        )
+    }
+
     @Test
     fun `the end says what was done`() {
         assertEquals("2 records brought in", doneText(ImportStep.Done(2, 0)))

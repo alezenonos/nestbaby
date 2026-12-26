@@ -29,6 +29,16 @@ class CountedEntries(
         store.add(entry)
         reports.saved(entry)
     }
+
+    override fun switchSide(
+        ended: Entry.Breastfeed,
+        by: String,
+        original: Entry.Breastfeed,
+        next: Entry.Breastfeed,
+    ) {
+        store.switchSide(ended, by, original, next)
+        reports.saved(next)
+    }
 }
 
 /** [store], with writing a memory on this phone noted for the usage summary. */

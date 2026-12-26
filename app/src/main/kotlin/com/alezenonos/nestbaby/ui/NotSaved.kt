@@ -50,3 +50,9 @@ internal fun NotSavedDialog(
         dismissButton = { TextButton(onClick = onLater) { Text("Later") } },
     )
 }
+
+/** Covers the screens while the parent is being signed out; it cannot be closed. */
+@Composable
+internal fun SigningOut() {
+    AlertDialog(onDismissRequest = {}, text = { Text("Signing out…", fontSize = 16.sp) }, confirmButton = {})
+}

@@ -27,6 +27,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.BornEarly
+import com.alezenonos.nestbaby.logbook.EARLY_CAVEAT
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.GrowthCurve
 import com.alezenonos.nestbaby.logbook.GrowthMeasure
@@ -117,11 +119,18 @@ internal class GrowthActions(
     val onOpen: (id: String) -> Unit,
 )
 
-/** The published curves behind the line: whose they are, and what a parent's pick does (null for a guest). */
+/**
+ * The published curves behind the line: whose they are, for a baby born [early] or not, and what a parent's pick
+ * does (null for a guest).
+ */
 internal class Curves(
     val sex: Sex? = null,
+    early: BornEarly? = null,
     val onPick: ((Sex?) -> Unit)? = null,
-)
+) {
+    /** Set only while it changes the curves. */
+    val early = early?.takeIf { it.corrected }
+}
 
 /** The Growth screen over the tabs, for the baby in [shown]; the phone's back button closes it too. */
 @Composable
@@ -134,7 +143,7 @@ internal fun GrowthHost(
     val family = shown.family
     val pick = { sex: Sex? -> shown.curves?.choose(sex) ?: run { sample = sex } }
     val sex = if (family == null) sample else family.view.sex
-    val curves = Curves(sex, pick.takeUnless { shown.guest })
+    val curves = Curves(sex, family?.view?.early, pick.takeUnless { shown.guest })
     FullScreen { GrowthScreen(shown.book, shown.born, actions, curves) }
 }
 
@@ -154,7 +163,13 @@ internal fun GrowthScreen(
             Text("No ${measure.label.lowercase()} logged yet.", color = Muted, fontSize = 15.sp)
         } else {
             Card(modifier = Modifier.fillMaxWidth()) {
-                GrowthChart(measure, points, curves.sex?.let { publishedCurves(it, measure) }.orEmpty())
+                val published = curves.sex?.let { publishedCurves(it, measure) }.orEmpty()
+                val early = curves.early.takeIf { published.isNotEmpty() }
+                if (early == null) {
+                    GrowthChart(measure, points, published)
+                } else {
+                    GrowthChart(measure, points, published.map(early::curve), "Age in months from birth")
+                }
             }
             CurvesSection(measure, curves)
         }
@@ -187,6 +202,7 @@ private fun CurvesSection(
         Choices(listOf<Pair<Sex?, String>>(null to "Off") + Sex.entries.map { it to it.label }, curves.sex, onPick)
     }
     if (curves.sex == null) return
+    curves.early?.let { Text("${it.effect} $EARLY_CAVEAT", color = Muted, fontSize = 14.sp) }
     Text(
         "The grey lines are the 3rd, 15th, 50th, 85th and 97th percentiles. Of 100 healthy babies of the same age, " +
             "about 50 are below the 50 line and 3 below the 3 line.",

@@ -33,7 +33,7 @@ class FeedTimer(
         now: LocalDateTime,
     ): Entry.Breastfeed {
         current(store.book.value, null)?.let { return it }
-        return open(Entry.Breastfeed(now.withNano(0), by, side, null))
+        return open(Entry.Breastfeed(now.withNano(0), by, side, null)).also(store::add)
     }
 
     /**
@@ -52,7 +52,6 @@ class FeedTimer(
 
     private fun open(side: Entry.Breastfeed): Entry.Breastfeed {
         opened = side
-        store.add(side)
         return side
     }
 
@@ -68,8 +67,8 @@ class FeedTimer(
             open.id in stopped -> opened?.takeIf { it.id !in stopped } ?: open
             else -> {
                 val at = now.withNano(0)
-                stop(open, at)
-                open(Entry.Breastfeed(at, by, side, null))
+                stopped += open.id
+                open(Entry.Breastfeed(at, by, side, null)).also { store.switchSide(open.endedAt(at), by, open, it) }
             }
         }
     }
@@ -83,8 +82,13 @@ class FeedTimer(
         end: LocalDateTime,
     ) {
         if (!stopped.add(open.id)) return
-        val at = maxOf(end.withNano(0), open.at)
-        store.update(open.copy(minutes = minutesBetween(open.at, at), ended = at), by = by, original = open)
+        store.update(open.endedAt(end.withNano(0)), by = by, original = open)
+    }
+
+    // Never before it began, when this phone's clock is behind.
+    private fun Entry.Breastfeed.endedAt(end: LocalDateTime): Entry.Breastfeed {
+        val stop = maxOf(end, at)
+        return copy(minutes = minutesBetween(at, stop), ended = stop)
     }
 
     /** Deletes [open]; sides of the same feed that already stopped stay. */
