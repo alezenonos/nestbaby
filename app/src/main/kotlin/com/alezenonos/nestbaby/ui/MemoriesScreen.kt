@@ -31,24 +31,26 @@ import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.ageAt
 import com.alezenonos.nestbaby.logbook.placeOf
 import com.alezenonos.nestbaby.photos.Photo
+import com.alezenonos.nestbaby.ui.exporting.CopyReminderCard
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.Tint
 import java.time.LocalDate
 
 /**
- * The parents' own record of moments as an album: the memories of each of the [months] side by side, each under
- * the first of its [photos], whole, with how old the baby [born] then was, from the [place] scrolled to. [onOpen]
+ * The parents' own record of moments as an [album]: the memories of each of its months side by side, each under
+ * the first of its [photos], whole, with how old the baby then was, from the [place] scrolled to. [onOpen]
  * opens one.
  */
 @Composable
 internal fun MemoriesScreen(
-    months: List<AlbumMonth>,
-    born: LocalDate,
+    album: ShownAlbum,
     photos: ShownPhotos?,
     place: AlbumPlace,
     onOpen: (Memory) -> Unit,
 ) {
+    val months = album.months
+    val reminder = album.reminder
     if (months.isEmpty()) {
         Text(
             "Nothing here yet. Add a first smile, a first word or any moment you want to keep, in your own words.",
@@ -61,9 +63,14 @@ internal fun MemoriesScreen(
     }
     LaunchedEffect(place.added, months) {
         place.added?.let(months::placeOf)?.let {
-            place.grid.scrollToItem(it)
+            place.grid.scrollToItem(if (reminder == null) it else it + 1)
             place.added = null
         }
+    }
+    LaunchedEffect(reminder != null) {
+        // The grid stays at the memory it is on when something appears above it.
+        val top = place.grid.firstVisibleItemIndex <= 1 && place.grid.firstVisibleItemScrollOffset == 0
+        if (reminder != null && place.added == null && top) place.grid.scrollToItem(0)
     }
     LazyVerticalStaggeredGrid(
         // Two on a phone, more on a wide screen.
@@ -74,10 +81,13 @@ internal fun MemoriesScreen(
         verticalItemSpacing = 14.dp,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        reminder?.let {
+            item(key = "reminder", span = StaggeredGridItemSpan.FullLine) { CopyReminderCard(it) }
+        }
         months.forEach { month ->
             heading(month)
             items(month.memories, key = { it.id }) { memory ->
-                Tile(memory, born, photos, Modifier.clickable(onClickLabel = "Open") { onOpen(memory) })
+                Tile(memory, album.born, photos, Modifier.clickable(onClickLabel = "Open") { onOpen(memory) })
             }
         }
     }

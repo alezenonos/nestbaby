@@ -31,32 +31,58 @@ import com.alezenonos.nestbaby.ui.SectionLabel
 private const val TITLES_SHOWN = 5
 
 /**
- * The photos the memories miss, to add from a folder: [missing] has the memory's title for each, and [message] says
- * why the last folder did not work.
+ * The photos the memories miss: [missing] has the memory's title for each, and [message] says why the last try did
+ * not work. They come from a saved copy ([onCopy]), a folder ([onFolder]), or the saved copy whose records were just
+ * brought in ([onSameFile], null once it was searched).
  */
 internal class PhotosOffer(
     val missing: List<String>,
     val message: String? = null,
-    val onChoose: () -> Unit = {},
+    val onCopy: () -> Unit = {},
+    val onFolder: () -> Unit = {},
+    val onSameFile: (() -> Unit)? = {},
 )
 
 @Composable
 internal fun SavedPhotosOffer(offer: PhotosOffer) {
-    val waiting = offer.missing.size
-    if (waiting == 0) return
-    var all by rememberSaveable { mutableStateOf(false) }
+    if (offer.missing.isEmpty()) return
     SectionLabel("Saved photos")
-    offer.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
-    val lead = if (waiting == 1) "1 photo is" else "$waiting photos are"
+    Problem(offer.message)
     Text(
-        "$lead missing from your memories on this phone. Choose a folder that has them: the photos folder of a saved " +
-            "copy, once you unzip the file, or one where you saved all the photos from your other app.",
+        "${missingText(offer)} Bring them back from a copy saved from this app: the whole .zip file. If you " +
+            "saved them from another app, choose the folder they are in.",
         fontSize = 15.sp,
         lineHeight = 22.sp,
     )
-    OutlinedButton(onClick = offer.onChoose) { Text("Choose the photo folder", fontSize = 16.sp) }
-    Titles("Memories missing a photo", if (all) offer.missing else offer.missing.take(TITLES_SHOWN))
-    if (!all && waiting > TITLES_SHOWN) TextButton(onClick = { all = true }) { Text("Show all $waiting") }
+    OutlinedButton(onClick = offer.onCopy) { Text("Choose the saved copy", fontSize = 16.sp) }
+    OutlinedButton(onClick = offer.onFolder) { Text("Choose the photo folder", fontSize = 16.sp) }
+    MissingTitles(offer.missing)
+}
+
+/** The offer after a saved copy's records are here: its photos come from the same file. */
+@Composable
+internal fun SamePhotos(offer: PhotosOffer) {
+    SectionLabel("Saved photos")
+    Problem(offer.message)
+    Text("${missingText(offer)} This copy may have them.", fontSize = 15.sp, lineHeight = 22.sp)
+    MissingTitles(offer.missing)
+}
+
+private fun missingText(offer: PhotosOffer): String {
+    val count = offer.missing.size
+    return "${photosText(count)} ${if (count == 1) "is" else "are"} missing from your memories on this phone."
+}
+
+@Composable
+private fun Problem(message: String?) {
+    message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
+}
+
+@Composable
+private fun MissingTitles(titles: List<String>) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    Titles("Memories missing a photo", if (all) titles else titles.take(TITLES_SHOWN))
+    if (!all && titles.size > TITLES_SHOWN) TextButton(onClick = { all = true }) { Text("Show all ${titles.size}") }
 }
 
 /** A card of memory titles. */
@@ -76,11 +102,10 @@ private fun Titles(
 /** What the saved photos screen's buttons do. */
 internal class SavedPhotosActions(
     val onBack: () -> Unit = {},
-    val onChoose: () -> Unit = {},
     val onAdd: () -> Unit = {},
 )
 
-/** What a chosen folder has for the memories, and adding it, at [state]'s step. */
+/** What a chosen folder or saved copy has for the memories, and adding it, at [state]'s step. */
 @Composable
 internal fun SavedPhotosScreen(
     state: SavedPhotosState,
@@ -92,7 +117,7 @@ internal fun SavedPhotosScreen(
             is SavedPhotosStep.Found -> {
                 val count = step.match.toAdd.size
                 if (count == 0) {
-                    SaveButton("Choose another folder", onClick = actions.onChoose)
+                    SaveButton("Back", onClick = actions.onBack)
                 } else {
                     SaveButton("Add ${photosText(count)}", onClick = actions.onAdd)
                 }
@@ -102,7 +127,7 @@ internal fun SavedPhotosScreen(
         }
     }
     FormScreen("Add saved photos", actions.onBack, bottom = bottom) {
-        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
+        Problem(state.message)
         when (step) {
             is SavedPhotosStep.Found -> Found(step.match)
             is SavedPhotosStep.Adding -> {
@@ -110,7 +135,10 @@ internal fun SavedPhotosScreen(
                 Quiet("Keep the app open until this is done.")
             }
             is SavedPhotosStep.Done -> Added(step)
-            SavedPhotosStep.Looking, SavedPhotosStep.Idle -> Working("Looking in the folder…")
+            SavedPhotosStep.Looking, SavedPhotosStep.Idle -> {
+                Working("Looking for your photos…")
+                Quiet("A saved copy that is in the cloud is downloaded first, which can take a few minutes.")
+            }
         }
     }
 }
@@ -118,13 +146,13 @@ internal fun SavedPhotosScreen(
 @Composable
 private fun Found(match: SavedMatch) {
     val found = match.toAdd.size
-    Title(if (found == 0) "Nothing new in this folder" else "${photosText(found)} found")
+    Title(if (found == 0) "No new photos there" else "${photosText(found)} found")
     if (found > 0) Quiet("Each goes to the memory it belongs to. The place it was taken is left out.")
     if (match.alreadyHere > 0) Quiet("${photosText(match.alreadyHere)} already here.")
     if (match.noRoom > 0) Quiet(noRoomText(match.noRoom))
     if (match.missing.isEmpty()) return
-    Titles("Not in this folder", match.missing)
-    Quiet("These memories name a photo the folder doesn't have. You can add them later.")
+    Titles("Not found there", match.missing)
+    Quiet("These memories still miss a photo. You can add it later.")
 }
 
 private fun noRoomText(count: Int) = "${photosText(count)} left out: a memory holds up to $PHOTO_LIMIT."

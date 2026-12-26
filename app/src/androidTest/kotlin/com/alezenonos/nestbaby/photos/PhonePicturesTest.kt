@@ -33,7 +33,7 @@ class PhonePicturesTest {
     }
 
     @Test
-    fun aPhotoIsMadeSmallerTurnedUprightAndLosesItsPlace() =
+    fun aPhotoKeepsItsSizeIsTurnedUprightAndLosesItsPlace() =
         runBlocking<Unit> {
             // 3000 by 1500 as stored, taken with the phone on its side: upright it is 1500 by 3000, red on top.
             val bitmap = Bitmap.createBitmap(3000, 1500, Bitmap.Config.ARGB_8888)
@@ -50,7 +50,7 @@ class PhonePicturesTest {
 
             val read = listOf(pictures, onAndroid8).map { requireNotNull(it.read(Uri.fromFile(file).toString())) }
             for ((bytes, width, height) in read.flatMap {
-                listOf(Triple(it.full, 1024, 2048), Triple(it.small, 480, 960))
+                listOf(Triple(it.full, 1500, 3000), Triple(it.small, 480, 960))
             }) {
                 val drawn = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 assertEquals(listOf(width, height), listOf(drawn.width, drawn.height))
@@ -59,7 +59,22 @@ class PhonePicturesTest {
                 val kept = ExifInterface(ByteArrayInputStream(bytes))
                 assertNull(kept.latLong)
                 assertNull(kept.getAttribute(ExifInterface.TAG_MAKE))
-                assertTrue("under the store's 3 MB", bytes.size < 3_000_000)
+                assertTrue("under the store's 10 MB", bytes.size < 10_000_000)
+            }
+        }
+
+    @Test
+    fun aPhotoLargerThanPhonesUsuallyTakeIsMadeSmaller() =
+        runBlocking<Unit> {
+            val bitmap = Bitmap.createBitmap(8000, 1000, Bitmap.Config.ARGB_8888)
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            for (reader in listOf(pictures, onAndroid8)) {
+                val picture = requireNotNull(reader.read(Uri.fromFile(file).toString()))
+                assertEquals(PictureSize(6000, 750), picture.full.pictureSize())
+                assertEquals(PictureSize(960, 120), picture.small.pictureSize())
+                // Read by halves, to at least the size asked for.
+                val shown = requireNotNull(picture.full.picture(2000))
+                assertEquals(3000 to 375, shown.width to shown.height)
             }
         }
 

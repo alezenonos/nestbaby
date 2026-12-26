@@ -287,7 +287,7 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - Both parents use Android phones for the first release. Another platform is not planned for yet.
 - Sign-in: email and password first. Signing in with an account from two outside providers (the
   phone platform's own account and a social network account) is added later.
-- A dark theme comes later, after the first logging screens.
+- A dark theme comes after the first logging screens (built 2026-12-25).
 - Exporting the family's data ("Save a copy") is built straight after import, as step 6b, through the
   phone's own save screen. An automatic regular copy to the parent's cloud drive is designed later,
   after step 8. A cloud service that the phone platform cannot write to waits for another platform.
@@ -341,3 +341,4 @@ To be folded into the sync design when each step is built. Named now so step 1's
 - 2026-12-23: the folder of saved photos is chosen after the import, not during it, on the same screen.
 - 2026-12-23: photos designed; the server keeps the family's key (human partner, 2026-12-22).
 - 2026-12-23: photos only pass through the server (human partner).
+- 2026-12-25: the dark theme built, following the phone until a parent picks otherwise.

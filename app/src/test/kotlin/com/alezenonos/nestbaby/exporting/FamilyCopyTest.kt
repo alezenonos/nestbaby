@@ -114,6 +114,12 @@ class FamilyCopyTest {
                 entry("breastfeed", """{"side":"right"}""") to listOf("Breastfeed", "Right", "in progress", ""),
                 entry("solids", """{"food":"oats","size":"half","grams":40}""") to
                     listOf("Solids", "oats", "about half, 40 g", ""),
+                entry(
+                    "solids",
+                    """{"food":"Egg, Pear","marks":[{"food":"Egg","reaction":"Red cheeks"},{"food":"Pear","taste":"ok"}],
+                    "imported":{"note":"At lunch"}}""",
+                ) to
+                    listOf("Solids", "Egg, Pear", "", "Egg: Had a reaction: Red cheeks. Pear: OK. At lunch"),
                 entry("nappy", """{"kind":"both","rash":true,"note":"Blowout","texture":"runny","colour":"green"}""") to
                     listOf("Nappy", "Wet and dirty · Runny, green · Rash", "", "Blowout"),
                 entry("medicine", """{"name":"Paracetamol","amount":"2.5","unit":"ml"}""") to
@@ -168,6 +174,16 @@ class FamilyCopyTest {
         val line = table(files.getValue("memories.csv")).single()
         assertEquals("2026-12-18-p1.jpg, never-added.jpg, 2026-12-18-p2.jpg", line["Photos"])
         assertTrue("photos" in files.getValue("read-me.txt"))
+    }
+
+    /** The size said before saving is that of the pictures: these are compressed already. */
+    @Test
+    fun `pictures go in as they are`() {
+        val photos = mapOf("m-1" to listOf(Photo("p1", "m-1")))
+        val copy = FamilyCopy(Me, mia, LogRows(emptyList(), listOf(memory())), LocalDate.of(2026, 12, 19), photos)
+        val zip = ByteArrayOutputStream()
+        runBlocking { copy.writeTo(zip, listOf("p1")) { ByteArray(100_000) } }
+        assertTrue(zip.size() > 100_000)
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.alezenonos.nestbaby.family.FamilyResult
 import com.alezenonos.nestbaby.family.FamilyService
 import com.alezenonos.nestbaby.family.FamilyStep
 import com.alezenonos.nestbaby.family.FoundBaby
+import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.Sex
 import kotlinx.coroutines.CompletableDeferred
@@ -37,6 +38,11 @@ class SetupImportTest {
         override fun batches(familyId: String): Flow<List<ImportBatch>> = flowOf(emptyList())
 
         override suspend fun known(familyId: String): Map<String, String?> = emptyMap()
+
+        override suspend fun logged(
+            familyId: String,
+            childId: String,
+        ): List<EntryRow> = emptyList()
 
         override suspend fun save(changes: ImportChanges) = Unit
 

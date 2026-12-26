@@ -53,6 +53,7 @@ import com.alezenonos.nestbaby.logbook.before
 import com.alezenonos.nestbaby.logbook.canSave
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.longDateText
+import com.alezenonos.nestbaby.logbook.memoryIdeas
 import com.alezenonos.nestbaby.logbook.tidied
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
@@ -65,16 +66,20 @@ import java.time.LocalDate
 /** The question Delete asks before removing a memory. */
 internal const val DELETE_MEMORY_QUESTION = "Delete this memory? This removes it for everyone in the family."
 
-/** What the memory form goes by: [today], and the [tips] that suggest a festive touch. */
+/**
+ * What the memory form goes by: [today], the [tips] that suggest a festive touch, and the [ideas] for a new
+ * memory's title, a few at a time.
+ */
 internal data class MemoryHelp(
     val today: LocalDate,
     val tips: FestiveTips,
+    val ideas: List<List<String>> = emptyList(),
 )
 
 /**
  * Writes a memory: a title, the date (today at first, and never later) and an optional note.
  * With [initial] it edits that memory. Save stays off until the memory can be saved. [photos] are its photos, and
- * [help] suggests a festive touch for its date.
+ * [help] suggests a festive touch for its date and, while a new memory has no title, a few ideas for one.
  */
 @Composable
 internal fun MemoryFormScreen(
@@ -103,6 +108,9 @@ internal fun MemoryFormScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (initial == null && title.isEmpty() && help.ideas.isNotEmpty()) {
+            MemoryIdeas(help.ideas) { title = it }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel("Date")
             OutlinedButton(onClick = { picking = true }) {
@@ -327,12 +335,13 @@ private fun OpenMemory(
 private fun ShownPhotos.small(memory: Memory?): (@Composable (Modifier) -> Unit)? =
     of(memory?.id).firstOrNull()?.let { photo -> { art.saved(photo, PhotoSize.SMALL, it) } }
 
-/** What the memory form goes by, with the season from the region this phone is set to. */
+/** What the memory form goes by, with the season from the region this phone is set to and ideas from the album. */
 @Composable
 internal fun memoryHelp(shown: Shown): MemoryHelp {
     val country =
         LocalConfiguration.current.locales[0]
             .country
     val choice = shown.family?.view?.festive ?: FestiveChoice()
-    return MemoryHelp(shown.now.toLocalDate(), FestiveTips(shown.born, country, choice))
+    val tips = FestiveTips(shown.born, country, choice)
+    return MemoryHelp(shown.now.toLocalDate(), tips, memoryIdeas(shown.babyName, shown.memories))
 }

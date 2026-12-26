@@ -24,8 +24,11 @@ open class FamilyPhotosSetup {
         override val familyId: String = "fam1",
         override val childId: String = "child1",
         val members: Int = 2,
+        val other: String? = null,
     ) : LogContext {
         override val hasOtherParent get() = members > 1
+
+        override fun isOtherParent(userId: String) = userId == other
 
         override fun nameOf(userId: String) = "Someone"
     }
@@ -64,6 +67,7 @@ internal class FakeTable : PhotoTable {
     val unsent = mutableSetOf<String>()
     var sendAtOnce = false
     var memoryComes = true
+    val entries = mutableSetOf("e1")
     var broken = false
     var cleared = false
     var beforeDelete: suspend () -> Unit = {}
@@ -77,6 +81,8 @@ internal class FakeTable : PhotoTable {
     override suspend fun unsentIds(): Set<String> = unsent
 
     override suspend fun awaitMemory(memoryId: String) = memoryComes
+
+    override suspend fun awaitEntry(entryId: String) = entryId in entries
 
     override suspend fun insert(row: PhotoRow) {
         check(!broken)
@@ -137,6 +143,7 @@ internal class FakeServer : PhotoServer {
 
 internal class FakePictures : PictureReader {
     var meanwhile: () -> Unit = {}
+    val dropped = mutableListOf<String>()
 
     override suspend fun read(address: String): Picture? {
         meanwhile()
@@ -144,4 +151,8 @@ internal class FakePictures : PictureReader {
     }
 
     override suspend fun preview(address: String) = read(address)?.small
+
+    override suspend fun drop(address: String) {
+        dropped += address
+    }
 }

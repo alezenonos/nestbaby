@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.importing
 
+import com.alezenonos.nestbaby.logbook.EntryRow
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -32,6 +33,12 @@ interface ImportTable {
      * each with the import it belongs to if that import is undone, else null.
      */
     suspend fun known(familyId: String): Map<String, String?>
+
+    /** The entries the log shows for the baby [childId]: those of an undone import are not among them. */
+    suspend fun logged(
+        familyId: String,
+        childId: String,
+    ): List<EntryRow>
 
     /** Saves all of [changes], or none of them. */
     suspend fun save(changes: ImportChanges)

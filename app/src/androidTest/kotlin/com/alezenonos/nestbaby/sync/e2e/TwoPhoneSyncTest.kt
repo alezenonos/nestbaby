@@ -19,6 +19,7 @@ import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.Festive
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.Memory
+import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.openFeeds
@@ -55,6 +56,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -299,6 +301,39 @@ class TwoPhoneSyncTest {
             goneFromTheServer(open.id)
         }
 
+    // Issue 139: a feed the other parent deletes leaves this phone's timer, and the next one is saved.
+    @Test
+    fun `C4_aRunningFeedDeletedOnTheOtherPhoneLeavesTheTimer`() =
+        runBlocking<Unit> {
+            val store = phoneA.entryStore()
+            val timer = FeedTimer(store)
+            val seeing = scope.launch { store.book.collect(timer::seen) }
+            val now = LocalDateTime.now().withNano(0)
+            val first = timer.start(Side.LEFT, now)
+            writtenEntries += first.id
+            waitFor("phone B to show the feed") {
+                phoneB
+                    .entryStore()
+                    .book.value
+                    .find(first.id)
+            }
+            phoneB.entryStore().delete(first.id)
+            waitFor("phone A's timer to let the feed go") {
+                Unit.takeIf { timer.current(store.book.value, first.id)?.id != first.id }
+            }
+            val next = timer.start(Side.RIGHT, now.plusSeconds(1))
+            writtenEntries += next.id
+            waitFor("phone B to show the next feed") {
+                phoneB
+                    .entryStore()
+                    .book.value
+                    .find(next.id)
+            }
+            seeing.cancel()
+            store.delete(next.id)
+            goneFromTheServer(next.id)
+        }
+
     // Issue 142: the side that ended and the one that began reach the other parent together.
     @Test
     fun `C4_aSwitchOfSideShowsOnTheOtherPhoneWithOnlyTheNewSideRunning`() =
@@ -383,7 +418,27 @@ class TwoPhoneSyncTest {
             assertEquals("a deleted photo's file is not served", null, gone)
         }
 
-    private fun FamilyPhotos.of(memoryId: String) = photos.value[memoryId]?.singleOrNull()
+    // Design (2026-12-26-nappy-photos-design.md): a nappy's photo reaches the other parent, and goes with the nappy.
+    @Test
+    fun `C1_aNappyPhotoReachesTheOtherPhoneAndGoesWithTheNappy`() =
+        runBlocking<Unit> {
+            val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
+            val nappy = Entry.Nappy(now, YOU, NappyKind.DIRTY, rash = false, note = NAPPY_PHOTO_NOTE)
+            writtenEntries += nappy.id
+            val photosA = phoneA.photos("a")
+            val photosB = phoneB.photos("b")
+            val table = PowerSyncEntryTable(phoneA.database)
+            val storeA = DatabaseEntryStore(table, MutableStateFlow(phoneA.testContext()), scope)
+            storeA.add(nappy)
+            photosA.addToNappy(nappy.id, "picked")
+            val onB = waitFor("phone B to have the nappy's photo") { photosB.of(nappy.id)?.takeIf { it.here } }
+            assertEquals("the full copy", photosB.picture(onB.id, PhotoSize.FULL)?.let(::String))
+
+            storeA.delete(nappy.id)
+            waitFor("phone B to lose the photo") { Unit.takeIf { photosB.of(nappy.id) == null } }
+        }
+
+    private fun FamilyPhotos.of(recordId: String) = photos.value[recordId]?.singleOrNull()
 
     /** This phone's photos, in a folder of its own, with a picker that always gives the same picture. */
     private suspend fun Backend.photos(name: String): FamilyPhotos {
@@ -397,6 +452,8 @@ class TwoPhoneSyncTest {
                 override suspend fun read(address: String) = picture
 
                 override suspend fun preview(address: String): ByteArray? = null
+
+                override suspend fun drop(address: String) = Unit
             }
         val parts =
             PhotoParts(
@@ -738,6 +795,9 @@ class TwoPhoneSyncTest {
         val INVITE_CODE = Regex("[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}")
         const val INVITE_HOURS = 72L
         const val SKEW_SECONDS = 60L
+
+        // How scripts/clear-test-nappies.sh knows the nappy a stopped run left behind.
+        const val NAPPY_PHOTO_NOTE = "Two-phone test: nappy photo"
         const val IMPORT_ID = "c5c5c5c5-0000-4000-8000-000000000001"
     }
 }

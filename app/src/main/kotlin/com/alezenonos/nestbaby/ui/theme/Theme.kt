@@ -1,63 +1,165 @@
 package com.alezenonos.nestbaby.ui.theme
 
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Warm paper background of every screen. */
-val Paper = Color(0xFFFAF7F2)
+/** The colours of the look on show. */
+internal val LocalPalette = staticCompositionLocalOf<Palette> { LightPalette }
 
 /** Main text colour. */
-val Ink = Color(0xFF1E2430)
+internal val Ink: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.ink
 
-/** Secondary text colour; keeps 4.5:1 contrast on [Paper] and white. */
-val Muted = Color(0xFF5B6270)
+/** Secondary text colour. */
+internal val Muted: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.muted
 
 /** Card borders and dividers. */
-val Line = Color(0xFFE7E1D8)
+internal val Line: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.line
 
-/** The app's accent: buttons, the selected tab, the + button. */
-val Teal = Color(0xFF2E6F6A)
+/** The background of cards and the tab bar. */
+internal val CardFill: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.card
 
-/** A tinted background and its foreground, one pair per kind of entry. */
-data class Tint(
-    val background: Color,
-    val foreground: Color,
-)
+/** Filled buttons, the + button and the running feed. */
+internal val Teal: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.teal
+
+/** Words and icons on [Teal]. */
+internal val OnTeal: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.onTeal
+
+/** Links. */
+internal val Accent: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.accent
+
+/** Words on a [Tint]'s strong fill. */
+internal val OnStrong: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.onStrong
 
 /** Feeds. */
-val FeedTint = Tint(Color(0xFFE3EFEE), Color(0xFF245B57))
+internal val FeedTint: Tint
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.feed
 
 /** Nappies. */
-val NappyTint = Tint(Color(0xFFFCEFD9), Color(0xFF7A4F00))
+internal val NappyTint: Tint
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.nappy
 
 /** Health: medicine, temperature, vaccines. */
-val HealthTint = Tint(Color(0xFFFBE6E2), Color(0xFF9A3626))
+internal val HealthTint: Tint
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.health
 
 /** Memories, and the other parent's badge. */
-val MemoryTint = Tint(Color(0xFFECE7F6), Color(0xFF553A90))
+internal val MemoryTint: Tint
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.memory
 
-private val Colors =
-    lightColorScheme(
-        primary = Teal,
-        onPrimary = Color.White,
-        primaryContainer = FeedTint.background,
-        onPrimaryContainer = FeedTint.foreground,
-        secondaryContainer = FeedTint.background,
-        onSecondaryContainer = FeedTint.foreground,
-        background = Paper,
-        onBackground = Ink,
-        surface = Paper,
-        onSurface = Ink,
-        onSurfaceVariant = Muted,
-        surfaceContainer = Color.White,
-        outline = Line,
-        outlineVariant = Line,
-    )
-
-/** The app's Material 3 theme in the warm light palette of the designs. Dark theme comes later. */
+/** The colours of a filled button: [Teal], which in the dark look is dimmer than the accent Material would use. */
 @Composable
-fun NestBabyTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Colors, content = content)
+internal fun tealButton(): ButtonColors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = OnTeal)
+
+private val LightColors =
+    with(LightPalette) {
+        lightColorScheme(
+            primary = accent,
+            onPrimary = onTeal,
+            primaryContainer = feed.background,
+            onPrimaryContainer = feed.foreground,
+            inversePrimary = feed.background,
+            secondaryContainer = feed.background,
+            onSecondaryContainer = feed.foreground,
+            background = paper,
+            onBackground = ink,
+            surface = paper,
+            onSurface = ink,
+            onSurfaceVariant = muted,
+            surfaceContainer = card,
+            outline = line,
+            outlineVariant = line,
+        )
+    }
+
+// Every surface is set: Material's own dark greys are cold next to the warm paper.
+private val DarkColors =
+    with(DarkPalette) {
+        darkColorScheme(
+            primary = accent,
+            onPrimary = paper,
+            primaryContainer = teal,
+            onPrimaryContainer = onTeal,
+            inversePrimary = accent,
+            secondaryContainer = feed.background,
+            onSecondaryContainer = feed.foreground,
+            secondary = accent,
+            onSecondary = paper,
+            tertiary = memory.foreground,
+            onTertiary = paper,
+            tertiaryContainer = memory.background,
+            onTertiaryContainer = memory.foreground,
+            background = paper,
+            onBackground = ink,
+            surface = paper,
+            onSurface = ink,
+            surfaceVariant = line,
+            onSurfaceVariant = muted,
+            surfaceTint = accent,
+            inverseSurface = line,
+            inverseOnSurface = ink,
+            error = health.foreground,
+            onError = paper,
+            errorContainer = health.background,
+            onErrorContainer = health.foreground,
+            surfaceBright = line,
+            surfaceDim = paper,
+            surfaceContainerLowest = paper,
+            surfaceContainerLow = paper,
+            surfaceContainer = card,
+            surfaceContainerHigh = card,
+            surfaceContainerHighest = line,
+            outline = edge,
+            outlineVariant = line,
+        )
+    }
+
+/** The app's Material 3 theme: the warm light palette of the designs, or its dim one when [dark]. */
+@Composable
+fun NestBabyTheme(
+    dark: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalPalette provides if (dark) DarkPalette else LightPalette) {
+        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, content = content)
+    }
 }

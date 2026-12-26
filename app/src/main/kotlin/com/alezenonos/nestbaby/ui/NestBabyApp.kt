@@ -38,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,6 +71,7 @@ import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
+import com.alezenonos.nestbaby.photos.OldPhotos
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.quicklog.SheetKinds
@@ -79,10 +79,15 @@ import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncNews
-import com.alezenonos.nestbaby.ui.printing.PrintHost
+import com.alezenonos.nestbaby.ui.exporting.copyReminder
+import com.alezenonos.nestbaby.ui.printing.StudioSaver
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
+import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.OnTeal
+import com.alezenonos.nestbaby.ui.theme.Teal
+import com.alezenonos.nestbaby.ui.theme.tealButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -96,7 +101,8 @@ private const val TICK_MILLIS = 1_000L
  * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family,
  * what the header says about sync and the memories, newest first. [curves] saves which growth curves the
  * baby has. [photos] are the memories' photos; null hides photos. [health] is the baby's health profile, as
- * far as this phone gets it, and [syncedAt] when the phone last finished a sync.
+ * far as this phone gets it, and [syncedAt] when the phone last finished a sync. [studio] makes files for a print
+ * studio; null hides that.
  */
 internal data class Shown(
     val now: LocalDateTime,
@@ -108,6 +114,7 @@ internal data class Shown(
     val photos: ShownPhotos? = null,
     val health: List<HealthItem> = emptyList(),
     val syncedAt: LocalDateTime? = null,
+    val studio: StudioSaver? = null,
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
@@ -118,8 +125,18 @@ internal data class Shown(
     /** The baby's name. */
     val babyName: String get() = family?.view?.childName ?: SampleBaby.NAME
 
+    /** What a dirty nappy's photo goes by; null for a guest, who neither adds one nor hears of it. */
+    val nappyPhotos: ShownPhotos? get() = photos.takeUnless { guest }
+
+    /** The other parent's name; null when there is none. */
+    val otherParent: String?
+        get() = family?.view?.run { members.firstOrNull { !it.isGuest && it.userId != userId }?.displayName }
+
     /** The memories, month by month. */
     fun album(): List<AlbumMonth> = memories.album(babyName, born, now.toLocalDate())
+
+    /** What the Memories tab shows. */
+    fun page() = ShownAlbum(album(), born, family?.copyReminder(now.toLocalDate()))
 }
 
 /**
@@ -149,23 +166,28 @@ class Logging(
     /** This phone's reminders, which follow the entries themselves. */
     val reminders get() = phone?.reminders
 
-    /** The memories' photos; null hides photos. */
+    /** The memories' and nappies' photos; null hides photos. */
     val photos get() = parents?.photos
+
+    /** The same with its entries kept by [store]. */
+    internal fun over(store: EntryStore) = Logging(store, refusals, phone, sync, memories, parents)
 }
 
 /**
  * What is set on this phone for its parent alone: the [reminders], and the [kinds] its + sheet leaves out.
- * Without [kinds] nothing can be left out. [saves] is what the phone could not save, which the app then says.
+ * Without [kinds] nothing can be left out. [saves] is what the phone could not save, which the app then says, and
+ * [oldPhotos] whether to ask about old nappy photos.
  */
 class PhoneSettings(
     val reminders: ReminderScheduler? = null,
     val kinds: SheetKinds? = null,
     val saves: PhoneSaves? = null,
+    val oldPhotos: OldPhotos? = null,
 )
 
 /**
  * What a guest cannot do: bring in history, save a copy of the log, change what is known about the [baby], and
- * keep [photos] on memories, [savedPhotos] from another app too.
+ * keep [photos] on memories and nappies, [savedPhotos] from another app too.
  */
 class ParentTools(
     val imports: ImportFlow,
@@ -174,11 +196,22 @@ class ParentTools(
     val photos: PhotoStore?,
     val savedPhotos: SavedPhotosFlow?,
 ) {
+    /** Makes files for a print studio. */
+    internal val studio = StudioSaver()
+
+    /** Closes what these tools have open, for a screen that has to show at once. */
+    internal fun leave() {
+        copies.leave()
+        studio.interrupt()
+        savedPhotos?.leave()
+    }
+
     /** Leaves nothing of the last parent's files for the next one. */
     fun forget() {
         imports.forget()
         copies.forget()
         savedPhotos?.forget()
+        studio.forget()
     }
 }
 
@@ -228,7 +261,7 @@ fun NestBabyApp(
     var timed by rememberSaveable { mutableStateOf<String?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var editOnOpen by rememberSaveable { mutableStateOf(false) }
-    val timer = remember(active, family?.view?.isGuest) { FeedTimer(active, ownOnly = family?.view?.isGuest == true) }
+    val timer = feedTimer(active, guest = family?.view?.isGuest == true)
     // A tapped reminder opens its form over whatever was open; a feed being timed carries on.
     OnEachTap(start.taps) { tap ->
         opened = null
@@ -236,7 +269,7 @@ fun NestBabyApp(
         over = Over.LOG_SHEET.takeIf { tap == ReminderTap.FEED }
     }
 
-    val photos = shownPhotos(logging?.photos)
+    val photos = shownPhotos(logging?.photos, logging?.phone?.oldPhotos)
     val shown = Shown(now, book, family, memories = memories, photos = photos).following(logging)
     val open = form
     val entry = opened?.let(book::find)
@@ -331,6 +364,15 @@ private fun EntryHost(
     // The entry as the edit began, so only what this parent changed is saved. Lost on rotation, when the
     // store compares with the entry on show instead.
     var original by remember(entry.id) { mutableStateOf(entry.takeIf { edit }) }
+    var photoSeen by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var photoOpen by rememberSaveable(entry.id) { mutableStateOf(false) }
+    val photos = shown.nappyPhotos
+    val photo = photos?.of(entry.id)?.firstOrNull()
+    if (photos != null && photo != null && photoOpen) {
+        BackHandler { photoOpen = false }
+        PhotoViewer(listOf(photo), 0, photos.art) { photoOpen = false }
+        return
+    }
     FullScreen {
         if (editing && canChange) {
             BackHandler { editing = false }
@@ -346,9 +388,17 @@ private fun EntryHost(
                     editing = true
                 }, onDelete = {
                     store.delete(entry.id)
+                    if (photo != null) photos.nappies.change(entry.id, removalOf(photos, entry.id))
                     onClose()
                 })
-            EntryScreen(entry, onBack = onClose, change = change.takeIf { canChange })
+            val covered =
+                photo?.let {
+                    val shows = @Composable {
+                        NappyPhoto(it, photos.art, !photoSeen, onShow = { photoSeen = true }) { photoOpen = true }
+                    }
+                    EntryPhoto(shows) { photos.nappies.change(entry.id, removalOf(photos, entry.id)) }
+                }
+            EntryScreen(entry, onBack = onClose, change = change.takeIf { canChange }, photo = covered)
         }
     }
 }
@@ -366,7 +416,7 @@ private fun EditForm(
         is Entry.Bottle -> BottleScreen(entry, now, book, onBack, onSave)
         is Entry.Breastfeed -> BreastfeedScreen(entry, now, onBack, onSave)
         is Entry.Solids -> SolidsScreen(entry, shown, onBack, onSave)
-        is Entry.Nappy -> NappyScreen(entry, now, onBack, onSave)
+        is Entry.Nappy -> NappyEditor(entry, shown, onBack, onSave)
         is Entry.Medicine -> MedicineScreen(entry, shown, onBack, onSave)
         is Entry.Temperature -> TemperatureScreen(entry, now, onBack, onSave)
         is Entry.Vaccine -> VaccineScreen(entry, shown, onBack, onSave)
@@ -402,7 +452,7 @@ private fun FormHost(
     FullScreen {
         when (open) {
             LogChoice.BOTTLE -> BottleScreen(null, now, book, onClose) { onDone(listOf(it)) }
-            LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.NAPPY -> NappyEditor(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.SOLIDS -> SolidsScreen(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.MEDICINE -> MedicineScreen(null, shown, onClose) { onDone(listOf(it)) }
@@ -466,16 +516,9 @@ private fun MainScreen(
     actions: MainActions,
     album: AlbumPlace,
 ) {
-    if (over == Over.GROWTH) {
-        val onAdd = { actions.onForm(LogChoice.GROWTH) }
-        Box(Modifier.fillMaxSize()) {
-            GrowthHost(shown, GrowthActions({ actions.onOver(null) }, onAdd, actions.onOpen))
-            Messages(actions.quick.messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-        }
-        return
-    }
-    if (over == Over.PRINT && !shown.guest) {
-        PrintHost(shown) { actions.onOver(null) }
+    val page = pageOver(over, shown, actions)
+    if (page != null) {
+        page()
         return
     }
     // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.
@@ -496,16 +539,28 @@ private fun MainScreen(
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (tab) {
-                Tab.TODAY ->
-                    TodayScreen(shown, actions.feedActions, onOpen, onCream) { actions.onOver(Over.GROWTH) }
-                Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
+                Tab.TODAY -> {
+                    val today =
+                        TodayActions(
+                            hidden = actions.quick.hiddenKinds(),
+                            onCream = onCream,
+                            onGrowth = { actions.onOver(Over.GROWTH) },
+                            onAdd = { card -> actions.onOver(Over.entries.first { it.card == card }) },
+                            onAddMemory = { onForm(LogChoice.MEMORY) },
+                        )
+                    TodayScreen(shown, actions.feedActions, onOpen, today)
+                }
+                Tab.TIMELINE -> {
+                    val photos = timelinePhotos(shown) { actions.onOver(Over.NAPPY_PHOTOS) }
+                    TimelineScreen(book, now.toLocalDate(), photos, onOpen)
+                }
                 Tab.MEMORIES ->
-                    MemoriesScreen(shown.album(), shown.born, shown.photos, album) { actions.onOpen(it.id) }
+                    MemoriesScreen(shown.page(), shown.photos, album) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }
     }
-    if (over == Over.LOG_SHEET) LogSheetHost(shown, actions)
+    if (over == Over.LOG_SHEET || over?.card != null) LogSheetHost(shown, actions, over.card)
 }
 
 @Composable
@@ -514,7 +569,7 @@ private fun BottomBar(
     guest: Boolean,
     onTab: (Tab) -> Unit,
 ) {
-    NavigationBar(containerColor = Color.White) {
+    NavigationBar(containerColor = CardFill) {
         // A guest gets no memories, so no tab for them.
         Tab.entries.filterNot { guest && it == Tab.MEMORIES }.forEach { t ->
             NavigationBarItem(
@@ -532,8 +587,8 @@ private fun AddButton(onClick: () -> Unit) {
     FloatingActionButton(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = Color.White,
+        containerColor = Teal,
+        contentColor = OnTeal,
         modifier = Modifier.size(64.dp),
     ) {
         Icon(painterResource(R.drawable.ic_plus), contentDescription = "Log something", modifier = Modifier.size(30.dp))
@@ -570,7 +625,9 @@ internal fun Header(
                         Icon(painterResource(R.drawable.ic_print), contentDescription = "Print memories")
                     }
                 }
-                Button(onClick = onAddMemory) { Text("+ Memory", maxLines = 1, autoSize = fitOnOneLine(15.sp)) }
+                Button(onClick = onAddMemory, colors = tealButton()) {
+                    Text("+ Memory", maxLines = 1, autoSize = fitOnOneLine(15.sp))
+                }
             }
             // Only a phone that syncs says how its sync is going; the draft over sample data says nothing.
             if (tab == Tab.TODAY && sync != null) {
