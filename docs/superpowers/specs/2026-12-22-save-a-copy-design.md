@@ -68,9 +68,12 @@ It holds what is on this phone. Records hidden by undoing an import are not in i
 
 ## Known limits
 
-- Photos come back in a second step: unzip the file, then choose its `photos` folder where saved photos from
-  another app are added. A memory that is still here gets back the photos this phone lost, found by the id in the
-  file's name.
+- Photos come back in a second step, once the records are here: the app takes them out of the same `.zip` file
+  (since 2026-12-26; before that a parent had to unzip it and choose its `photos` folder, which still works). A
+  memory that is still here gets back the photos this phone lost, found by the id in the file's name.
+- While photos are taken out, the phone needs free space for the whole file a second time: it may be in the cloud, and
+  a zip file is read from its end, so it is copied to the app's cache first. That copy and one photo at a time are not
+  encrypted. They are deleted when the parent is done or leaves, and at the app's next start if it was stopped.
 - A full photo that is not on the phone is fetched first. One that cannot be is left out, and the app says so.
 - A copy brought into a family whose phone has not yet received the other parent's latest records can
   bring in a second one of those.

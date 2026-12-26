@@ -24,6 +24,9 @@ interface ImportFile {
     /** How many photos the file's memories name; those on entries are not brought in. */
     val photos: Int
 
+    /** Whether it is a copy saved from this app, which holds the pictures too. */
+    val savedCopy: Boolean get() = false
+
     /**
      * The file's records as rows of [context]'s family and baby, written by its parent as part of the
      * import [importId]. Ids in the file never choose the family. [known] are the ids the family has.

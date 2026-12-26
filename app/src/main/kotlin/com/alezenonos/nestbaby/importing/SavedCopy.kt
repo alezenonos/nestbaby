@@ -68,6 +68,8 @@ internal class SavedCopy(
     // A family has one baby, and a copy is of one family.
     override val babies = 1
 
+    override val savedCopy = true
+
     override val photos: Int
         get() = memories.sumOf { row -> photoNames(json(row)).orEmpty().size }
 

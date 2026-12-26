@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -126,6 +127,7 @@ class ImportFlowTest {
             assertEquals(listOf("sleep, not brought in yet" to 1), summary.leftOut)
             assertEquals(1, summary.photos, "the vaccine's photo is not brought in")
             assertTrue(summary.canSave)
+            assertFalse(summary.savedCopy, "its photos are not in the file")
             assertEquals(0, table.entries.size, "nothing is saved before the parent says so")
         }
 
@@ -407,8 +409,9 @@ class ImportFlowTest {
                 flow.summary().counts,
             )
             assertEquals(2, flow.summary().alreadyHere)
+            assertTrue(flow.summary().savedCopy)
             flow.save()
-            assertEquals(ImportStep.Done(added = 3, broughtBack = 0), flow.state.value.step)
+            assertEquals(ImportStep.Done(added = 3, broughtBack = 0, savedCopy = true), flow.state.value.step)
             assertEquals(Triple(2, 1, 2), Triple(table.entries.size, table.memories.size, table.health.size))
 
             flow.read { readImportFile(saved.toByteArray().inputStream()) }
