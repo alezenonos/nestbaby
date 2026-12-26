@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.FestiveChoice
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.Sex
@@ -34,6 +35,7 @@ data class ChildRow(
     val sex: String? = null,
     val festiveOff: String? = null,
     val easter: String? = null,
+    val dueDate: String? = null,
 )
 
 /**
@@ -53,7 +55,8 @@ data class FamilyMember(
 /**
  * The signed-in parent's family: who they are in it, the baby, and the parents (owner first). It is
  * also where their entries go: logged by them, into this family and its baby. [sex] picks the growth curves;
- * null until a parent says. [festive] is what the memory form suggests.
+ * null until a parent says. [festive] is what the memory form suggests, and [early] is there once a parent gave
+ * the due date of a baby born early.
  */
 data class FamilyView(
     val userId: String,
@@ -65,6 +68,7 @@ data class FamilyView(
     val members: List<FamilyMember>,
     val sex: Sex? = null,
     val festive: FestiveChoice = FestiveChoice(),
+    val early: BornEarly? = null,
 ) : LogContext {
     override val authorId get() = userId
 
@@ -124,6 +128,7 @@ fun familyView(
                 .map { FamilyMember(it.userId, it.displayName, it.role, dateOf(it.joinedAt), it.relationship) },
         sex = Sex.of(child.sex),
         festive = festiveChoice(child.festiveOff, child.easter),
+        early = child.dueDate?.let(::dateOf)?.let { BornEarly(born, it) },
     )
 }
 

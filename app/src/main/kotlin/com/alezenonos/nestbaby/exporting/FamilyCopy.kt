@@ -34,6 +34,7 @@ data class CopiedBaby(
     val name: String,
     val birthDate: LocalDate,
     val sex: Sex?,
+    val dueDate: LocalDate? = null,
 )
 
 /** What a copy holds of the log. */
@@ -185,8 +186,9 @@ class FamilyCopy(
 
     private fun readMe(): String {
         val sex = baby.sex?.let { " (${it.label.lowercase()})" }.orEmpty()
+        val due = baby.dueDate?.let { " (due $it)" }.orEmpty()
         return """
-            |A copy of the nestbaby log of ${baby.name}$sex, born ${baby.birthDate}, saved on $day.
+            |A copy of the nestbaby log of ${baby.name}$sex, born ${baby.birthDate}$due, saved on $day.
             |
             |Anyone who has this file can read it. Keep it somewhere private.
             |
