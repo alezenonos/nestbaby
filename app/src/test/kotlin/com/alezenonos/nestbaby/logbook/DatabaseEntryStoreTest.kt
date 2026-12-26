@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -387,10 +388,7 @@ class DatabaseEntryStoreTest {
             val table =
                 object : FakeEntryTable() {
                     override suspend fun insert(row: EntryRow) {
-                        if (writes.isEmpty()) {
-                            writes += "failed"
-                            error("disk full")
-                        }
+                        if ("MMR" in row.details) error("disk full")
                         super.insert(row)
                     }
                 }
@@ -399,6 +397,34 @@ class DatabaseEntryStoreTest {
             val second = Entry.Vaccine(at, YOU, "BCG")
             store.add(second)
             assertEquals(listOf(second), store.book.value.entries)
+        }
+
+    // Issue 136: the entry comes back as it was logged, once, however late it is saved.
+    @Test
+    fun `an entry the phone could not save is saved later with its own time and id`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var full = true
+            var zone = nicosia
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun insert(row: EntryRow) {
+                        if (full) error("disk full")
+                        super.insert(row)
+                    }
+                }
+            val saves = PhoneSaves()
+            val scope = backgroundScope + saves
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), scope, { halfPastTwelve }, { zone })
+            val dose = Entry.Medicine(at, YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(dose)
+            assertEquals(1, saves.unsaved.value.count)
+
+            full = false
+            zone = ZoneId.of("Europe/London")
+            saves.retry()
+            val row = table.stored.value.single()
+            // 14:00 in Nicosia in December is 12:00 UTC, wherever the phone is by the time it is saved.
+            assertEquals(listOf(dose.id, NOON, "Asia/Nicosia"), listOf(row.id, row.occurredAt, row.timeZone))
         }
 
     private companion object {

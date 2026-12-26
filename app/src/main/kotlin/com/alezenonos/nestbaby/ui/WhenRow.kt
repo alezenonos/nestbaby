@@ -4,8 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CalendarLocale
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerFormatter
+import androidx.compose.material3.DatePickerState
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -13,13 +18,15 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.logbook.beforeBirth
@@ -31,6 +38,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 
 private enum class Picking { DATE, TIME }
 
@@ -81,7 +89,8 @@ internal fun WhenRow(
 }
 
 /**
- * A date picker starting on [date] where only [days] can be picked; [confirm] names its button.
+ * A date picker starting on [date] where only [days] can be picked; [confirm] names its button. In English it
+ * writes the day first, as the rest of the app does, also on a phone set to the United States.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,14 +103,17 @@ internal fun DateDialog(
 ) {
     // The date picker works in UTC milliseconds at midnight.
     fun dayOf(utcMillis: Long) = Instant.ofEpochMilli(utcMillis).atZone(ZoneOffset.UTC).toLocalDate()
+    val selectable =
+        object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = dayOf(utcTimeMillis) in days
+        }
+    val phone = LocalLocale.current.platformLocale
+    val locale = if (phone.language == Locale.ENGLISH.language) Locale.UK else phone
     val state =
-        rememberDatePickerState(
-            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates =
-                object : SelectableDates {
-                    override fun isSelectableDate(utcTimeMillis: Long) = dayOf(utcTimeMillis) in days
-                },
-        )
+        rememberSaveable(saver = pickerSaver(locale, selectable)) {
+            val start = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            DatePickerState(locale, start, selectableDates = selectable)
+        }
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -111,7 +123,39 @@ internal fun DateDialog(
             }) { Text(confirm) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    ) { DatePicker(state = state) }
+    ) { DatePicker(state = state, dateFormatter = remember(locale) { InLocale(locale) }) }
+}
+
+/** Keeps what was picked, the month on show and whether it is being typed when the phone is turned. */
+@OptIn(ExperimentalMaterial3Api::class)
+private fun pickerSaver(
+    locale: Locale,
+    selectable: SelectableDates,
+) = listSaver<DatePickerState, Any?>(
+    save = { listOf(it.selectedDateMillis, it.displayedMonthMillis, it.displayMode == DisplayMode.Input) },
+    restore = { (picked, month, typing) ->
+        val mode = if (typing == true) DisplayMode.Input else DisplayMode.Picker
+        DatePickerState(
+            locale,
+            initialSelectedDateMillis = picked as Long?,
+            initialDisplayedMonthMillis = month as Long?,
+            initialDisplayMode = mode,
+            selectableDates = selectable,
+        )
+    },
+)
+
+/** The picker's own way of writing dates, in [chosen]: its headline goes by the phone's region otherwise. */
+@OptIn(ExperimentalMaterial3Api::class)
+private class InLocale(
+    private val chosen: Locale,
+    private val usual: DatePickerFormatter = DatePickerDefaults.dateFormatter(),
+) : DatePickerFormatter by usual {
+    override fun formatDate(
+        dateMillis: Long?,
+        locale: CalendarLocale,
+        forContentDescription: Boolean,
+    ) = usual.formatDate(dateMillis, chosen, forContentDescription)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

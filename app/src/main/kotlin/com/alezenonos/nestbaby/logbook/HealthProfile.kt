@@ -33,7 +33,7 @@ class HealthProfile(
                 }
             }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    fun add(item: HealthItem) = writes.write { table.insert(item.toRow(it)) }
+    fun add(item: HealthItem) = writes.write(item.id) { table.insert(item.toRow(it)) }
 
     /** Saves what differs in [item] from [original], as it was when the edit began. */
     fun update(
@@ -42,7 +42,7 @@ class HealthProfile(
     ) {
         val before = original.columns()
         val changes = item.columns().filter { (column, value) -> value != before[column] }
-        if (changes.isNotEmpty()) writes.write { table.update(item.id, changes) }
+        if (changes.isNotEmpty()) writes.write(item.id) { table.update(item.id, changes) }
     }
 
     /** Lets guests see all the allergies, or none. */
@@ -51,5 +51,5 @@ class HealthProfile(
             .filter { it.kind == HealthKind.ALLERGY }
             .forEach { update(it.copy(shared = shared), original = it) }
 
-    fun delete(id: String) = writes.write { table.delete(id) }
+    fun delete(id: String) = writes.write(id) { table.delete(id) }
 }

@@ -347,6 +347,32 @@ class Decide(unittest.TestCase):
     def test_missing_qa_blocks_even_when_every_claim_passes(self):
         self.assertFalse(self.decide({"C1": "PASS"}, qa=None).allowed)
 
+    def test_a_missing_qa_record_as_the_only_reason_is_waiting(self):
+        d = self.decide({"C1": "PASS", "C2": "PARTIAL"}, signoff={"C2": "rest later"}, qa=None)
+        self.assertTrue(d.waiting)
+        self.assertFalse(d.allowed)
+
+    def test_an_allowed_release_is_not_waiting(self):
+        self.assertFalse(self.decide({"C1": "PASS"}).waiting)
+
+    def test_a_missing_qa_record_with_any_other_reason_is_not_waiting(self):
+        for status in ("FAIL", "BLOCKED", "PARTIAL", "NOT_ASSESSED"):
+            with self.subTest(status=status):
+                self.assertFalse(self.decide({"C1": status}, qa=None).waiting)
+        with self.subTest("a failed test"):
+            self.assertFalse(self.decide({"C1": "PASS"}, qa=None, any_failed=True).waiting)
+        with self.subTest("a suite that ran nothing"):
+            d = gate.decide({"C1": gate.ClaimResult("PASS", [], [])}, {}, gate.read_qa(None), [],
+                            ["sync"])
+            self.assertFalse(d.waiting)
+
+    def test_a_qa_record_that_does_not_let_the_release_through_is_not_waiting(self):
+        for qa in ("- NOTE: no candidate\n", QA_OK + "- BLOCKING: an entry is lost\n", ""):
+            with self.subTest(qa=qa):
+                d = self.decide({"C1": "PASS"}, qa=qa)
+                self.assertFalse(d.allowed)
+                self.assertFalse(d.waiting)
+
 
 class Main(unittest.TestCase):
     def setUp(self):
@@ -374,6 +400,27 @@ class Main(unittest.TestCase):
         self.assertIn("Release blocked", report)
         self.assertIn("NOT_ASSESSED", report)
         self.assertIn("QA", report)
+
+    def test_only_the_qa_record_missing_exits_3_and_says_it_is_waiting(self):
+        code, report = self.ws.run(self.all_claims_pass())
+        self.assertEqual(code, 3)
+        self.assertIn("Waiting for your check", report)
+        self.assertIn("no QA record for this version", report)
+        self.assertNotIn("Release allowed", report)
+        self.assertNotIn("Release blocked", report)
+
+    def test_a_failed_test_without_a_qa_record_exits_1(self):
+        unit = self.ws.suite("unit", ("C1 a", "passed"), ("C2 b", "passed"), ("C3 c", "passed"),
+                             ("unlabelled", "failed"))
+        code, report = self.ws.run(f"unit:ISOLATED={unit}")
+        self.assertEqual(code, 1)
+        self.assertIn("Release blocked", report)
+
+    def test_a_blocking_finding_exits_1(self):
+        self.ws.release_file("v0.1.0-qa.md", QA_OK + "- BLOCKING: an entry is lost\n")
+        code, report = self.ws.run(self.all_claims_pass())
+        self.assertEqual(code, 1)
+        self.assertIn("Release blocked", report)
 
     def test_report_names_failed_tests_and_suites_that_ran_nothing(self):
         self.ws.release_file("v0.1.0-qa.md", QA_OK)
