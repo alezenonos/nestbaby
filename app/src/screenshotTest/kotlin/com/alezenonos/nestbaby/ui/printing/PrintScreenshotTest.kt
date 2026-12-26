@@ -55,7 +55,7 @@ private val long =
     Memory("A long night", LocalDate.of(2026, 3, 2), "Sam", List(34) { "Line ${it + 1}: she woke, she ate, she slept, and we did it all again." }.joinToString("\n"), id = "long")
 
 /** A picture of this shape with a dark frame, so that any cut edge shows. */
-private fun picture(
+internal fun picture(
     width: Int,
     height: Int,
 ): Bitmap =
@@ -84,8 +84,8 @@ private fun sheets(
     }
 }
 
-private val A4 = 8270 to 11690
-private val CARD = 3940 to 5910
+internal val A4 = 8270 to 11690
+internal val CARD = 3940 to 5910
 private const val SMALLER = 3
 
 @Composable

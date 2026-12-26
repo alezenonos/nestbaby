@@ -11,7 +11,6 @@ import com.alezenonos.nestbaby.printing.PagePicture
 import com.alezenonos.nestbaby.printing.PageSize
 import com.alezenonos.nestbaby.printing.PicturePdf
 import com.alezenonos.nestbaby.printing.PlacedPicture
-import com.alezenonos.nestbaby.printing.PlannedPage
 import com.alezenonos.nestbaby.printing.atDotsPerInch
 import com.alezenonos.nestbaby.printing.pageSize
 import com.alezenonos.nestbaby.printing.paperOf
@@ -35,32 +34,46 @@ internal class PrintPaper(
     val size: PageSize = pageSize(width, height),
 )
 
-/** The pages of [memories] on one kind of [paper]. [load] gives a copy of a photo as an image file. */
+/** One page to print, in the dots of its sheet. */
+internal interface PrintedPage {
+    /** Its photos, each in its place. */
+    val photos: List<Pair<Box, PrintedPhoto>>
+
+    /** The places of its words, which print finer than the photos. */
+    val words: List<Box>
+
+    /** Draws all but the words, with these [pictures] of its photos. */
+    fun drawPhotos(
+        canvas: Canvas,
+        pictures: List<Bitmap>,
+    )
+
+    /** Draws the words; [alone], in a picture of their own, on the colour they stand on. */
+    fun drawWords(
+        canvas: Canvas,
+        alone: Boolean,
+    )
+}
+
+/** Puts the chosen memories, with those of their photos that could be had, on pages of one kind of sheet. */
+internal typealias PageLayout = (List<PrintedMemory>, Sheet) -> List<PrintedPage>
+
+/** The pages that [layout] makes of [memories] on one kind of [paper]. [load] gives a copy of a photo as a file. */
 internal class PrintedPages(
     memories: List<PrintedMemory>,
-    about: PrintedFor,
+    layout: PageLayout,
     private val paper: PrintPaper,
     private val load: suspend (Photo, PhotoSize) -> ByteArray?,
 ) {
-    private class Page(
-        val of: PrintedMemory,
-        val drawing: MemoryPages,
-        val plan: PlannedPage,
-    )
-
     private val size = paper.size
 
     /** How many dots a point, 1/72 inch, is. */
     private val point = size.width * PER_INCH / paper.width / POINTS
-    private val pages: List<Page>
+    private val pages: List<PrintedPage>
 
     init {
         val sheet = Sheet(paperOf(size, paper.unprintable * point * POINTS / PER_INCH), point)
-        pages =
-            memories.flatMap { printed ->
-                val drawing = MemoryPages(printed.memory, printed.photos.map { it.shape }, sheet, about)
-                drawing.pages.map { Page(printed, drawing, it) }
-            }
+        pages = layout(memories, sheet)
     }
 
     val count get() = pages.size
@@ -85,7 +98,7 @@ internal class PrintedPages(
                 drawPhotos(page, sheet)
                 val whole = Box(0f, 0f, paper.width.points(), paper.height.points())
                 val photos = PlacedPicture(PagePicture.photo(sheet.jpeg(), size), whole)
-                pdf.page(whole.width, whole.height, listOfNotNull(photos, words(page)), bleed.points())
+                pdf.page(whole.width, whole.height, listOf(photos) + page.words.map { words(page, it) }, bleed.points())
             }
         } finally {
             sheet.recycle()
@@ -104,7 +117,7 @@ internal class PrintedPages(
                 coroutineContext.ensureActive()
                 onPage(number)
                 drawPhotos(page, sheet)
-                page.drawing.drawWords(Canvas(sheet), page.plan, alone = false)
+                page.drawWords(Canvas(sheet), alone = false)
                 save(number, sheet.jpeg().atDotsPerInch((point * POINTS).roundToInt()))
             }
         } finally {
@@ -112,9 +125,11 @@ internal class PrintedPages(
         }
     }
 
-    /** The words of [page] as a picture of their own, finer than the photos: small type needs more dots to be sharp. */
-    private fun words(page: Page): PlacedPicture? {
-        val box = page.drawing.wordsBox(page.plan) ?: return null
+    /** The words in [box] on [page] as a picture of their own, finer than the photos: small type needs more dots. */
+    private fun words(
+        page: PrintedPage,
+        box: Box,
+    ): PlacedPicture {
         val finer = minOf(FINER, sqrt(MOST_WORDS / (box.width * box.height)))
         val fine = PageSize(ceil(box.width * finer).toInt(), ceil(box.height * finer).toInt())
         val words = createBitmap(fine.width, fine.height)
@@ -122,7 +137,7 @@ internal class PrintedPages(
             val canvas = Canvas(words)
             canvas.scale(fine.width / box.width, fine.height / box.height)
             canvas.translate(-box.left, -box.top)
-            page.drawing.drawWords(canvas, page.plan, alone = true)
+            page.drawWords(canvas, alone = true)
             val row = IntArray(fine.width)
             val picture =
                 PagePicture.exact(fine) { y -> row.also { words.getPixels(it, 0, fine.width, 0, y, fine.width, 1) } }
@@ -134,16 +149,15 @@ internal class PrintedPages(
     }
 
     private suspend fun drawPhotos(
-        page: Page,
+        page: PrintedPage,
         sheet: Bitmap,
     ) {
         val bitmaps = mutableListOf<Bitmap>()
         try {
-            // A page that carries on a long note has none.
-            page.plan.photos.zip(page.of.photos).forEach { (box, photo) ->
+            page.photos.forEach { (box, photo) ->
                 bitmaps += picture(photo, ceil(maxOf(box.width, box.height)).toInt())
             }
-            page.drawing.drawPhotos(Canvas(sheet), page.plan) { bitmaps[it] }
+            page.drawPhotos(Canvas(sheet), bitmaps)
         } finally {
             bitmaps.forEach { it.recycle() }
         }

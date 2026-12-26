@@ -34,10 +34,10 @@ internal class PrintedMemory(
     val photos: List<PrintedPhoto>,
 )
 
-/** Hands the pages of [memories] to the phone's print screen, on whichever paper the parent picks there. */
+/** Hands the pages that [layout] makes of [memories] to the phone, for whichever paper is picked there. */
 internal class MemoryPrintAdapter(
     private val memories: List<PrintedMemory>,
-    private val about: PrintedFor,
+    private val layout: PageLayout,
     private val fileName: String,
     private val load: suspend (Photo, PhotoSize) -> ByteArray?,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
@@ -59,7 +59,7 @@ internal class MemoryPrintAdapter(
         val changed = paper != laidOutFor
         val laidOut =
             pages?.takeUnless { changed } ?: withContext(worker) {
-                PrintedPages(memories, about, PrintPaper(media.widthMils, media.heightMils, edge), load)
+                PrintedPages(memories, layout, PrintPaper(media.widthMils, media.heightMils, edge), load)
             }
         pages = laidOut
         laidOutFor = paper

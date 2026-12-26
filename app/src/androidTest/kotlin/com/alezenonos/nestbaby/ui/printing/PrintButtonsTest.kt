@@ -9,7 +9,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
+import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.ui.EntryChange
@@ -75,5 +78,26 @@ class PrintButtonsTest {
         composeRule.onNodeWithText("Print 1 memory").assertIsEnabled()
         composeRule.onAllNodesWithText("All 2").onFirst().performClick()
         composeRule.onNodeWithText("Print 2 memories").assertIsEnabled()
+        composeRule.onNodeWithText("Mia's first year").assertDoesNotExist()
+    }
+
+    @Test
+    fun afterTheFirstBirthdayThePageOfTheYearOpens() {
+        val birthday = shown.born.plusYears(1).atTime(9, 0)
+        val book = Logbook(listOf(Entry.Bottle(birthday.minusDays(1), YOU, 120, Milk.FORMULA)))
+        composeRule.setContent { PrintHost(shown.copy(now = birthday, book = book)) {} }
+        composeRule.waitUntil(WAIT) {
+            composeRule.onAllNodesWithText("Mia's first year").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Mia's first year").performClick()
+
+        composeRule.onNodeWithContentDescription("The page as it prints: 1 feed").assertExists()
+        composeRule.onNodeWithText("Print").assertIsEnabled()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Print memories").assertExists()
+    }
+
+    private companion object {
+        const val WAIT = 5_000L
     }
 }

@@ -22,6 +22,7 @@ import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.photos.pictureSize
+import com.alezenonos.nestbaby.printing.PrintKind
 import com.alezenonos.nestbaby.printing.missingQuestion
 import com.alezenonos.nestbaby.ui.Shown
 import kotlinx.coroutines.CoroutineDispatcher
@@ -134,32 +135,52 @@ private fun Activity.printing(): PrintManager? =
         null
     }
 
-/** What prints the memories of [shown]; null on a phone that cannot print. */
+/** How chosen memories print: which of their [photos], by what [layout], and the [name] the phone gives the print. */
+internal class PrintedAs(
+    val photos: (Memory) -> List<Photo>,
+    val name: (List<PrintedMemory>) -> String,
+    val layout: PageLayout,
+    val kind: PrintKind = PrintKind.MEMORIES,
+)
+
+/** Each memory on a page of its own, with all its photos. */
+internal fun Shown.asMemories() =
+    PrintedAs(
+        photos = { photos?.of(it.id).orEmpty() },
+        name = { it.singleOrNull()?.memory?.title ?: "$babyName's memories" },
+        layout = memoryLayout(PrintedFor(born, me)),
+    )
+
+/** What prints memories of [shown] in this [way]; null on a phone that cannot print. */
 @Composable
-internal fun rememberMemoryPrinter(shown: Shown): MemoryPrinter? {
+internal fun rememberMemoryPrinter(
+    shown: Shown,
+    way: PrintedAs = shown.asMemories(),
+): MemoryPrinter? {
     val activity = LocalActivity.current
     val manager = remember(activity) { activity?.printing() } ?: return null
     val scope = rememberCoroutineScope()
-    val now by rememberUpdatedState(shown)
+    val photos by rememberUpdatedState(shown.photos)
+    val now by rememberUpdatedState(way)
     return remember(manager, scope) {
-        val load: suspend (Photo, PhotoSize) -> ByteArray? = { photo, size -> now.photos?.picture?.invoke(photo, size) }
-        MemoryPrinter(scope, { prepared(it, now, load) }) { memories ->
-            val name = memories.singleOrNull()?.memory?.title ?: "${now.babyName}'s memories"
-            manager.print(name, MemoryPrintAdapter(memories, now.printedFor(), "$name.pdf", load), null)
+        val load: suspend (Photo, PhotoSize) -> ByteArray? = { photo, size -> photos?.picture?.invoke(photo, size) }
+        MemoryPrinter(scope, { prepared(it, now.photos, load) }) { memories ->
+            val name = now.name(memories)
+            manager.print(name, MemoryPrintAdapter(memories, now.layout, "$name.pdf", load), null)
         }
     }
 }
 
-/** Whose memories these are, for the words on paper. */
-internal fun Shown.printedFor() = PrintedFor(born, family?.view?.let { it.nameOf(it.userId) })
+/** The signed-in parent's own name, for the words on paper. */
+internal val Shown.me get() = family?.view?.let { it.nameOf(it.userId) }
 
-/** These [memories] of [shown] with the photos that [load] can get. */
+/** These [memories] with those of their photos ([photosOf]) that [load] can get. */
 internal suspend fun prepared(
     memories: List<Memory>,
-    shown: Shown,
+    photosOf: (Memory) -> List<Photo>,
     load: suspend (Photo, PhotoSize) -> ByteArray?,
     worker: CoroutineDispatcher = Dispatchers.Default,
-) = withContext(worker) { readyToPrint(memories, { shown.photos?.of(it.id).orEmpty() }, load) }
+) = withContext(worker) { readyToPrint(memories, photosOf, load) }
 
 /** What [printer] has to say: that it is getting the photos, once that takes a while, and which it could not get. */
 @Composable

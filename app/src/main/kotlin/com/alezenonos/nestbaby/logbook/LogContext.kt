@@ -6,6 +6,9 @@ const val YOU = "You"
 /** Who logged what an import brought in, unless this app's own copy named a member of the family. */
 const val ANOTHER_APP = "Another app"
 
+/** The name for someone who is no longer in the family. */
+const val SOMEONE = "Someone"
+
 /** Who is logging and where entries go: the signed-in parent, their family and its child. */
 interface LogContext {
     /** The signed-in parent's user id. */
@@ -16,7 +19,7 @@ interface LogContext {
     /** Whether the family has another active parent, whose phone gets the memories' photos too. */
     val hasOtherParent: Boolean get() = false
 
-    /** A family member's display name; an id the family does not know gives "Someone". */
+    /** A family member's display name; an id the family does not know gives [SOMEONE]. */
     fun nameOf(userId: String): String
 
     /** The user id of the one family member called [name]; null when nobody is, or more than one. */

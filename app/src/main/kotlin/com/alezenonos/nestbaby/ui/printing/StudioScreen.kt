@@ -34,18 +34,21 @@ import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.printing.BLEED
+import com.alezenonos.nestbaby.printing.PrintKind
 import com.alezenonos.nestbaby.printing.StudioKind
 import com.alezenonos.nestbaby.printing.StudioSize
 import com.alezenonos.nestbaby.printing.pagesSaved
+import com.alezenonos.nestbaby.printing.smallPhotoFillsYear
 import com.alezenonos.nestbaby.printing.studioFileName
 import com.alezenonos.nestbaby.printing.studioFolderName
 import com.alezenonos.nestbaby.printing.studioPagesText
 import com.alezenonos.nestbaby.printing.studioQuestion
-import com.alezenonos.nestbaby.printing.toPrint
+import com.alezenonos.nestbaby.printing.yearStudioText
 import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.FullScreen
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.Shown
+import com.alezenonos.nestbaby.ui.ShownPhotos
 import com.alezenonos.nestbaby.ui.exporting.PickedFile
 import com.alezenonos.nestbaby.ui.importing.Quiet
 import com.alezenonos.nestbaby.ui.importing.Working
@@ -54,12 +57,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Making files for a print studio over [saver], of the memories of [shown] with these [ids]. */
+/** Making files for a print studio over [saver], of these [memories] of [shown], printed in this [way]. */
 @Composable
 internal fun StudioHost(
     shown: Shown,
     saver: StudioSaver,
-    ids: Set<String>,
+    memories: List<Memory>,
+    way: PrintedAs,
     onBack: () -> Unit,
 ) {
     val state by saver.state.collectAsState()
@@ -72,7 +76,7 @@ internal fun StudioHost(
     val size = if (typed == null) StudioSize.STANDARD.first { it.label == picked } else typed.size
     val resolver = LocalContext.current.applicationContext.contentResolver
     val make = { size: StudioSize, files: StudioFiles ->
-        saver.save(StudioPages(shown, shown.memories.toPrint(ids), size, files))
+        saver.save(StudioPages(memories, way, size, files, shown.photos))
     }
     val book =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
@@ -80,7 +84,7 @@ internal fun StudioHost(
         }
     val folder =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-            if (uri != null && size != null) make(size, StudioFolder(resolver, uri, size))
+            if (uri != null && size != null) make(size, StudioFolder(resolver, uri, size, way.kind))
         }
     val back = {
         saver.leave()
@@ -98,11 +102,16 @@ internal fun StudioHost(
             },
             onChoose = {
                 saver.choose()
-                if (kind == StudioKind.PICTURES) folder.launch(null) else size?.let { book.launch(studioFileName(it)) }
+                if (kind == StudioKind.PICTURES) {
+                    folder.launch(null)
+                } else {
+                    size?.let { book.launch(studioFileName(it, what = way.kind)) }
+                }
             },
             onCancel = saver::cancel,
         )
-    FullScreen { StudioScreen(state, StudioChoice(ids.size, kind, size, typed), actions) }
+    val choice = StudioChoice(memories.size, kind, size, typed, way.kind)
+    FullScreen { StudioScreen(state, choice, actions) }
     (state as? StudioState.Asking)?.let { QuestionDialog(studioQuestion(it.without, it.small), "Save", saver::answer) }
 }
 
@@ -115,15 +124,19 @@ internal class TypedSize(
 }
 
 /**
- * What the parent asks for: so many [memories], as this [kind] of files, of this [size], which is null while what they
- * [typed] is none; that is null for a standard size.
+ * What the parent asks for: [what], from so many [memories], as this [kind] of files, of this [size], which is null
+ * while what they [typed] is none; that is null for a standard size.
  */
 internal class StudioChoice(
     val memories: Int,
     val kind: StudioKind = StudioKind.BOOK,
     val size: StudioSize? = StudioSize.A4,
     val typed: TypedSize? = null,
-)
+    val what: PrintKind = PrintKind.MEMORIES,
+) {
+    /** Whether there is something to make, and a size for it: the first year can do without a photo. */
+    val ready get() = size != null && (memories > 0 || what == PrintKind.FIRST_YEAR)
+}
 
 /** What the screen that makes files for a studio can do. */
 internal class StudioActions(
@@ -144,10 +157,8 @@ internal fun StudioScreen(
 ) {
     val bottom: @Composable () -> Unit = {
         when (state) {
-            is StudioState.Ready -> {
-                val ready = choice.memories > 0 && choice.size != null
-                SaveButton("Choose where to save", enabled = ready, onClick = actions.onChoose)
-            }
+            is StudioState.Ready ->
+                SaveButton("Choose where to save", enabled = choice.ready, onClick = actions.onChoose)
             is StudioState.Done -> SaveButton("Done", onClick = actions.onBack)
             else -> TextButton(onClick = actions.onCancel) { Text("Cancel", fontSize = 16.sp) }
         }
@@ -182,7 +193,8 @@ private fun Choosing(
     actions: StudioActions,
 ) {
     state.problem?.let { Text(it.message, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
-    Body(studioPagesText(choice.memories, choice.size))
+    val year = choice.what == PrintKind.FIRST_YEAR
+    Body(if (year) yearStudioText(choice.size) else studioPagesText(choice.memories, choice.size))
     Picks("What to make", StudioKind.entries.map { it to it.label }, choice.kind, actions.onKind)
     val sizes = StudioSize.STANDARD.map { it to it.label } + (null to "Other size")
     Picks("Page size", sizes, choice.size.takeIf { choice.typed == null }, actions.onSize)
@@ -191,7 +203,8 @@ private fun Choosing(
         StudioKind.BOOK -> Quiet("One file. Each page has 3 mm more on every side, which the studio cuts off.")
         StudioKind.PICTURES -> Quiet("A JPEG picture of each page, in a new folder where you choose.")
     }
-    Quiet("Studios differ. Before you order, check the page size, how many pages a book needs and how to send a cover.")
+    val book = if (year) "" else ", how many pages a book needs and how to send a cover"
+    Quiet("Studios differ. Before you order, check the page size$book.")
 }
 
 /** Where a parent types the sides of a page that is none of the standard ones. */
@@ -255,25 +268,30 @@ private interface StudioFiles {
     fun close()
 }
 
-/** The [chosen] memories of [shown] on pages of this [size], into [files]. */
+/** The [chosen] memories, printed in this [way] on pages of this [size], into [files]. */
 private class StudioPages(
-    private val shown: Shown,
     private val chosen: List<Memory>,
+    private val way: PrintedAs,
     private val size: StudioSize,
     private val files: StudioFiles,
+    photos: ShownPhotos?,
 ) : StudioOrder {
+    override val kind = way.kind
+
+    override val smallWillDo = kind == PrintKind.FIRST_YEAR && smallPhotoFillsYear(size)
+
     private val load: suspend (Photo, PhotoSize) -> ByteArray? = { photo, copy ->
-        shown.photos?.picture?.invoke(photo, copy)
+        photos?.picture?.invoke(photo, copy)
     }
 
-    override suspend fun prepare() = prepared(chosen, shown, load)
+    override suspend fun prepare() = prepared(chosen, way.photos, load)
 
     override suspend fun make(
         memories: List<PrintedMemory>,
         onPage: (Int, Int) -> Unit,
     ): Int {
         val paper = PrintPaper(size.width, size.height, size = size.page)
-        val pages = PrintedPages(memories, shown.printedFor(), paper, load)
+        val pages = PrintedPages(memories, way.layout, paper, load)
         files.write(pages) { onPage(it + 1, pages.count) }
         return pages.count
     }
@@ -340,13 +358,14 @@ private class StudioBook(
 }
 
 /**
- * A picture of each page, in a new folder inside the one at [tree], which the phone's folder picker gave: beside an
- * older album's pictures nobody could tell them apart.
+ * A picture of each page of [what], in a new folder inside the one at [tree], which the phone's folder picker gave:
+ * beside an older album's pictures nobody could tell them apart.
  */
 private class StudioFolder(
     private val resolver: ContentResolver,
     private val tree: Uri,
     private val size: StudioSize,
+    private val what: PrintKind,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : StudioFiles {
     private val access = KeptAccess(resolver, tree)
@@ -361,11 +380,11 @@ private class StudioFolder(
         val made =
             withContext(io) {
                 // Kept at once: a cancel during this would lose what it gives.
-                new(picked, DocumentsContract.Document.MIME_TYPE_DIR, studioFolderName(size)).also { folder = it }
+                new(picked, DocumentsContract.Document.MIME_TYPE_DIR, studioFolderName(size, what)).also { folder = it }
             }
         pages.pictures(onPage) { number, jpeg ->
             withContext(io) {
-                val file = new(made, "image/jpeg", studioFileName(size, number + 1))
+                val file = new(made, "image/jpeg", studioFileName(size, number + 1, what))
                 val out = resolver.openOutputStream(file) ?: throw IOException(NO_FILE)
                 out.use { it.write(jpeg) }
             }
