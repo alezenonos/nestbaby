@@ -25,6 +25,7 @@ Everything about an entry except its kind and time is one block of details. A pa
 | What an edit saves | The whole block; only the fields this parent changed | Only the changed fields | It is the smallest change that keeps both corrections, and needs no change to the live database | Agent |
 | Fields that say one thing together | Each on its own; as a group | Dose and unit, milk and brand, and what a nappy held go as a group | "5" from one parent and "ml" from the other could be a dose nobody typed | Agent |
 | Both parents change the same field | Ask; keep the later | Keep the later, as before | Accepted by the owner on 2026-12-19 | Human |
+| One parent removes the weight of a growth entry and the other its length | Save an empty entry; keep the later parent's form | Keep the later parent's form | An entry with no measurement cannot be shown, so it would vanish from the log. Found by the automated review of the pull request | Agent |
 
 ## What was done
 
@@ -38,6 +39,7 @@ Everything about an entry except its kind and time is one block of details. A pa
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | C4: a name edit keeps the dose the other parent corrected meanwhile | Unit tests in `DatabaseEntryStoreTest`; 3 failed with the old way of saving put back | New name and corrected dose | New name and corrected dose | ISOLATED | PASS |
 | Fields that belong together are never mixed; what an import kept stays | `MergedDetailsTest` | As in Decisions | As in Decisions | ISOLATED | PASS |
+| C4: two removals never leave an entry with nothing in it | `MergedDetailsTest`; failed before the check was added | The later parent's measurement stays | The later parent's measurement stays | ISOLATED | PASS |
 | Style, lint, unit tests, coverage, mutation and screenshots | `scripts/local-ci.sh` | No failure | See the table on the PR | STATIC, ISOLATED | See the PR |
 | It works on a device | Emulator tests on GitHub, on all the audit's fixes together | Green | See the PR | INTEGRATED | See the PR |
 | It works on a real phone | Not tried |  |  | DEPLOYED | NOT_ASSESSED |
