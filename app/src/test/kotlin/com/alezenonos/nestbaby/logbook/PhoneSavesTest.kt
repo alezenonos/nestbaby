@@ -1,6 +1,8 @@
 package com.alezenonos.nestbaby.logbook
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import java.io.IOException
 
-/** Issue 136: a change this phone could not save is never lost in silence. */
+/** Issues 136 and 137: a change this phone could not save, or has not saved yet, is never lost in silence. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhoneSavesTest {
     private class Family(
@@ -129,17 +131,32 @@ class PhoneSavesTest {
         }
 
     @Test
+    fun `what is unsaved is known only once the changes on their way are done`() =
+        runTest {
+            val writes = writes()
+            val slow = CompletableDeferred<Unit>()
+            writes.write("e1") { slow.await() }
+            writes.change("dose", "e2")
+            val answer = backgroundScope.async { saves.settled() }
+            runCurrent()
+            assertFalse(answer.isCompleted)
+
+            slow.complete(Unit)
+            runCurrent()
+            assertEquals(1, answer.getCompleted())
+        }
+
+    @Test
     fun `every store's unsaved changes are counted together`() =
         runTest {
             val (entries, memories) = writes() to writes()
             entries.change("dose", "e1")
             memories.change("smile", "m1")
             runCurrent()
-            assertEquals(2, saves.unsaved.value.count)
+            assertEquals(2, saves.settled())
             full = false
             saves.retry()
-            runCurrent()
-            assertEquals(0, saves.unsaved.value.count)
+            assertEquals(0, saves.settled())
             assertEquals(setOf("dose", "smile"), saved.toSet())
         }
 
