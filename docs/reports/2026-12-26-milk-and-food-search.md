@@ -70,6 +70,11 @@ unseen, and the style check failed.
 The automated review of the pull request found two more, both fixed with tests: a brand's other name with a listed
 variation ("NouNou Comfort") could be added as new, and a name typed without its spaces was not found.
 
+Merged with the features that land before it (food marks, dark screen, nappy photos, night plan and others). The
+solids form now holds both the search and how each food went down; "Add … as a new food" replaces that form's own
+"Add" button, and a typed food has to be added or tapped before it can be marked. The four solids pictures were
+drawn again and looked at. The emulator result above is from before this merge; the pull request has the new run.
+
 ## Outstanding / next steps
 
 - **An older version of the app can't read a bottle of cow's milk, goat's milk or oat drink** that a newer one
