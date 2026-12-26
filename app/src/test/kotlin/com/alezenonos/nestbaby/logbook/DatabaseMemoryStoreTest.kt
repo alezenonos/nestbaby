@@ -374,10 +374,7 @@ class DatabaseMemoryStoreTest {
             val table =
                 object : FakeMemoryTable() {
                     override suspend fun insert(row: MemoryRow) {
-                        if (writes.isEmpty()) {
-                            writes += "failed"
-                            error("disk full")
-                        }
+                        if (row.title == "First smile") error("disk full")
                         super.insert(row)
                     }
                 }

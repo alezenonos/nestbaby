@@ -7,6 +7,8 @@ the QA record for the version, writes an evidence report and exits:
     0  release allowed
     1  release blocked
     2  bad input (unknown claim label, unreadable file, bad arguments)
+    3  waiting for the owner's check: the version has no QA record yet, and nothing else blocks.
+       The release is NOT allowed; only 0 means that
 
 Design: docs/superpowers/specs/2026-12-18-release-gate-design.md
 
@@ -67,12 +69,14 @@ class QaResult:
     ok: bool
     reason: str
     candidate: str | None
+    missing: bool = False  # no record at all, unlike one that does not let the version through
 
 
 @dataclass
 class Decision:
     allowed: bool
     reasons: list
+    waiting: bool  # not allowed, and the missing QA record is the only reason
 
 
 def read_claims(plan_text):
@@ -194,7 +198,7 @@ def read_signoff(text, claims):
 def read_qa(text):
     """Whether the version's QA record lets it through."""
     if text is None:
-        return QaResult(False, "no QA record for this version", None)
+        return QaResult(False, "no QA record for this version", None, missing=True)
     candidate = None
     blocking = []
     for line in text.splitlines():
@@ -223,9 +227,10 @@ def decide(results, signoff, qa, failed_tests, missing_suites=()):
         elif result.status in NEEDS_SIGNOFF and claim_id not in signoff:
             reasons.append(f"{claim_id} is {result.status} and has no sign-off for this version")
     reasons += [f"test failed: {test}" for test in failed_tests]
+    waiting = qa.missing and not reasons
     if not qa.ok:
         reasons.append(f"QA: {qa.reason}")
-    return Decision(not reasons, reasons)
+    return Decision(not reasons, reasons, waiting)
 
 
 def _cell(text):
@@ -234,12 +239,19 @@ def _cell(text):
 
 def render_report(version, commit, claims, results, signoff, qa, decision):
     """The evidence report, in Markdown."""
+    if decision.allowed:
+        outcome = "**Release allowed.**"
+    elif decision.waiting:
+        outcome = ("**Waiting for your check.** No automated check failed. Nothing goes to "
+                   "Google Play until the QA record for this version is written.")
+    else:
+        outcome = "**Release blocked.**"
     lines = [
         f"# Release gate: {version}",
         "",
         f"Commit: `{commit}`",
         "",
-        "**Release allowed.**" if decision.allowed else "**Release blocked.**",
+        outcome,
         "",
     ]
     lines += [f"- {reason}" for reason in decision.reasons]
@@ -311,7 +323,9 @@ def main(argv):
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(report)
     print(report)
-    return 0 if decision.allowed else 1
+    if decision.allowed:
+        return 0
+    return 3 if decision.waiting else 1
 
 
 if __name__ == "__main__":
