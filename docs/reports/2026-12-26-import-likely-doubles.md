@@ -36,7 +36,7 @@ import design named this as a known limit.
 - `importing/LikelyDouble.kt`: finds the pairs, the nearest in time first, each record used once.
 - `importing/ImportFlow.kt`: the summary holds them, leaves them out unless unticked, and does not ask for the milk of
   a bottle that is left out. `ImportTable.logged` gives the log's entries.
-- `ui/importing/ImportScreens.kt`, `ImportText.kt`: an "Already in the log?" list, and the end says how many were left out.
+- `ui/importing/LikelyDoubles.kt`, `ImportText.kt`: an "Already in the log?" list, and the end says how many were left out.
 - README and the import design.
 
 ## Verification / evidence
@@ -62,4 +62,4 @@ import design named this as a known limit.
 
 ## Change log
 
-- 2026-12-26: created.
+- 2026-12-26: created. After the review, every likely double can be seen, 100 at a time.

@@ -48,6 +48,8 @@ data class ImportSummary(
     val doubles: List<LikelyDouble> = emptyList(),
     /** The ids of those the parent wants added all the same. */
     val separate: Set<String> = emptySet(),
+    /** Whether the file is a copy saved from this app, which holds the pictures too. */
+    val savedCopy: Boolean = false,
     /** How many of [comingBack] this file does not have. */
     val notInFile: Int = 0,
 ) {
@@ -81,6 +83,7 @@ sealed interface ImportStep {
         val broughtBack: Int,
         /** Likely doubles that were not brought in. */
         val leftOut: Int = 0,
+        val savedCopy: Boolean = false,
     ) : ImportStep
 }
 
@@ -175,7 +178,8 @@ class ImportFlow(
                     if (read.context.sameAs(current.value)) {
                         table.save(changes)
                         val leftOut = plan.fresh(shown.summary.leaving)
-                        ImportState(ImportStep.Done(changes.rows.size, plan.comingBack, leftOut))
+                        val done = ImportStep.Done(changes.rows.size, plan.comingBack, leftOut, read.file.savedCopy)
+                        ImportState(done)
                     } else {
                         ImportState(message = FAMILY_CHANGED)
                     }
@@ -311,6 +315,7 @@ private class Plan(
             photos = file.photos,
             unsaidMilk = unsaid.size,
             doubles = likelyDoubles(fresh.entries, others, context, zone, unsaid.toSet()),
+            savedCopy = file.savedCopy,
             notInFile = comingBack - undone.size,
         )
     }

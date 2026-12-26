@@ -3,7 +3,9 @@ package com.alezenonos.nestbaby.reminders
 import com.alezenonos.nestbaby.logbook.gapText
 import com.alezenonos.nestbaby.logbook.timeText
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** How long a phone may go without syncing before a reminder warns that an entry may be missing. */
 private val SYNC_FRESH = Duration.ofMinutes(30)
@@ -17,13 +19,15 @@ data class ReminderText(
 /**
  * What [reminder] says when it rings at [now]. If the phone has not synced since 30 minutes before
  * [now] ([lastSynced] is null if it never has), a line says the other parent's entry may be missing.
+ * Times are on the clock of [zone].
  */
 fun reminderText(
     reminder: Reminder,
-    now: LocalDateTime,
+    now: Instant,
     lastSynced: LocalDateTime?,
+    zone: ZoneId,
 ): ReminderText {
-    val ago = gapText(Duration.between(reminder.since, now).toMinutes())
+    val ago = gapText(Duration.between(reminder.since.atZone(zone).toInstant(), now).toMinutes())
     val time = timeText(reminder.since)
     val forgot = "Did you forget to log one? Tap to add it."
     val (title, text) =
@@ -36,7 +40,7 @@ fun reminderText(
     val caveat =
         when {
             lastSynced == null -> "\nNot synced yet, so an entry from the other parent may not be here yet."
-            lastSynced < now.minus(SYNC_FRESH) ->
+            lastSynced.atZone(zone).toInstant() < now.minus(SYNC_FRESH) ->
                 "\nLast synced at ${timeText(lastSynced)}, so an entry from the other parent may not be here yet."
             else -> ""
         }
