@@ -53,8 +53,8 @@ data class EntryEdit(
 
 /**
  * An [EntryStore] kept in the phone's database, so entries survive closing the app and sync to the family.
- * While [context] is null (nobody signed in, or no family yet) the book is empty; a change made then waits
- * a moment for the family and is otherwise ignored.
+ * While [context] is null (nobody signed in, or no family yet) the book is empty; a change made then is kept
+ * until the family is known.
  * Times are shown on the clock of [zone], read afresh each time the book is rebuilt, which [zoneChanges]
  * also does: after the phone's time zone changes, entries show on the new clock.
  * Changes are saved one at a time, in the order they were made; one that fails is kept and tried again

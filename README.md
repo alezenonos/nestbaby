@@ -96,7 +96,7 @@ to the other parent's phone, so one that is on neither the phone nor the server 
 signing out warns first, and a card above the memories, once a week at most, says when new photos are in no saved copy. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
 only: it stays covered in the log until a tap, a list under the Timeline's Nappies shows them all for the doctor, and after
 30 days the app asks whether they can go. They are left out of a saved copy. Red, black (after the first three days) and
-pale say to call the doctor. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
+pale say to call the doctor. If the phone cannot save a change (its storage is full, say, or it is still finding the family), the app says so, keeps the
 change while it is open and tries again; signing out counts it among the changes that would be lost. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
 500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
