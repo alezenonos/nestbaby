@@ -19,6 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -265,8 +268,8 @@ private fun Summary(
     }
 }
 
-// More would make the screen slow; it takes bringing the same history in from two places to get there.
-private const val MOST_SHOWN = 100
+// More at once would make the screen slow.
+private const val SHOWN_AT_ONCE = 100
 
 /** The new records that look like ones already in the log, each with a tick while it is left out. */
 @Composable
@@ -274,11 +277,12 @@ private fun Doubles(
     summary: ImportSummary,
     onLeaveOut: (id: String, leave: Boolean) -> Unit,
 ) {
+    var shown by rememberSaveable { mutableIntStateOf(SHOWN_AT_ONCE) }
     SectionLabel("Already in the log?")
     Text(doublesText(summary.doubles.size), fontSize = 15.sp, lineHeight = 22.sp)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column {
-            summary.doubles.take(MOST_SHOWN).forEach { double ->
+            summary.doubles.take(shown).forEach { double ->
                 val left = double.id !in summary.separate
                 Row(
                     modifier =
@@ -299,8 +303,8 @@ private fun Doubles(
             }
         }
     }
-    val more = summary.doubles.size - MOST_SHOWN
-    if (more > 0) Quiet("And $more more like these, left out too.")
+    val more = summary.doubles.size - shown
+    if (more > 0) TextButton(onClick = { shown += SHOWN_AT_ONCE }) { Text("Show more ($more not shown)") }
 }
 
 /** A card of names and how many there are of each. */
