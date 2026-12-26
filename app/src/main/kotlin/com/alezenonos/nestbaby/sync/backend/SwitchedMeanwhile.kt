@@ -17,24 +17,33 @@ private const val ENTRY = "entry"
 private const val ENDED_AT = "ended_at"
 
 /**
- * Whether [changes], queued together, switch breast on a feed that the other parent switched while this phone was
- * offline, and both new sides are still being timed: the feed is on its next side already, so saving this one too would
- * leave it running with nobody feeding. A side [phone] has stopped since is a feed to keep.
+ * Removes the new side from [phone] when [changes], queued together, switch breast on a feed that the other parent
+ * switched while this phone was offline and both new sides are still being timed; whether it did. The feed is on its
+ * next side already, so saving this one too would leave it running with nobody feeding. A side already stopped is a
+ * feed to keep.
  */
-internal suspend fun SupabaseClient.switchedMeanwhile(
+internal suspend fun SupabaseClient.removeSwitchedMeanwhile(
     changes: List<CrudEntry>,
     phone: PowerSyncDatabase,
 ): Boolean {
     val end = changes.singleOrNull { it.table == ENTRY && it.op == UpdateType.PATCH }
     val next = changes.singleOrNull { it.table == ENTRY && it.op == UpdateType.PUT }
-    if (end == null || next == null || !phone.stillTimes(next.id)) return false
+    if (end == null || next == null) return false
     val since = endByTheOther(end)
-    return since != null && anotherRunsSince(since, next)
+    return since != null && anotherRunsSince(since, next) && phone.removeRunning(next.id)
 }
 
-private suspend fun PowerSyncDatabase.stillTimes(id: String): Boolean =
-    getOptional("SELECT details FROM entry WHERE id = ?", listOf(id)) { it.getString(DETAILS) }
-        ?.let(::isRunningSide) == true
+/**
+ * Removes the side with [id] if it is still being timed; whether it did. Done in one step, after the server has
+ * answered: a stop saved meanwhile keeps the side, and a later one finds nothing to stop, so no finished side is lost.
+ */
+private suspend fun PowerSyncDatabase.removeRunning(id: String): Boolean =
+    writeTransaction { tx ->
+        val details = tx.getOptional("SELECT details FROM entry WHERE id = ?", listOf(id)) { it.getString(DETAILS) }
+        val running = details?.let(::isRunningSide) == true
+        if (running) tx.execute("DELETE FROM entry WHERE id = ?", listOf(id))
+        running
+    }
 
 /** When the other parent ended the side that [end] ends too; null when they did not. */
 private suspend fun SupabaseClient.endByTheOther(end: CrudEntry): String? {

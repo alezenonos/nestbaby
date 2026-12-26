@@ -54,7 +54,7 @@ class ReportingUploader(
     override suspend fun uploadMutations(database: PowerSyncDatabase) {
         val tx = database.getNextCrudTransaction() ?: return
         if (tx.crud.none(::isImported)) {
-            val switched = supabaseClient.switchedMeanwhile(tx.crud, database)
+            val switched = supabaseClient.removeSwitchedMeanwhile(tx.crud, database)
             if (switched) tx.complete(null) else super.uploadMutations(database)
             return
         }
