@@ -102,6 +102,7 @@ class PrintChoiceTest {
     fun `missing photos are counted before printing`() {
         assertEquals("1 photo isn't on this phone. Print without it?", missingQuestion(1))
         assertEquals("3 photos aren't on this phone. Print without them?", missingQuestion(3))
+        assertEquals("1 photo isn't on this phone. Save without it?", missingQuestion(1, "Save"))
     }
 
     @Test

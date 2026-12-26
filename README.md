@@ -25,7 +25,7 @@ The first release covers, in priority order:
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
-| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, or saved as a PDF |
+| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, saved as a PDF, or made into files for a print studio; after the first birthday, one page with the first year's numbers and a photo |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
@@ -105,7 +105,9 @@ Underneath the screens:
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
 - Bringing in history (`importing/`): a parent picks the other app's export file, sees how many records
-  are new, already here or left out and why, and confirms. The file is read on the phone and its records
+  are new, already here or left out and why, and confirms. A new record that looks like
+  one already in the log (the same kind, at most 15 minutes apart, such as a feed logged in both apps) is shown next to
+  it and left out, unless the parent unticks it. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
