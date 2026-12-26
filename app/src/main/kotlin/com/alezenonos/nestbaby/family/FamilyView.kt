@@ -90,6 +90,11 @@ data class FamilyView(
 
     override val hasOtherParent get() = otherParent != null
 
+    override fun isOtherParent(userId: String): Boolean {
+        val member = members.firstOrNull { it.userId == userId }
+        return member?.isGuest == false && userId != this.userId
+    }
+
     /**
      * Whether the signed-in member can delete the family: its owner, alone in it, with none of its
      * [entries] or [memories] on the phone. The server checks again.

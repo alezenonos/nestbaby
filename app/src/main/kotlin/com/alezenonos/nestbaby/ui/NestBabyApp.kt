@@ -83,6 +83,7 @@ import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.ui.exporting.copyReminder
 import com.alezenonos.nestbaby.ui.printing.StudioSaver
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
@@ -138,6 +139,9 @@ internal data class Shown(
 
     /** The memories, month by month. */
     fun album(): List<AlbumMonth> = memories.album(babyName, born, now.toLocalDate())
+
+    /** What the Memories tab shows. */
+    fun page() = ShownAlbum(album(), born, family?.copyReminder(now.toLocalDate()))
 }
 
 /**
@@ -568,7 +572,7 @@ private fun MainScreen(
                     TimelineScreen(book, now.toLocalDate(), photos, onOpen)
                 }
                 Tab.MEMORIES ->
-                    MemoriesScreen(shown.album(), shown.born, shown.photos, album) { actions.onOpen(it.id) }
+                    MemoriesScreen(shown.page(), shown.photos, album) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }

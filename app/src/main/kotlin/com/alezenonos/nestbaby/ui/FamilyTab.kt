@@ -5,8 +5,10 @@ import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.family.NameChangeState
 import com.alezenonos.nestbaby.logbook.FestiveSwitches
 import com.alezenonos.nestbaby.logbook.profileSummary
+import com.alezenonos.nestbaby.ui.exporting.CopyRow
 import com.alezenonos.nestbaby.ui.family.healthItems
 import com.alezenonos.nestbaby.ui.night.nightLink
+import java.time.LocalDate
 
 /**
  * The signed-in parent's real family, and what the Family tab can do for them. [reminders] sums up this
@@ -23,7 +25,7 @@ class FamilyTab(
 
 /**
  * Opens the Reminders screen, bringing in history, saving a copy, the question before deleting the account, or
- * what is kept about the [baby].
+ * what is kept about the [baby]. [copies] says which photos are in no saved copy.
  */
 class Openers(
     val onReminders: () -> Unit = {},
@@ -31,6 +33,17 @@ class Openers(
     val onCopy: () -> Unit = {},
     val onDeleteAccount: () -> Unit = {},
     val baby: BabyLinks = BabyLinks(),
+    val copies: CopyNews = CopyNews(),
+)
+
+/**
+ * The photos in no saved copy: how many ([missing]), and whether the Memories tab may say so on a day
+ * ([mayRemind]); [onLater] hides that for a week.
+ */
+class CopyNews(
+    val missing: Int = 0,
+    val mayRemind: (LocalDate) -> Boolean = { false },
+    val onLater: () -> Unit = {},
 )
 
 /**
@@ -103,7 +116,7 @@ internal fun ParentRows(family: FamilyTab?) {
     Setting("Night plan", night.summary, onClick = night.onOpen.takeIf { family != null })
     val source = "From another baby app's file, or a saved copy"
     Setting("Bring in your history", source, onClick = family?.open?.onImport)
-    Setting("Save a copy", "The whole log as one file you keep", onClick = family?.open?.onCopy)
+    CopyRow(family?.open)
 }
 
 /** What the rows about the baby do for a parent of [view]'s family. */

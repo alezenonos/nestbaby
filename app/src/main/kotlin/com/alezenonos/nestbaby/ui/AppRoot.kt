@@ -47,6 +47,7 @@ import com.alezenonos.nestbaby.ui.account.Finishing
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.account.askingGoogle
 import com.alezenonos.nestbaby.ui.exporting.CopyHost
+import com.alezenonos.nestbaby.ui.exporting.copyNews
 import com.alezenonos.nestbaby.ui.family.AskingAboutReactions
 import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
@@ -214,6 +215,7 @@ private fun Tabs(
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
                     baby =
                         babyLinks(tools, it, { baby = true }, onHealth, onNight),
+                    copies = copyNews(tools),
                 )
             FamilyTab(it, invites, signOut, summary, open, membership).counted(access)
         }

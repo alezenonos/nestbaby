@@ -19,6 +19,9 @@ interface LogContext {
     /** Whether the family has another active parent, whose phone gets the memories' photos too. */
     val hasOtherParent: Boolean get() = false
 
+    /** Whether [userId] is the family's other active parent; not for one who left, or a guest. */
+    fun isOtherParent(userId: String): Boolean = false
+
     /** A family member's display name; an id the family does not know gives [SOMEONE]. */
     fun nameOf(userId: String): String
 
