@@ -145,13 +145,16 @@ internal fun rememberMemoryPrinter(shown: Shown): MemoryPrinter? {
         val load: suspend (Photo, PhotoSize) -> ByteArray? = { photo, size -> now.photos?.picture?.invoke(photo, size) }
         MemoryPrinter(scope, { prepared(it, now, load) }) { memories ->
             val name = memories.singleOrNull()?.memory?.title ?: "${now.babyName}'s memories"
-            val me = now.family?.view?.let { it.nameOf(it.userId) }
-            manager.print(name, MemoryPrintAdapter(memories, PrintedFor(now.born, me), "$name.pdf", load), null)
+            manager.print(name, MemoryPrintAdapter(memories, now.printedFor(), "$name.pdf", load), null)
         }
     }
 }
 
-private suspend fun prepared(
+/** Whose memories these are, for the words on paper. */
+internal fun Shown.printedFor() = PrintedFor(born, family?.view?.let { it.nameOf(it.userId) })
+
+/** These [memories] of [shown] with the photos that [load] can get. */
+internal suspend fun prepared(
     memories: List<Memory>,
     shown: Shown,
     load: suspend (Photo, PhotoSize) -> ByteArray?,
@@ -188,9 +191,16 @@ internal fun GettingPhotosDialog(onCancel: () -> Unit) =
 internal fun MissingPhotosDialog(
     count: Int,
     onAnswer: (Boolean) -> Unit,
+) = QuestionDialog(missingQuestion(count), "Print", onAnswer)
+
+@Composable
+internal fun QuestionDialog(
+    question: String,
+    goOn: String,
+    onAnswer: (Boolean) -> Unit,
 ) = AlertDialog(
     onDismissRequest = { onAnswer(false) },
-    text = { Text(missingQuestion(count), fontSize = 16.sp) },
-    confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("Print") } },
+    text = { Text(question, fontSize = 16.sp) },
+    confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(goOn) } },
     dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("Cancel") } },
 )

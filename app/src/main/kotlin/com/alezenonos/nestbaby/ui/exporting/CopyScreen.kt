@@ -58,7 +58,8 @@ internal fun CopyHost(
     CopyScreen(state, baby.name, back) { picker.launch(copyFileName(LocalDate.now())) }
 }
 
-private class PickedFile(
+/** The file at [uri] that the phone's save screen gave. */
+internal class PickedFile(
     private val resolver: ContentResolver,
     private val uri: Uri,
     private val io: CoroutineDispatcher = Dispatchers.IO,
