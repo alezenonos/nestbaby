@@ -29,14 +29,20 @@ class Logbook(
     entries: List<Entry>,
     private val moments: Map<String, Instant> = emptyMap(),
 ) : Serializable {
-    val entries: List<Entry> = entries.sortedByDescending(::momentOf)
+    val entries: List<Entry> = entries.sortedByDescending { momentOf(it) }
 
     private companion object {
         private const val serialVersionUID = 1L
     }
 
-    /** The moment of [entry]'s start; without a known one, the first its clock time is on this phone. */
-    fun momentOf(entry: Entry): Instant = moments[entry.id] ?: entry.at.atZone(ZoneId.systemDefault()).toInstant()
+    /**
+     * The moment of [entry]'s start; without a known one, the latest its clock time has been on this phone by [now], or
+     * the first when it has not.
+     */
+    fun momentOf(
+        entry: Entry,
+        now: Instant = Instant.MIN,
+    ): Instant = moments[entry.id] ?: entry.at.momentBy(now, ZoneId.systemDefault())
 
     /** Only the entries [keep] says, each at the moment it had. */
     internal fun filter(keep: (Entry) -> Boolean): Logbook = Logbook(entries.filter(keep), moments)

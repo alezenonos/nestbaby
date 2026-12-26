@@ -82,7 +82,8 @@ in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
 on its own clock, and on the night the clocks go back a time that comes twice is the latest that has been. When both parents change the same entry, also while
 one of them has no signal, both changes stay, unless they changed the same thing: then the later one counts.
-A breastfeed being timed is saved as it starts, so it keeps running when the app
+A breastfeed being timed counts the time that
+passes, whatever the clock does, and is saved as it starts, so it keeps running when the app
 closes and shows on both phones, where either parent can switch side, stop or discard it, and what one
 has ended the other cannot switch; after an
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today

@@ -58,12 +58,13 @@ private fun Logbook.sidesFrom(first: Entry.Breastfeed): List<Entry.Breastfeed> {
     return sides
 }
 
-/** How long before [now] a feed began at [at], "2 h 15 min"; null when it was before yesterday. */
+/** How long ago a feed began at [at], "2 h 15 min" when that much has [passed]; null when it was before yesterday. */
 fun agoText(
     at: LocalDateTime,
     now: LocalDateTime,
+    passed: Duration,
 ): String? =
-    gapText(Duration.between(at, now).toMinutes().coerceAtLeast(0))
+    gapText(passed.toMinutes().coerceAtLeast(0))
         .takeUnless { at.toLocalDate() < now.toLocalDate().minusDays(1) }
 
 /** The time a feed began at [at], naming yesterday: without it, last night's "23:38" reads like tonight. */

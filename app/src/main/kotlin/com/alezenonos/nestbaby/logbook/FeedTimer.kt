@@ -1,7 +1,9 @@
 package com.alezenonos.nestbaby.logbook
 
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 private const val SECONDS_PER_MINUTE = 60L
 
@@ -99,7 +101,7 @@ class FeedTimer(
                 val at = now.withNano(0)
                 stopped += open.id
                 open(Entry.Breastfeed(at, by, side, null), after = open)
-                    .also { store.switchSide(open.endedAt(at), by, open, it) }
+                    .also { store.switchSide(ended(open, at), by, open, it) }
             }
         }
     }
@@ -113,13 +115,16 @@ class FeedTimer(
         end: LocalDateTime,
     ) {
         if (!stopped.add(open.id)) return
-        store.update(open.endedAt(end.withNano(0)), by = by, original = open)
+        store.update(ended(open, end.withNano(0)), by = by, original = open)
     }
 
     // Never before it began, when this phone's clock is behind.
-    private fun Entry.Breastfeed.endedAt(end: LocalDateTime): Entry.Breastfeed {
-        val stop = maxOf(end, at)
-        return copy(minutes = minutesBetween(at, stop), ended = stop)
+    private fun ended(
+        open: Entry.Breastfeed,
+        end: LocalDateTime,
+    ): Entry.Breastfeed {
+        val passed = store.book.value.passed(open, end)
+        return open.copy(minutes = minutesIn(passed), ended = if (passed.isNegative) open.at else end)
     }
 
     /** Deletes [open]; sides of the same feed that already stopped stay. */
@@ -129,17 +134,25 @@ class FeedTimer(
 }
 
 /**
- * This breastfeed as the form saves it with [at], [side] and [minutes]. A timed side, or one still running,
- * gets an end that matches its start and minutes once either changes; a side logged by hand has none.
+ * [feed] as the form saves it with [at], [side] and [minutes]. A timed side, or one still running, gets an end that
+ * matches its start and minutes once either changes, also when the clocks change in between; a side logged by hand
+ * has none.
  */
-fun Entry.Breastfeed.edited(
+fun Logbook.edited(
+    feed: Entry.Breastfeed,
     at: LocalDateTime,
     side: Side,
     minutes: Int,
 ): Entry.Breastfeed {
-    val moved = at != this.at || minutes != this.minutes
-    val end = if ((running || ended != null) && moved) at.plusMinutes(minutes.toLong()) else ended
-    return copy(at = at, side = side, minutes = minutes, ended = end)
+    val moved = at != feed.at || minutes != feed.minutes
+    val end =
+        if ((feed.running || feed.ended != null) && moved) {
+            val began = if (at == feed.at) momentOf(feed, Instant.now()) else at.asMoment()
+            LocalDateTime.ofInstant(began.plus(Duration.ofMinutes(minutes.toLong())), ZoneId.systemDefault())
+        } else {
+            feed.ended
+        }
+    return feed.copy(at = at, side = side, minutes = minutes, ended = end)
 }
 
 /** Whether the entry with [id] is a breastfeed being timed. */
@@ -149,20 +162,20 @@ internal fun Logbook.isRunning(id: String): Boolean = (find(id) as? Entry.Breast
 fun Logbook.openFeeds(): List<Entry.Breastfeed> = entries.filterIsInstance<Entry.Breastfeed>().filter { it.running }
 
 /**
- * When the feed [side] belongs to began: the start of its first side. An earlier side belongs to the same feed
+ * The first side of the feed [side] belongs to: when the feed began. An earlier side belongs to the same feed
  * when it was on the other breast and ended as the next side began, stopped by the parent who started the
  * next side (as switching does, whichever parent switches).
  */
-fun Logbook.feedBegan(side: Entry.Breastfeed): LocalDateTime {
+fun Logbook.firstSide(side: Entry.Breastfeed): Entry.Breastfeed {
     val seen = mutableSetOf(side.id)
     var first = side
     while (true) {
-        first = sideBefore(first, seen) ?: return first.at
+        first = sideBefore(first, seen) ?: return first
         seen += first.id
     }
 }
 
-/** The side of the same feed that came just before [next] (see [feedBegan]), ignoring [seen]; null for a first side. */
+/** The side of the same feed that came just before [next] (see [firstSide]), ignoring [seen]; null for a first side. */
 fun Logbook.sideBefore(
     next: Entry.Breastfeed,
     seen: Set<String> = setOf(next.id),
@@ -192,17 +205,13 @@ fun Logbook.startsAFeed(side: Entry.Breastfeed): Boolean {
     }
 }
 
-/** Whether a feed that began at [began] has run long enough at [now] to ask "Still feeding?". */
-fun askStillFeeding(
-    began: LocalDateTime,
-    now: LocalDateTime,
-): Boolean = Duration.between(began, now) >= STILL_FEEDING_AFTER
+/** Whether a feed that has [run] this long should ask "Still feeding?". */
+fun askStillFeeding(run: Duration): Boolean = run >= STILL_FEEDING_AFTER
 
-/** The minutes from [start] to [end]: a part minute counts as a whole one, and there is at least one. */
-fun minutesBetween(
-    start: LocalDateTime,
-    end: LocalDateTime,
-): Int {
-    val seconds = Duration.between(start, end).seconds
-    return ((seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).coerceAtLeast(1).toInt()
-}
+/** The minutes in [passed]: a part minute counts as a whole one, and there is at least one. */
+fun minutesIn(passed: Duration): Int =
+    passed
+        .plusSeconds(SECONDS_PER_MINUTE - 1)
+        .toMinutes()
+        .coerceAtLeast(1)
+        .toInt()
