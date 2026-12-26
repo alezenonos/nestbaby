@@ -416,6 +416,12 @@ fun DateDialogOnUsPhoneScreenshot() {
     NestBabyTheme { DateDialog(day, LocalDate.MIN..day, onDismiss = {}) {} }
 }
 
+/** Issue 136: a change this phone could not save. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun NotSavedDialogScreenshot() = NestBabyTheme { NotSavedDialog(1, {}) {} }
+
 /** Issue 151: going back from a form that was filled in asks first. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
