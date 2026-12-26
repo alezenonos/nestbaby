@@ -270,5 +270,8 @@ class FamilyCopyTest {
         val unsaid = copy(baby = mia.copy(sex = null)).getValue("read-me.txt")
         assertTrue("Mia, born 2026-10-16" in unsaid)
         assertFalse("girl" in unsaid)
+        assertFalse("due" in unsaid)
+        val early = copy(baby = mia.copy(dueDate = LocalDate.of(2026, 11, 20))).getValue("read-me.txt")
+        assertTrue("born 2026-10-16 (due 2026-11-20), saved" in early)
     }
 }

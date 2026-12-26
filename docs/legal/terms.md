@@ -9,7 +9,9 @@ By creating an account you agree to them.
    diagnose, treat, cure or prevent any medical condition.
 2. **Not medical advice.** NestBaby does not check doses, readings or growth. Follow your doctor,
    pharmacist or the medicine's leaflet, and ask a health professional if you are worried. In an
-   emergency call 112.
+   emergency call 112. For a baby born early, the growth curves can count from the due date. That
+   follows published guidance for growth charts, but no health professional has checked it for this
+   app, and your baby's doctor may count differently.
 3. **Reminders can fail.** A phone that is off, offline or saving battery can show a reminder late or
    not at all. Do not rely on one for medicine or anything urgent.
 4. **Your account.** You must be 18 or over. Give a real email address, keep your password to

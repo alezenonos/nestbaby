@@ -58,8 +58,15 @@ class Logbook(
     private fun isFeed(entry: Entry) =
         when (entry) {
             is Entry.Breastfeed -> startsAFeed(entry)
+            is Entry.Bottle -> !isRestOfABottle(entry)
             else -> entry.category == Category.FEED
         }
+
+    // An import brings in a bottle of both milks as two entries of one moment; the breast milk counts for both.
+    private fun isRestOfABottle(bottle: Entry.Bottle) =
+        bottle.imported &&
+            bottle.milk == Milk.FORMULA &&
+            entries.any { it is Entry.Bottle && it.imported && it.milk == Milk.EXPRESSED && it.at == bottle.at }
 
     /** The counts for [date]. */
     fun summary(date: LocalDate): DaySummary {

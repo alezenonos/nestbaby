@@ -45,7 +45,13 @@ internal class FamilyWrites(
     init {
         saves.follow(this)
         scope.launch {
-            for (job in jobs) job()
+            for (job in jobs) {
+                try {
+                    job()
+                } finally {
+                    saves.ended()
+                }
+            }
         }
     }
 
@@ -67,6 +73,7 @@ internal class FamilyWrites(
     override fun forget() = run { saveAll(emptyList(), tellIf = { false }) }
 
     private fun run(job: suspend () -> Unit) {
+        saves.began()
         jobs.trySend(job)
     }
 

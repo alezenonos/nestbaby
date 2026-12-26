@@ -36,7 +36,7 @@ data class ImportSummary(
     /** New records by kind, for the kinds there are. */
     val counts: List<Pair<String, Int>>,
     val alreadyHere: Int,
-    /** Records of an undone import that will show again. */
+    /** Records of undone imports that will show again: all that those imports hold. */
     val comingBack: Int,
     val leftOut: List<Pair<String, Int>>,
     val photos: Int,
@@ -48,6 +48,8 @@ data class ImportSummary(
     val doubles: List<LikelyDouble> = emptyList(),
     /** The ids of those the parent wants added all the same. */
     val separate: Set<String> = emptySet(),
+    /** How many of [comingBack] this file does not have. */
+    val notInFile: Int = 0,
 ) {
     /** The likely doubles that will not be brought in. */
     val leaving: Set<String> get() = doubles.map { it.id }.toSet() - separate
@@ -267,8 +269,8 @@ private class Plan(
     /** The undone imports this file's records belong to. */
     private val bringBack: Set<String> = undone.toSet()
 
-    /** How many of the file's records those imports hold. */
-    val comingBack: Int = undone.size
+    /** How many records those imports hold, in this file or not: an import comes back whole. */
+    val comingBack: Int = known.values.count { it in bringBack }
 
     private fun fresh(
         importId: String,
@@ -303,12 +305,13 @@ private class Plan(
         return ImportSummary(
             babyInFile = file.baby,
             counts = counts.filter { it.second > 0 },
-            alreadyHere = all.size - fresh.size - comingBack,
+            alreadyHere = all.size - fresh.size - undone.size,
             comingBack = comingBack,
             leftOut = all.leftOut.toList().sortedByDescending { it.second },
             photos = file.photos,
             unsaidMilk = unsaid.size,
             doubles = likelyDoubles(fresh.entries, others, context, zone, unsaid.toSet()),
+            notInFile = comingBack - undone.size,
         )
     }
 }

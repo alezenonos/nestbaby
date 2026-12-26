@@ -18,6 +18,7 @@ import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.CurveChoice
 import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
+import com.alezenonos.nestbaby.logbook.DueDate
 import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.PhoneSaves
@@ -295,6 +296,9 @@ class NestBabyApplication : Application() {
                                 )
                             },
                             HealthProfile(health, contexts, scope),
+                            DueDate(contexts, scope) { child, due ->
+                                it.database.execute("UPDATE child SET due_date = ? WHERE id = ?", listOf(due, child))
+                            },
                             FestiveSettings(contexts, scope, PowerSyncFestiveTable(it.database)),
                             it.lastSyncedAt.stateIn(scope, SharingStarted.Eagerly, null),
                         ),
@@ -313,8 +317,9 @@ class NestBabyApplication : Application() {
         val family = familyFlow ?: return@lazy null
         val entries = logging ?: return@lazy null
         val joins = JoinNotices(PhoneSeenMembers(this))
+        // Changes still on their way into the phone's database wait to upload too, so they are let in first.
         // A photo is not safe with its record alone: its files upload after it.
-        val pending = PendingUploads { backend.pendingCount() + (photos?.waitingCount() ?: 0) }
+        val pending = PendingUploads { saves.settled() + backend.pendingCount() + (photos?.waitingCount() ?: 0) }
         val leaving =
             Leaving(
                 MemberChanges(service, pending, scope),

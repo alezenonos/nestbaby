@@ -276,8 +276,11 @@ private fun ParentHost(
 ) = FullScreen {
     when (screen) {
         ParentScreen.IMPORT -> ImportHost(tools.imports, tools.savedPhotos, view.childName, onBack)
-        ParentScreen.COPY -> CopyHost(tools.copies, CopiedBaby(view.childName, view.birthDate, view.sex), onBack)
-        ParentScreen.HEALTH -> HealthHost(tools.baby.health, tools.baby.correction.today(), onBack)
+        ParentScreen.COPY -> {
+            val baby = CopiedBaby(view.childName, view.birthDate, view.sex, view.early?.due)
+            CopyHost(tools.copies, baby, onBack)
+        }
+        ParentScreen.HEALTH -> HealthHost(tools.baby, view, onBack)
     }
 }
 
@@ -358,6 +361,19 @@ private fun signOutWithWarning(
     val scope = rememberCoroutineScope()
     val guard = remember(backend, leaving) { SignOutGuard(leaving.changes, leaving.photos, backend) }
     var waiting by remember { mutableStateOf<SignOutResult.WouldLose?>(null) }
+    var leavingNow by remember { mutableStateOf(false) }
+    val signOut = { discardPending: Boolean ->
+        scope.launch {
+            leavingNow = true
+            try {
+                waiting = guard.signOut(discardPending) as? SignOutResult.WouldLose
+            } finally {
+                leavingNow = false
+            }
+        }
+    }
+    // Over everything, so nothing is logged after the count and lost with the phone's copy.
+    if (leavingNow) SigningOut()
     waiting?.let { lost ->
         AlertDialog(
             onDismissRequest = { waiting = null },
@@ -366,16 +382,11 @@ private fun signOutWithWarning(
             confirmButton = {
                 TextButton(onClick = {
                     waiting = null
-                    scope.launch { guard.signOut(discardPending = true) }
+                    signOut(true)
                 }) { Text("Sign out anyway") }
             },
             dismissButton = { TextButton(onClick = { waiting = null }) { Text("Cancel") } },
         )
     }
-    return {
-        scope.launch {
-            val result = guard.signOut(discardPending = false)
-            if (result is SignOutResult.WouldLose) waiting = result
-        }
-    }
+    return { signOut(false) }
 }
