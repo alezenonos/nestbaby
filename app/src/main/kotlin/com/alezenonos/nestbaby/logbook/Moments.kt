@@ -17,6 +17,20 @@ internal fun LocalDateTime.momentBy(
     return moments.lastOrNull { it <= now } ?: atZone(zone).toInstant()
 }
 
+/**
+ * The moment something that began at [start] ended, by this clock time: as [momentBy], but never before the start when
+ * the hour that comes twice allows a later one.
+ */
+internal fun LocalDateTime.endBy(
+    now: Instant,
+    zone: ZoneId,
+    start: Instant,
+): Instant {
+    val moments = zone.rules.getValidOffsets(this).map(::toInstant)
+    val after = moments.filter { it >= start }
+    return after.lastOrNull { it <= now } ?: after.firstOrNull() ?: momentBy(now, zone)
+}
+
 /** The moment this phone's clock time is now, or was: of an hour that comes twice, the latest that has come. */
 internal fun LocalDateTime.asMoment(): Instant = momentBy(Instant.now(), ZoneId.systemDefault())
 

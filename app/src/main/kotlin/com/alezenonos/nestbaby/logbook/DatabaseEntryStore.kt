@@ -143,11 +143,12 @@ class DatabaseEntryStore(
         clock: Pair<ZoneId, Instant>,
     ): EntryEdit {
         val (zone, made) = clock
-        val row = entry.toRow(ctx, zone, made)
         val before = original ?: stored.toEntry(ctx, zone)
         // Comparing the shown clock time, not the moment, keeps a dose-only edit from moving the entry on
         // the night the clocks go back, when one clock time is two moments.
         val sameTime = before?.at == entry.at
+        val began = instantOrNull(stored.occurredAt).takeIf { sameTime } ?: entry.at.momentBy(made, zone)
+        val row = entry.toRow(ctx, zone, made, began)
         val old = before?.toRow(ctx, zone, made)
         val details = mergedDetails(stored.details, before = old?.details, after = row.details)
         return EntryEdit(
@@ -158,9 +159,11 @@ class DatabaseEntryStore(
             details = details.takeUnless { sameJson(it, stored.details) },
             updatedBy = ctx.authorId,
             updatedAt = now().toString(),
-            endedAt = row.endedAt.takeUnless { it == old?.endedAt },
+            endedAt = row.endedAt.takeUnless { sameTime && entry.ended() == before.ended() },
         )
     }
+
+    private fun Entry.ended() = (this as? Entry.Breastfeed)?.ended
 
     private companion object {
         val EMPTY = Logbook(emptyList())
