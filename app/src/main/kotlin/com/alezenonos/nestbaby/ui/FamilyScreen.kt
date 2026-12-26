@@ -37,7 +37,6 @@ import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.account.DeleteAccountButton
 import com.alezenonos.nestbaby.ui.account.Message
-import com.alezenonos.nestbaby.ui.exporting.CopyRow
 import com.alezenonos.nestbaby.ui.look.ScreenSetting
 import com.alezenonos.nestbaby.ui.reports.ReportsSetting
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -75,14 +74,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             val correct = links?.onCorrect.takeUnless { family?.view?.isGuest == true }
             val born = dateText(family?.view?.birthDate ?: SampleBaby.born)
             Setting(name, "Born $born", onClick = correct)
-            // The health profile, bringing in history and saving a copy are for parents (guest accounts design).
-            if (family?.view?.isGuest != true) {
-                val health = links?.health ?: HealthLink()
-                Setting("Health profile", health.summary, onClick = health.onOpen.takeIf { family != null })
-                val source = "From another baby app's file, or a saved copy"
-                Setting("Bring in your history", source, onClick = family?.open?.onImport)
-                CopyRow(family?.open)
-            }
+            if (family?.view?.isGuest != true) ParentRows(family)
         }
         FestiveGroup(family)
         Group("This phone") {

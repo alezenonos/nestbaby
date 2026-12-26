@@ -22,6 +22,7 @@ question or request, write to azenresearchlabs@gmail.com.
 | The baby's health profile, only what parents add | Allergies and what to do about them, and conditions with a care note (which cream and when), whether guests see each, and the date a condition got better |
 | The log | Feeds (including breastfeeding side and length), solids and, if you add it, how the baby liked each food and any reaction you saw, nappies, medicines, creams, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
 | Nappy photos, only if a parent adds one | One photo on a dirty nappy, to show a doctor, with who added it and when. It is health data about the baby |
+| The night plan, only if parents make one | Which parent is on when, where the baby sleeps (by your bed or in another room), what parents do when the baby wakes, the last time they swapped, and how hard each night was if a parent says |
 | Memories | Title, date and note, and the photos you add, with who added each and when. For a photo saved from another app, also its file name |
 | Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
 | Crash reports and usage summaries, only if you switch them on | A crash report has the type of error and where in our code, whether the app closed, when, the app and Android versions and the phone's make and model. A usage summary, once a week, has rough counts of days opened, entries saved, forms left unsaved and sync problems, which parts of the app were used, and the app version. Both carry a random number made on your phone, not linked to your account. They never contain names, notes, photos or what you log |
@@ -59,8 +60,8 @@ health data we cannot open an account. We make no automated decisions about you 
   log, including health entries and any reaction noted to a food, even when allergies are hidden from
   them. From the health profile they see allergies unless a parent turns that off,
   and a condition only while the baby has it and a parent shares it. Hiding a condition does not hide
-  medicines, creams or nappies in the log. They do not see memories, photos or the names of other members, and the app
-  does not tell them that a nappy has a photo.
+  medicines, creams or nappies in the log. They do not see memories, photos, the night plan or the names of
+  other members, and the app does not tell them that a nappy has a photo.
 - **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.
 - **We** can reach the database to run, repair and back up the service. A photo passes through our server
   encrypted and leaves it once both parents have it (see below). Our server keeps the key, so that the other

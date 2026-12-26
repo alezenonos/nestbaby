@@ -5,6 +5,8 @@ import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.night.OffTime
+import com.alezenonos.nestbaby.night.OffTurns
 import com.alezenonos.nestbaby.reminders.ReminderKind.FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.FORGOT_FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.NAPPY
@@ -248,5 +250,75 @@ class ReminderSchedulerTest {
         now = at(6)
         travelling.arm()
         assertEquals(at(8), alarms.alarm)
+    }
+
+    private val secondTurn = OffTurns(OffTime(LocalTime.of(22, 0), LocalTime.of(3, 0)))
+
+    /** Design, night plan: held until the morning, not until this parent's own turn at 03:00. */
+    @Test
+    fun `a reminder in the other parent's turn waits for the morning`() {
+        prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
+        scheduler.offTurns(secondTurn)
+        scheduler.update(book(bottle(at(20))))
+        val morning = at(7, on = day.plusDays(1))
+        assertEquals(morning, alarms.alarm)
+        now = at(23)
+        assertNull(ReminderScheduler(ReminderPrefs(store) { zone }, alarms) { now.atZone(zone).toInstant() }.fired())
+        assertEquals(morning, alarms.alarm)
+    }
+
+    /** Design, night plan: waking them at 03:00 for something from midnight helps nobody. */
+    @Test
+    fun `a reminder from the other parent's turn still waits once this parent is on`() {
+        prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
+        scheduler.offTurns(secondTurn)
+        now = at(3, 30)
+        scheduler.update(book(bottle(at(21, on = day.minusDays(1)))))
+        assertEquals(at(7), alarms.alarm)
+        assertNull(scheduler.fired())
+        now = at(1)
+        val untilNow = OffTime(LocalTime.of(22, 0), LocalTime.of(1, 0))
+        scheduler.offTurns(secondTurn.copy(swapped = day.minusDays(1), thatNight = untilNow))
+        scheduler.arm()
+        assertEquals(at(7), alarms.alarm)
+        scheduler.update(book(bottle(at(0))))
+        assertEquals(at(3), alarms.alarm)
+        now = at(7)
+        scheduler.update(book(bottle(at(21, on = day.minusDays(1)))))
+        assertEquals(at(21, on = day.minusDays(1)), scheduler.fired()?.reminder?.since)
+    }
+
+    @Test
+    fun `a swap during the night quiets the alarm at once, and stopping the plan frees it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            now = at(1)
+            prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
+            backgroundScope.launch { scheduler.follow(MutableStateFlow(book(bottle(at(0))))) }
+            assertEquals(at(3), alarms.alarm)
+            scheduler.offTurns(OffTurns(null, day.minusDays(1), OffTime(LocalTime.of(1, 0), LocalTime.of(7, 0))))
+            assertEquals(at(7), alarms.alarm)
+            scheduler.offTurns(null)
+            assertEquals(at(3), alarms.alarm)
+        }
+
+    @Test
+    fun `quiet hours that begin when the other parent's turn ends still count`() {
+        val early = QuietHours(LocalTime.of(6, 0), LocalTime.of(8, 0))
+        val settings = ReminderSettings(quiet = early, off = secondTurn)
+        assertEquals(at(8), settings.ringTime(at(1)))
+        assertEquals(at(8), settings.ringTime(at(6, 30)))
+        assertEquals(at(4), settings.ringTime(at(4)))
+        val evening = ReminderSettings(quiet = QuietHours(LocalTime.of(20, 0), LocalTime.of(23, 0)), off = secondTurn)
+        assertEquals(at(7, on = day.plusDays(1)), evening.ringTime(at(21)))
+    }
+
+    @Test
+    fun `changing the reminders keeps the turns, and signing out forgets them`() {
+        scheduler.offTurns(secondTurn)
+        scheduler.save(ReminderSettings(feedAfter = Duration.ofHours(2)))
+        assertEquals(secondTurn, scheduler.settings.value.off)
+        assertEquals(secondTurn, ReminderPrefs(store).settings.value.off)
+        scheduler.clear()
+        assertNull(ReminderPrefs(store).settings.value.off)
     }
 }
