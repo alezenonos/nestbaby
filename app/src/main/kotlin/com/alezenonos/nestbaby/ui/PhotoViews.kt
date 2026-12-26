@@ -41,12 +41,13 @@ import com.alezenonos.nestbaby.ui.theme.Muted
 
 /**
  * Draws the pictures: a [saved] photo at a size, one [whole] across the width in its own shape, and one just
- * [picked] by its address. Tests draw plain colours.
+ * [picked] by its address, cut to fit or [pickedWhole]. Tests draw plain colours.
  */
 internal class PhotoArt(
     val saved: @Composable (Photo, PhotoSize, Modifier) -> Unit,
     val whole: @Composable (Photo, Modifier) -> Unit,
     val picked: @Composable (String, Modifier) -> Unit,
+    val pickedWhole: @Composable (String, Modifier) -> Unit,
 )
 
 /**
@@ -63,8 +64,8 @@ internal class ShownPhotos(
 }
 
 /**
- * A memory's photos on its form: those [saved] and picked, the first one large, each with a button to take it off,
- * and a button to add one.
+ * A memory's photos on its form: those [saved] and picked, the first one large and whole as on the memory's page,
+ * each with a button to take it off, and a button to add one.
  */
 @Composable
 internal fun PhotoFields(
@@ -75,16 +76,16 @@ internal fun PhotoFields(
     onChange: (PhotoDraft) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel("Photo")
-        val tiles = mutableListOf<@Composable (Modifier) -> Unit>()
-        draft.left(saved).forEach { photo ->
-            tiles += { tile ->
-                Removable(tile, { onChange(draft.remove(photo.id)) }) { art.saved(photo, PhotoSize.SMALL, it) }
-            }
-        }
-        draft.picked.forEach { address ->
-            tiles += { tile -> Removable(tile, { onChange(draft.unpick(address)) }) { art.picked(address, it) } }
-        }
+        val tiles =
+            draft.left(saved).map { photo ->
+                val remove = { onChange(draft.remove(photo.id)) }
+                Tile(remove, { art.whole(photo, it) }) { art.saved(photo, PhotoSize.SMALL, it) }
+            } +
+                draft.picked.map { address ->
+                    val remove = { onChange(draft.unpick(address)) }
+                    Tile(remove, { art.pickedWhole(address, it) }) { art.picked(address, it) }
+                }
+        SectionLabel(if (tiles.size > 1) "Photos" else "Photo")
         MainPhotoFirst(tiles)
         if (draft.room(saved) > 0) {
             val another = if (tiles.isEmpty()) "+ Add photo" else "+ Add another photo"
@@ -95,13 +96,24 @@ internal fun PhotoFields(
     }
 }
 
-/** The first of [photos] large, and the others small in a row under it. */
+/** A photo on the form: drawn [whole] or [small], and what taking it off does. */
+private class Tile(
+    val onRemove: () -> Unit,
+    val whole: @Composable (Modifier) -> Unit,
+    val small: @Composable (Modifier) -> Unit,
+)
+
+/** The first of [photos] large and whole, and the others small in a row under it. */
 @Composable
-private fun MainPhotoFirst(photos: List<@Composable (Modifier) -> Unit>) {
+private fun MainPhotoFirst(photos: List<Tile>) {
     if (photos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        photos.first()(Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE))
-        SmallPhotos(photos.drop(1))
+        photos.first().let { Removable(Modifier.fillMaxWidth(), it.onRemove, it.whole) }
+        SmallPhotos(
+            photos.drop(1).map { photo ->
+                { tile -> Removable(tile, photo.onRemove) { photo.small(it.fillMaxSize()) } }
+            },
+        )
     }
 }
 
@@ -124,7 +136,7 @@ private fun Removable(
     picture: @Composable (Modifier) -> Unit,
 ) {
     Box(modifier) {
-        picture(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)))
+        picture(Modifier.clip(RoundedCornerShape(14.dp)))
         IconButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(
                 painterResource(R.drawable.ic_close),
