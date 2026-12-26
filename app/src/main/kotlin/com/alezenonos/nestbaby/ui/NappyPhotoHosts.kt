@@ -15,17 +15,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.photos.CameraPhotos
+import com.alezenonos.nestbaby.photos.NO_KEY_YET
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.nappiesWithPhoto
 import com.alezenonos.nestbaby.photos.on
 import com.alezenonos.nestbaby.photos.toAskAbout
 import com.alezenonos.nestbaby.ui.theme.Muted
+import kotlinx.coroutines.launch
 
 /** The nappy form, with a place for a photo when this phone's parent keeps photos; it is saved with the nappy. */
 @Composable
@@ -66,7 +69,7 @@ internal fun NappyEditor(
         BackHandler { adding = false }
         // Over the form, which keeps what was filled in.
         FullScreen {
-            PhotoSources(shown.babyName, photos.nappies.drop, onBack = { adding = false }) { address ->
+            PhotoSources(shown.babyName, photos.nappies, onBack = { adding = false }) { address ->
                 draft = draft.copy(picked = listOf(address))
                 adding = false
             }
@@ -78,7 +81,7 @@ internal fun NappyEditor(
 @Composable
 private fun PhotoSources(
     babyName: String,
-    drop: (String) -> Unit,
+    nappies: NappyChanges,
     onBack: () -> Unit,
     onPicked: (String) -> Unit,
 ) {
@@ -90,12 +93,14 @@ private fun PhotoSources(
     var taking by rememberSaveable { mutableStateOf<String?>(null) }
     val camera =
         rememberLauncherForActivityResult(TakePhoto()) { taken ->
-            taking?.let { if (taken) onPicked(it) else drop(it) }
+            taking?.let { if (taken) onPicked(it) else nappies.drop(it) }
             taking = null
         }
     val picker =
         rememberLauncherForActivityResult(PickPhotos()) { picked -> picked.firstOrNull()?.let { onPicked("$it") } }
-    val onTake = {
+    var noKey by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val open = {
         val address = CameraPhotos(context).newAddress()
         taking = address.toString()
         try {
@@ -107,7 +112,14 @@ private fun PhotoSources(
             hasCamera = false
         }
     }
-    AddNappyPhotoScreen(babyName, onBack, onTake.takeIf { hasCamera }) { picker.launch(1) }
+    val onTake: () -> Unit = {
+        scope.launch {
+            // The app has the only copy of a photo it takes, so not when it could not be saved.
+            noKey = !nappies.canAdd()
+            if (!noKey) open()
+        }
+    }
+    AddNappyPhotoScreen(babyName, onBack, onTake.takeIf { hasCamera }, NO_KEY_YET.takeIf { noKey }) { picker.launch(1) }
 }
 
 /** The phone's own camera, told to write into the app's file; from Android 17 on an app must grant that itself. */
@@ -157,23 +169,29 @@ internal fun timelinePhotos(
     val nappies = nappiesOf(shown, photos)
     val ids = remember(nappies) { nappies.map { it.id }.toSet() }
     var answer by rememberSaveable { mutableStateOf<String?>(null) }
-    val quietUntil = photos.nappies.old?.quietUntil?.collectAsState()?.value
+    val quietUntil =
+        photos.nappies.old
+            ?.quietUntil
+            ?.collectAsState()
+            ?.value
     val today = shown.now.toLocalDate()
     val old = nappies.toAskAbout(today, quietUntil)
     val question: (@Composable () -> Unit)? =
         when {
             answer != null -> ({ Text(answer.orEmpty(), fontSize = 15.sp, color = Muted) })
             old.isEmpty() || photos.nappies.old == null -> null
-            else -> ({
-                val onDelete = {
-                    old.forEach { photos.nappies.change(it.id, removalOf(photos, it.id)) }
-                    answer = shown.otherParent?.let { "Deleted. They go from $it's phone too." } ?: "Deleted."
+            else -> (
+                {
+                    val onDelete = {
+                        old.forEach { photos.nappies.change(it.id, removalOf(photos, it.id)) }
+                        answer = shown.otherParent?.let { "Deleted. They go from $it's phone too." } ?: "Deleted."
+                    }
+                    OldPhotosCard(old.size, onDelete) {
+                        photos.nappies.old.keep(today)
+                        answer = "Kept. We'll ask again in 30 days."
+                    }
                 }
-                OldPhotosCard(old.size, onDelete) {
-                    photos.nappies.old.keep(today)
-                    answer = "Kept. We'll ask again in 30 days."
-                }
-            })
+            )
         }
     return TimelinePhotos(ids, onList, question)
 }

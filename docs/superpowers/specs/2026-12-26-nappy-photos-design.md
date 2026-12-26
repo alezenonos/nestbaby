@@ -33,5 +33,10 @@ One pipeline for both. `photo.memory_id` may be empty and `photo.entry_id` is ne
 keys, file store and hand-over do not change, nor does the sync filter. An entry takes one photo, a memory three. On the
 phone, photos are looked up by the id of what they are on, so whatever goes through the memories never meets a nappy's.
 
+The server, not only the app, takes the photo off a nappy that is not dirty after all: a guest may correct one they
+logged. The app asks for the family's key before it opens the camera, as a photo it takes has no other copy until it
+is saved.
+
 **Order of release.** The migration goes live first: an app with this change names `entry_id` when it adds any photo.
-Then both phones update before a nappy photo is added: an older app cannot read a photo that is not on a memory.
+Then both phones update before a nappy photo is added: an older app cannot read a photo
+that is not on a memory, and closes.

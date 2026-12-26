@@ -38,14 +38,6 @@ import com.alezenonos.nestbaby.photos.photosText
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.NappyTint
-import java.time.LocalDate
-
-/** What the nappy form needs to know about the baby, and its place for a [photo]; null where none can be added. */
-internal class NappyHelp(
-    val babyName: String,
-    val born: LocalDate,
-    val photo: (@Composable () -> Unit)? = null,
-)
 
 /** Under a colour that is worth a call, so that nobody waits with a photo for the next visit. */
 @Composable
@@ -93,12 +85,13 @@ internal fun NappyPhotoField(
     }
 }
 
-/** Where a nappy's photo comes from. [onTake] is null on a phone without a camera. */
+/** Where a nappy's photo comes from. [onTake] is null on a phone without a camera; [problem] is why it cannot now. */
 @Composable
 internal fun AddNappyPhotoScreen(
     babyName: String,
     onBack: () -> Unit,
     onTake: (() -> Unit)?,
+    problem: String? = null,
     onChoose: () -> Unit,
 ) {
     FormScreen("Add a photo", onBack, bottom = {}) {
@@ -107,6 +100,7 @@ internal fun AddNappyPhotoScreen(
             val where = "It goes straight into NestBaby, not into your gallery."
             PhotoSource(R.drawable.ic_camera, "Take a photo", where, it)
         }
+        problem?.let { Text(it, fontSize = 16.sp, color = HealthTint.foreground) }
         val where = "The original stays in your gallery, and in your cloud backup if you use one."
         PhotoSource(R.drawable.ic_picture, "Choose from this phone", where, onChoose)
     }

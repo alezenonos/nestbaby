@@ -512,6 +512,7 @@ private class FakeMemories : MemoryTable {
 }
 
 private class FakeStore : PhotoStore {
+    override val canAdd: suspend () -> Boolean = { error("not used") }
     override val photos = MutableStateFlow(emptyMap<String, List<Photo>>())
     val added = mutableListOf<SavedPhoto>()
     val answers = mutableMapOf<String, String>()

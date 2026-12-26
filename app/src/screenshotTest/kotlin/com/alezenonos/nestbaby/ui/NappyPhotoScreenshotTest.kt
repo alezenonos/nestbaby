@@ -17,6 +17,7 @@ import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.photos.NO_KEY_YET
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
@@ -86,6 +87,12 @@ fun AddNappyPhotoScreenshot() = NestBabyTheme { AddNappyPhotoScreen("Mia", {}, o
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1000, fontScale = 2f)
 @Composable
 fun AddNappyPhotoLargestFontScreenshot() = NestBabyTheme { AddNappyPhotoScreen("Mia", {}, onTake = {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 550)
+@Composable
+fun AddNappyPhotoNoKeyScreenshot() =
+    NestBabyTheme { AddNappyPhotoScreen("Mia", {}, onTake = {}, problem = NO_KEY_YET) {} }
 
 @Composable
 private fun NappyPage(

@@ -56,7 +56,7 @@ internal fun shownPhotos(
         store.remove(draft.removed)
         draft.picked.forEach { store.addToNappy(entryId, it) }
     }
-    val nappies = NappyChanges(changeNappy, store::drop, old)
+    val nappies = NappyChanges(changeNappy, store::drop, store.canAdd, old)
     return ShownPhotos(saved, art, { photo, size -> store.picture(photo.id, size) }, nappies) { memoryId, draft ->
         store.remove(draft.removed)
         store.add(memoryId, draft.picked)

@@ -38,6 +38,7 @@ import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.ui.theme.Ink
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
+import java.time.LocalDate
 
 /**
  * Draws the pictures: a [saved] photo at a size, one [whole] across the width in its own shape, and one just
@@ -51,13 +52,21 @@ internal class PhotoArt(
 )
 
 /**
- * What the parent does to nappies' photos: [change] saves a nappy's draft, [drop] gives up a picture not saved, and
- * [old] keeps whether to ask about old ones.
+ * What the parent does to nappies' photos: [change] saves a nappy's draft, [drop] gives up a picture not saved,
+ * [canAdd] tells whether one can be added now, and [old] keeps whether to ask about old ones.
  */
 internal class NappyChanges(
     val change: (entryId: String, PhotoDraft) -> Unit = { _, _ -> },
     val drop: (String) -> Unit = {},
+    val canAdd: suspend () -> Boolean = { true },
     val old: OldPhotos? = null,
+)
+
+/** What the nappy form needs to know about the baby, and its place for a [photo]; null where none can be added. */
+internal class NappyHelp(
+    val babyName: String,
+    val born: LocalDate,
+    val photo: (@Composable () -> Unit)? = null,
 )
 
 /**

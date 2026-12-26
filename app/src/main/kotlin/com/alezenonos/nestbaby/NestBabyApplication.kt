@@ -199,7 +199,7 @@ class NestBabyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch(Dispatchers.IO) { cameraPhotos.tidy() }
+        scope.launch { cameraPhotos.tidy() }
         val reports = reports ?: return
         HandledFailures.listener = reports::failed
         val phonesOwn = Thread.getDefaultUncaughtExceptionHandler()

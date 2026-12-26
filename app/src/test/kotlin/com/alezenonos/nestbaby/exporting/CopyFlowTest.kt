@@ -126,6 +126,7 @@ class CopyFlowTest {
 
     /** The photos of the one memory; [fetch] stands in for getting a full picture, null when that fails. */
     private class Photos : PhotoStore {
+        override val canAdd: suspend () -> Boolean = { error("not used") }
         override val photos = MutableStateFlow(emptyMap<String, List<Photo>>())
         var fetch: suspend (String) -> ByteArray? = { "picture $it".toByteArray() }
 

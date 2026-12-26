@@ -78,7 +78,6 @@ import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncNews
-import com.alezenonos.nestbaby.ui.printing.PrintHost
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -488,21 +487,9 @@ private fun MainScreen(
     actions: MainActions,
     album: AlbumPlace,
 ) {
-    if (over == Over.GROWTH) {
-        val onAdd = { actions.onForm(LogChoice.GROWTH) }
-        Box(Modifier.fillMaxSize()) {
-            GrowthHost(shown, GrowthActions({ actions.onOver(null) }, onAdd, actions.onOpen))
-            Messages(actions.quick.messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-        }
-        return
-    }
-    if (over == Over.PRINT && !shown.guest) {
-        PrintHost(shown) { actions.onOver(null) }
-        return
-    }
-    val nappyPhotos = shown.nappyPhotos
-    if (over == Over.NAPPY_PHOTOS && nappyPhotos != null) {
-        NappyPhotosHost(shown, nappyPhotos) { actions.onOver(null) }
+    val page = pageOver(over, shown, actions)
+    if (page != null) {
+        page()
         return
     }
     // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.

@@ -75,11 +75,15 @@ class FamilyPhotos(
 
     private val adding = AtomicInteger()
 
+    override val canAdd: suspend () -> Boolean = { current.value?.let { saver.keyFor(it) } != null }
+
     // A photo may take the place of one being removed, which the server must hear of first.
     private var removing: Job? = null
 
     init {
-        scope.launch { keepInStep() }
+        val changed = Channel<Unit>(Channel.CONFLATED)
+        scope.launch { known.collect { changed.trySend(Unit) } }
+        scope.launch { keepInStep(changed, ::inStep) }
     }
 
     /**
@@ -88,13 +92,11 @@ class FamilyPhotos(
      */
     suspend fun waitingCount(): Int {
         val waiting = if (current.value?.hasOtherParent == true) files.waiting() else emptySet()
-        return adding.get() + saved(waiting)
+        return adding.get() + table.savedOf(waiting)
     }
 
     /** How many photos this phone would lose if it were cleared now, counted in the same way. */
-    suspend fun leavingCount(): Int = adding.get() + saved(files.here(PhotoSize.FULL))
-
-    private suspend fun saved(ids: Set<String>) = (ids.intersect(table.ids()) - table.unsentIds()).size
+    suspend fun leavingCount(): Int = adding.get() + table.savedOf(files.here(PhotoSize.FULL))
 
     override fun add(
         memoryId: String,
@@ -167,22 +169,6 @@ class FamilyPhotos(
         }
     }
 
-    // Runs again whenever the records change; while something is left to do, also after a wait that doubles.
-    private suspend fun keepInStep() {
-        val changed = Channel<Unit>(Channel.CONFLATED)
-        scope.launch { known.collect { changed.trySend(Unit) } }
-        var wait = FIRST_WAIT
-        while (true) {
-            val news =
-                if (inStep()) {
-                    changed.receive()
-                } else {
-                    withTimeoutOrNull(wait) { changed.receive() }
-                }
-            wait = if (news == null) (wait * 2).coerceAtMost(LONGEST_WAIT) else FIRST_WAIT
-        }
-    }
-
     /** One round of cleaning up, uploading and downloading; false when something is left for later. */
     private suspend fun inStep(): Boolean {
         val known = known.value ?: return true
@@ -198,12 +184,30 @@ class FamilyPhotos(
             sent && told && fetched.all { it }
         }
     }
+}
 
-    private companion object {
-        const val FIRST_WAIT = 3_000L
-        const val LONGEST_WAIT = 600_000L
+private const val FIRST_WAIT = 3_000L
+private const val LONGEST_WAIT = 600_000L
+
+/** Takes a [step] whenever the records [changed]; while one leaves something to do, also after a wait that doubles. */
+private suspend fun keepInStep(
+    changed: Channel<Unit>,
+    step: suspend () -> Boolean,
+) {
+    var wait = FIRST_WAIT
+    while (true) {
+        val news =
+            if (step()) {
+                changed.receive()
+            } else {
+                withTimeoutOrNull(wait) { changed.receive() }
+            }
+        wait = if (news == null) (wait * 2).coerceAtMost(LONGEST_WAIT) else FIRST_WAIT
     }
 }
+
+/** How many of the photos with these [ids] have a record that reached the server. */
+private suspend fun PhotoTable.savedOf(ids: Set<String>) = (ids.intersect(ids()) - unsentIds()).size
 
 private class Known(
     val family: LogContext,

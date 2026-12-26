@@ -33,7 +33,7 @@ internal class PhotoSaver(
         photo: NewPhoto,
     ): String? {
         val began = files.turn
-        val familyKey = keys.inUse(family.familyId) ?: askedKey(family)
+        val familyKey = keyFor(family)
         val picture = familyKey?.let { parts.pictures.read(photo.address) }
         return when {
             familyKey == null -> NO_KEY_YET
@@ -85,7 +85,9 @@ internal class PhotoSaver(
     /** Removes the files of photos that have no record any more, while [family] is on the phone. */
     suspend fun tidy(family: LogContext) = saving.withLock { table.idsWhileIn(family.familyId)?.let(files::keepOnly) }
 
-    private suspend fun askedKey(family: LogContext): FamilyKey? {
+    /** The key new photos of [family] are locked with, asked for when this phone has none; null without signal. */
+    suspend fun keyFor(family: LogContext): FamilyKey? {
+        keys.inUse(family.familyId)?.let { return it }
         attempt(Unit) { transfer.askKeys(family) }
         return keys.inUse(family.familyId)
     }

@@ -20,6 +20,12 @@ begin
   if exists (select 1 from public.deleted_record d where d.id in (new.id, new.memory_id, new.entry_id)) then
     return null;
   end if;
+  -- Sent late, for a nappy that turned out not to be dirty.
+  if exists (select 1 from public.entry e
+              where e.id = new.entry_id and e.family_id = new.family_id
+                and e.type = 'nappy' and e.details ->> 'kind' not in ('dirty', 'both')) then
+    return null;
+  end if;
   -- One at a time per memory or entry: two parents adding at once would both see room for one more.
   perform pg_advisory_xact_lock(hashtextextended(coalesce(new.memory_id, new.entry_id)::text, 0));
   if (select count(*) from public.photo p where p.memory_id = new.memory_id and p.id <> new.id) >= 3 then
@@ -36,3 +42,20 @@ begin
   return new;
 end
 $$;
+
+-- A nappy corrected to one that is not dirty keeps no photo. Here and not only in the app: a guest may correct one
+-- they logged, and has no say over photos.
+create function public.take_off_nappy_photo() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  delete from public.photo p where p.entry_id = new.id;
+  return null;
+end
+$$;
+revoke execute on function public.take_off_nappy_photo() from public, anon, authenticated;
+create trigger take_off_nappy_photo after update of details on public.entry
+  for each row
+  when (new.type = 'nappy' and new.details ->> 'kind' not in ('dirty', 'both'))
+  execute function public.take_off_nappy_photo();

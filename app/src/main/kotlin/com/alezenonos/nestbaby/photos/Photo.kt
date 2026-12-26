@@ -8,8 +8,9 @@ const val PHOTO_LIMIT = 3
 
 /**
  * A photo on the memory or the nappy with [recordId]. [here] is whether this phone has its small copy yet, and
- * [waiting] whether it was added on this phone for the other parent and is not in the store yet. [sourceName] is the file name it had in another
- * app, if any. [gone] is a photo this phone does not have and that will not arrive by itself: only a saved copy has it.
+ * [waiting] whether it was added on this phone for the other parent and is not in the store yet. [sourceName] is the
+ * file name it had in another app, if any. [gone] is a photo this phone does not have and that will not arrive by
+ * itself: only a saved copy has it.
  */
 data class Photo(
     val id: String,
@@ -24,6 +25,9 @@ data class Photo(
 interface PhotoStore {
     /** Every memory's and nappy's photos by its id, the one added first in front. */
     val photos: StateFlow<Map<String, List<Photo>>>
+
+    /** Whether a photo can be added now. Asked before the camera opens: a photo it takes has no other copy. */
+    val canAdd: suspend () -> Boolean
 
     /** Adds the pictures at [picked], the addresses the phone's photo picker gave, to a memory being saved. */
     fun add(

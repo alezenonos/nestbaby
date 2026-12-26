@@ -247,6 +247,20 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
         }
 
     @Test
+    fun `a photo can be taken with the family's key on the phone, or once the server gives it`() =
+        test {
+            server.offline = true
+            val photos = backgroundScope.photos()
+            assertFalse(photos.canAdd(), "no key yet: a photo taken now would be lost")
+            server.offline = false
+            assertTrue(photos.canAdd(), "the server has one")
+            server.offline = true
+            assertTrue(photos.canAdd(), "and it stays on the phone")
+            context.value = null
+            assertFalse(photos.canAdd(), "signed out")
+        }
+
+    @Test
     fun `a phone that never had the family's key says so, and adds nothing`() =
         test {
             server.offline = true

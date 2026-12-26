@@ -126,13 +126,36 @@ select t.check((select count(*) from public.photo) = 0, 'C2: another family sees
 select t.fails_with(t.add_photo(8, 1, 2, null, :'carol'), '42501', 'C2: nor adds one to a nappy that is not theirs');
 select t.fails_with(t.add_photo(8, 2, 1, null, :'carol'), '23503', 'C2: nor names that nappy in a photo of its own');
 
+-- A nappy that is not dirty after all ------------------------------------------------------------
+
+select t.sign_in(:'alice');
+select t.changes(t.add_photo(10, 1, 2, null, :'alice'), 1, 'a photo on another dirty nappy');
+select t.sign_in(:'gina');
+select t.changes(format('update public.entry set details = %L where id = %L',
+                        '{"kind":"both","rash":true}', t.id('entry', 3)), 1, 'a guest corrects their nappy to both');
+select t.changes(format('update public.entry set details = %L where id = %L',
+                        '{"kind":"wet","rash":false}', t.id('entry', 3)), 1, 'then to wet only');
+select t.sign_in(:'alice');
+select t.check(t.photos(3) = 0, 'which takes its photo off, as a guest cannot do that themselves');
+select t.check(t.photos(10) = 1, 'and leaves the photos of other nappies');
+select t.changes(format('update public.entry set details = %L where id = %L',
+                        '{"kind":"both","rash":true}', t.id('entry', 2)), 1, 'a dirty nappy becomes both');
+select t.check(t.photos(10) = 1, 'and keeps its photo');
+select t.changes(t.add_photo(11, 1, 3, null, :'alice'), 0, 'a photo sent late for the wet nappy is dropped');
+select t.changes(format('update public.entry set details = %L where id = %L',
+                        '{"kind":"dirty","rash":false}', t.id('entry', 3)), 1, 'the nappy is dirty again');
+select t.changes(t.add_photo(12, 1, 3, null, :'alice'), 1, 'and takes a photo');
+select t.changes(format('update public.entry set details = %L where id = %L',
+                        '{"kind":"dry","rash":false}', t.id('entry', 2)), 1, 'a nappy corrected to dry');
+select t.check(t.photos(10) = 0, 'loses its photo too');
+
 -- Deleting the nappy ------------------------------------------------------------------------------
 
 select t.sign_in(:'gina');
 select t.changes(format('delete from public.entry where id = %L', t.id('entry', 3)), 1, 'a guest deletes their nappy');
 select t.sign_in(:'alice');
-select t.check(t.photos(3) = 0, 'and its photo goes with it');
+select t.check(t.photos(12) = 0, 'and its photo goes with it');
 select t.changes(t.add_photo(9, 1, 3, null, :'alice'), 0, 'a photo sent late for a deleted nappy is dropped');
 reset role;
-select t.check((select count(*) from public.deleted_photo where id = t.id('photo', 3)) = 1,
+select t.check((select count(*) from public.deleted_photo where id = t.id('photo', 12)) = 1,
                'and the clean-up knows its files can go');

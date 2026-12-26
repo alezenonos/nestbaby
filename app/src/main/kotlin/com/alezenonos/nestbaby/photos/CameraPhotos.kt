@@ -45,5 +45,9 @@ internal fun tidyCamera(
     now: Instant,
 ) {
     val oldest = now.minus(Duration.ofDays(1)).toEpochMilli()
-    folder.listFiles().orEmpty().filter { it.lastModified() < oldest }.forEach { it.delete() }
+    folder
+        .listFiles()
+        .orEmpty()
+        .filter { it.lastModified() < oldest }
+        .forEach { it.delete() }
 }
