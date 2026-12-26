@@ -75,6 +75,7 @@ class NameSearchTest {
         val list = listOf("Carob syrup", "Carrot")
         assertEquals(listOf("Carrot"), find("carrot", listed = list))
         assertEquals(listOf("Carob syrup", "Carrot"), find("carrob", listed = list))
+        assertEquals(listOf("Strawberries"), find("berries", listed = listOf("Cherries", "Strawberries")))
     }
 
     @Test
