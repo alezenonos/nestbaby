@@ -40,7 +40,11 @@ fun listedMilks(): List<BottleMilk> =
             variations
                 .map { it.name }
                 .ifEmpty { listOf("") }
-                .map { BottleMilk(Milk.FORMULA, brand.name, it, brand.aliases) }
+                .map { variation ->
+                    // "NouNou Comfort" too, so that it cannot be added next to "Frisolac Comfort".
+                    val whole = brand.aliases.map { "$it $variation".trim() }
+                    BottleMilk(Milk.FORMULA, brand.name, variation, (brand.aliases + whole).distinct())
+                }
         }
 
 /** The milks the family's bottles held, newest first, each once; one that is in the list as it is written there. */

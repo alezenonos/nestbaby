@@ -92,6 +92,14 @@ class NameSearchTest {
     }
 
     @Test
+    fun `a name typed without its spaces is found, from its start`() {
+        assertEquals(listOf("Kendamil Organic"), find("KendamilOrganic"))
+        assertEquals(listOf("Kendamil Organic"), find("kendamilorg"))
+        assertEquals(listOf("NAN Bio+"), find("nanbio"))
+        assertEquals(emptyList<String>(), find("milorg"))
+    }
+
+    @Test
     fun `accents and signs do not matter`() {
         assertEquals(listOf("S-26 Gold"), find("s26"))
         assertEquals(listOf("NAN Bio+"), find("nan bio"))

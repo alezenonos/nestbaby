@@ -84,6 +84,7 @@ class BottleMilkTest {
         assertNull(addableMilk("my MILK", used))
         listOf("cows milk", "cow milk", "goat milk", "Breast milk", "oat milk")
             .forEach { assertNull(addableMilk(it, used), it) }
+        listOf("NouNou Comfort", "nounou", "Frisolac Comfort").forEach { assertNull(addableMilk(it, used), it) }
         assertNull(addableMilk("N", used))
         assertNull(addableMilk(" -- ", used))
     }
