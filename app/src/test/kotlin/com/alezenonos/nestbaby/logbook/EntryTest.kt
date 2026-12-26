@@ -129,7 +129,8 @@ class EntryTest {
     @Test
     fun `textures and colours come in the order the form offers them`() {
         assertEquals(listOf("runny", "mushy", "soft", "firm", "pebbly", "slimy"), Texture.entries.map { it.label })
-        assertEquals(listOf("yellow", "brown", "green", "black", "red", "grey"), Colour.entries.map { it.label })
+        val colours = listOf("yellow", "brown", "green", "black", "red", "pale or grey")
+        assertEquals(colours, Colour.entries.map { it.label })
     }
 
     @Test

@@ -23,12 +23,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.authorLines
-import com.alezenonos.nestbaby.logbook.dateText
-import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.ui.theme.Muted
 
 /** The question Delete asks before removing an entry. */
 internal const val DELETE_QUESTION = "Delete this entry? This removes it for everyone in the family."
+
+/** The question asked before removing only a nappy's photo. */
+internal const val DELETE_PHOTO_QUESTION = "Delete this photo? The nappy stays in the log."
 
 /** What Edit and Delete do on an entry's or a memory's own screen. */
 internal class EntryChange(
@@ -36,9 +37,15 @@ internal class EntryChange(
     val onDelete: () -> Unit,
 )
 
+/** A nappy's photo on its own screen: what [shows] it, and what deleting it alone does. */
+internal class EntryPhoto(
+    val shows: @Composable () -> Unit,
+    val onDelete: () -> Unit,
+)
+
 /**
  * One entry on its own: what, when, who logged and last changed it, with Edit and Delete. Without
- * [change] (a guest reading someone else's entry) it says why there are no buttons.
+ * [change] (a guest reading someone else's entry) it says why there are no buttons. [photo] is a nappy's.
  */
 @Composable
 internal fun EntryScreen(
@@ -46,25 +53,30 @@ internal fun EntryScreen(
     onBack: () -> Unit,
     change: EntryChange?,
     startAsking: Boolean = false,
+    photo: EntryPhoto? = null,
 ) {
     var asking by rememberSaveable { mutableStateOf(startAsking) }
+    var askingPhoto by rememberSaveable { mutableStateOf(false) }
     FormScreen(
         entry.title,
         onBack,
-        bottom = { change?.let { EditAndDelete(it.onEdit, onAskDelete = { asking = true }) } },
+        bottom = {
+            change?.let { EditAndDelete(it.onEdit, onAskDelete = { asking = true }) }
+            if (photo != null) {
+                TextButton(onClick = { askingPhoto = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Delete the photo only", fontSize = 16.sp)
+                }
+            }
+        },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(entry.icon, entry.category.tint)
             Text(entry.detail, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
+        photo?.shows?.invoke()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel("When")
-            val day =
-                entry.at.dayOfWeek.name
-                    .take(DAY_LETTERS)
-                    .lowercase()
-                    .replaceFirstChar { it.uppercase() }
-            Text("$day ${dateText(entry.at.toLocalDate())}, ${timeText(entry.at)}", fontSize = 16.sp)
+            Text(whenText(entry), fontSize = 16.sp)
         }
         if (entry is Entry.Solids && entry.marks.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -81,6 +93,12 @@ internal fun EntryScreen(
         ConfirmDelete(DELETE_QUESTION, onDismiss = { asking = false }) {
             asking = false
             change.onDelete()
+        }
+    }
+    if (askingPhoto && photo != null) {
+        ConfirmDelete(DELETE_PHOTO_QUESTION, onDismiss = { askingPhoto = false }) {
+            askingPhoto = false
+            photo.onDelete()
         }
     }
 }
@@ -115,5 +133,3 @@ internal fun EditAndDelete(
         Text("Delete", fontSize = 16.sp)
     }
 }
-
-private const val DAY_LETTERS = 3

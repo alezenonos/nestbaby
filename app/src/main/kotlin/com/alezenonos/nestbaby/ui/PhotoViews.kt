@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.photos.OldPhotos
 import com.alezenonos.nestbaby.photos.PHOTO_LIMIT
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoDraft
@@ -38,6 +39,7 @@ import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.Ink
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
+import java.time.LocalDate
 
 /**
  * Draws the pictures: a [saved] photo at a size, one [whole] across the width in its own shape, and one just
@@ -51,16 +53,36 @@ internal class PhotoArt(
 )
 
 /**
- * The family's photos as the screens show them: [saved] by the memory's id, drawn by [art]. [change] saves
- * what the parent did to a memory's photos, and [picture] gives one as an image file, null when it cannot be had.
+ * What the parent does to nappies' photos: [change] saves a nappy's draft, [drop] gives up a picture not saved,
+ * [canAdd] tells whether one can be added now, and [old] keeps whether to ask about old ones.
+ */
+internal class NappyChanges(
+    val change: (entryId: String, PhotoDraft) -> Unit = { _, _ -> },
+    val drop: (String) -> Unit = {},
+    val canAdd: suspend () -> Boolean = { true },
+    val old: OldPhotos? = null,
+)
+
+/** What the nappy form needs to know about the baby, and its place for a [photo]; null where none can be added. */
+internal class NappyHelp(
+    val babyName: String,
+    val born: LocalDate,
+    val photo: (@Composable () -> Unit)? = null,
+)
+
+/**
+ * The family's photos as the screens show them: [saved] by the memory's or nappy's id, drawn by [art], with
+ * [nappies] for changes to a nappy's. [change] saves what the parent did to a memory's photos, and [picture] gives
+ * one as an image file, null when it cannot be had.
  */
 internal class ShownPhotos(
-    private val saved: Map<String, List<Photo>>,
+    val saved: Map<String, List<Photo>>,
     val art: PhotoArt,
     val picture: suspend (Photo, PhotoSize) -> ByteArray? = { _, _ -> null },
+    val nappies: NappyChanges = NappyChanges(),
     val change: (memoryId: String, PhotoDraft) -> Unit = { _, _ -> },
 ) {
-    fun of(memoryId: String?): List<Photo> = saved[memoryId].orEmpty()
+    fun of(recordId: String?): List<Photo> = saved[recordId].orEmpty()
 }
 
 /**

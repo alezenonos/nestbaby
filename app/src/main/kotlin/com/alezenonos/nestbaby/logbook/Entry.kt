@@ -1,7 +1,9 @@
 package com.alezenonos.nestbaby.logbook
 
 import java.io.Serializable
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /** A new random entry id. Ids are made on the phone so an entry can be saved before it reaches the server. */
@@ -53,7 +55,25 @@ enum class Colour(
     GREEN("green"),
     BLACK("black"),
     RED("red"),
-    GREY("grey"),
+    GREY("pale or grey"),
+    ;
+
+    /**
+     * Whether a nappy of this colour on [day] is worth a call to the doctor, for a baby [born] that day. Black is
+     * normal on the first three days.
+     */
+    fun needsACall(
+        born: LocalDate,
+        day: LocalDate,
+    ) = when (this) {
+        RED, GREY -> true
+        BLACK -> ChronoUnit.DAYS.between(born, day) !in 0 until FIRST_DAYS
+        else -> false
+    }
+
+    private companion object {
+        const val FIRST_DAYS = 3
+    }
 }
 
 /** Roughly how much of a solid food was eaten, for a parent who did not weigh it. */

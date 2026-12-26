@@ -20,11 +20,13 @@ import java.io.IOException
  * Reads pictures through [resolver] and draws them again as JPEG files, the right way up and at the size they
  * were taken, up to [PhotoSize.FULL]'s. Drawing them again is what leaves out the place, the camera and everything
  * else the original file says. [older] uses the decoder Android 8 has, which tests also ask for on newer phones.
+ * Addresses of [camera] are photos taken in the app.
  */
 class PhonePictures(
     private val resolver: ContentResolver,
     private val worker: CoroutineDispatcher = Dispatchers.IO,
     private val older: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.P,
+    private val camera: String? = null,
 ) : PictureReader {
     override suspend fun read(address: String): Picture? =
         withContext(worker) {
@@ -45,6 +47,11 @@ class PhonePictures(
         withContext(worker) {
             drawn(address, PhotoSize.SMALL.longSide)?.jpeg(QUALITIES)
         }
+
+    override suspend fun drop(address: String) {
+        val uri = address.toUri()
+        if (camera != null && uri.authority == camera) withContext(worker) { resolver.delete(uri, null, null) }
+    }
 
     private fun drawn(
         address: String,

@@ -232,7 +232,7 @@ private val TEXTURES =
         "pebble" to Texture.PEBBLY,
         "mucous" to Texture.SLIMY,
     )
-private val COLOURS = Colour.entries.associateBy { it.label } + ("gray" to Colour.GREY)
+private val COLOURS = Colour.entries.associateBy { it.label } + listOf("grey", "gray").associateWith { Colour.GREY }
 
 /** The first of the words in [text] that is known here, as a cell can hold several. */
 private fun <T> Map<String, T>.firstIn(text: String?): T? =

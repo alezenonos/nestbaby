@@ -94,6 +94,9 @@ run_half() {
   grep -q '^OK (1 test)' <<<"$output"
 }
 
+echo "== Deleting what a stopped two-phone test left in the test family"
+"$repo/scripts/clear-test-nappies.sh"
+
 echo "== The previous version: putting data in"
 adb install "$previous/$apk" >/dev/null
 adb install "$previous/$test_apk" >/dev/null
