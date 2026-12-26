@@ -77,6 +77,20 @@ class MergedDetailsTest {
             expected = """{"ml":60,"milk":"formula","imported":{"note":"x"}}""",
         )
 
+    // A growth entry with no measurement cannot be shown, so it would vanish from the log.
+    @Test
+    fun `C4 one parent removing the weight and the other the length leaves the later one's entry`() {
+        val both = """{"grams":5240,"length_mm":580}"""
+        val weightOnly = """{"grams":5240}"""
+        merged(stored = """{"length_mm":580}""", before = both, after = weightOnly, expected = weightOnly)
+        merged(
+            stored = """{"length_mm":580,"imported":{"note":"x"}}""",
+            before = both,
+            after = weightOnly,
+            expected = """{"grams":5240,"imported":{"note":"x"}}""",
+        )
+    }
+
     @Test
     fun `a side was ended meanwhile only when both ended one that was running`() {
         val running = """{"side":"left"}"""

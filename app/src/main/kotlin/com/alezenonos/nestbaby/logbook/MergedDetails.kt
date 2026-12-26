@@ -12,7 +12,8 @@ private val TOGETHER =
  * The [stored] details text with only what one parent changed, from [before] to [after]; everything else, the other
  * parent's changes and what an import kept included, stays as it is stored. Fields that belong together are taken
  * together, so an amount never gets the other parent's unit. Without a [before] that can be read, every field of the
- * form counts as changed.
+ * form counts as changed. When the two parents between them cleared every field, as with a growth entry's weight and
+ * length, the form is kept as [after] has it: an entry with nothing in it cannot be read, and would leave the log.
  */
 internal fun mergedDetails(
     stored: String,
@@ -24,7 +25,8 @@ internal fun mergedDetails(
     val old = before?.let(::fieldsOf) ?: (here - IMPORTED)
     val changed = (old.keys + new.keys).filterTo(mutableSetOf()) { old[it] != new[it] }
     changed += TOGETHER.filter { it.any(changed::contains) }.flatten()
-    return JsonObject(here - changed + new.filterKeys(changed::contains)).toString()
+    val merged = here - changed + new.filterKeys(changed::contains)
+    return JsonObject(if ((merged - IMPORTED).isEmpty()) merged + new else merged).toString()
 }
 
 /** Whether a breastfeed that was running in [before] and is ended by [after] has already been ended in [stored]. */
