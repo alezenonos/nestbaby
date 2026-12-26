@@ -92,8 +92,8 @@ class DatabaseEntryStore(
 
     override fun add(entry: Entry) {
         // The clock it was logged on, also when it is saved only later.
-        val zone = zone()
-        writes.write(entry.id) { table.insert(entry.toRow(it, zone)) }
+        val (zone, now) = zone() to now()
+        writes.write(entry.id) { table.insert(entry.toRow(it, zone, now)) }
     }
 
     // Who changed it is the signed-in parent, whatever [by] says; the server records the same on upload.
@@ -102,8 +102,8 @@ class DatabaseEntryStore(
         by: String,
         original: Entry?,
     ) {
-        val zone = zone()
-        writes.write(entry.id) { ctx -> table.update(entry.id) { row -> editOf(entry, original, row, ctx, zone) } }
+        val clock = zone() to now()
+        writes.write(entry.id) { ctx -> table.update(entry.id) { row -> editOf(entry, original, row, ctx, clock) } }
     }
 
     override fun switchSide(
@@ -112,13 +112,14 @@ class DatabaseEntryStore(
         original: Entry.Breastfeed,
         next: Entry.Breastfeed,
     ) {
-        val zone = zone()
+        val clock = zone() to now()
+        val (zone, now) = clock
         writes.write(ended.id, next.id) { ctx ->
             val edit = { row: EntryRow ->
                 val running = (row.toEntry(ctx, zone) as? Entry.Breastfeed)?.running == true
-                if (running) editOf(ended, original, row, ctx, zone) else null
+                if (running) editOf(ended, original, row, ctx, clock) else null
             }
-            table.switch(ended.id, edit, next.toRow(ctx, zone))
+            table.switch(ended.id, edit, next.toRow(ctx, zone, now))
         }
     }
 
@@ -127,7 +128,10 @@ class DatabaseEntryStore(
     private fun show(
         rows: List<EntryRow>,
         ctx: LogContext,
-    ): Logbook = Logbook(rows.mapNotNull { it.toEntry(ctx, zone()) })
+    ): Logbook {
+        val moments = rows.mapNotNull { row -> instantOrNull(row.occurredAt)?.let { row.id to it } }.toMap()
+        return Logbook(rows.mapNotNull { it.toEntry(ctx, zone()) }, moments)
+    }
 
     // Compared with the entry as the edit began, so a change the other parent made meanwhile to another
     // field is not overwritten; without it, with the [stored] row as it is now.
@@ -136,14 +140,16 @@ class DatabaseEntryStore(
         original: Entry?,
         stored: EntryRow,
         ctx: LogContext,
-        zone: ZoneId,
+        clock: Pair<ZoneId, Instant>,
     ): EntryEdit {
-        val row = entry.toRow(ctx, zone)
+        val (zone, made) = clock
         val before = original ?: stored.toEntry(ctx, zone)
         // Comparing the shown clock time, not the moment, keeps a dose-only edit from moving the entry on
         // the night the clocks go back, when one clock time is two moments.
         val sameTime = before?.at == entry.at
-        val old = before?.toRow(ctx, zone)
+        val began = instantOrNull(stored.occurredAt).takeIf { sameTime } ?: entry.at.momentBy(made, zone)
+        val row = entry.toRow(ctx, zone, made, began)
+        val old = before?.toRow(ctx, zone, made)
         val details = mergedDetails(stored.details, before = old?.details, after = row.details)
         return EntryEdit(
             id = row.id,
@@ -153,9 +159,11 @@ class DatabaseEntryStore(
             details = details.takeUnless { sameJson(it, stored.details) },
             updatedBy = ctx.authorId,
             updatedAt = now().toString(),
-            endedAt = row.endedAt.takeUnless { it == old?.endedAt },
+            endedAt = row.endedAt.takeUnless { sameTime && entry.ended() == before.ended() },
         )
     }
+
+    private fun Entry.ended() = (this as? Entry.Breastfeed)?.ended
 
     private companion object {
         val EMPTY = Logbook(emptyList())

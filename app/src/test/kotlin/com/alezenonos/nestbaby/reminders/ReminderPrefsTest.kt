@@ -32,7 +32,7 @@ class ReminderPrefsTest {
     fun `everything starts off`() {
         val prefs = ReminderPrefs(store) { nicosia }
         assertEquals(ReminderSettings(), prefs.settings.value)
-        assertEquals(emptySet<Pair<ReminderKind, java.time.LocalDateTime>>(), prefs.shown())
+        assertEquals(emptySet<Pair<ReminderKind, java.time.Instant>>(), prefs.shown())
         assertEquals(emptyList<Reminder>(), prefs.pending())
         assertNull(prefs.lastSynced())
     }
@@ -64,7 +64,7 @@ class ReminderPrefsTest {
         prefs.markShown(reminder(FEED, at(9), at(12)))
         prefs.markShown(reminder(FEED, at(11), at(14)))
         prefs.markShown(reminder(NAPPY, at(8, 30), at(11, 30)))
-        assertEquals(setOf(FEED to at(11), NAPPY to at(8, 30)), ReminderPrefs(store) { nicosia }.shown())
+        assertEquals(setOf(FEED to at(11).on(), NAPPY to at(8, 30).on()), ReminderPrefs(store) { nicosia }.shown())
     }
 
     @Test
@@ -97,7 +97,7 @@ class ReminderPrefsTest {
         assertEquals(ReminderSettings(), prefs.settings.value)
         val reopened = ReminderPrefs(store) { nicosia }
         assertEquals(ReminderSettings(), reopened.settings.value)
-        assertEquals(emptySet<Pair<ReminderKind, java.time.LocalDateTime>>(), reopened.shown())
+        assertEquals(emptySet<Pair<ReminderKind, java.time.Instant>>(), reopened.shown())
         assertEquals(emptyList<Reminder>(), reopened.pending())
         assertNull(reopened.lastSynced())
     }
@@ -113,7 +113,7 @@ class ReminderPrefsTest {
         prefs.saveLastSynced(at(14))
         zone = ZoneId.of("Europe/London")
         assertEquals(listOf(reminder(FEED, at(7), at(10), zone)), prefs.pending())
-        assertEquals(setOf(NAPPY to at(6)), prefs.shown())
+        assertEquals(setOf(NAPPY to at(6).on(zone)), prefs.shown())
         assertEquals(at(12), prefs.lastSynced())
     }
 

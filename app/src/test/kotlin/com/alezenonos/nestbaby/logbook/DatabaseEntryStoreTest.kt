@@ -288,6 +288,72 @@ class DatabaseEntryStoreTest {
             )
         }
 
+    // Issue 189. In Cyprus the clocks go from 04:00 back to 03:00 on 25 October 2026, at 01:00 UTC.
+    @Test
+    fun `C3 what is logged in the hour that comes twice is kept in the one it was logged in, and in order`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            var now = Instant.parse("2026-10-25T00:30:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val halfPastThree = LocalDateTime.of(2026, 10, 25, 3, 30)
+            val first = Entry.Medicine(halfPastThree, YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(first)
+            now = Instant.parse("2026-10-25T01:10:00Z")
+            val second = Entry.Medicine(halfPastThree.minusMinutes(20), YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(second)
+
+            assertEquals(
+                listOf("2026-10-25T00:30:00Z", "2026-10-25T01:10:00Z"),
+                table.stored.value.map { it.occurredAt },
+            )
+            assertEquals(listOf(second, first), store.book.value.entries)
+            assertEquals(now, store.book.value.momentOf(second))
+            val medicines = store.book.value.only(Category.HEALTH)
+            assertEquals(listOf(second, first), medicines.entries)
+        }
+
+    @Test
+    fun `a side switched in the second of the two hours ends and follows in it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val now = Instant.parse("2026-10-25T01:10:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val tenPast = LocalDateTime.of(2026, 10, 25, 3, 10)
+            val left = Entry.Breastfeed(tenPast.minusHours(1), YOU, Side.LEFT, null)
+            store.add(left)
+            val right = Entry.Breastfeed(tenPast, YOU, Side.RIGHT, null)
+            store.switchSide(left.copy(minutes = 120, ended = tenPast), by = YOU, original = left, next = right)
+            assertEquals(
+                listOf("2026-10-24T23:10:00Z" to now.toString(), now.toString() to null),
+                table.stored.value.map { it.occurredAt to it.endedAt },
+            )
+        }
+
+    // The server refuses an end before the start, and the edit would be dropped.
+    @Test
+    fun `C4 an edited side never ends before it begins, in the hour that comes twice`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            var now = Instant.parse("2026-10-25T01:25:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val three = LocalDateTime.of(2026, 10, 25, 3, 0)
+            val row = { table.stored.value.single() }
+            val times = { row().occurredAt to row().endedAt }
+            val running = Entry.Breastfeed(three.plusMinutes(20), YOU, Side.LEFT, null)
+            store.add(running)
+
+            // At 03:25 the second time, a side begun at 03:20 is given 20 minutes: the second 03:40 is still to come.
+            val given = running.copy(minutes = 20, ended = three.plusMinutes(40))
+            store.update(given, by = YOU, original = running)
+            assertEquals("2026-10-25T01:20:00Z" to "2026-10-25T01:40:00Z", times())
+
+            // One of the first hour, begun later when looked at the next day, with the same end.
+            table.stored.value = listOf(row().copy(occurredAt = FIRST_20, endedAt = FIRST_40))
+            now = Instant.parse("2026-10-26T12:00:00Z")
+            store.update(given.copy(at = three.plusMinutes(30), minutes = 10), by = YOU, original = given)
+            assertEquals("2026-10-25T01:30:00Z" to "2026-10-25T01:40:00Z", times())
+        }
+
     @Test
     fun `changing only the time does not resend the details`() =
         runTest(UnconfinedTestDispatcher()) {
@@ -571,6 +637,10 @@ class DatabaseEntryStoreTest {
 
     private companion object {
         const val NOON = "2026-12-18T12:00:00Z"
+
+        /** 03:20 and 03:40 in Cyprus the first time on 25 October 2026, before the clocks go back. */
+        const val FIRST_20 = "2026-10-25T00:20:00Z"
+        const val FIRST_40 = "2026-10-25T00:40:00Z"
     }
 
     @Test

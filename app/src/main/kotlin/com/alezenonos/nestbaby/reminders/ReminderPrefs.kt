@@ -51,8 +51,8 @@ class PreferenceKeyValues(
  * This phone's reminder settings, the gaps it has already reminded about, the reminders still to show and
  * when it last synced. None of it is synced to the server.
  *
- * Times are kept as moments and read on the clock of [zone], like the entries, so after a time zone change
- * a saved reminder still counts from the entry as the timeline now shows it.
+ * Times are kept as moments, like the entries, so after a time zone change a saved reminder still counts from
+ * the same entry; the last sync is read on the clock of [zone].
  */
 class ReminderPrefs(
     private val store: KeyValues,
@@ -75,13 +75,13 @@ class ReminderPrefs(
     }
 
     /** The latest gap of each kind already reminded about, as (kind, the entry it counted from). */
-    fun shown(): Set<Pair<ReminderKind, LocalDateTime>> =
+    fun shown(): Set<Pair<ReminderKind, Instant>> =
         ReminderKind.entries
-            .mapNotNull { kind -> store.get(SHOWN + kind.name)?.let { kind to read(it) } }
+            .mapNotNull { kind -> store.get(SHOWN + kind.name)?.let { kind to moment(it, zone()) } }
             .toSet()
 
     /** Records that [reminder] was shown, replacing the earlier gap of its kind. */
-    fun markShown(reminder: Reminder) = store.put(SHOWN + reminder.kind.name, write(reminder.since))
+    fun markShown(reminder: Reminder) = store.put(SHOWN + reminder.kind.name, reminder.since.toString())
 
     /** The reminders worked out from the latest entries and not shown yet, soonest first. */
     fun pending(): List<Reminder> =
@@ -91,7 +91,7 @@ class ReminderPrefs(
             ?.filter { it.isNotEmpty() }
             ?.map { line ->
                 val (kind, since, at) = line.split(SEPARATOR)
-                Reminder(ReminderKind.valueOf(kind), read(since), moment(at, zone()))
+                Reminder(ReminderKind.valueOf(kind), moment(since, zone()), moment(at, zone()))
             }.orEmpty()
 
     /** Keeps [reminders] as the pending ones, so an alarm can show them while the app is closed. */
@@ -99,7 +99,7 @@ class ReminderPrefs(
         store.put(
             PENDING,
             reminders
-                .joinToString("\n") { listOf(it.kind.name, write(it.since), it.at.toString()).joinToString(SEPARATOR) }
+                .joinToString("\n") { listOf(it.kind.name, "${it.since}", "${it.at}").joinToString(SEPARATOR) }
                 .ifEmpty { null },
         )
 
