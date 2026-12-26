@@ -128,7 +128,7 @@ class TwoPhoneSyncTest {
             phoneB.start(scope)
             phoneA.signIn(arg("syncTestEmailA"), arg("syncTestPasswordA"))
             phoneB.signIn(arg("syncTestEmailB"), arg("syncTestPasswordB"))
-            joinTestFamily()
+            familyId = testFamilyOf(phoneA, phoneB)
             // Names each phone's sync state on a timeout, so a failure says why (for example a
             // refused sign-in token) rather than only that time ran out.
             withTimeoutOrNull(SYNC_WAIT) {
@@ -513,6 +513,39 @@ class TwoPhoneSyncTest {
             ZoneId.systemDefault(),
         )
 
+    // Issue 186: the second phone to upload put back the first one's amount.
+    @Test
+    fun `C4_editsMadeOfflineToDifferentFieldsAreBothKept`() =
+        runBlocking<Unit> {
+            val dose = Entry.Medicine(LocalDateTime.now().withNano(0), YOU, "Test medicine", "5", DoseUnit.ML)
+            writtenEntries += dose.id
+            phoneA.entryStore().add(dose)
+            val onB =
+                waitFor("phone B to show the dose") {
+                    phoneB.shownEntry(dose.id) as? Entry.Medicine
+                }
+
+            phoneA.disconnect()
+            phoneB.disconnect()
+            phoneA.entryStore().update(dose.copy(amount = "2"), by = YOU, original = dose)
+            phoneB.entryStore().update(onB.copy(name = "Test medicine 2"), by = YOU, original = onB)
+            waitFor("both phones to hold their edit") {
+                (phoneA.pendingCount() to phoneB.pendingCount()).takeIf { it == 1 to 1 }
+            }
+            phoneA.connect()
+            waitFor("phone A to upload its edit") { phoneA.pendingCount().takeIf { it == 0 } }
+            phoneB.connect()
+
+            for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+                waitFor("phone $name to show both edits") {
+                    (phone.shownEntry(dose.id) as? Entry.Medicine)
+                        ?.takeIf { it.name == "Test medicine 2" && it.amount == "2" && it.unit == DoseUnit.ML }
+                }
+            }
+            phoneA.entryStore().delete(dose.id)
+            goneFromTheServer(dose.id)
+        }
+
     @Test
     fun anEditShowsLastChangedByOnTheOtherPhone() =
         runBlocking<Unit> {
@@ -693,80 +726,6 @@ class TwoPhoneSyncTest {
         return contexts.stateIn(scope, SharingStarted.Eagerly, null)
     }
 
-    private suspend fun Backend.familyOfEntry(id: String): String? =
-        database.getOptional("SELECT family_id FROM entry WHERE id = ?", listOf(id)) { it.getString(0)!! }
-
-    private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id
-
-    private suspend fun Backend.entryCount(id: String): Int =
-        database.get("SELECT count(*) FROM entry WHERE id = ?", listOf(id)) { it.getLong(0)!!.toInt() }
-
-    private suspend fun Backend.childCount(): Int {
-        val sql = "SELECT count(*) FROM child"
-        return database.get(sql) { it.getLong(0)!!.toInt() }
-    }
-
-    private suspend fun Backend.childOf(family: String): String? =
-        database.getOptional("SELECT id FROM child WHERE family_id = ?", listOf(family)) { it.getString(0)!! }
-
-    /** Makes sure A owns a family and B belongs to it, setting them up the first time. */
-    private suspend fun joinTestFamily() {
-        familyId = activeFamily(phoneA)
-            ?: phoneA.client.postgrest
-                .rpc(
-                    "create_family",
-                    buildJsonObject {
-                        put("child_id", UUID.randomUUID().toString())
-                        put("child_name", "Test baby")
-                        put("birth_date", "2026-01-01")
-                        put("display_name", "Parent A")
-                    },
-                ).decodeList<JsonObject>()
-                .single()["family_id"]!!
-                .jsonPrimitive.content
-        when (activeFamily(phoneB)) {
-            familyId -> {
-                Unit
-            }
-
-            null -> {
-                val code =
-                    phoneA.client.postgrest
-                        .rpc("create_invitation", buildJsonObject { put("target_family", familyId) })
-                        .decodeAs<String>()
-                val answer =
-                    phoneB.client.postgrest
-                        .rpc(
-                            "accept_invitation",
-                            buildJsonObject {
-                                put("code", code)
-                                put("display_name", "Parent B")
-                            },
-                        ).decodeList<JsonObject>()
-                        .single()
-                check(answer["refusal"] is JsonNull) { "Invitation refused: ${answer["refusal"]}" }
-            }
-
-            else -> {
-                error("Test account B already belongs to another family")
-            }
-        }
-    }
-
-    private suspend fun activeFamily(phone: Backend): String? =
-        phone.client
-            .from("family_member")
-            .select {
-                filter {
-                    eq("user_id", phone.userId())
-                    eq("status", "active")
-                }
-            }.decodeList<JsonObject>()
-            .firstOrNull()
-            ?.get("family_id")
-            ?.jsonPrimitive
-            ?.content
-
     private suspend fun <T : Any> waitFor(
         what: String,
         timeout: Duration = SYNC_WAIT,
@@ -801,3 +760,82 @@ class TwoPhoneSyncTest {
         const val IMPORT_ID = "c5c5c5c5-0000-4000-8000-000000000001"
     }
 }
+
+private suspend fun Backend.familyOfEntry(id: String): String? =
+    database.getOptional("SELECT family_id FROM entry WHERE id = ?", listOf(id)) { it.getString(0)!! }
+
+private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id
+
+private suspend fun Backend.entryCount(id: String): Int =
+    database.get("SELECT count(*) FROM entry WHERE id = ?", listOf(id)) { it.getLong(0)!!.toInt() }
+
+private suspend fun Backend.childCount(): Int {
+    val sql = "SELECT count(*) FROM child"
+    return database.get(sql) { it.getLong(0)!!.toInt() }
+}
+
+private suspend fun Backend.childOf(family: String): String? =
+    database.getOptional("SELECT id FROM child WHERE family_id = ?", listOf(family)) { it.getString(0)!! }
+
+/** The family that A owns and B belongs to, setting it up the first time. */
+private suspend fun testFamilyOf(
+    phoneA: Backend,
+    phoneB: Backend,
+): String {
+    val familyId =
+        activeFamily(phoneA)
+            ?: phoneA.client.postgrest
+                .rpc(
+                    "create_family",
+                    buildJsonObject {
+                        put("child_id", UUID.randomUUID().toString())
+                        put("child_name", "Test baby")
+                        put("birth_date", "2026-01-01")
+                        put("display_name", "Parent A")
+                    },
+                ).decodeList<JsonObject>()
+                .single()["family_id"]!!
+                .jsonPrimitive.content
+    when (activeFamily(phoneB)) {
+        familyId -> {
+            Unit
+        }
+
+        null -> {
+            val code =
+                phoneA.client.postgrest
+                    .rpc("create_invitation", buildJsonObject { put("target_family", familyId) })
+                    .decodeAs<String>()
+            val answer =
+                phoneB.client.postgrest
+                    .rpc(
+                        "accept_invitation",
+                        buildJsonObject {
+                            put("code", code)
+                            put("display_name", "Parent B")
+                        },
+                    ).decodeList<JsonObject>()
+                    .single()
+            check(answer["refusal"] is JsonNull) { "Invitation refused: ${answer["refusal"]}" }
+        }
+
+        else -> {
+            error("Test account B already belongs to another family")
+        }
+    }
+    return familyId
+}
+
+private suspend fun activeFamily(phone: Backend): String? =
+    phone.client
+        .from("family_member")
+        .select {
+            filter {
+                eq("user_id", phone.userId())
+                eq("status", "active")
+            }
+        }.decodeList<JsonObject>()
+        .firstOrNull()
+        ?.get("family_id")
+        ?.jsonPrimitive
+        ?.content
