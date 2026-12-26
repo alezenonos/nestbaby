@@ -378,9 +378,8 @@ private fun EntryHost(
     // A guest can change only what they logged; anything else opens to read.
     val canChange = entry.changeableBy(shown.guest)
     var editing by rememberSaveable(entry.id) { mutableStateOf(edit && canChange) }
-    // The entry as the edit began, so only what this parent changed is saved. Lost on rotation, when the
-    // store compares with the entry on show instead.
-    var original by remember(entry.id) { mutableStateOf(entry.takeIf { edit }) }
+    // The entry as the edit began, so only what this parent changed is saved; kept on rotation, as the form is.
+    var original by rememberSaveable(entry.id) { mutableStateOf(entry.takeIf { edit }) }
     var photoSeen by rememberSaveable(entry.id) { mutableStateOf(false) }
     var photoOpen by rememberSaveable(entry.id) { mutableStateOf(false) }
     val photos = shown.nappyPhotos

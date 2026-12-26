@@ -4,8 +4,10 @@ import com.alezenonos.nestbaby.logbook.EntryEdit
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.EntryTable
 import com.powersync.PowerSyncDatabase
+import com.powersync.db.SqlCursor
 import com.powersync.db.getString
 import com.powersync.db.getStringOptional
+import com.powersync.db.internal.PowerSyncTransaction
 import kotlinx.coroutines.flow.Flow
 
 /** The phone's `entry` table in the synced database; every change here is queued for upload. */
@@ -17,47 +19,57 @@ class PowerSyncEntryTable(
         childId: String,
     ): Flow<List<EntryRow>> =
         database.watch(
-            "SELECT id, family_id, child_id, type, occurred_at, time_zone, details, author_id, " +
-                "updated_by, created_at, updated_at, ended_at, import_id FROM entry " +
-                "WHERE family_id = ? AND child_id = ? AND $NOT_UNDONE ORDER BY occurred_at DESC",
+            "$SELECT WHERE family_id = ? AND child_id = ? AND $NOT_UNDONE ORDER BY occurred_at DESC",
             listOf(familyId, childId),
-        ) { cursor ->
-            EntryRow(
-                id = cursor.getString("id"),
-                familyId = cursor.getString("family_id"),
-                childId = cursor.getString("child_id"),
-                type = cursor.getStringOptional("type").orEmpty(),
-                occurredAt = cursor.getStringOptional("occurred_at").orEmpty(),
-                timeZone = cursor.getStringOptional("time_zone").orEmpty(),
-                details = cursor.getStringOptional("details").orEmpty(),
-                authorId = cursor.getStringOptional("author_id").orEmpty(),
-                updatedBy = cursor.getStringOptional("updated_by"),
-                createdAt = cursor.getStringOptional("created_at"),
-                updatedAt = cursor.getStringOptional("updated_at"),
-                endedAt = cursor.getStringOptional("ended_at"),
-                importId = cursor.getStringOptional("import_id"),
-            )
-        }
+        ) { rowAt(it) }
 
     override suspend fun insert(row: EntryRow) {
         database.execute(INSERT, row.values())
     }
 
-    override suspend fun update(edit: EntryEdit) {
-        val (sql, values) = updateOf(edit)
-        database.execute(sql, values)
+    override suspend fun update(
+        id: String,
+        edit: (EntryRow) -> EntryEdit,
+    ) {
+        database.writeTransaction { tx -> tx.save(id, edit) }
     }
 
     override suspend fun switch(
-        edit: EntryEdit,
-        row: EntryRow,
+        id: String,
+        edit: (EntryRow) -> EntryEdit,
+        next: EntryRow,
     ) {
-        val (sql, values) = updateOf(edit)
         database.writeTransaction { tx ->
-            tx.execute(sql, values)
-            tx.execute(INSERT, row.values())
+            tx.save(id, edit)
+            tx.execute(INSERT, next.values())
         }
     }
+
+    private fun PowerSyncTransaction.save(
+        id: String,
+        edit: (EntryRow) -> EntryEdit,
+    ) {
+        val row = getOptional("$SELECT WHERE id = ?", listOf(id), ::rowAt) ?: return
+        val (sql, values) = updateOf(edit(row))
+        execute(sql, values)
+    }
+
+    private fun rowAt(cursor: SqlCursor) =
+        EntryRow(
+            id = cursor.getString("id"),
+            familyId = cursor.getString("family_id"),
+            childId = cursor.getString("child_id"),
+            type = cursor.getStringOptional("type").orEmpty(),
+            occurredAt = cursor.getStringOptional("occurred_at").orEmpty(),
+            timeZone = cursor.getStringOptional("time_zone").orEmpty(),
+            details = cursor.getStringOptional("details").orEmpty(),
+            authorId = cursor.getStringOptional("author_id").orEmpty(),
+            updatedBy = cursor.getStringOptional("updated_by"),
+            createdAt = cursor.getStringOptional("created_at"),
+            updatedAt = cursor.getStringOptional("updated_at"),
+            endedAt = cursor.getStringOptional("ended_at"),
+            importId = cursor.getStringOptional("import_id"),
+        )
 
     private fun EntryRow.values(): List<String?> {
         val times = listOf(occurredAt, timeZone)
@@ -85,6 +97,9 @@ class PowerSyncEntryTable(
     }
 
     private companion object {
+        const val SELECT =
+            "SELECT id, family_id, child_id, type, occurred_at, time_zone, details, author_id, " +
+                "updated_by, created_at, updated_at, ended_at, import_id FROM entry"
         const val INSERT =
             "INSERT INTO entry (id, family_id, child_id, type, occurred_at, time_zone, details, author_id, ended_at) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
