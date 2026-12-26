@@ -207,9 +207,7 @@ class FamilyCopy(
             |"$RECORD_ID" on, so a change made in the other columns does not come back with them. Only "$LOGGED_BY"
             |is read as well: an entry comes back under that name while someone in the family has it.
             |
-            |To put the photos back as well, or only the photos when the records are still there, unzip this file on
-            |the phone. Then open "Bring in your history" again, tap "Choose the photo folder" and choose its
-            |$PHOTOS_FOLDER folder.
+            |The app then offers to bring the photos back from the same file, also when only the photos are gone.
             |
             """.trimMargin().replace("\n", "\r\n")
     }

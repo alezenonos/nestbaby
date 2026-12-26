@@ -42,6 +42,8 @@ data class ImportSummary(
     val unsaidMilk: Int,
     /** The parent's answer for those. */
     val milk: LoggedMilk? = null,
+    /** Whether the file is a copy saved from this app, which holds the pictures too. */
+    val savedCopy: Boolean = false,
     /** How many of [comingBack] this file does not have. */
     val notInFile: Int = 0,
 ) {
@@ -66,6 +68,7 @@ sealed interface ImportStep {
     data class Done(
         val added: Int,
         val broughtBack: Int,
+        val savedCopy: Boolean = false,
     ) : ImportStep
 }
 
@@ -155,7 +158,7 @@ class ImportFlow(
                     // The parent may have signed out meanwhile, which clears this phone.
                     if (read.context.sameAs(current.value)) {
                         table.save(changes)
-                        ImportState(ImportStep.Done(changes.rows.size, plan.comingBack))
+                        ImportState(ImportStep.Done(changes.rows.size, plan.comingBack, read.file.savedCopy))
                     } else {
                         ImportState(message = FAMILY_CHANGED)
                     }
@@ -274,6 +277,7 @@ private class Plan(
             leftOut = all.leftOut.toList().sortedByDescending { it.second },
             photos = file.photos,
             unsaidMilk = fresh.size - fresh("", milk = null).size,
+            savedCopy = file.savedCopy,
             notInFile = comingBack - undone.size,
         )
     }
