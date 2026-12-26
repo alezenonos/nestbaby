@@ -6,7 +6,7 @@
 | Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | alezenonos |
-| Status | In progress: built; the live migration and a try on a real phone are still to do |
+| Status | In progress: built; live migration done; a try on a real phone is still to do |
 | Related | branch `claude/project-thread-ywro04`; [design](../superpowers/specs/2026-12-26-nappy-photos-design.md) |
 
 ## Task
@@ -36,7 +36,7 @@ parents have them. Guests see the log, so a nappy photo must not reach them thro
 ## What was done
 
 - Database: `20261226010000_nappy_photo.sql` and `supabase/tests/nappy_photo.test.sql`, `nappy_photo_race.test.sql`.
-  Not applied live.
+  Live since 2026-12-26 07:42 UTC, with the owner's yes.
 - Photos (`photos/`): a photo goes to a memory or a nappy by the same path; the camera's file (`CameraPhotos`); which
   nappies have a photo and when to ask about old ones (`NappyPhotos`).
 - Screens: the nappy form, "Add a photo", the nappy's own screen, the mark, row and question on the Timeline, and the
@@ -57,7 +57,7 @@ parents have them. Guests see the log, so a nappy photo must not reach them thro
 | The app asks for no camera permission | the merged manifest | none | none | STATIC | PASS |
 | At least 80% of non-UI lines run; 90% of mutations make a test fail | `:app:koverVerifyDebug`, `:app:pitestDebug` | 80%; 90% | 81.3% of lines; test strength 90% | ISOLATED | PASS |
 | The camera's file opens on Android; the forms work on a device | `CameraPhotosTest` and `QuickLoggingTest`, emulator on GitHub, [run 51888124039](https://github.com/alezenonos/nestbaby/actions/runs/51888124039) | pass | passed | INTEGRATED | PASS |
-| The other parent's phone gets the photo, through the real services | `TwoPhoneSyncTest`, same run | pass | failed: the live database has no `entry_id` yet; run again after the migration | INTEGRATED | BLOCKED |
+| The other parent's phone gets the photo, through the real services | `TwoPhoneSyncTest`, failed before the live migration, run again after it: [run 51917088029](https://github.com/alezenonos/nestbaby/actions/runs/51917088029) | pass | passed | INTEGRATED | PASS |
 | A photo taken in the app is not in the phone's gallery | by hand on a phone | not there | not run | DEPLOYED | NOT_ASSESSED |
 
 Not in order: most Kotlin tests were written with the code, not seen failing before it. The mutation run is the check
@@ -71,9 +71,8 @@ correction could stay (now one waits for the other).
 
 ## Outstanding / next steps
 
-- **Live migration, with the owner's yes, before any app with this change is installed**: such an app names `entry_id`
-  whenever it adds a photo, on a memory too. Without the column the server refuses it, and that photo holds back every
-  later change from that phone until the migration is live; nothing is lost. The two-phone test showed this.
+- Done, 2026-12-26: the migration is live. It had to come first: without the `entry_id` column, the first photo added in
+  this version holds back every later change from that phone (seen in the two-phone test).
 - **Both phones update before a nappy photo is added.** An older app cannot read a photo that is not on a memory: it
   closes, at every start, until it is updated. Nothing in the app prevents this; today one phone has it.
 - Try on a real phone: does its camera leave a copy in the gallery? Then: the other phone, a guest's phone, no signal.
