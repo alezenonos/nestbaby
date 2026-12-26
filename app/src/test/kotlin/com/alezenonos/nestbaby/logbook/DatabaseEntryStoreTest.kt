@@ -288,6 +288,47 @@ class DatabaseEntryStoreTest {
             )
         }
 
+    // Issue 189. In Cyprus the clocks go from 04:00 back to 03:00 on 25 October 2026, at 01:00 UTC.
+    @Test
+    fun `C3 what is logged in the hour that comes twice is kept in the one it was logged in, and in order`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            var now = Instant.parse("2026-10-25T00:30:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val halfPastThree = LocalDateTime.of(2026, 10, 25, 3, 30)
+            val first = Entry.Medicine(halfPastThree, YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(first)
+            now = Instant.parse("2026-10-25T01:10:00Z")
+            val second = Entry.Medicine(halfPastThree.minusMinutes(20), YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(second)
+
+            assertEquals(
+                listOf("2026-10-25T00:30:00Z", "2026-10-25T01:10:00Z"),
+                table.stored.value.map { it.occurredAt },
+            )
+            assertEquals(listOf(second, first), store.book.value.entries)
+            assertEquals(now, store.book.value.momentOf(second))
+            val medicines = store.book.value.only(Category.HEALTH)
+            assertEquals(listOf(second, first), medicines.entries)
+        }
+
+    @Test
+    fun `a side switched in the second of the two hours ends and follows in it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val now = Instant.parse("2026-10-25T01:10:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val tenPast = LocalDateTime.of(2026, 10, 25, 3, 10)
+            val left = Entry.Breastfeed(tenPast.minusHours(1), YOU, Side.LEFT, null)
+            store.add(left)
+            val right = Entry.Breastfeed(tenPast, YOU, Side.RIGHT, null)
+            store.switchSide(left.copy(minutes = 120, ended = tenPast), by = YOU, original = left, next = right)
+            assertEquals(
+                listOf("2026-10-24T23:10:00Z" to now.toString(), now.toString() to null),
+                table.stored.value.map { it.occurredAt to it.endedAt },
+            )
+        }
+
     @Test
     fun `changing only the time does not resend the details`() =
         runTest(UnconfinedTestDispatcher()) {

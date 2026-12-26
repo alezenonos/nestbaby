@@ -45,8 +45,8 @@ class RemindersTest {
     private fun due(
         vararg entries: Entry,
         settings: ReminderSettings,
-        shown: Set<Pair<ReminderKind, LocalDateTime>> = emptySet(),
-    ) = dueReminders(Logbook(entries.toList()), settings, shown, nicosia)
+        shown: Set<Pair<ReminderKind, Instant>> = emptySet(),
+    ) = dueReminders(bookOf(entries.toList()), settings, shown, nicosia)
 
     @Test
     fun `a feed reminder rings the set hours after the latest feed started`() {
@@ -147,7 +147,7 @@ class RemindersTest {
     @Test
     fun `a reminder already shown is not due again until a newer entry`() {
         val settings = ReminderSettings(feedAfter = hours(3))
-        val shown = setOf(FEED to at(9, 15))
+        val shown = setOf(FEED to at(9, 15).on())
         assertEquals(emptyList<Reminder>(), due(bottle(at(9, 15)), settings = settings, shown = shown))
         assertEquals(
             listOf(reminder(FEED, at(11), at(14))),
@@ -160,7 +160,7 @@ class RemindersTest {
         val settings = ReminderSettings(feedAfter = hours(3), forgotAfter = hours(6))
         assertEquals(
             listOf(reminder(FORGOT_FEED, at(9), at(15))),
-            due(bottle(at(9)), settings = settings, shown = setOf(FEED to at(9))),
+            due(bottle(at(9)), settings = settings, shown = setOf(FEED to at(9).on())),
         )
     }
 
@@ -237,6 +237,16 @@ class RemindersTest {
         assertEquals(Instant.parse("2027-03-28T03:00:00Z"), ringsAt(spring.atTime(2, 0)))
         // 01:30 is 22:30 UTC the day before, three hours later 01:30 UTC: 03:30 for the second time.
         assertEquals(Instant.parse("2027-10-31T01:30:00Z"), ringsAt(autumn.atTime(1, 30)))
+    }
+
+    // Issue 189: the clocks go from 04:00 back to 03:00 on 25 October 2026, at 01:00 UTC.
+    @Test
+    fun `an interval counts from the second of two equal clock times when the feed was then`() {
+        val feed = bottle(LocalDateTime.of(2026, 10, 25, 3, 30))
+        val second = Instant.parse("2026-10-25T01:30:00Z")
+        val book = Logbook(listOf(feed), mapOf(feed.id to second))
+        val reminder = dueReminders(book, ReminderSettings(feedAfter = hours(3)), emptySet(), nicosia).single()
+        assertEquals(Reminder(FEED, second, Instant.parse("2026-10-25T04:30:00Z")), reminder)
     }
 
     @Test

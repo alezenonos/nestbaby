@@ -32,21 +32,25 @@ data class EntryRow(
     val importId: String? = null,
 )
 
-/** This entry as a row of [context]'s family and child, its time read on a phone in [zone]. */
+/**
+ * This entry as a row of [context]'s family and child, its time read on a phone in [zone] at [now]: that tells which
+ * of the two is meant when the clock shows a time twice (see [momentBy]).
+ */
 fun Entry.toRow(
     context: LogContext,
     zone: ZoneId,
+    now: Instant = Instant.MIN,
 ): EntryRow =
     EntryRow(
         id = id,
         familyId = context.familyId,
         childId = context.childId,
         type = typeName(),
-        occurredAt = at.atZone(zone).toInstant().toString(),
+        occurredAt = at.momentBy(now, zone).toString(),
         timeZone = zone.id,
         details = details().toString(),
         authorId = context.authorId,
-        endedAt = (this as? Entry.Breastfeed)?.ended?.let { it.atZone(zone).toInstant().toString() },
+        endedAt = (this as? Entry.Breastfeed)?.ended?.let { it.momentBy(now, zone).toString() },
     )
 
 /** The entry this row holds, its time shown on a phone in [zone]; null if the row cannot be read. */
