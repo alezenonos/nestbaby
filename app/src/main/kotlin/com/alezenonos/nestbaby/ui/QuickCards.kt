@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +40,7 @@ import com.alezenonos.nestbaby.quicklog.nextBottle
 import com.alezenonos.nestbaby.quicklog.nextSide
 import com.alezenonos.nestbaby.quicklog.usualAmounts
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.OnStrong
 import com.alezenonos.nestbaby.ui.theme.Tint
 
 /** A button of a quick card; the [strong] one stands out as the likely choice. */
@@ -134,7 +134,7 @@ private fun QuickButton(
 ) {
     val colors =
         if (quick.strong) {
-            ButtonDefaults.buttonColors(containerColor = tint.foreground, contentColor = Color.White)
+            ButtonDefaults.buttonColors(containerColor = tint.strong, contentColor = OnStrong)
         } else {
             ButtonDefaults.buttonColors(containerColor = tint.background, contentColor = tint.foreground)
         }

@@ -49,6 +49,6 @@ fun lostChangesWarning(what: SignOutResult.WouldLose): String {
     val (photos, they) = if (what.photos == 1) "1 photo" to "it" else "${what.photos} photos" to "they"
     val leaving =
         "$photos would leave this phone. We don't keep photos on our server, so $they may not come back when you " +
-            "sign in again. Save a copy first, on the Family tab."
+            "sign in again. Save a copy first, on the Family tab. Nappy photos are never in it."
     return listOfNotNull(changes, leaving.takeIf { what.photos > 0 }).joinToString("\n\n")
 }

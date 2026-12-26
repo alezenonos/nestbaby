@@ -50,8 +50,9 @@ and Android's accessibility guidance ask for, and how each applies here.
   inversion: backgrounds get darker and quieter, accents get lighter and less saturated, and each
   pair still meets 4.5:1.
 - For nestbaby: night feeds are the main reason for a dark theme. A bright white screen at 3 AM is
-  the worst case. The current theme is light only and the product decision is "dark theme later".
-  **Open:** whether night use deserves an extra-dim option beyond the standard dark theme.
+  the worst case. Screens take their colours from a light or a dark `Palette`; the dark one is dim and
+  warm, follows the phone by default, and can be set to always, never or the night hours (Family tab,
+  Screen). Printed pages always use the light one.
 
 ## 5. Layout: edge to edge and insets
 

@@ -22,14 +22,15 @@ The first release covers, in priority order:
 
 | Area | What a parent can log |
 |---|---|
-| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
-| Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
+| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
+| Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture, a colour and one photo to show the doctor |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
-| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, or saved as a PDF |
+| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, saved as a PDF, or made into files for a print studio |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
+| Dark screen | A dim, warm look for night feeds: the phone's own choice, always, never, or between hours a parent picks, on each phone (Family tab, Screen) |
 
 The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
@@ -64,6 +65,8 @@ profile there: allergies with what to do, and conditions with a care note (which
 allergies unless a parent turns that off, and a condition only while it is current and a parent shares it: both are on a guest's Today, which says "Ask the
 parents" rather than that there are no allergies. While a condition has a cream, Today shows its care note with a
 "Cream applied" button and an Undo, for parents too. The solids and medicine forms name the allergies at the top.
+When a parent notes a reaction to a food, the app asks whether to add it to the allergies; it adds nothing
+by itself and gives no advice.
 The profile also takes the due date of a baby born early: for one born before 37 weeks the growth curves then count
 from it for one year, or two if born before 32 weeks, with a note that no health professional has checked this.
 Anyone in the family can change
@@ -86,7 +89,10 @@ backend settings keeps its sample memories, without photos. A memory has one mai
 the phone's own photo picker: the first shows whole in the album, on the memory's page and on its form, and a tap opens one
 full screen. Photos are kept at the size the camera took them, up to 6,000 pixels on the longer side, so that they print sharp. The server holds the limit of three too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
-signing out warns first, and a card above the memories, once a week at most, says when new photos are in no saved copy. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
+signing out warns first, and a card above the memories, once a week at most, says when new photos are in no saved copy. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
+only: it stays covered in the log until a tap, a list under the Timeline's Nappies shows them all for the doctor, and after
+30 days the app asks whether they can go. They are left out of a saved copy. Red, black (after the first three days) and
+pale say to call the doctor. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
 change while it is open and tries again; signing out counts it among the changes that would be lost. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
 500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
@@ -100,7 +106,9 @@ Underneath the screens:
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
 - Bringing in history (`importing/`): a parent picks the other app's export file, sees how many records
-  are new, already here or left out and why, and confirms. The file is read on the phone and its records
+  are new, already here or left out and why, and confirms. A new record that looks like
+  one already in the log (the same kind, at most 15 minutes apart, such as a feed logged in both apps) is shown next to
+  it and left out, unless the parent unticks it. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
@@ -112,6 +120,8 @@ Underneath the screens:
   once the family has another parent, whose phone fetches them by itself. When both phones have said that they have a
   photo, an hourly clean-up on the server removes its files (`supabase/functions/clear-photos/`). The family's key comes
   from the server, so whoever runs it could open a photo on its way.
+  A photo is on a memory or on a dirty nappy, by the same path; the camera writes into the app's cache, through a file
+  provider and without the camera permission, and that file is deleted once the photo is saved.
 - Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries,
   memories, and allergies and conditions that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,

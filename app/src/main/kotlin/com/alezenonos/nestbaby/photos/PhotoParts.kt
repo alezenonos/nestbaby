@@ -6,18 +6,20 @@ import kotlinx.coroutines.flow.Flow
  * A photo's record as the phone's database keeps it. [keyId] is the family's key that [lockedKey], the
  * photo's own key, is locked with. [sourceName] is the file name it had in another app, if any. The server
  * sets the author and the time again when it saves the record, and [deliveredAt] once every parent has the
- * photo: from then on the store no longer has its files.
+ * photo: from then on the store no longer has its files. It is on a memory or on an entry, a dirty nappy: one of
+ * [memoryId] and [entryId] is set.
  */
 data class PhotoRow(
     val id: String,
     val familyId: String,
-    val memoryId: String,
+    val memoryId: String?,
     val keyId: String,
     val lockedKey: String,
     val authorId: String,
     val createdAt: String,
     val sourceName: String? = null,
     val deliveredAt: String? = null,
+    val entryId: String? = null,
 )
 
 /** The phone's table of photo records. */
@@ -36,6 +38,9 @@ interface PhotoTable {
 
     /** Waits until the memory is in the phone's database, for a photo must follow it; false if it never comes. */
     suspend fun awaitMemory(memoryId: String): Boolean
+
+    /** The same for an entry of the log. */
+    suspend fun awaitEntry(entryId: String): Boolean
 
     suspend fun insert(row: PhotoRow)
 
@@ -77,6 +82,9 @@ interface PictureReader {
     suspend fun read(address: String): Picture?
 
     suspend fun preview(address: String): ByteArray?
+
+    /** Deletes the file of a picture taken in the app; any other picture stays where it is. */
+    suspend fun drop(address: String)
 }
 
 /** What [FamilyPhotos] works over: records, store, this phone's files and [owner], key storage and picked pictures. */

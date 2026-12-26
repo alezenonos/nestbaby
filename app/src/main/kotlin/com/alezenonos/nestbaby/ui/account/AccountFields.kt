@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.account.PRIVACY_POLICY_URL
 import com.alezenonos.nestbaby.account.TERMS_URL
+import com.alezenonos.nestbaby.ui.theme.Accent
 import com.alezenonos.nestbaby.ui.theme.Muted
-import com.alezenonos.nestbaby.ui.theme.Teal
 
 @Composable
 internal fun EmailField(
@@ -105,7 +105,7 @@ internal fun HealthConsent(
 /** Links to the terms and the privacy policy, which open in the browser. */
 @Composable
 internal fun PolicyLinks() {
-    val look = TextLinkStyles(SpanStyle(color = Teal, textDecoration = TextDecoration.Underline))
+    val look = TextLinkStyles(SpanStyle(color = Accent, textDecoration = TextDecoration.Underline))
     Text(
         buildAnnotatedString {
             append("By creating an account you agree to the ")

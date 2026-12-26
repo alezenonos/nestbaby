@@ -3,10 +3,12 @@ package com.alezenonos.nestbaby.sync.backend
 import com.alezenonos.nestbaby.importing.ImportBatch
 import com.alezenonos.nestbaby.importing.ImportChanges
 import com.alezenonos.nestbaby.importing.ImportTable
+import com.alezenonos.nestbaby.logbook.EntryRow
 import com.powersync.PowerSyncDatabase
 import com.powersync.db.getString
 import com.powersync.db.getStringOptional
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /** Leaves out the rows of `entry`, `memory` or `health_item` that an undone import brought in. */
 internal const val NOT_UNDONE =
@@ -46,6 +48,11 @@ class PowerSyncImportTable(
                 listOf(familyId),
             ) { cursor -> cursor.getString(0).orEmpty() to cursor.getString(1) }
             .toMap()
+
+    override suspend fun logged(
+        familyId: String,
+        childId: String,
+    ): List<EntryRow> = PowerSyncEntryTable(database).rows(familyId, childId).first()
 
     // One transaction, so closing the app halfway leaves everything or nothing. The import comes first:
     // it uploads in this order, and the server only takes records of an import it has.

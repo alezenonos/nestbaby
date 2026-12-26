@@ -68,7 +68,8 @@ internal fun CopyHost(
     CopyScreen(state, baby.name, size, back) { picker.launch(copyFileName(LocalDate.now())) }
 }
 
-private class PickedFile(
+/** The file at [uri] that the phone's save screen gave. */
+internal class PickedFile(
     private val resolver: ContentResolver,
     private val uri: Uri,
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -129,6 +130,7 @@ internal fun CopyScreen(
                         "with it.",
                 )
                 Body("Anyone who has the file can read it, so keep it somewhere private.")
+                Quiet("Nappy photos are left out for that reason.")
                 Quiet(
                     "It is a .zip with two spreadsheet files and a folder of photos. Bring in your history can read " +
                         "it back.",

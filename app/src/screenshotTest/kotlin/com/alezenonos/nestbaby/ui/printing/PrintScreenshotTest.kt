@@ -29,6 +29,8 @@ import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.printing.PageSize
 import com.alezenonos.nestbaby.printing.PrintChoice
+import com.alezenonos.nestbaby.printing.StudioKind
+import com.alezenonos.nestbaby.printing.StudioSize
 import com.alezenonos.nestbaby.printing.pageSize
 import com.alezenonos.nestbaby.printing.paperOf
 import com.alezenonos.nestbaby.ui.FullScreen
@@ -138,7 +140,7 @@ private val photos = ShownPhotos(mapOf(beach.id to listOf(Photo("p", beach.id)))
 
 @Composable
 private fun Choosing(ticks: Ticks) = NestBabyTheme {
-    FullScreen { PrintScreen(memories, photos, ticks, PrintActions({}, {}, {}, {})) }
+    FullScreen { PrintScreen(memories, photos, ticks, PrintActions({}, {}, {}, {}, onStudio = {})) }
 }
 
 /** Design: tick some memories, and the button says how many print. */
@@ -180,3 +182,57 @@ fun MemoriesHeaderWithPrintScreenshot() =
 @Preview(showBackground = true, widthDp = 390, heightDp = 300)
 @Composable
 fun PrintGettingPhotosScreenshot() = NestBabyTheme { GettingPhotosDialog {} }
+
+@Composable
+private fun Studio(
+    state: StudioState,
+    choice: StudioChoice = StudioChoice(57),
+) = NestBabyTheme { FullScreen { StudioScreen(state, choice, StudioActions()) } }
+
+/** Design (2026-12-25-print-studio-design.md): the files a studio takes, in its page sizes. */
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+fun StudioChooseScreenshot() = Studio(StudioState.Ready())
+
+/** Design: pictures for a photo lab; a place that could not be written is said. */
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+fun StudioPicturesFailedScreenshot() =
+    Studio(StudioState.Ready(StudioProblem.NOT_SAVED), StudioChoice(1, StudioKind.PICTURES, StudioSize.CARD))
+
+/** The phone's largest font size. */
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 844, fontScale = 2f)
+@Composable
+fun StudioLargestFontScreenshot() = Studio(StudioState.Ready())
+
+private fun typed(
+    across: String,
+    down: String,
+) = TypedSize(across, down).let { StudioChoice(57, size = it.size, typed = it) }
+
+/** Design: any other size is typed; a poster says how sharp it is. */
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+fun StudioOtherSizeScreenshot() = Studio(StudioState.Ready(), typed("60", "90"))
+
+/** Design: a side no page can have is marked, and there is nothing to save yet; at the phone's largest font size. */
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 1200, fontScale = 2f)
+@Composable
+fun StudioOtherSizeWrongScreenshot() = Studio(StudioState.Ready(), typed("20", "300"))
+
+/** Design: an album takes a while, so the page being made shows, with a way to stop. */
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 500)
+@Composable
+fun StudioMakingScreenshot() = Studio(StudioState.Making(12, 57))
+
+/** Design: what was saved. */
+@PreviewTest
+@Preview(widthDp = 390, heightDp = 500)
+@Composable
+fun StudioDoneScreenshot() = Studio(StudioState.Done(57))

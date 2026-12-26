@@ -203,6 +203,11 @@ jobs:
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordB=$SYNC_TEST_PASSWORD_B"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailC=$SYNC_TEST_EMAIL_C"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordC=$SYNC_TEST_PASSWORD_C"
+      # Also after a cancelled run, which skips the test's own clean-up: an earlier version of the app closes at
+      # every start in a family with a nappy photo, and the release's update test starts one.
+      - name: Delete a nappy photo the test left behind
+        if: always()
+        run: scripts/clear-test-nappies.sh
       # The raw results can hold the test accounts' passwords; the summary keeps only test names
       # and outcomes, so only it is uploaded.
       - name: Summarise the results for the gate

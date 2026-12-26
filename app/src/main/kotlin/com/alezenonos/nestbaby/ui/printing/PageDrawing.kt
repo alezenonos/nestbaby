@@ -25,9 +25,7 @@ import com.alezenonos.nestbaby.printing.PlannedPage
 import com.alezenonos.nestbaby.printing.planPages
 import com.alezenonos.nestbaby.printing.writtenBy
 import com.alezenonos.nestbaby.ui.festive
-import com.alezenonos.nestbaby.ui.theme.Ink
-import com.alezenonos.nestbaby.ui.theme.MemoryTint
-import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.LightPalette
 import com.alezenonos.nestbaby.ui.tint
 import java.time.LocalDate
 
@@ -75,7 +73,9 @@ internal class MemoryPages(
     private val sheet: Sheet,
     private val about: PrintedFor,
 ) {
-    private val tint = memory.festive?.tint ?: MemoryTint
+    // Paper is white whatever the screen looks like.
+    private val look = LightPalette
+    private val tint = memory.festive?.let(look::tint) ?: look.memory
 
     val pages: List<PlannedPage> =
         planPages(sheet.paper, shapes, memory.festive != null) { width ->
@@ -84,6 +84,16 @@ internal class MemoryPages(
 
     /** Draws [page] of these pages; [photo] gives the picture at a place among the memory's photos. */
     fun draw(
+        canvas: Canvas,
+        page: PlannedPage,
+        photo: (Int) -> Bitmap,
+    ) {
+        drawPhotos(canvas, page, photo)
+        drawWords(canvas, page, alone = false)
+    }
+
+    /** Draws all of [page] but its words. */
+    fun drawPhotos(
         canvas: Canvas,
         page: PlannedPage,
         photo: (Int) -> Bitmap,
@@ -101,7 +111,15 @@ internal class MemoryPages(
         page.photos.forEachIndexed { place, box ->
             canvas.drawBitmap(photo(place), null, box.rect(), Paint(Paint.FILTER_BITMAP_FLAG))
         }
-        words(canvas, page)
+    }
+
+    /** Where the words of [page] are, with a little room around them; null when it has none. */
+    fun wordsBox(page: PlannedPage): Box? {
+        if (page.lines.isEmpty()) return null
+        val lines = paragraphs(page.wordsWidth, onPanel = page.panel != null).flatMap { it.lines }
+        val around = sheet.paper.short * AROUND
+        val down = lines.slice(page.lines).fold(0f, Float::plus)
+        return Box(page.wordsLeft - around, page.wordsTop - around, page.wordsWidth + 2 * around, down + 2 * around)
     }
 
     private fun band(
@@ -121,10 +139,15 @@ internal class MemoryPages(
         }
     }
 
-    private fun words(
+    /** Draws the words of [page]; [alone], in a picture of their own, on the colour they stand on. */
+    fun drawWords(
         canvas: Canvas,
         page: PlannedPage,
+        alone: Boolean,
     ) {
+        if (alone) {
+            canvas.drawColor(if (page.panel == null) android.graphics.Color.WHITE else tint.background.toArgb())
+        }
         var line = 0
         var top = page.wordsTop
         paragraphs(page.wordsWidth, onPanel = page.panel != null).forEach { paragraph ->
@@ -152,11 +175,11 @@ internal class MemoryPages(
         onPanel: Boolean,
     ): List<Paragraph> {
         val gap = sheet.paper.short * GAP
-        val title = paragraph(memory.title, TITLE, if (onPanel) tint.foreground else Ink, width, bold = true)
+        val title = paragraph(memory.title, TITLE, if (onPanel) tint.foreground else look.ink, width, bold = true)
         val age = ageAt(about.born, memory.date)?.let { paragraph(it, AGE, tint.foreground, width, gap, bold = true) }
-        val date = paragraph(longDateText(memory.date), DATE, Muted, width, gap)
-        val note = memory.note.takeIf { it.isNotEmpty() }?.let { paragraph(it, NOTE, Ink, width, gap * 2) }
-        val writer = memory.writtenBy(about.me)?.let { paragraph(it, WRITER, Muted, width, gap * 2) }
+        val date = paragraph(longDateText(memory.date), DATE, look.muted, width, gap)
+        val note = memory.note.takeIf { it.isNotEmpty() }?.let { paragraph(it, NOTE, look.ink, width, gap * 2) }
+        val writer = memory.writtenBy(about.me)?.let { paragraph(it, WRITER, look.muted, width, gap * 2) }
         return listOfNotNull(title, age, date, note, writer)
     }
 
@@ -188,6 +211,9 @@ internal class MemoryPages(
 
         /** Between two lines that belong together; the note stands twice as far off. */
         const val GAP = 0.008f
+
+        /** Accents may reach out of their line, but not as far as a photo, which is three times as far off. */
+        const val AROUND = 0.01f
     }
 }
 

@@ -10,10 +10,15 @@ import java.io.ByteArrayOutputStream
 class PicturePdfTest {
     private val pictures = listOf(byteArrayOf(-1, -40, 1, 2, 3), byteArrayOf(-1, -40, 9))
 
+    private fun whole(jpeg: ByteArray): PlacedPicture {
+        val picture = PagePicture.photo(jpeg, PageSize(2481, 3507))
+        return PlacedPicture(picture, Box(0f, 0f, 595.4f, 841.7f))
+    }
+
     private fun file(): String {
         val out = ByteArrayOutputStream()
         val pdf = PicturePdf(out)
-        pictures.forEach { pdf.page(595.4f, 841.7f, PagePicture(it, PageSize(2481, 3507))) }
+        pictures.forEach { pdf.page(595.4f, 841.7f, listOf(whole(it))) }
         pdf.finish()
         // Every byte as one character, so places in the text are places in the file.
         return out.toString(Charsets.ISO_8859_1)
@@ -23,7 +28,7 @@ class PicturePdfTest {
     fun `it begins and ends as a PDF file`() {
         val file = file()
 
-        assertTrue(file.startsWith("%PDF-1.4\n"))
+        assertTrue(file.startsWith("%PDF-1.3\n"))
         assertTrue(file.endsWith("%%EOF\n"))
     }
 
@@ -55,7 +60,7 @@ class PicturePdfTest {
         val file = file()
 
         assertEquals(2, Regex("""/MediaBox \[0 0 595\.40 841\.70]""").findAll(file).count())
-        assertEquals(2, Regex("""595\.40 0 0 841\.70 0 0 cm""").findAll(file).count())
+        assertEquals(2, Regex("""595\.40 0 0 841\.70 0\.00 0\.00 cm""").findAll(file).count())
     }
 
     @Test
@@ -83,5 +88,39 @@ class PicturePdfTest {
             assertEquals(2, found.size)
             found.forEach { assertEquals(it.groupValues[1].toInt(), it.groupValues[2].length) }
         }
+    }
+
+    @Test
+    fun `a picture lies where it was put, counted from the bottom, on a sheet with room to cut`() {
+        val out = ByteArrayOutputStream()
+        val words = PagePicture.exact(PageSize(1, 1)) { intArrayOf(0) }
+        val pdf = PicturePdf(out)
+        pdf.page(100f, 200f, listOf(PlacedPicture(words, Box(10f, 20f, 50f, 30f))), bleed = 8.5f)
+        pdf.finish()
+        val file = out.toString(Charsets.ISO_8859_1)
+
+        // 200 high, less 20 above it and its own 30, and 8.5 of the bleed: 158.5 from the bottom of the sheet.
+        assertTrue(file.contains("q 50.00 0 0 30.00 18.50 158.50 cm /P0 Do Q"))
+        assertTrue(file.contains("/MediaBox [0 0 117.00 217.00] /BleedBox [0 0 117.00 217.00]"))
+        assertTrue(file.contains("/TrimBox [8.50 8.50 108.50 208.50]"))
+        assertTrue(file.contains("/ColorSpace /DeviceRGB"))
+    }
+
+    @Test
+    fun `the pictures' colour profile is in the file once, and every picture points to it`() {
+        val out = ByteArrayOutputStream()
+        val jpeg = jpegWith("ICC_PROFILE\u0000\u0001\u0001colours")
+        val pdf = PicturePdf(out)
+        val words = PlacedPicture(PagePicture.exact(PageSize(1, 1)) { intArrayOf(0) }, Box(0f, 0f, 9f, 9f))
+        repeat(2) { pdf.page(595.4f, 841.7f, listOf(whole(jpeg), words)) }
+        pdf.finish()
+        val file = out.toString(Charsets.ISO_8859_1)
+
+        val profile = Regex("""3 0 obj\n<< /N 3 /Alternate /DeviceRGB /Length 7 >>\nstream\ncolours\nendstream""")
+        assertTrue(profile.containsMatchIn(file))
+        assertEquals(4, Regex("""/ColorSpace \[/ICCBased 3 0 R]""").findAll(file).count())
+        assertEquals(1, Regex("/Alternate").findAll(file).count())
+        assertEquals(2, Regex("""/XObject << /P0 \d+ 0 R /P1 \d+ 0 R >>""").findAll(file).count())
+        assertTrue(file.contains("cm /P0 Do Q\nq 9.00"), "the words are drawn after the photos")
     }
 }

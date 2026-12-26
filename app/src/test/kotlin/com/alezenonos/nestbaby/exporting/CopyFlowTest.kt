@@ -143,6 +143,7 @@ class CopyFlowTest {
 
     /** The photos of the one memory; [fetch] stands in for getting a full picture, null when that fails. */
     private class Photos : PhotoStore {
+        override val canAdd: suspend () -> Boolean = { error("not used") }
         override val photos = MutableStateFlow(emptyMap<String, List<Photo>>())
         override val fullSizes = MutableStateFlow(mapOf("p1" to 2_000_000L, "p2" to 4_000_000L, "p9" to 90_000_000L))
         var loaded = CompletableDeferred(Unit)
@@ -153,7 +154,7 @@ class CopyFlowTest {
             size: PhotoSize,
         ) = fetch(id).also { assertEquals(PhotoSize.FULL, size) }
 
-        override suspend fun all() = loaded.await().let { photos.value }
+        override val all = suspend { loaded.await().let { photos.value } }
 
         override fun add(
             memoryId: String,
@@ -161,6 +162,13 @@ class CopyFlowTest {
         ) = error("not used")
 
         override suspend fun addSaved(photo: SavedPhoto) = error("not used")
+
+        override fun addToNappy(
+            entryId: String,
+            picked: String,
+        ) = error("not used")
+
+        override fun drop(picked: String) = error("not used")
 
         override fun remove(ids: Set<String>) = error("not used")
 

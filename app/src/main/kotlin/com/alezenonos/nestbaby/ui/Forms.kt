@@ -43,6 +43,7 @@ import com.alezenonos.nestbaby.logbook.looking
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.tealButton
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -81,6 +82,7 @@ internal fun SaveButton(
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(16.dp),
+        colors = tealButton(),
     ) {
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
@@ -178,13 +180,14 @@ internal fun NameField(
 
 /**
  * Logs a nappy in as few as three taps: open, pick, save. A dirty one also offers its texture and colour,
- * which can be skipped. With [initial] it edits that nappy.
+ * which can be skipped. With [initial] it edits that nappy. [help] is about the baby, with the place for a photo.
  */
 @Composable
 internal fun NappyScreen(
     initial: Entry.Nappy?,
     now: LocalDateTime,
     onBack: () -> Unit,
+    help: NappyHelp? = null,
     onSave: (Entry.Nappy) -> Unit,
 ) {
     var kind by rememberSaveable { mutableStateOf(initial?.kind) }
@@ -209,6 +212,8 @@ internal fun NappyScreen(
             OptionalChoices(Texture.entries.map { it to it.label.capitalised() }, texture) { texture = it }
             SectionLabel("Colour (optional)")
             OptionalChoices(Colour.entries.map { it to it.label.capitalised() }, colour) { colour = it }
+            if (help != null && colour?.needsACall(help.born, at.toLocalDate()) == true) CallTheDoctor(help.babyName)
+            help?.photo?.invoke()
         }
         RashRow(rash) { rash = it }
         WhenRow(at, now, onChange = { at = it })

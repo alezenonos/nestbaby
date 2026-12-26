@@ -67,6 +67,7 @@ internal class FakeTable : PhotoTable {
     val unsent = mutableSetOf<String>()
     var sendAtOnce = false
     var memoryComes = true
+    val entries = mutableSetOf("e1")
     var broken = false
     var cleared = false
     var beforeDelete: suspend () -> Unit = {}
@@ -80,6 +81,8 @@ internal class FakeTable : PhotoTable {
     override suspend fun unsentIds(): Set<String> = unsent
 
     override suspend fun awaitMemory(memoryId: String) = memoryComes
+
+    override suspend fun awaitEntry(entryId: String) = entryId in entries
 
     override suspend fun insert(row: PhotoRow) {
         check(!broken)
@@ -140,6 +143,7 @@ internal class FakeServer : PhotoServer {
 
 internal class FakePictures : PictureReader {
     var meanwhile: () -> Unit = {}
+    val dropped = mutableListOf<String>()
 
     override suspend fun read(address: String): Picture? {
         meanwhile()
@@ -147,4 +151,8 @@ internal class FakePictures : PictureReader {
     }
 
     override suspend fun preview(address: String) = read(address)?.small
+
+    override suspend fun drop(address: String) {
+        dropped += address
+    }
 }

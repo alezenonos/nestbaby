@@ -1,7 +1,9 @@
 package com.alezenonos.nestbaby.logbook
 
 import java.io.Serializable
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /** A new random entry id. Ids are made on the phone so an entry can be saved before it reaches the server. */
@@ -53,7 +55,25 @@ enum class Colour(
     GREEN("green"),
     BLACK("black"),
     RED("red"),
-    GREY("grey"),
+    GREY("pale or grey"),
+    ;
+
+    /**
+     * Whether a nappy of this colour on [day] is worth a call to the doctor, for a baby [born] that day. Black is
+     * normal on the first three days.
+     */
+    fun needsACall(
+        born: LocalDate,
+        day: LocalDate,
+    ) = when (this) {
+        RED, GREY -> true
+        BLACK -> ChronoUnit.DAYS.between(born, day) !in 0 until FIRST_DAYS
+        else -> false
+    }
+
+    private companion object {
+        const val FIRST_DAYS = 3
+    }
 }
 
 /** Roughly how much of a solid food was eaten, for a parent who did not weigh it. */
@@ -164,7 +184,7 @@ sealed interface Entry : Serializable {
 
     /**
      * A solid food. How much was eaten is optional: a rough [size], and [grams] if it was weighed. The food
-     * is blank when an import did not name one.
+     * is blank when an import did not name one. [marks] say how some of its foods went down.
      */
     data class Solids(
         override val at: LocalDateTime,
@@ -174,13 +194,25 @@ sealed interface Entry : Serializable {
         override val id: String = newId(),
         override val changedBy: String? = null,
         val size: Portion? = null,
+        val marks: List<FoodMark> = emptyList(),
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Solids"
         override val detail
             get() =
-                listOfNotNull(food.ifBlank { "food not recorded" }, size?.label, grams?.let { "$it g" })
+                listOfNotNull(food.ifBlank { "food not recorded" }, size?.label, grams?.let { "$it g" }, reactionText)
                     .joinToString(" · ")
+
+        // Names the foods, unless the meal was that one food.
+        private val reactionText: String?
+            get() {
+                val foods = marks.filter { it.reaction != null }.joinToString(", ") { it.food }
+                return when (foods) {
+                    "" -> null
+                    food -> "had a reaction"
+                    else -> "had a reaction ($foods)"
+                }
+            }
     }
 
     /** A nappy change. A dirty one may say what it looked like: its [texture] and [colour]. */

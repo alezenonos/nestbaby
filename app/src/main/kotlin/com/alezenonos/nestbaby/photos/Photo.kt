@@ -9,14 +9,15 @@ import java.io.Serializable
 const val PHOTO_LIMIT = 3
 
 /**
- * A photo on a memory. [here] is whether this phone has its small copy yet, and [waiting] whether it was added
- * on this phone for the other parent and is not in the store yet. [sourceName] is the file name it had in another
- * app, if any. [gone] is a photo this phone does not have and that will not arrive by itself: only a saved copy has it.
+ * A photo on the memory or the nappy with [recordId]. [here] is whether this phone has its small copy yet, and
+ * [waiting] whether it was added on this phone for the other parent and is not in the store yet. [sourceName] is the
+ * file name it had in another app, if any. [gone] is a photo this phone does not have and that will not arrive by
+ * itself: only a saved copy has it.
  * [mine] is false for one the other parent added, whose phone reminds them of it.
  */
 data class Photo(
     val id: String,
-    val memoryId: String,
+    val recordId: String,
     val here: Boolean = true,
     val waiting: Boolean = false,
     val sourceName: String? = null,
@@ -26,16 +27,25 @@ data class Photo(
 
 /** The family's photos, as the screens use them. */
 interface PhotoStore {
-    /** Every memory's photos by the memory's id, the one added first in front. */
+    /** Every memory's and nappy's photos by its id, the one added first in front. */
     val photos: StateFlow<Map<String, List<Photo>>>
 
     /** The [photos], once the phone has read which there are: right after it starts they are still empty. */
-    suspend fun all(): Map<String, List<Photo>> = photos.value
+    val all: suspend () -> Map<String, List<Photo>> get() = { photos.value }
+
+    /** Whether a photo can be added now. Asked before the camera opens: a photo it takes has no other copy. */
+    val canAdd: suspend () -> Boolean
 
     /** Adds the pictures at [picked], the addresses the phone's photo picker gave, to a memory being saved. */
     fun add(
         memoryId: String,
         picked: List<String>,
+    )
+
+    /** Adds the picture at [picked], taken in the app or from the phone, to a dirty nappy being saved. */
+    fun addToNappy(
+        entryId: String,
+        picked: String,
     )
 
     /**
@@ -58,6 +68,9 @@ interface PhotoStore {
 
     /** A small picture of one just picked, before it is saved. */
     suspend fun preview(picked: String): ByteArray?
+
+    /** Forgets a picture that is not going to be added: one taken in the app is deleted, others stay where they are. */
+    fun drop(picked: String)
 }
 
 /** The changes to a memory's photos on its form, not saved yet: addresses [picked] and photos [removed] by id. */
