@@ -2,7 +2,6 @@ package com.alezenonos.nestbaby.ui.printing
 
 import android.app.Activity
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.print.PrintManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.AlertDialog
@@ -22,6 +21,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.photos.pictureSize
+import com.alezenonos.nestbaby.printing.PrintKind
 import com.alezenonos.nestbaby.printing.missingQuestion
 import com.alezenonos.nestbaby.ui.Shown
 import kotlinx.coroutines.CoroutineDispatcher
@@ -66,11 +67,7 @@ internal suspend fun readyToPrint(
 }
 
 /** The width over the height of the picture in this file; null when it holds none. */
-private fun ByteArray.shape(): Float? {
-    val about = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(this, 0, size, about)
-    return if (about.outWidth > 0 && about.outHeight > 0) about.outWidth.toFloat() / about.outHeight else null
-}
+private fun ByteArray.shape(): Float? = pictureSize()?.let { it.width.toFloat() / it.height }
 
 /** Prints memories: gets their photos, asks when some are missing, then opens the phone's print screen. */
 @Stable
@@ -138,29 +135,52 @@ private fun Activity.printing(): PrintManager? =
         null
     }
 
-/** What prints the memories of [shown]; null on a phone that cannot print. */
+/** How chosen memories print: which of their [photos], by what [layout], and the [name] the phone gives the print. */
+internal class PrintedAs(
+    val photos: (Memory) -> List<Photo>,
+    val name: (List<PrintedMemory>) -> String,
+    val layout: PageLayout,
+    val kind: PrintKind = PrintKind.MEMORIES,
+)
+
+/** Each memory on a page of its own, with all its photos. */
+internal fun Shown.asMemories() =
+    PrintedAs(
+        photos = { photos?.of(it.id).orEmpty() },
+        name = { it.singleOrNull()?.memory?.title ?: "$babyName's memories" },
+        layout = memoryLayout(PrintedFor(born, me)),
+    )
+
+/** What prints memories of [shown] in this [way]; null on a phone that cannot print. */
 @Composable
-internal fun rememberMemoryPrinter(shown: Shown): MemoryPrinter? {
+internal fun rememberMemoryPrinter(
+    shown: Shown,
+    way: PrintedAs = shown.asMemories(),
+): MemoryPrinter? {
     val activity = LocalActivity.current
     val manager = remember(activity) { activity?.printing() } ?: return null
     val scope = rememberCoroutineScope()
-    val now by rememberUpdatedState(shown)
+    val photos by rememberUpdatedState(shown.photos)
+    val now by rememberUpdatedState(way)
     return remember(manager, scope) {
-        val load: suspend (Photo, PhotoSize) -> ByteArray? = { photo, size -> now.photos?.picture?.invoke(photo, size) }
-        MemoryPrinter(scope, { prepared(it, now, load) }) { memories ->
-            val name = memories.singleOrNull()?.memory?.title ?: "${now.babyName}'s memories"
-            val me = now.family?.view?.let { it.nameOf(it.userId) }
-            manager.print(name, MemoryPrintAdapter(memories, PrintedFor(now.born, me), "$name.pdf", load), null)
+        val load: suspend (Photo, PhotoSize) -> ByteArray? = { photo, size -> photos?.picture?.invoke(photo, size) }
+        MemoryPrinter(scope, { prepared(it, now.photos, load) }) { memories ->
+            val name = now.name(memories)
+            manager.print(name, MemoryPrintAdapter(memories, now.layout, "$name.pdf", load), null)
         }
     }
 }
 
-private suspend fun prepared(
+/** The signed-in parent's own name, for the words on paper. */
+internal val Shown.me get() = family?.view?.let { it.nameOf(it.userId) }
+
+/** These [memories] with those of their photos ([photosOf]) that [load] can get. */
+internal suspend fun prepared(
     memories: List<Memory>,
-    shown: Shown,
+    photosOf: (Memory) -> List<Photo>,
     load: suspend (Photo, PhotoSize) -> ByteArray?,
     worker: CoroutineDispatcher = Dispatchers.Default,
-) = withContext(worker) { readyToPrint(memories, { shown.photos?.of(it.id).orEmpty() }, load) }
+) = withContext(worker) { readyToPrint(memories, photosOf, load) }
 
 /** What [printer] has to say: that it is getting the photos, once that takes a while, and which it could not get. */
 @Composable
@@ -192,9 +212,16 @@ internal fun GettingPhotosDialog(onCancel: () -> Unit) =
 internal fun MissingPhotosDialog(
     count: Int,
     onAnswer: (Boolean) -> Unit,
+) = QuestionDialog(missingQuestion(count), "Print", onAnswer)
+
+@Composable
+internal fun QuestionDialog(
+    question: String,
+    goOn: String,
+    onAnswer: (Boolean) -> Unit,
 ) = AlertDialog(
     onDismissRequest = { onAnswer(false) },
-    text = { Text(missingQuestion(count), fontSize = 16.sp) },
-    confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("Print") } },
+    text = { Text(question, fontSize = 16.sp) },
+    confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(goOn) } },
     dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("Cancel") } },
 )

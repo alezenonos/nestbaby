@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.feeding.milksUsed
 import com.alezenonos.nestbaby.logbook.BornEarly
+import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
@@ -28,6 +29,7 @@ import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.doseQuestion
+import com.alezenonos.nestbaby.logbook.memoryIdeas
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.quicklog.LogKind
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
@@ -90,6 +92,47 @@ fun TodayStillFeedingScreenshot() =
         Entry.Breastfeed(now.minusMinutes(3), YOU, Side.LEFT, null),
     )
 
+/** Design, Today cards: what the feeds card says after [last], with nothing else logged. */
+@Composable
+private fun TodayAfter(
+    vararg last: Entry,
+    actions: TodayActions = TodayActions(),
+) = NestBabyTheme { TodayScreen(Shown(now, Logbook(last.toList())), FeedCardActions({}, {}, {}), {}, actions) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun TodayAfterBothSidesScreenshot() =
+    TodayAfter(
+        Entry.Breastfeed(now.minusMinutes(40), YOU, Side.LEFT, 12, ended = now.minusMinutes(28)),
+        Entry.Breastfeed(now.minusMinutes(28), YOU, Side.RIGHT, 13, ended = now.minusMinutes(15)),
+    )
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun TodayAfterMealScreenshot() {
+    val foods = "Egg, avocado, oat porridge with pear, yogurt and a piece of toast"
+    TodayAfter(Entry.Solids(now.minusMinutes(1439), YOU, foods, size = Portion.HALF))
+}
+
+/** A narrow phone with larger letters: what does not fit beside the time goes under it, never small. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 360, heightDp = 600, fontScale = 1.3f)
+@Composable
+fun TodayNarrowLargerLettersScreenshot() =
+    TodayAfter(Entry.Solids(now.minusMinutes(1439), YOU, "Egg, avocado", size = Portion.HALF))
+
+/** Design, Today cards: a meal nobody measured says only the food; a card with every kind switched off has no +. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun TodayAfterUnmeasuredMealScreenshot() =
+    TodayAfter(
+        Entry.Solids(now.minusDays(3), YOU, "Banana"),
+        actions = TodayActions(hidden = setOf(LogKind.NAPPY, LogKind.MEMORY)),
+    )
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
@@ -140,6 +183,21 @@ private val solidsBook =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun LogSheetQuickButtonsScreenshot() = LogSheetOver(solidsBook)
+
+/** Design, Today cards: the + on the feeds card offers only feeds. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun FeedCardSheetScreenshot() = CardSheetOver(Category.FEED)
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun HealthCardSheetScreenshot() = CardSheetOver(Category.HEALTH)
+
+@Composable
+private fun CardSheetOver(card: Category) =
+    NestBabyTheme { CardSheetContent(card, LogSheet(now, solidsBook), SheetActions {}) }
 
 /** Design: while a feed runs its card leads to the timer. */
 @PreviewTest
@@ -355,8 +413,10 @@ fun LogSheetGuestScreenshot() = LogSheetOver(newFamily, guest = true)
 @Composable
 fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, EntryChange({}, {}), startAsking = true) }
 
+private val ideas = memoryIdeas(SampleBaby.NAME, listOf(Memory("Nappy size 1", now.toLocalDate().minusDays(30), YOU)))
+
 /** What the form goes by on a phone set to Cyprus. */
-private val help = MemoryHelp(now.toLocalDate(), FestiveTips(SampleBaby.born, "CY"))
+private val help = MemoryHelp(now.toLocalDate(), FestiveTips(SampleBaby.born, "CY"), ideas)
 
 private val changedMemory =
     Memory(
@@ -367,11 +427,22 @@ private val changedMemory =
         changedBy = YOU,
     )
 
-/** Design: a new memory starts on today, with Save off until it has a title. */
+/** Design: a new memory starts on today, with Save off until it has a title and a few ideas for one. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, help, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, fontScale = 2f)
+@Composable
+fun MemoryFormLargestFontScreenshot() = NestBabyTheme { MemoryFormScreen(null, help, {}) {} }
+
+/** Design: a new nappy size asks which one, once; after that the idea is the next size. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390)
+@Composable
+fun NappySizeIdeaScreenshot() = NestBabyTheme { MemoryIdeas(ideas, startAsking = true) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

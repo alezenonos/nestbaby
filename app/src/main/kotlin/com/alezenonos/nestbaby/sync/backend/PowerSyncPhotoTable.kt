@@ -16,20 +16,21 @@ class PowerSyncPhotoTable(
 ) : PhotoTable {
     override fun rows(familyId: String): Flow<List<PhotoRow>> =
         database.watch(
-            "SELECT id, family_id, memory_id, key_id, locked_key, author_id, created_at, source_name, " +
-                "delivered_at FROM photo WHERE family_id = ?",
+            "SELECT id, family_id, memory_id, entry_id, key_id, locked_key, author_id, created_at, " +
+                "source_name, delivered_at FROM photo WHERE family_id = ?",
             listOf(familyId),
         ) { cursor ->
             PhotoRow(
                 id = cursor.getString("id"),
                 familyId = cursor.getString("family_id"),
-                memoryId = cursor.getString("memory_id"),
+                memoryId = cursor.getStringOptional("memory_id"),
                 keyId = cursor.getStringOptional("key_id").orEmpty(),
                 lockedKey = cursor.getStringOptional("locked_key").orEmpty(),
                 authorId = cursor.getStringOptional("author_id").orEmpty(),
                 createdAt = cursor.getStringOptional("created_at").orEmpty(),
                 sourceName = cursor.getStringOptional("source_name"),
                 deliveredAt = cursor.getStringOptional("delivered_at"),
+                entryId = cursor.getStringOptional("entry_id"),
             )
         }
 
@@ -53,19 +54,26 @@ class PowerSyncPhotoTable(
             ) { it.getString("id") }
             .toSet()
 
-    // The memory is saved in the background just before its photos.
-    override suspend fun awaitMemory(memoryId: String): Boolean =
-        withTimeoutOrNull(MEMORY_WAIT) {
+    override suspend fun awaitMemory(memoryId: String): Boolean = awaitOne("memory", memoryId)
+
+    override suspend fun awaitEntry(entryId: String): Boolean = awaitOne("entry", entryId)
+
+    // The memory or entry is saved in the background just before its photos.
+    private suspend fun awaitOne(
+        table: String,
+        id: String,
+    ): Boolean =
+        withTimeoutOrNull(RECORD_WAIT) {
             database
-                .watch("SELECT count(*) FROM memory WHERE id = ?", listOf(memoryId)) { it.getLong(0) ?: 0 }
+                .watch("SELECT count(*) FROM $table WHERE id = ?", listOf(id)) { it.getLong(0) ?: 0 }
                 .first { it.single() > 0 }
         } != null
 
     override suspend fun insert(row: PhotoRow) {
         database.execute(
             "INSERT INTO photo (id, family_id, memory_id, key_id, locked_key, author_id, created_at, " +
-                "source_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            with(row) { listOf(id, familyId, memoryId, keyId, lockedKey, authorId, createdAt, sourceName) },
+                "source_name, entry_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            with(row) { listOf(id, familyId, memoryId, keyId, lockedKey, authorId, createdAt, sourceName, entryId) },
         )
     }
 
@@ -74,6 +82,6 @@ class PowerSyncPhotoTable(
     }
 
     private companion object {
-        val MEMORY_WAIT = 30.seconds
+        val RECORD_WAIT = 30.seconds
     }
 }

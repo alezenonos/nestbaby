@@ -12,6 +12,13 @@ data class PictureSize(
         return PictureSize(scaled(width, longSide, longest), scaled(height, longSide, longest))
     }
 
+    /** How many times smaller a reader that works by halves may read this and still give [longSide] or more. */
+    fun halvesFor(longSide: Int): Int {
+        var times = 1
+        while (maxOf(width, height) / (times * 2) >= longSide) times *= 2
+        return times
+    }
+
     private fun scaled(
         side: Int,
         longSide: Int,

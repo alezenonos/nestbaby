@@ -29,6 +29,7 @@ import com.alezenonos.nestbaby.logbook.justApplied
 import com.alezenonos.nestbaby.logbook.momentText
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.tealButton
 import java.time.LocalDateTime
 
 /**
@@ -83,6 +84,7 @@ internal fun ConditionCareCard(
             Button(
                 onClick = onApplied,
                 enabled = !justApplied(last?.at, now),
+                colors = tealButton(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Cream applied") }
         }
@@ -120,8 +122,9 @@ internal fun CreamScreen(
 @Composable
 internal fun Shown.following(logging: Logging?): Shown {
     val shown = copy(sync = logging?.sync?.collectAsState()?.value)
-    val baby = logging?.parents?.baby ?: return shown
+    val parents = logging?.parents ?: return shown
+    val baby = parents.baby
     val items by baby.health.items.collectAsState()
     val synced by baby.syncedAt.collectAsState()
-    return shown.copy(curves = baby.curves, health = items, syncedAt = synced)
+    return shown.copy(curves = baby.curves, health = items, syncedAt = synced, studio = parents.studio)
 }

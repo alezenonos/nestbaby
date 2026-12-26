@@ -8,12 +8,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,19 +22,26 @@ import com.alezenonos.nestbaby.logbook.Festive
 import com.alezenonos.nestbaby.logbook.FestiveChoice
 import com.alezenonos.nestbaby.logbook.FestiveSwitches
 import com.alezenonos.nestbaby.logbook.festiveOffers
-import com.alezenonos.nestbaby.ui.theme.MemoryTint
+import com.alezenonos.nestbaby.ui.theme.LocalPalette
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.OnStrong
+import com.alezenonos.nestbaby.ui.theme.Palette
 import com.alezenonos.nestbaby.ui.theme.Tint
+
+/** The colours of a memory with this touch in this look. */
+internal fun Palette.tint(touch: Festive): Tint =
+    when (touch) {
+        Festive.BIRTHDAY -> birthday
+        Festive.CHRISTMAS -> christmas
+        Festive.EASTER -> easter
+        Festive.SUMMER -> summer
+    }
 
 /** The colours of a memory with this touch. */
 internal val Festive.tint: Tint
-    get() =
-        when (this) {
-            Festive.BIRTHDAY -> Tint(Color(0xFFF1ECFA), MemoryTint.foreground)
-            Festive.CHRISTMAS -> Tint(Color(0xFFEEF3EC), Color(0xFF24574A))
-            Festive.EASTER -> Tint(Color(0xFFFBEEE8), Color(0xFF96281B))
-            Festive.SUMMER -> Tint(Color(0xFFE6F3F6), Color(0xFF1D5C70))
-        }
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.tint(this)
 
 /**
  * A memory's festive touch on its form: [chosen] is None (null) until the parent taps another, [suggested] the one
@@ -56,8 +63,8 @@ internal fun FestiveField(
                         FilterChipDefaults.filterChipColors(
                             containerColor = it.background,
                             labelColor = it.foreground,
-                            selectedContainerColor = it.foreground,
-                            selectedLabelColor = Color.White,
+                            selectedContainerColor = it.strong,
+                            selectedLabelColor = OnStrong,
                         )
                     } ?: FilterChipDefaults.filterChipColors()
                 FilterChip(

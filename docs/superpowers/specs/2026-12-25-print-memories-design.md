@@ -49,7 +49,8 @@ data back; this is for looking at.
 ## How
 
 The phone draws each page as a picture at 300 dots an inch (A4 at most; larger paper gets the A4 picture, larger) and
-writes it into a PDF as a JPEG, one page at a time.
+writes it into a PDF as a JPEG, one page at a time. The words are a finer picture of their own over it, since
+`2026-12-25-print-studio-design.md`.
 
 Android's own PDF class was the other way. It keeps every page's full photo in memory until the last page is done:
 about 12 MB for each, so some 700 MB for 57 memories. A picture a page needs one page's memory, and prints Greek and

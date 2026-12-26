@@ -1,6 +1,5 @@
 package com.alezenonos.nestbaby.logbook
 
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Period
@@ -53,17 +52,6 @@ fun dayText(
         today -> "Today"
         today.minusDays(1) -> "Yesterday"
         else -> dateText(day)
-    }
-
-/** How long ago the [last] feed was, "Last 40 min ago"; its date when it was before yesterday. */
-fun lastFeedText(
-    last: LocalDateTime?,
-    now: LocalDateTime,
-): String =
-    when {
-        last == null -> "None yet"
-        last.toLocalDate() < now.toLocalDate().minusDays(1) -> "Last on ${dateText(last.toLocalDate())}"
-        else -> "Last ${gapText(Duration.between(last, now).toMinutes().coerceAtLeast(0))} ago"
     }
 
 /** Why [at] cannot be when something happened to the baby [born] then; null when it can. */

@@ -51,7 +51,7 @@ private val COMMON_ALLERGIES =
 private val COMMON_CONDITIONS = listOf("Nappy rash", "Dry skin", "Eczema", "Reflux")
 
 internal const val DELETE_HEALTH_QUESTION = "Delete this? This removes it for everyone in the family."
-private const val NO_ADVICE = "NestBaby gives no medical advice."
+internal const val NO_ADVICE = "NestBaby gives no medical advice."
 
 /** The baby's allergies and conditions, as far as this phone has them. */
 @Composable

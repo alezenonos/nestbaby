@@ -32,7 +32,7 @@ class LargeFontTest {
     @Test
     fun todayAndTheTabBarKeepEachLabelWholeAtTheLargestFont() {
         show { NestBabyApp(clock = { now }, ticking = false) }
-        assertWhole("Today", "Timeline", "Memories", "Family", "Feeds", "Nappies", "Health")
+        assertWhole("Today", "Timeline", "Memories", "Family", "Last feed", "Nappies", "Health")
     }
 
     @Test

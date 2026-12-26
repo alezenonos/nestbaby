@@ -5,6 +5,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.alezenonos.nestbaby.importing.A_PHOTO
 import com.alezenonos.nestbaby.importing.ImportBatch
 import com.alezenonos.nestbaby.importing.ImportState
+import com.alezenonos.nestbaby.importing.ImportStep
+import com.alezenonos.nestbaby.importing.ImportSummary
 import com.alezenonos.nestbaby.photos.SavedMatch
 import com.alezenonos.nestbaby.photos.SavedPhoto
 import com.alezenonos.nestbaby.photos.SavedPhotosState
@@ -48,6 +50,31 @@ fun SavedPhotosOfferScreenshot() =
 @Composable
 fun PhotoPickedAsFileScreenshot() =
     Offer(listOf("First smile", "First bath"), ImportState(message = A_PHOTO))
+
+/** A saved copy's records are here, on a phone that still misses the photos. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun SavedCopyPhotosNextScreenshot() =
+    Offer(
+        listOf("First smile", "First bath"),
+        ImportState(ImportStep.Done(added = 566, broughtBack = 0, savedCopy = true)),
+    )
+
+/** A new phone: the records came back by themselves, only the photos are missing. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun SavedCopyOnlyPhotosScreenshot() =
+    Offer(
+        listOf("First smile", "First bath"),
+        ImportState(ImportStep.Summary(ImportSummary("Mia", emptyList(), 566, 0, emptyList(), 2, 0, savedCopy = true))),
+    )
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun SavedPhotosLookingScreenshot() = Screen(SavedPhotosStep.Looking)
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

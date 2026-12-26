@@ -3,10 +3,14 @@ package com.alezenonos.nestbaby.importing
 import com.alezenonos.nestbaby.exporting.CopiedBaby
 import com.alezenonos.nestbaby.exporting.FamilyCopy
 import com.alezenonos.nestbaby.exporting.LogRows
+import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
+import com.alezenonos.nestbaby.logbook.YOU
+import com.alezenonos.nestbaby.logbook.toRow
+import com.alezenonos.nestbaby.reports.ToldFailures
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,18 +20,24 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 
 /** Choosing a file, its summary, saving, importing again and undoing. The file's rows are made up. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ImportFlowTest {
+    @RegisterExtension val told = ToldFailures()
+
     private data class Context(
         override val authorId: String = "user-me",
         override val familyId: String = "family-1",
@@ -61,6 +71,14 @@ class ImportFlowTest {
                 entries.map { it.id to it.importId } + memories.map { it.id to it.importId } +
                     health.map { it.id to it.importId }
             return rows.associate { (id, importId) -> id to importId.takeIf { it in undone } }
+        }
+
+        override suspend fun logged(
+            familyId: String,
+            childId: String,
+        ): List<EntryRow> {
+            val undone = stored.value.filter { it.undoneAt != null }.map { it.id }
+            return entries.filter { it.familyId == familyId && it.childId == childId && it.importId !in undone }
         }
 
         override suspend fun save(changes: ImportChanges) {
@@ -126,6 +144,7 @@ class ImportFlowTest {
             assertEquals(listOf("sleep, not brought in yet" to 1), summary.leftOut)
             assertEquals(1, summary.photos, "the vaccine's photo is not brought in")
             assertTrue(summary.canSave)
+            assertFalse(summary.savedCopy, "its photos are not in the file")
             assertEquals(0, table.entries.size, "nothing is saved before the parent says so")
         }
 
@@ -267,6 +286,127 @@ class ImportFlowTest {
             assertEquals(0, flow.summary().unsaidMilk)
         }
 
+    /** A record logged by hand in this app, [minutes] after the file's. */
+    private fun byHand(
+        entry: Entry,
+        minutes: Long = 5,
+    ) {
+        val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(1797538380000), ZoneOffset.UTC).plusMinutes(minutes)
+        val row = entry.toRow(Context(), ZoneOffset.UTC)
+        table.entries += row.copy(occurredAt = at.toInstant(ZoneOffset.UTC).toString())
+    }
+
+    private val mmr = Entry.Vaccine(LocalDateTime.of(2026, 1, 1, 0, 0), YOU, "MMR", id = "mine")
+    private val feed = Entry.Bottle(LocalDateTime.of(2026, 1, 1, 0, 0), YOU, 80, LoggedMilk.EXPRESSED, id = "feed")
+
+    @Test
+    fun `a record also logged here is pointed out and left out`() =
+        flowTest { flow ->
+            byHand(mmr)
+            flow.read { nara(vaccine, first) }
+            val summary = flow.summary()
+            assertEquals(
+                "mine",
+                summary.doubles
+                    .single()
+                    .here.id,
+            )
+            assertEquals(listOf("Vaccines" to 1, "Memories" to 1), summary.counts, "everything new in the file")
+            assertEquals(1, summary.fresh, "only the memory comes in")
+            flow.save()
+            assertEquals(ImportStep.Done(added = 1, broughtBack = 0, leftOut = 1), flow.state.value.step)
+            assertEquals(listOf("mine"), table.entries.map { it.id })
+        }
+
+    @Test
+    fun `the parent can add a likely double, and change their mind`() =
+        flowTest { flow ->
+            byHand(mmr)
+            flow.read { nara(vaccine) }
+            val id =
+                flow
+                    .summary()
+                    .doubles
+                    .single()
+                    .id
+            assertEquals(false, flow.summary().canSave, "nothing is left to bring in")
+            flow.leaveOut(id, false)
+            assertEquals(1, flow.summary().fresh)
+            flow.leaveOut(id, true)
+            assertEquals(0, flow.summary().fresh)
+            flow.leaveOut(id, false)
+            flow.save()
+            assertEquals(ImportStep.Done(added = 1, broughtBack = 0), flow.state.value.step)
+            assertEquals(2, table.entries.size)
+        }
+
+    @Test
+    fun `a double left out is asked about again the next time`() =
+        flowTest { flow ->
+            byHand(mmr)
+            flow.read { nara(vaccine, first) }
+            flow.save()
+            flow.read { nara(vaccine, first) }
+            assertEquals(1 to 1, flow.summary().doubles.size to flow.summary().alreadyHere)
+        }
+
+    @Test
+    fun `the milk of a bottle that is left out is not asked`() =
+        flowTest { flow ->
+            byHand(feed)
+            flow.read { nara(bottle, vaccine) }
+            assertEquals(0, flow.summary().milkToAsk)
+            assertTrue(flow.summary().canSave)
+            val id =
+                flow
+                    .summary()
+                    .doubles
+                    .single()
+                    .id
+            flow.leaveOut(id, false)
+            assertEquals(1, flow.summary().milkToAsk)
+            assertEquals(false, flow.summary().canSave)
+            flow.leaveOut(id, true)
+            flow.save()
+            assertEquals(ImportStep.Done(added = 1, broughtBack = 0, leftOut = 1), flow.state.value.step)
+        }
+
+    // The file itself has both records, so the one here cannot be the other one.
+    @Test
+    fun `a record here that the file also has makes no other record a double`() =
+        flowTest { flow ->
+            flow.read { nara(vaccine) }
+            flow.save()
+            flow.read { nara(vaccine, vaccine.replace("k1", "k9")) }
+            assertEquals(1 to 0, flow.summary().fresh to flow.summary().doubles.size)
+        }
+
+    @Test
+    fun `a record of an undone import makes nothing a double`() =
+        flowTest { flow ->
+            flow.read { nara(vaccine) }
+            flow.save()
+            flow.undo("import-1")
+            flow.read { nara(vaccine.replace("k1", "k9")) }
+            assertEquals(1 to 0, flow.summary().fresh to flow.summary().doubles.size)
+        }
+
+    @Test
+    fun `a double the other parent brought in meanwhile is not counted as left out`() =
+        flowTest { flow ->
+            byHand(mmr)
+            flow.read { nara(vaccine, first) }
+            val id =
+                flow
+                    .summary()
+                    .doubles
+                    .single()
+                    .id
+            table.entries += table.entries.single().copy(id = id, importId = "theirs")
+            flow.save()
+            assertEquals(ImportStep.Done(added = 1, broughtBack = 0), flow.state.value.step)
+        }
+
     @Test
     fun `another kind of file is refused in words`() =
         flowTest { flow ->
@@ -298,6 +438,7 @@ class ImportFlowTest {
         flowTest { flow ->
             flow.read { throw IOException("gone") }
             assertEquals(ImportState(ImportStep.Choose, UNREADABLE), flow.state.value)
+            assertEquals(listOf("gone"), told.messages)
         }
 
     @Test
@@ -308,6 +449,7 @@ class ImportFlowTest {
             flow.save()
             assertEquals(NOT_SAVED, flow.state.value.message)
             assertTrue(flow.state.value.step is ImportStep.Summary)
+            assertEquals(listOf("disk full"), told.messages)
             table.full = false
             flow.save()
             assertEquals(ImportStep.Done(1, 0), flow.state.value.step)
@@ -321,6 +463,7 @@ class ImportFlowTest {
             table.full = true
             flow.undo("import-1")
             assertEquals(NOT_CHANGED, flow.state.value.message)
+            assertEquals(listOf("disk full"), told.messages)
             assertNull(
                 flow.imports.value
                     .single()
@@ -421,8 +564,9 @@ class ImportFlowTest {
                 flow.summary().counts,
             )
             assertEquals(2, flow.summary().alreadyHere)
+            assertTrue(flow.summary().savedCopy)
             flow.save()
-            assertEquals(ImportStep.Done(added = 3, broughtBack = 0), flow.state.value.step)
+            assertEquals(ImportStep.Done(added = 3, broughtBack = 0, savedCopy = true), flow.state.value.step)
             assertEquals(Triple(2, 1, 2), Triple(table.entries.size, table.memories.size, table.health.size))
 
             flow.read { readImportFile(saved.toByteArray().inputStream()) }

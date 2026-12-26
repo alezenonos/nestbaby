@@ -59,12 +59,13 @@ class SecondParentJoinsTest {
             first.addPhotos()
             val second = join(first)
 
-            // Of sixty photos of 1 MB, fifty reach the limit. The clean-up is not due yet.
+            // Of sixty photos of 4 MB, thirteen reach the limit. The clean-up is not due yet.
             advanceTimeBy(HALF_AN_HOUR)
-            assertEquals(50, second.files.here(PhotoSize.FULL).size)
-            assertEquals(10, first.files.waiting().size)
+            assertEquals(13, second.files.here(PhotoSize.FULL).size)
+            assertEquals(47, first.files.waiting().size)
 
-            advanceTimeBy(HOUR)
+            // The other 47 take four more clean-ups.
+            advanceTimeBy(4 * HOUR)
             second.assertHasEveryPhoto()
             first.assertHasEveryPhoto()
             assertEquals(emptySet<String>(), first.files.waiting())
@@ -98,7 +99,7 @@ class SecondParentJoinsTest {
             assertTrue(first.files.waiting().isNotEmpty(), "the store is full until the second phone has some more")
 
             second.open(this)
-            advanceTimeBy(3 * HOUR)
+            advanceTimeBy(6 * HOUR)
             second.assertHasEveryPhoto()
             first.assertHasEveryPhoto()
             assertEquals(emptySet<String>(), store.files.keys)
@@ -173,7 +174,7 @@ class SecondParentJoinsTest {
         var uploads = 0
 
         /** What a full copy counts as; the test's own files are a few bytes. */
-        var fullSize = MB
+        var fullSize = 4 * MB
         private val key = FamilyKey("k1", PhotoLock.newKey(), inUse = true)
         private val receipts = mutableSetOf<Pair<String, String>>()
 

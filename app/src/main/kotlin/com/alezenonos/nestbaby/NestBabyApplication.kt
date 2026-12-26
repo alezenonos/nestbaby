@@ -23,13 +23,17 @@ import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.logbook.refusalMessage
+import com.alezenonos.nestbaby.look.ScreenPrefs
+import com.alezenonos.nestbaby.photos.CameraPhotos
 import com.alezenonos.nestbaby.photos.FamilyPhotos
 import com.alezenonos.nestbaby.photos.KeystoreSafe
+import com.alezenonos.nestbaby.photos.OldPhotos
 import com.alezenonos.nestbaby.photos.PhonePictures
 import com.alezenonos.nestbaby.photos.PhotoFiles
 import com.alezenonos.nestbaby.photos.PhotoParts
 import com.alezenonos.nestbaby.photos.PhotosOwner
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
+import com.alezenonos.nestbaby.photos.openCopies
 import com.alezenonos.nestbaby.quicklog.SheetKinds
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
@@ -137,10 +141,21 @@ class NestBabyApplication : Application() {
         SheetKinds(PreferenceKeyValues(getSharedPreferences("sheet", MODE_PRIVATE)))
     }
 
+    /** This phone's answer to whether old nappy photos can go. */
+    private val oldPhotos: OldPhotos by lazy {
+        OldPhotos(PreferenceKeyValues(getSharedPreferences("old_photos", MODE_PRIVATE)))
+    }
+
+    /** Photos the phone's camera took for the app, until they are saved. */
+    private val cameraPhotos: CameraPhotos by lazy { CameraPhotos(this) }
+
+    /** Whether this phone's screens are dark. Kept at sign-out: it says nothing about the family. */
+    val screen: ScreenPrefs by lazy { ScreenPrefs(PreferenceKeyValues(getSharedPreferences("screen", MODE_PRIVATE))) }
+
     /**
      * Keeps the reminders told of each finished sync, for the offline line, and forgets this phone's
-     * reminders, + sheet choices and unsaved changes when the parent signs out. Not in [reminders] itself: an
-     * alarm that rings while the app is closed must not start the backend.
+     * reminders, + sheet choices, unsaved changes and what it kept for nappy photos when the parent signs out. Not
+     * in [reminders] itself: an alarm that rings while the app is closed must not start the backend.
      */
     private fun followForReminders(backend: Backend) {
         // On the main thread, like the alarm and the screens, so a sign-out cannot interleave with an update.
@@ -149,6 +164,8 @@ class NestBabyApplication : Application() {
             backend.authState.filter { it == AuthState.SignedOut }.collect {
                 reminders.clear()
                 sheetKinds.clear()
+                oldPhotos.clear()
+                cameraPhotos.clear()
                 saves.forget()
             }
         }
@@ -192,6 +209,9 @@ class NestBabyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch { cameraPhotos.tidy() }
+        // What was being taken out of a saved copy when the app was stopped: photos that are not encrypted.
+        openCopies(cacheDir).deleteRecursively()
         val reports = reports ?: return
         HandledFailures.listener = reports::failed
         val phonesOwn = Thread.getDefaultUncaughtExceptionHandler()
@@ -227,7 +247,7 @@ class NestBabyApplication : Application() {
         scope.launch { backend.rejectedChanges.events.collect { reports.refused(it.errorCode) } }
     }
 
-    /** The family's photos on their memories; null without a [backend]. */
+    /** The family's photos on their memories and nappies; null without a [backend]. */
     private val photos: FamilyPhotos? by lazy {
         backend?.let {
             FamilyPhotos(
@@ -236,7 +256,7 @@ class NestBabyApplication : Application() {
                     BackendPhotos(it.client),
                     photoFiles,
                     KeystoreSafe(),
-                    PhonePictures(contentResolver),
+                    PhonePictures(contentResolver, camera = cameraPhotos.authority),
                     photosOwner,
                 ),
                 logContexts(it.authState, it::familyView).forParents(),
@@ -277,7 +297,7 @@ class NestBabyApplication : Application() {
                         .deliveredOnce(scope),
                     photos?.problems ?: emptyFlow(),
                 ),
-                PhoneSettings(reminders, sheetKinds, saves),
+                PhoneSettings(reminders, sheetKinds, saves, oldPhotos),
                 it.syncNews.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =

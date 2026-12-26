@@ -37,6 +37,7 @@ import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.account.DeleteAccountButton
 import com.alezenonos.nestbaby.ui.account.Message
+import com.alezenonos.nestbaby.ui.look.ScreenSetting
 import com.alezenonos.nestbaby.ui.reports.ReportsSetting
 import com.alezenonos.nestbaby.ui.theme.Muted
 
@@ -89,6 +90,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
             } else {
                 Setting("Reminders", family.reminders, onClick = family.open.onReminders)
             }
+            ScreenSetting()
             if (family == null) {
                 Setting("Sync", "Not connected in this draft: entries stay on this phone until you close the app")
             }

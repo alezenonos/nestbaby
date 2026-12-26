@@ -45,13 +45,17 @@ data class PlannedPage(
     val panel: Box? = null,
 )
 
-private const val DOTS_PER_INCH = 300
+/** What print studios ask for. */
+const val DOTS_PER_INCH = 300
 private const val PER_INCH = 1000f
 
-/** A4's longer side at 300 dots an inch. Photos are kept too small to gain from more, and a page takes memory. */
+/** A4's longer side at 300 dots an inch: a page takes memory, and larger paper is looked at from further away. */
 private const val MOST_DOTS = 3508
 
-/** The size to draw paper of this [width] and [height], which Android gives in thousandths of an inch. */
+/**
+ * The size to draw paper of this [width] and [height], which Android gives in thousandths of an inch: at 300 dots an
+ * inch, with a longer side of at most A4's.
+ */
 fun pageSize(
     width: Int,
     height: Int,

@@ -56,14 +56,19 @@ fun List<Memory>.toPrint(ids: Set<String>): List<Memory> = filter { it.id in ids
 fun printLabel(count: Int): String =
     when (count) {
         0 -> "Print"
-        1 -> "Print 1 memory"
-        else -> "Print $count memories"
+        else -> "Print ${memoriesText(count)}"
     }
 
-/** What to ask before printing without [count] photos. */
-fun missingQuestion(count: Int): String {
+/** "57 memories". */
+fun memoriesText(count: Int): String = if (count == 1) "1 memory" else "$count memories"
+
+/** What to ask before going on ("Print", or "Save") without [count] photos. */
+fun missingQuestion(
+    count: Int,
+    goOn: String = "Print",
+): String {
     val (are, them) = if (count == 1) "isn't" to "it" else "aren't" to "them"
-    return "${plural(count.toLong(), "photo")} $are on this phone. Print without $them?"
+    return "${plural(count.toLong(), "photo")} $are on this phone. $goOn without $them?"
 }
 
 /** "Written by Sam" for paper, where "You" would mean nobody: [me] is the signed-in parent's own name. */

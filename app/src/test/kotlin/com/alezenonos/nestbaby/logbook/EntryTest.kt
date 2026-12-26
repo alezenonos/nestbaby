@@ -78,6 +78,26 @@ class EntryTest {
     }
 
     @Test
+    fun `solids say in the log when a food had a reaction, and which one of several`() {
+        val egg = FoodMark("Egg", Taste.LOVED, "Red cheeks")
+        assertEquals("Egg · had a reaction", Entry.Solids(at, "Sam", "Egg", marks = listOf(egg)).detail)
+        val marks = listOf(egg, FoodMark("Pear"))
+        val meal = Entry.Solids(at, "Sam", "Egg, Pear, Oats", size = Portion.HALF, marks = marks)
+        assertEquals("Egg, Pear, Oats · about half · had a reaction (Egg)", meal.detail)
+        val two = meal.copy(size = null, marks = listOf(egg, FoodMark("Oats", reaction = "")))
+        assertEquals("Egg, Pear, Oats · had a reaction (Egg, Oats)", two.detail)
+        assertEquals("Pear", Entry.Solids(at, "Sam", "Pear", marks = listOf(FoodMark("Pear", Taste.OK))).detail)
+    }
+
+    @Test
+    fun `a food's mark in words`() {
+        assertEquals("Loved it", FoodMark("Egg", Taste.LOVED).text)
+        assertEquals("Had a reaction", FoodMark("Egg", reaction = "").text)
+        assertEquals("Not keen · Had a reaction: Red cheeks", FoodMark("Egg", Taste.NOT_KEEN, "Red cheeks").text)
+        assertEquals("", FoodMark("Egg").text)
+    }
+
+    @Test
     fun `rough sizes go from the smallest up`() {
         assertEquals(listOf("a taste", "a little", "about half", "all of it"), Portion.entries.map { it.label })
     }
@@ -109,7 +129,8 @@ class EntryTest {
     @Test
     fun `textures and colours come in the order the form offers them`() {
         assertEquals(listOf("runny", "mushy", "soft", "firm", "pebbly", "slimy"), Texture.entries.map { it.label })
-        assertEquals(listOf("yellow", "brown", "green", "black", "red", "grey"), Colour.entries.map { it.label })
+        val colours = listOf("yellow", "brown", "green", "black", "red", "pale or grey")
+        assertEquals(colours, Colour.entries.map { it.label })
     }
 
     @Test

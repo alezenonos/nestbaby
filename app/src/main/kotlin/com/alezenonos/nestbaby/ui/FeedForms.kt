@@ -10,8 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.alezenonos.nestbaby.feeding.foodText
+import com.alezenonos.nestbaby.feeding.foodsBefore
 import com.alezenonos.nestbaby.feeding.foodsIn
 import com.alezenonos.nestbaby.feeding.foodsUsed
+import com.alezenonos.nestbaby.feeding.forMeal
 import com.alezenonos.nestbaby.feeding.toggled
 import com.alezenonos.nestbaby.feeding.typedAfter
 import com.alezenonos.nestbaby.logbook.Entry
@@ -71,8 +73,8 @@ internal fun BreastfeedScreen(
 /**
  * Logs solids: one or more foods, tapped or typed, are all it needs, with an optional rough size. Grams wait
  * under "More detail", open when the entry already has them. Foods logged before, in the [shown] log,
- * are offered first, under the baby's allergies. A typed food near one already there is asked about before it
- * is saved. With [initial] it edits it.
+ * are offered first, under the baby's allergies. Each picked food can say how it went down, and a typed food near
+ * one already there is asked about before it is saved. With [initial] it edits it.
  */
 @Composable
 internal fun SolidsScreen(
@@ -85,6 +87,7 @@ internal fun SolidsScreen(
     var picked by rememberSaveable { mutableStateOf(foodsIn(initial?.food.orEmpty())) }
     var typed by rememberSaveable { mutableStateOf("") }
     val food = foodText(picked, typed, before = initial?.food.orEmpty())
+    var marks by rememberSaveable { mutableStateOf(initial?.marks.orEmpty()) }
     var size by rememberSaveable { mutableStateOf(initial?.size) }
     var grams by rememberSaveable { mutableStateOf(initial?.grams) }
     var detailed by rememberSaveable { mutableStateOf(initial?.grams != null) }
@@ -97,7 +100,7 @@ internal fun SolidsScreen(
             SaveFoods(typed, picked + used, enabled = food.isNotBlank() || initial?.food == "") { settled ->
                 val solids = initial ?: Entry.Solids(at, YOU, food)
                 val foods = foodText(picked, settled, before = initial?.food.orEmpty())
-                onSave(solids.copy(at = at, food = foods, size = size, grams = grams))
+                onSave(solids.copy(at = at, food = foods, size = size, grams = grams, marks = marks.forMeal(foods)))
             }
         },
         top = { FoodSearch(typed) { typed = it } },
@@ -111,6 +114,8 @@ internal fun SolidsScreen(
             picked = picked.toggled(it)
             typed = typedAfter(it, typed, allSolids)
         }
+        val before = remember(book, at) { book.foodsBefore(at, except = initial?.id) }
+        FoodMarks(picked, before, marks) { marks = it }
         SectionLabel("How much (optional)")
         OptionalChoices(Portion.entries.map { it to it.label.capitalised() }, size) { size = it }
         WhenRow(at, now, onChange = { at = it })
