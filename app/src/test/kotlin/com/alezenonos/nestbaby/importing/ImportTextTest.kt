@@ -22,9 +22,9 @@ class ImportTextTest {
 
     @Test
     fun `an import is named by its day on the phone's clock`() {
-        assertEquals("Brought in on 22-12-2026", importTitle(batch, nicosia))
+        assertEquals("Brought in on 2026-12-22", importTitle(batch, nicosia))
         // As the server writes it.
-        assertEquals("Brought in on 21-12-2026", importTitle(batch.copy(createdAt = "2026-12-21 10:00:00.5Z"), nicosia))
+        assertEquals("Brought in on 2026-12-21", importTitle(batch.copy(createdAt = "2026-12-21 10:00:00.5Z"), nicosia))
         assertEquals("Brought in earlier", importTitle(batch.copy(createdAt = ""), nicosia))
     }
 

@@ -140,7 +140,7 @@ private fun dateOf(text: String): LocalDate? =
         null
     }
 
-/** The line under a member's name: "Owner · joined 16-10-2026", or who a guest is to the baby. */
+/** The line under a member's name: "Owner · joined 2026-10-16", or who a guest is to the baby. */
 fun memberLine(member: FamilyMember): String {
     val role =
         when (member.role) {

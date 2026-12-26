@@ -101,8 +101,8 @@ class FamilyViewTest {
     fun `a parent's line says their role and when they joined`() {
         val owner = FamilyMember("alex", "Alex", "owner", LocalDate.of(2026, 10, 16))
         val parent = FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17))
-        assertEquals("Owner · joined 16-10-2026", memberLine(owner))
-        assertEquals("Parent · joined 17-10-2026", memberLine(parent))
+        assertEquals("Owner · joined 2026-10-16", memberLine(owner))
+        assertEquals("Parent · joined 2026-10-17", memberLine(parent))
         assertEquals("Parent", memberLine(FamilyMember("sam", "Sam", "parent", null)))
     }
 
@@ -110,7 +110,7 @@ class FamilyViewTest {
     fun `a guest's line says who they are to the baby`() {
         val joined = LocalDate.of(2026, 10, 18)
         assertEquals(
-            "Grandmother · joined 18-10-2026",
+            "Grandmother · joined 2026-10-18",
             memberLine(FamilyMember("maria", "Maria", "guest", joined, "grandmother")),
         )
         assertEquals("Day carer", memberLine(FamilyMember("dan", "Dan", "guest", null, "day_carer")))

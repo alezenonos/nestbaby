@@ -205,9 +205,9 @@ class QuickButtonsTest {
         assertEquals("Last 200 ml at 08:17", book.lastLogged(LogKind.BOTTLE, now))
         assertEquals("Last wet, yesterday at 09:10", book.lastLogged(LogKind.NAPPY, now))
         assertEquals("Last yesterday at 15:10", book.lastLogged(LogKind.SOLIDS, now))
-        assertEquals("Last left on 23-12-2026", book.lastLogged(LogKind.BREASTFEED, now))
+        assertEquals("Last left on 2026-12-23", book.lastLogged(LogKind.BREASTFEED, now))
         assertEquals("Last today at 09:05", book.lastLogged(LogKind.TEMPERATURE, now))
-        assertEquals("Last on 20-12-2026", book.lastLogged(LogKind.VACCINE, now))
+        assertEquals("Last on 2026-12-20", book.lastLogged(LogKind.VACCINE, now))
         assertEquals("Nothing logged yet", book.lastLogged(LogKind.MEDICINE, now))
     }
 
