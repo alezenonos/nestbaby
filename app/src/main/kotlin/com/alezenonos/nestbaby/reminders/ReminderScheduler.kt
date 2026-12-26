@@ -5,12 +5,13 @@ import com.alezenonos.nestbaby.night.OffTurns
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import java.time.Instant
 import java.time.LocalDateTime
 
 /** The phone's alarm for the next reminder: at most one is set at a time. */
 interface Alarms {
     /** Sets the alarm for [at], replacing any earlier one; a time in the past rings at once. */
-    fun set(at: LocalDateTime)
+    fun set(at: Instant)
 
     /** Cancels the alarm, if one is set. */
     fun cancel()
@@ -30,7 +31,7 @@ data class Shown(
 class ReminderScheduler(
     private val prefs: ReminderPrefs,
     private val alarms: Alarms,
-    private val clock: () -> LocalDateTime,
+    private val clock: () -> Instant,
 ) {
     /** This phone's reminder settings; [update] should run again when they change. */
     val settings: StateFlow<ReminderSettings> get() = prefs.settings
@@ -52,7 +53,7 @@ class ReminderScheduler(
 
     /** Works out the reminders due from [book] and sets the alarm for the soonest. */
     fun update(book: Logbook) {
-        prefs.savePending(dueReminders(book, prefs.settings.value, prefs.shown()))
+        prefs.savePending(dueReminders(book, prefs.settings.value, prefs.shown(), prefs.zone()))
         arm()
     }
 
@@ -79,7 +80,7 @@ class ReminderScheduler(
             prefs.savePending(pending - done.toSet())
         }
         arm()
-        return next?.let { Shown(it.show, reminderText(it.show, now, prefs.lastSynced())) }
+        return next?.let { Shown(it.show, reminderText(it.show, now, prefs.lastSynced(), prefs.zone())) }
     }
 
     /** Sets the alarm again from what was saved, as after the phone restarts or its clock changes. */
@@ -89,7 +90,7 @@ class ReminderScheduler(
     }
 
     /** The saved reminders, timed on the phone's current clock. */
-    private fun pending() = retimed(prefs.pending(), prefs.settings.value)
+    private fun pending() = retimed(prefs.pending(), prefs.settings.value, prefs.zone())
 
     /**
      * When a reminder due [at] rings, seen at [now]: never inside quiet hours or the other parent's turn. One
@@ -97,10 +98,10 @@ class ReminderScheduler(
      * change can move it into them.
      */
     private fun ringTime(
-        at: LocalDateTime,
-        now: LocalDateTime,
-    ): LocalDateTime {
-        val rings = prefs.settings.value.ringTime(if (at.isAfter(now)) at else now)
+        at: Instant,
+        now: Instant,
+    ): Instant {
+        val rings = prefs.settings.value.ringTime(maxOf(at, now), prefs.zone())
         return if (rings == now) at else rings
     }
 

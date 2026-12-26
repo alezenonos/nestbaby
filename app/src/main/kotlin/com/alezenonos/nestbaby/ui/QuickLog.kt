@@ -6,7 +6,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
@@ -97,3 +99,15 @@ internal fun QuickLog.hiddenKinds(): Set<LogKind> =
         ?.collectAsState()
         ?.value
         .orEmpty()
+
+/** The timer over [store]; a [guest]'s works only over their own feeds. */
+@Composable
+internal fun feedTimer(
+    store: EntryStore,
+    guest: Boolean,
+): FeedTimer {
+    val timer = remember(store, guest) { FeedTimer(store, ownOnly = guest) }
+    // Not only while a screen asks: the other parent may delete the feed with this app out of sight.
+    LaunchedEffect(timer) { store.book.collect(timer::seen) }
+    return timer
+}
