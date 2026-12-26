@@ -40,7 +40,10 @@ class ReminderScheduler(
     fun save(settings: ReminderSettings) = prefs.save(settings.copy(off = prefs.settings.value.off))
 
     /** Keeps when this phone's parent is [off] by the night plan; null without one. */
-    fun offTurns(off: OffTurns?) = prefs.save(prefs.settings.value.copy(off = off))
+    fun offTurns(off: OffTurns?) {
+        val settings = prefs.settings.value
+        prefs.save(settings.copy(off = off?.following(settings.off)))
+    }
 
     /**
      * Runs [update] for every change to [books] or the settings, for as long as it is
