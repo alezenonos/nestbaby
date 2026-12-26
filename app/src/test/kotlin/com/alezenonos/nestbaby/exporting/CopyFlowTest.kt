@@ -141,6 +141,13 @@ class CopyFlowTest {
 
         override suspend fun addSaved(photo: SavedPhoto) = error("not used")
 
+        override fun addToNappy(
+            entryId: String,
+            picked: String,
+        ) = error("not used")
+
+        override fun drop(picked: String) = error("not used")
+
         override fun remove(ids: Set<String>) = error("not used")
 
         override suspend fun preview(picked: String) = error("not used")

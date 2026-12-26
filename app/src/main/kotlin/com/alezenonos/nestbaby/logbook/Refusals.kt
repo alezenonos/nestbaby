@@ -14,9 +14,9 @@ fun refusalMessage(change: RejectedChange): String? =
         else -> null
     }
 
-// Of a photo the server checks one rule: how many its memory has. Both parents can add at once.
+// Of a photo the server checks one rule: how many its memory or nappy has. Both parents can add at once.
 private const val BROKEN_RULE = "23514"
 private const val ONE_PHOTO_TOO_MANY =
-    "A photo wasn't added: its memory already has $PHOTO_LIMIT. The picture is still where you picked it from."
+    "A photo wasn't added: a memory can have up to $PHOTO_LIMIT photos, and a nappy 1."
 
 private val SHOWN_TABLES = setOf("entry", "memory", "import_batch", "child", "photo", "health_item")

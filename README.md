@@ -23,7 +23,7 @@ The first release covers, in priority order:
 | Area | What a parent can log |
 |---|---|
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
-| Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
+| Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture, a colour and one photo to show the doctor |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
 | Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, or saved as a PDF |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
@@ -83,7 +83,10 @@ backend settings keeps its sample memories, without photos. A memory has one mai
 the phone's own photo picker: the first shows whole in the album, on the memory's page and on its form, and a tap opens one
 full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
-and signing out warns first. A guest logs and sees the log, but the server gives them
+and signing out warns first. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
+only: it stays covered in the log until a tap, a list under the Timeline's Nappies shows them all for the doctor, and after
+30 days the app asks whether they can go. They are left out of a saved copy. Red, black (after the first three days) and
+pale say to call the doctor. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
 500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
 without signal can arrive together. One over the limit stays on the phone, is sent when there is room again, and Today
@@ -108,6 +111,8 @@ Underneath the screens:
   once the family has another parent, whose phone fetches them by itself. When both phones have said that they have a
   photo, an hourly clean-up on the server removes its files (`supabase/functions/clear-photos/`). The family's key comes
   from the server, so whoever runs it could open a photo on its way.
+  A photo is on a memory or on a dirty nappy, by the same path; the camera writes into the app's cache, through a file
+  provider and without the camera permission, and that file is deleted once the photo is saved.
 - Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries,
   memories, and allergies and conditions that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,

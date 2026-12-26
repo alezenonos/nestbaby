@@ -70,6 +70,7 @@ import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
+import com.alezenonos.nestbaby.photos.OldPhotos
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.quicklog.SheetKinds
@@ -116,6 +117,13 @@ internal data class Shown(
     /** The baby's name. */
     val babyName: String get() = family?.view?.childName ?: SampleBaby.NAME
 
+    /** What a dirty nappy's photo goes by; null for a guest, who neither adds one nor hears of it. */
+    val nappyPhotos: ShownPhotos? get() = photos.takeUnless { guest }
+
+    /** The other parent's name; null when there is none. */
+    val otherParent: String?
+        get() = family?.view?.run { members.firstOrNull { !it.isGuest && it.userId != userId }?.displayName }
+
     /** The memories, month by month. */
     fun album(): List<AlbumMonth> = memories.album(babyName, born, now.toLocalDate())
 }
@@ -147,22 +155,23 @@ class Logging(
     /** This phone's reminders, which follow the entries themselves. */
     val reminders get() = phone?.reminders
 
-    /** The memories' photos; null hides photos. */
+    /** The memories' and nappies' photos; null hides photos. */
     val photos get() = parents?.photos
 }
 
 /**
  * What is set on this phone for its parent alone: the [reminders], and the [kinds] its + sheet leaves out.
- * Without [kinds] nothing can be left out.
+ * Without [kinds] nothing can be left out. [oldPhotos] is whether to ask about old nappy photos.
  */
 class PhoneSettings(
     val reminders: ReminderScheduler? = null,
     val kinds: SheetKinds? = null,
+    val oldPhotos: OldPhotos? = null,
 )
 
 /**
  * What a guest cannot do: bring in history, save a copy of the log, change what is known about the [baby], and
- * keep [photos] on memories, [savedPhotos] from another app too.
+ * keep [photos] on memories and nappies, [savedPhotos] from another app too.
  */
 class ParentTools(
     val imports: ImportFlow,
@@ -232,7 +241,7 @@ fun NestBabyApp(
         over = Over.LOG_SHEET.takeIf { tap == ReminderTap.FEED }
     }
 
-    val photos = shownPhotos(logging?.photos)
+    val photos = shownPhotos(logging?.photos, logging?.phone?.oldPhotos)
     val shown = Shown(now, book, family, memories = memories, photos = photos).following(logging)
     val open = form
     val entry = opened?.let(book::find)
@@ -327,6 +336,15 @@ private fun EntryHost(
     // The entry as the edit began, so only what this parent changed is saved. Lost on rotation, when the
     // store compares with the entry on show instead.
     var original by remember(entry.id) { mutableStateOf(entry.takeIf { edit }) }
+    var photoSeen by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var photoOpen by rememberSaveable(entry.id) { mutableStateOf(false) }
+    val photos = shown.nappyPhotos
+    val photo = photos?.of(entry.id)?.firstOrNull()
+    if (photos != null && photo != null && photoOpen) {
+        BackHandler { photoOpen = false }
+        PhotoViewer(listOf(photo), 0, photos.art) { photoOpen = false }
+        return
+    }
     FullScreen {
         if (editing && canChange) {
             BackHandler { editing = false }
@@ -342,9 +360,17 @@ private fun EntryHost(
                     editing = true
                 }, onDelete = {
                     store.delete(entry.id)
+                    if (photo != null) photos.nappies.change(entry.id, removalOf(photos, entry.id))
                     onClose()
                 })
-            EntryScreen(entry, onBack = onClose, change = change.takeIf { canChange })
+            val covered =
+                photo?.let {
+                    val shows = @Composable {
+                        NappyPhoto(it, photos.art, !photoSeen, onShow = { photoSeen = true }) { photoOpen = true }
+                    }
+                    EntryPhoto(shows) { photos.nappies.change(entry.id, removalOf(photos, entry.id)) }
+                }
+            EntryScreen(entry, onBack = onClose, change = change.takeIf { canChange }, photo = covered)
         }
     }
 }
@@ -362,7 +388,7 @@ private fun EditForm(
         is Entry.Bottle -> BottleScreen(entry, now, book, onBack, onSave)
         is Entry.Breastfeed -> BreastfeedScreen(entry, now, onBack, onSave)
         is Entry.Solids -> SolidsScreen(entry, shown, onBack, onSave)
-        is Entry.Nappy -> NappyScreen(entry, now, onBack, onSave)
+        is Entry.Nappy -> NappyEditor(entry, shown, onBack, onSave)
         is Entry.Medicine -> MedicineScreen(entry, shown, onBack, onSave)
         is Entry.Temperature -> TemperatureScreen(entry, now, onBack, onSave)
         is Entry.Vaccine -> VaccineScreen(entry, shown, onBack, onSave)
@@ -398,7 +424,7 @@ private fun FormHost(
     FullScreen {
         when (open) {
             LogChoice.BOTTLE -> BottleScreen(null, now, book, onClose) { onDone(listOf(it)) }
-            LogChoice.NAPPY -> NappyScreen(null, now, onClose) { onDone(listOf(it)) }
+            LogChoice.NAPPY -> NappyEditor(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.BREASTFEED -> BreastfeedScreen(null, now, onClose) { onDone(listOf(it)) }
             LogChoice.SOLIDS -> SolidsScreen(null, shown, onClose) { onDone(listOf(it)) }
             LogChoice.MEDICINE -> MedicineScreen(null, shown, onClose) { onDone(listOf(it)) }
@@ -474,6 +500,11 @@ private fun MainScreen(
         PrintHost(shown) { actions.onOver(null) }
         return
     }
+    val nappyPhotos = shown.nappyPhotos
+    if (over == Over.NAPPY_PHOTOS && nappyPhotos != null) {
+        NappyPhotosHost(shown, nappyPhotos) { actions.onOver(null) }
+        return
+    }
     // A guest has no Memories tab: a phone left on it by whoever used it before shows Today instead.
     val tab = selected.takeUnless { shown.guest && it == Tab.MEMORIES } ?: Tab.TODAY
     val (now, book) = shown
@@ -494,7 +525,10 @@ private fun MainScreen(
             when (tab) {
                 Tab.TODAY ->
                     TodayScreen(shown, actions.feedActions, onOpen, onCream) { actions.onOver(Over.GROWTH) }
-                Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
+                Tab.TIMELINE -> {
+                    val photos = timelinePhotos(shown) { actions.onOver(Over.NAPPY_PHOTOS) }
+                    TimelineScreen(book, now.toLocalDate(), photos, onOpen)
+                }
                 Tab.MEMORIES ->
                     MemoriesScreen(shown.album(), shown.born, shown.photos, album) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)

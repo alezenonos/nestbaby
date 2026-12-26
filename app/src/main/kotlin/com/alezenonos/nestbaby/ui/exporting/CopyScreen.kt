@@ -103,6 +103,7 @@ internal fun CopyScreen(
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 15.sp) }
                 Body("One file with everything in $baby's log: every entry, every memory and their photos.")
                 Body("Anyone who has the file can read it, so keep it somewhere private.")
+                Quiet("Nappy photos are left out for that reason.")
                 Quiet("Next, your phone asks where to put it: a cloud drive, for example, or this phone.")
                 Quiet(
                     "It is a .zip with two spreadsheet files and a folder of photos. Bring in your history can read " +

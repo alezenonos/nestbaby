@@ -278,8 +278,9 @@ class ImportedRowsTest {
         val known = mapOf("RUN" to "runny", "MUSH" to "mushy", "SOLID" to "firm")
         val textures = known + mapOf("PEBBLE" to "pebbly", "MUCOUS" to "slimy")
         textures.forEach { (word, shown) -> assertEquals(shown, looked(texture = word).texture?.label) }
-        val colours = listOf("YELLOW", "BROWN", "GREEN", "BLACK", "RED", "GREY").associateWith { it.lowercase() }
-        (colours + ("Gray" to "grey")).forEach { (word, shown) ->
+        val colours = listOf("YELLOW", "BROWN", "GREEN", "BLACK", "RED").associateWith { it.lowercase() }
+        val pale = listOf("GREY", "Gray").associateWith { "pale or grey" }
+        (colours + pale).forEach { (word, shown) ->
             assertEquals(shown, looked(colour = word).colour?.label)
         }
     }

@@ -99,6 +99,16 @@ class FamilyPhotos(
     override fun add(
         memoryId: String,
         picked: List<String>,
+    ) = addAll(picked) { NewPhoto(it, memoryId = memoryId) }
+
+    override fun addToNappy(
+        entryId: String,
+        picked: String,
+    ) = addAll(listOf(picked)) { NewPhoto(it, entryId = entryId) }
+
+    private fun addAll(
+        picked: List<String>,
+        photoAt: (String) -> NewPhoto,
     ) {
         val family = current.value ?: return
         adding.addAndGet(picked.size)
@@ -107,8 +117,10 @@ class FamilyPhotos(
             before?.join()
             val problems =
                 picked.mapNotNull { address ->
-                    val photo = SavedPhoto(memoryId, null, address)
-                    attempt(NOT_ADDED) { saver.add(family, photo) }.also { adding.decrementAndGet() }
+                    val problem = attempt(NOT_ADDED) { saver.add(family, photoAt(address)) }
+                    attempt(Unit) { parts.pictures.drop(address) }
+                    adding.decrementAndGet()
+                    problem
                 }
             problems.firstOrNull { it != MEMORY_GONE }?.let(said::trySend)
         }
@@ -120,7 +132,7 @@ class FamilyPhotos(
         try {
             return attempt(NOT_ADDED) {
                 if (photo.id == null) {
-                    saver.add(family, photo)
+                    saver.add(family, NewPhoto(photo.address, photo.name, memoryId = photo.memoryId))
                 } else {
                     val row = known.value?.rows?.firstOrNull { it.id == photo.id }
                     if (row == null) MEMORY_GONE else saver.bringBack(family, row, photo.address)
@@ -133,6 +145,10 @@ class FamilyPhotos(
 
     override fun remove(ids: Set<String>) {
         removing = scope.launch { ids.forEach { attempt(Unit) { table.delete(it) } } }
+    }
+
+    override fun drop(picked: String) {
+        scope.launch { attempt(Unit) { parts.pictures.drop(picked) } }
     }
 
     override suspend fun preview(picked: String): ByteArray? = attempt(null) { parts.pictures.preview(picked) }
@@ -194,7 +210,7 @@ private class Known(
     val rows: List<PhotoRow>,
 )
 
-/** The photos [known] by memory, in the order they were added. */
+/** The photos [known] by the memory or nappy they are on, in the order they were added. */
 private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
     val here = here()
     val shared = known?.family?.hasOtherParent == true
@@ -206,8 +222,9 @@ private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
         .map { row ->
             // An only parent's photos were never sent anywhere, so nothing is on its way.
             val gone = row.id !in here && (row.deliveredAt != null || !shared)
-            Photo(row.id, row.memoryId, row.id in here, row.id in waiting, row.sourceName, gone)
-        }.groupBy { it.memoryId }
+            val on = row.memoryId ?: row.entryId.orEmpty()
+            Photo(row.id, on, row.id in here, row.id in waiting, row.sourceName, gone)
+        }.groupBy { it.recordId }
 }
 
 /** What [step] gives, or [otherwise] when it fails: no signal, or the phone's own database refused it. */

@@ -19,6 +19,7 @@ import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.Festive
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.Memory
+import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.openFeeds
@@ -360,7 +361,27 @@ class TwoPhoneSyncTest {
             assertEquals("a deleted photo's file is not served", null, gone)
         }
 
-    private fun FamilyPhotos.of(memoryId: String) = photos.value[memoryId]?.singleOrNull()
+    // Design (2026-12-26-nappy-photos-design.md): a nappy's photo reaches the other parent, and goes with the nappy.
+    @Test
+    fun `C1_aNappyPhotoReachesTheOtherPhoneAndGoesWithTheNappy`() =
+        runBlocking<Unit> {
+            val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
+            val nappy = Entry.Nappy(now, YOU, NappyKind.DIRTY, rash = false)
+            writtenEntries += nappy.id
+            val photosA = phoneA.photos("a")
+            val photosB = phoneB.photos("b")
+            val table = PowerSyncEntryTable(phoneA.database)
+            val storeA = DatabaseEntryStore(table, MutableStateFlow(phoneA.testContext()), scope)
+            storeA.add(nappy)
+            photosA.addToNappy(nappy.id, "picked")
+            val onB = waitFor("phone B to have the nappy's photo") { photosB.of(nappy.id)?.takeIf { it.here } }
+            assertEquals("the full copy", photosB.picture(onB.id, PhotoSize.FULL)?.let(::String))
+
+            storeA.delete(nappy.id)
+            waitFor("phone B to lose the photo") { Unit.takeIf { photosB.of(nappy.id) == null } }
+        }
+
+    private fun FamilyPhotos.of(recordId: String) = photos.value[recordId]?.singleOrNull()
 
     /** This phone's photos, in a folder of its own, with a picker that always gives the same picture. */
     private suspend fun Backend.photos(name: String): FamilyPhotos {
@@ -374,6 +395,8 @@ class TwoPhoneSyncTest {
                 override suspend fun read(address: String) = picture
 
                 override suspend fun preview(address: String): ByteArray? = null
+
+                override suspend fun drop(address: String) = Unit
             }
         val parts =
             PhotoParts(

@@ -74,6 +74,7 @@ object SyncedTables {
                 listOf(
                     "family_id",
                     "memory_id",
+                    "entry_id",
                     "key_id",
                     "locked_key",
                     "source_name",
