@@ -60,6 +60,7 @@ import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.MemoryStore
+import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.ageText
@@ -160,11 +161,13 @@ class Logging(
 
 /**
  * What is set on this phone for its parent alone: the [reminders], and the [kinds] its + sheet leaves out.
- * Without [kinds] nothing can be left out. [oldPhotos] is whether to ask about old nappy photos.
+ * Without [kinds] nothing can be left out. [saves] is what the phone could not save, which the app then says, and
+ * [oldPhotos] whether to ask about old nappy photos.
  */
 class PhoneSettings(
     val reminders: ReminderScheduler? = null,
     val kinds: SheetKinds? = null,
+    val saves: PhoneSaves? = null,
     val oldPhotos: OldPhotos? = null,
 )
 
@@ -247,7 +250,7 @@ fun NestBabyApp(
     val memory = opened?.let(memories::withId)
     // Kept here, so the album is where it was when a memory is closed.
     val album = rememberAlbumPlace()
-    val snackbar = messagesOf(logging?.refusals ?: emptyFlow())
+    val snackbar = messagesOf(logging?.refusals ?: emptyFlow(), logging?.phone?.saves)
     val openId = { id: String, edit: Boolean ->
         opened = id
         editOnOpen = edit

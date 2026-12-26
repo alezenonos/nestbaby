@@ -51,7 +51,8 @@ data class EntryEdit(
  * a moment for the family and is otherwise ignored.
  * Times are shown on the clock of [zone], read afresh each time the book is rebuilt, which [zoneChanges]
  * also does: after the phone's time zone changes, entries show on the new clock.
- * Changes are saved one at a time, in the order they were made; one that fails does not stop the rest.
+ * Changes are saved one at a time, in the order they were made; one that fails is kept and tried again
+ * ([PhoneSaves]).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseEntryStore(
@@ -79,16 +80,20 @@ class DatabaseEntryStore(
                 }
             }.stateIn(scope, SharingStarted.Eagerly, EMPTY)
 
-    override fun add(entry: Entry) = writes.write { table.insert(entry.toRow(it, zone())) }
+    override fun add(entry: Entry) {
+        // The clock it was logged on, also when it is saved only later.
+        val zone = zone()
+        writes.write(entry.id) { table.insert(entry.toRow(it, zone)) }
+    }
 
     // Who changed it is the signed-in parent, whatever [by] says; the server records the same on upload.
     override fun update(
         entry: Entry,
         by: String,
         original: Entry?,
-    ) = writes.write { ctx -> table.update(editOf(entry, original, ctx)) }
+    ) = writes.write(entry.id) { ctx -> table.update(editOf(entry, original, ctx)) }
 
-    override fun delete(id: String) = writes.write { table.delete(id) }
+    override fun delete(id: String) = writes.write(id) { table.delete(id) }
 
     private fun show(
         rows: List<EntryRow>,

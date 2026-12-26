@@ -73,6 +73,7 @@ photo (see the order of release below).
 - **Both phones update before a nappy photo is added.** An older app cannot read a photo that is not on a memory: it
   closes, at every start, until it is updated. Nothing in the app prevents this; today one phone has it.
 - Try on a real phone: does its camera leave a copy in the gallery? Then: the other phone, a guest's phone, no signal.
+- When the phone's storage is full, the nappy is kept and tried again, but its photo is not.
 - The policy's "Last updated" date and `POLICY_VERSION` change together on the day this ships.
 - Whether black should stay quiet for longer than three days: ask a doctor.
 

@@ -282,6 +282,9 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      # allowed or waiting; empty when the release is blocked.
+      decision: ${{ steps.decide.outputs.decision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Each suite's summary lands in results/<artifact name>/. A job that never uploaded one
@@ -290,19 +293,32 @@ jobs:
         with:
           pattern: results-*
           path: results
+      # Exit 3 means only the QA record is missing. That is the normal state of a run started by
+      # hand to get a test build, so there it is not a failure; a tag without a record still is.
+      # The bundle job needs the word "allowed", so a green gate that waits builds nothing for Play.
       - name: Decide
-        run: >-
-          python3 tools/release_gate/gate.py
-          --plan docs/assurance/assessment-plan.md
-          --version "$VERSION"
-          --commit "$GITHUB_SHA"
-          --releases-dir docs/releases
-          --report release-gate/report.md
-          --suite checks:ISOLATED=results/results-checks
-          --suite emulator:INTEGRATED=results/results-emulator
-          --suite schema:INTEGRATED=results/results-schema
-          --suite sync:DEPLOYED=results/results-sync
-          --suite update:DEPLOYED=results/results-update
+        id: decide
+        shell: bash
+        run: |
+          code=0
+          python3 tools/release_gate/gate.py \
+            --plan docs/assurance/assessment-plan.md \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --releases-dir docs/releases \
+            --report release-gate/report.md \
+            --suite checks:ISOLATED=results/results-checks \
+            --suite emulator:INTEGRATED=results/results-emulator \
+            --suite schema:INTEGRATED=results/results-schema \
+            --suite sync:DEPLOYED=results/results-sync \
+            --suite update:DEPLOYED=results/results-update || code=$?
+          if [ "$code" -eq 0 ]; then
+            echo "decision=allowed" >> "$GITHUB_OUTPUT"
+          elif [ "$code" -eq 3 ] && [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "decision=waiting" >> "$GITHUB_OUTPUT"
+          else
+            exit "$code"
+          fi
       - name: Show the report on the run page
         if: always()
         run: |
@@ -318,6 +334,19 @@ jobs:
           path: release-gate/
           retention-days: 90
           if-no-files-found: ignore
+
+  # Only a label, so a green run that still waits cannot be read as "released".
+  waiting:
+    name: Waiting for your check
+    needs: gate
+    if: needs.gate.outputs.decision == 'waiting'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: >-
+          echo "::notice title=Waiting for your check::No automated check failed. Nothing was built
+          for Google Play: $VERSION has no QA record yet (docs/releases/$VERSION-qa.md)."
 
   candidate:
     name: Test build for QA
@@ -386,9 +415,10 @@ jobs:
   bundle:
     name: Signed bundle and Play upload
     needs: gate
-    # Only when the gate allowed the release. Stated outright rather than left to the default, so
-    # a later change to the gate job's condition cannot let a blocked release through.
-    if: needs.gate.result == 'success'
+    # Only when the gate allowed the release. The gate job is also green while it waits for the QA
+    # record, so its result is not enough: its decision must be the word "allowed". Anything else,
+    # an empty decision included, builds nothing.
+    if: needs.gate.result == 'success' && needs.gate.outputs.decision == 'allowed'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

@@ -20,6 +20,7 @@ import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
+import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.photos.CameraPhotos
 import com.alezenonos.nestbaby.photos.FamilyPhotos
@@ -88,7 +89,9 @@ import java.time.LocalDateTime
  * state and the family's entries.
  */
 class NestBabyApplication : Application() {
-    private val scope = CoroutineScope(SupervisorJob())
+    /** What this phone could not save, over every store below: they all save on [scope]. */
+    private val saves = PhoneSaves()
+    private val scope = CoroutineScope(SupervisorJob() + saves)
 
     /** The backend, connected and syncing; null in a build without backend settings. */
     val backend: Backend? by lazy {
@@ -145,8 +148,8 @@ class NestBabyApplication : Application() {
 
     /**
      * Keeps the reminders told of each finished sync, for the offline line, and forgets this phone's
-     * reminders, + sheet choices and what it kept for nappy photos when the parent signs out. Not in
-     * [reminders] itself: an alarm that rings while the app is closed must not start the backend.
+     * reminders, + sheet choices, unsaved changes and what it kept for nappy photos when the parent signs out. Not
+     * in [reminders] itself: an alarm that rings while the app is closed must not start the backend.
      */
     private fun followForReminders(backend: Backend) {
         // On the main thread, like the alarm and the screens, so a sign-out cannot interleave with an update.
@@ -157,6 +160,7 @@ class NestBabyApplication : Application() {
                 sheetKinds.clear()
                 oldPhotos.clear()
                 cameraPhotos.clear()
+                saves.forget()
             }
         }
     }
@@ -285,7 +289,7 @@ class NestBabyApplication : Application() {
                         .deliveredOnce(scope),
                     photos?.problems ?: emptyFlow(),
                 ),
-                PhoneSettings(reminders, sheetKinds, oldPhotos),
+                PhoneSettings(reminders, sheetKinds, saves, oldPhotos),
                 it.syncNews.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =
