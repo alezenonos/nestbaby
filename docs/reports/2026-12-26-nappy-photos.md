@@ -56,8 +56,8 @@ parents have them. Guests see the log, so a nappy photo must not reach them thro
 | The new screens look as sketched | `NappyPhotoScreenshotTest`, each picture looked at | the approved sketch | as expected | ISOLATED | PASS |
 | The app asks for no camera permission | the merged manifest | none | none | STATIC | PASS |
 | At least 80% of non-UI lines run; 90% of mutations make a test fail | `:app:koverVerifyDebug`, `:app:pitestDebug` | 80%; 90% | 81.3% of lines; test strength 90% | ISOLATED | PASS |
-| The camera's file opens on Android; the forms work on a device | `CameraPhotosTest` and `QuickLoggingTest` (emulator, GitHub) | pass | not run yet | INTEGRATED | NOT_ASSESSED |
-| The other parent's phone gets the photo, through the real services | `TwoPhoneSyncTest`, after the live migration | pass | not run yet | INTEGRATED | NOT_ASSESSED |
+| The camera's file opens on Android; the forms work on a device | `CameraPhotosTest` and `QuickLoggingTest`, emulator on GitHub, [run 51888124039](https://github.com/alezenonos/nestbaby/actions/runs/51888124039) | pass | passed | INTEGRATED | PASS |
+| The other parent's phone gets the photo, through the real services | `TwoPhoneSyncTest`, same run | pass | failed: the live database has no `entry_id` yet; run again after the migration | INTEGRATED | BLOCKED |
 | A photo taken in the app is not in the phone's gallery | by hand on a phone | not there | not run | DEPLOYED | NOT_ASSESSED |
 
 Not in order: most Kotlin tests were written with the code, not seen failing before it. The mutation run is the check
@@ -72,7 +72,8 @@ correction could stay (now one waits for the other).
 ## Outstanding / next steps
 
 - **Live migration, with the owner's yes, before any app with this change is installed**: such an app names `entry_id`
-  whenever it adds a photo, on a memory too. The two-phone test on `main` needs it as well.
+  whenever it adds a photo, on a memory too. Without the column the server refuses it, and that photo holds back every
+  later change from that phone until the migration is live; nothing is lost. The two-phone test showed this.
 - **Both phones update before a nappy photo is added.** An older app cannot read a photo that is not on a memory: it
   closes, at every start, until it is updated. Nothing in the app prevents this; today one phone has it.
 - Try on a real phone: does its camera leave a copy in the gallery? Then: the other phone, a guest's phone, no signal.
