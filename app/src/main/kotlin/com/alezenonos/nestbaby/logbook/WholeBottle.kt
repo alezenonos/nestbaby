@@ -13,6 +13,4 @@ internal fun Logbook.wholeBottle(bottle: Entry.Bottle): List<Entry.Bottle> {
 // Two bottles can be given at one moment, so the file's own word for which is which counts. Those brought in before
 // the app kept that have only their moment.
 private fun Logbook.partsOf(bottle: Entry.Bottle) =
-    entries.filterIsInstance<Entry.Bottle>().filter {
-        it.imported && it.event == bottle.event && momentOf(it) == momentOf(bottle)
-    }
+    neighbours.importedByMoment[momentOf(bottle)].orEmpty().filter { it.event == bottle.event }

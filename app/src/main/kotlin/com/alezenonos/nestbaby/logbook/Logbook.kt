@@ -31,6 +31,12 @@ class Logbook(
 ) : Serializable {
     val entries: List<Entry> = entries.sortedByDescending { momentOf(it) }
 
+    @Transient
+    private var found: Neighbours? = null
+
+    /** The entries by when they were. Worked out when first asked for, and not saved, as it comes from the entries. */
+    internal val neighbours: Neighbours get() = found ?: Neighbours(this).also { found = it }
+
     private companion object {
         private const val serialVersionUID = 1L
     }
