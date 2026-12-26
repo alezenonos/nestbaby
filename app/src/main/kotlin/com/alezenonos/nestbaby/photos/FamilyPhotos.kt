@@ -13,8 +13,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -155,6 +160,14 @@ class FamilyPhotos(
 
     override suspend fun preview(picked: String): ByteArray? = attempt(null) { parts.pictures.preview(picked) }
 
+    override val all = suspend { files.shown(known.filterNotNull().first()) }
+
+    override val fullSizes: Flow<Map<String, Long>> =
+        files.changes
+            .map { files.fullSizes }
+            .distinctUntilChanged()
+            .flowOn(worker)
+
     override suspend fun picture(
         id: String,
         size: PhotoSize,
@@ -227,7 +240,8 @@ private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
             // An only parent's photos were never sent anywhere, so nothing is on its way.
             val gone = row.id !in here && (row.deliveredAt != null || !shared)
             val on = row.memoryId ?: row.entryId.orEmpty()
-            Photo(row.id, on, row.id in here, row.id in waiting, row.sourceName, gone)
+            val mine = known?.family?.isOtherParent(row.authorId) != true
+            Photo(row.id, on, row.id in here, row.id in waiting, row.sourceName, gone, mine)
         }.groupBy { it.recordId }
 }
 

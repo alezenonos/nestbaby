@@ -91,7 +91,7 @@ backend settings keeps its sample memories, without photos. A memory has one mai
 the phone's own photo picker: the first shows whole in the album, on the memory's page and on its form, and a tap opens one
 full screen. Photos are kept at the size the camera took them, up to 6,000 pixels on the longer side, so that they print sharp. The server holds the limit of three too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
-and signing out warns first. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
+signing out warns first, and a card above the memories, once a week at most, says when new photos are in no saved copy. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
 only: it stays covered in the log until a tap, a list under the Timeline's Nappies shows them all for the doctor, and after
 30 days the app asks whether they can go. They are left out of a saved copy. Red, black (after the first three days) and
 pale say to call the doctor. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
