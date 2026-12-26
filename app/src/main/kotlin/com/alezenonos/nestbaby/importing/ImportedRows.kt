@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.importing
 
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
+import com.alezenonos.nestbaby.logbook.EVENT
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.GrowthMeasure
@@ -84,7 +85,7 @@ private class Target(
     fun rows(event: ImportedEntry): List<EntryRow> {
         // Read in UTC, where every moment has one clock time, then given the file's own time zone.
         val at = LocalDateTime.ofInstant(event.occurredAt, ZoneOffset.UTC)
-        val extras = event.extras()
+        val extras = event.extras(context.familyId)
         return event.details.entries(at, event.note).mapIndexedNotNull { part, entry ->
             entry?.toRow(context, ZoneOffset.UTC)?.let {
                 it.copy(
@@ -242,13 +243,17 @@ private fun <T> Map<String, T>.firstIn(text: String?): T? =
         .split(',', '\n')
         .firstNotNullOfOrNull { this[it.trim()] }
 
-/** What the file says that the app has no place to show yet, so it is not lost. */
-private fun ImportedEntry.extras(): JsonObject {
+/**
+ * What the file says that the app has no place to show yet, so it is not lost, and for a bottle which one of the file
+ * it was, as it may become two entries.
+ */
+private fun ImportedEntry.extras(familyId: String): JsonObject {
     val showsNote = details is Bottle || details is Nappy
     val fields =
         listOf(
             "note" to note.takeUnless { showsNote },
             "photo" to photo,
+            EVENT to recordId(familyId, sourceId).takeIf { details is Bottle },
             "meal" to (details as? Solids)?.meal?.name?.lowercase(),
             "colour" to (details as? Nappy)?.colour,
             "texture" to (details as? Nappy)?.texture,

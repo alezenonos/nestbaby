@@ -22,6 +22,9 @@ internal fun withImported(
     return JsonObject(Json.parseToJsonElement(details).jsonObject + (IMPORTED to extras)).toString()
 }
 
+/** The field that is the same for every entry one bottle in another app's file became. */
+internal const val EVENT = "event"
+
 /** What an import kept in this [details] text; empty when nothing, or when it cannot be read. */
 internal fun importedExtras(details: String): JsonObject =
     runCatching { Json.parseToJsonElement(details).jsonObject[IMPORTED]?.jsonObject }.getOrNull()
@@ -42,5 +45,12 @@ internal fun withLogger(
 }
 
 /** The user id of who logged a record brought back from this app's own copy, or null. */
-internal fun importedLogger(details: String): String? =
-    runCatching { importedExtras(details)[LOGGED_BY]?.jsonPrimitive?.contentOrNull }.getOrNull()
+internal fun importedLogger(details: String): String? = importedText(details, LOGGED_BY)
+
+/** Which bottle of another app's file an imported one was part of; null when brought in before that was kept. */
+internal fun importedEvent(details: String): String? = importedText(details, EVENT)
+
+private fun importedText(
+    details: String,
+    field: String,
+): String? = runCatching { importedExtras(details)[field]?.jsonPrimitive?.contentOrNull }.getOrNull()
