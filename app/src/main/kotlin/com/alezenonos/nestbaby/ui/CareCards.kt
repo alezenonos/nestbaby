@@ -29,6 +29,7 @@ import com.alezenonos.nestbaby.logbook.justApplied
 import com.alezenonos.nestbaby.logbook.momentText
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.tealButton
 import java.time.LocalDateTime
 
 /**
@@ -83,6 +84,7 @@ internal fun ConditionCareCard(
             Button(
                 onClick = onApplied,
                 enabled = !justApplied(last?.at, now),
+                colors = tealButton(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Cream applied") }
         }

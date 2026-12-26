@@ -20,7 +20,7 @@ question or request, write to azenresearchlabs@gmail.com.
 | Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
 | Your baby | Name and date of birth, whether the baby is a girl or a boy if a parent chooses it for the growth curves, and the due date if a parent adds it for a baby born early |
 | The baby's health profile, only what parents add | Allergies and what to do about them, and conditions with a care note (which cream and when), whether guests see each, and the date a condition got better |
-| The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, creams, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
+| The log | Feeds (including breastfeeding side and length), solids and, if you add it, how the baby liked each food and any reaction you saw, nappies, medicines, creams, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
 | Memories | Title, date and note, and the photos you add, with who added each and when. For a photo saved from another app, also its file name |
 | Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
 | Crash reports and usage summaries, only if you switch them on | A crash report has the type of error and where in our code, whether the app closed, when, the app and Android versions and the phone's make and model. A usage summary, once a week, has rough counts of days opened, entries saved, forms left unsaved and sync problems, which parts of the app were used, and the app version. Both carry a random number made on your phone, not linked to your account. They never contain names, notes, photos or what you log |
@@ -53,7 +53,8 @@ health data we cannot open an account. We make no automated decisions about you 
 
 - **Parents in your family** see the whole log, the memories with their photos, and who logged what.
 - **Guests**, such as a grandparent or carer, see your baby's name, date of birth, sex and due date, and the full
-  log, including health entries. From the health profile they see allergies unless a parent turns that off,
+  log, including health entries and any reaction noted to a food, even when allergies are hidden from
+  them. From the health profile they see allergies unless a parent turns that off,
   and a condition only while the baby has it and a parent shares it. Hiding a condition does not hide
   medicines, creams or nappies in the log. They do not see memories, photos or the names of other members.
 - **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.

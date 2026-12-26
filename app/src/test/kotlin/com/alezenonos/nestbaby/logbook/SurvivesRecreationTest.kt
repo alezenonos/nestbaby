@@ -25,6 +25,12 @@ class SurvivesRecreationTest {
     }
 
     @Test
+    fun `a meal survives with how each food went down`() {
+        val meal = Entry.Solids(now, "Sam", "Egg", marks = listOf(FoodMark("Egg", Taste.OK, "Red cheeks")))
+        assertEquals(meal, roundTrip(meal))
+    }
+
+    @Test
     fun `a changed entry keeps its id and who changed it`() {
         val entry = Entry.Nappy(now, "Sam", NappyKind.WET, rash = false).changed(by = "You")
         val back = roundTrip(entry)

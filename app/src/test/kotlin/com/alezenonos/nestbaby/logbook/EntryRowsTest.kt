@@ -109,6 +109,27 @@ class EntryRowsTest {
         }
     }
 
+    // Approved plan, 2026-12-25: how each food went down. A reaction may have no words, and that is still a reaction.
+    @Test
+    fun `solids save how each food went down only when marked`() {
+        val marks =
+            listOf(
+                FoodMark("Egg", Taste.LOVED, "Red cheeks"),
+                FoodMark("Pear", Taste.NOT_KEEN),
+                FoodMark("Yogurt", Taste.OK),
+                FoodMark("Oats", reaction = ""),
+            )
+        val row = Entry.Solids(twoPm, YOU, "Egg, Pear, Yogurt, Oats", marks = marks).toRow(me, nicosia)
+        assertDetails(
+            """{"food":"Egg, Pear, Yogurt, Oats","marks":[{"food":"Egg","taste":"loved","reaction":"Red cheeks"},
+            {"food":"Pear","taste":"not_keen"},{"food":"Yogurt","taste":"ok"},{"food":"Oats","reaction":""}]}""",
+            row,
+        )
+        assertEquals(marks, (row.toEntry(me, nicosia) as Entry.Solids).marks)
+        val unmarked = row("solids", """{"food":"Egg"}""").toEntry(me, nicosia) as Entry.Solids
+        assertEquals(emptyList<FoodMark>(), unmarked.marks)
+    }
+
     @Test
     fun `solids saved before sizes keep their grams, and a food alone is enough`() {
         val old = row("solids", """{"food":"Banana","grams":20}""").toEntry(me, nicosia) as Entry.Solids
