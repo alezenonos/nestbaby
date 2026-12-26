@@ -227,9 +227,7 @@ private fun Tabs(
                 access?.onClose?.invoke()
                 screen?.onClose?.invoke()
                 flows.setup?.forget()
-                tools?.copies?.leave()
-                tools?.studio?.interrupt()
-                tools?.savedPhotos?.leave()
+                tools?.leave()
             }
         }
     AskingAboutReactions(flows.logging, view) { NestBabyApp(start = Start(taps = routed), family = tab, logging = it) }
