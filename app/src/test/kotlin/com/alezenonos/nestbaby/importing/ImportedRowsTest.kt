@@ -7,6 +7,7 @@ import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.startsAFeed
 import com.alezenonos.nestbaby.logbook.toEntry
 import com.alezenonos.nestbaby.logbook.toMemory
+import com.alezenonos.nestbaby.logbook.withLogger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -114,6 +115,16 @@ class ImportedRowsTest {
         assertEquals(2, feeds(expressed.copy(at = shownNoon.plusMinutes(1))))
         assertEquals(2, feeds(expressed.copy(imported = false)), "logged here, so a feed of its own")
         assertEquals(1, Book(listOf(bottle)).summary(shownNoon.toLocalDate()).feeds)
+    }
+
+    // A saved copy names who logged each bottle here, so its two bottles of one moment are two, as before.
+    @Test
+    fun `two bottles logged here and brought back from a copy are still two feeds`() {
+        val portions = listOf(MilkPortion(Milk.BREAST_MILK, 20.0), MilkPortion(Milk.FORMULA, 90.0))
+        val rows = rows(event(Bottle(portions, null))).entries
+        val back = rows.map { it.copy(details = withLogger(it.details, "user-me")) }
+        val book = Book(back.map { it.toEntry(me, athens)!! })
+        assertEquals(2, book.summary(shownNoon.toLocalDate()).feeds)
     }
 
     @Test

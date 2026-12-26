@@ -63,7 +63,8 @@ fun EntryRow.toEntry(
     return runCatching { fields.toEntryOrNull(type, Stamp(id, at, by, changedBy, ended)) }.getOrNull().let {
         when (it) {
             is Entry.Breastfeed -> it.copy(imported = importId != null)
-            is Entry.Bottle -> it.copy(imported = importId != null)
+            // One logged here that came back from a saved copy names its logger.
+            is Entry.Bottle -> it.copy(imported = importId != null && importedLogger(details) == null)
             else -> it
         }
     }

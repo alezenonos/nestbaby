@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date created | 2026-12-25 |
-| Last edited | 2026-12-25 |
+| Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review) |
@@ -34,7 +34,7 @@ counted as a feed.
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | A mixed bottle is one feed with both amounts | `ImportedRowsTest` | 1 feed, 110 ml | as expected | ISOLATED | PASS |
-| Two bottles of one milk, at two times, or one logged here are still two feeds | `ImportedRowsTest` | 2 | as expected | ISOLATED | PASS |
+| Two bottles of one milk, at two times, or one logged here are still two feeds, also when they come back from a saved copy | `ImportedRowsTest` | 2 | as expected | ISOLATED | PASS |
 | The other suites | `scripts/local-ci.sh` | pass | see the pull request | ISOLATED | NOT_ASSESSED |
 
 ## Outstanding / next steps
@@ -48,3 +48,4 @@ counted as a feed.
 ## Change log
 
 - 2026-12-25: created.
+- 2026-12-26: bottles logged here that come back from a saved copy (review of PR 173).

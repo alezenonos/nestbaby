@@ -112,7 +112,7 @@ sealed interface Entry : Serializable {
     /**
      * A bottle feed of [millilitres] of [milk]; 0 when an import had no amount. A formula bottle may
      * name its [brand] and the brand's [variation], from the pick-list or typed; both are blank when not given.
-     * One brought in by an import is [imported].
+     * One from another app is [imported].
      */
     data class Bottle(
         override val at: LocalDateTime,
