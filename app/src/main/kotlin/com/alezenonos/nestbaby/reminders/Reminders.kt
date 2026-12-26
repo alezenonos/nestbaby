@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.reminders
 
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.night.OffTurns
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -29,17 +30,6 @@ data class QuietHours(
             else -> at.toLocalDate().plusDays(1).atTime(to)
         }
     }
-
-    /** [ringTime] for the moment [at], on the clock of [zone]. */
-    fun ringTime(
-        at: Instant,
-        zone: ZoneId,
-    ): Instant {
-        val due = LocalDateTime.ofInstant(at, zone)
-        val rings = ringTime(due)
-        // On the night the clocks go back an hour comes twice: a reminder due in the second one stays in it.
-        return ZonedDateTime.ofLocal(rings, zone, zone.rules.getOffset(at)).toInstant()
-    }
 }
 
 /** Whether this time is between [from] and [to], past midnight if need be; never when the two are the same. */
@@ -55,14 +45,34 @@ internal fun LocalTime.within(
 
 /**
  * One phone's reminder choices. Each interval is the parent's own; null means that reminder is off.
- * [forgotAfter] applies to feeds and nappies alike.
+ * [forgotAfter] applies to feeds and nappies alike. [off] is when the other parent is up, by the night plan;
+ * null without one.
  */
 data class ReminderSettings(
     val feedAfter: Duration? = null,
     val nappyAfter: Duration? = null,
     val forgotAfter: Duration? = null,
     val quiet: QuietHours? = null,
-)
+    val off: OffTurns? = null,
+) {
+    /** When a reminder due at [at] rings: never in the quiet hours, nor in the other parent's turn at night. */
+    fun ringTime(at: LocalDateTime): LocalDateTime {
+        val woken = quiet.held(at)
+        return quiet.held(off?.ringTime(woken) ?: woken)
+    }
+
+    /** [ringTime] for the moment [at], on the clock of [zone]. */
+    fun ringTime(
+        at: Instant,
+        zone: ZoneId,
+    ): Instant {
+        val rings = ringTime(LocalDateTime.ofInstant(at, zone))
+        // On the night the clocks go back an hour comes twice: a reminder due in the second one stays in it.
+        return ZonedDateTime.ofLocal(rings, zone, zone.rules.getOffset(at)).toInstant()
+    }
+}
+
+private fun QuietHours?.held(at: LocalDateTime) = this?.ringTime(at) ?: at
 
 /**
  * A reminder of [kind] that counts from the entry logged at [since] and rings at [at]. [kind] and
@@ -111,10 +121,7 @@ private fun ReminderSettings.ringTime(
     since: LocalDateTime,
     after: Duration,
     zone: ZoneId,
-): Instant {
-    val due = since.atZone(zone).toInstant().plus(after)
-    return quiet?.ringTime(due, zone) ?: due
-}
+): Instant = ringTime(since.atZone(zone).toInstant().plus(after), zone)
 
 private val SOONEST = compareBy<Reminder>({ it.at }, { it.kind })
 
