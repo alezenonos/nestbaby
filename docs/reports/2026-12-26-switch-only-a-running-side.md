@@ -30,7 +30,7 @@ Both parents see a feed being timed and either can switch breast. If the other p
 
 - The store saves a switch only if the side is still running, in one step with reading it (`DatabaseEntryStore`, `PowerSyncEntryTable`).
 - `FeedTimer` shows no side whose switch was refused.
-- Before uploading a switch, `SwitchedMeanwhile` asks the server whether the other parent already switched that feed; if so, and both new sides still run, the switch is left out. A side already stopped is always kept.
+- Before uploading a switch, `SwitchedMeanwhile` asks the server whether the other parent already switched that feed; if so, and both new sides still run, the switch is left out and the side leaves this phone too, in one step that first checks it still runs. A side stopped before that moment is always kept.
 
 ## Verification / evidence
 
@@ -38,6 +38,7 @@ Both parents see a feed being timed and either can switch breast. If the other p
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | C4: switching a side the other parent just ended or deleted starts nothing | `FeedTimerTest`, `DatabaseEntryStoreTest`; they failed with the old code put back | Nothing running | Nothing running | ISOLATED | PASS |
 | C4: both parents switching the same feed leave one side | Same, and `ReportingUploaderTest` | One side | One side | ISOLATED | PASS |
+| C4: a side stopped while the server is being asked is kept | `ReportingUploaderTest`; it failed before the check was moved after the answers | Uploaded, not dropped | Uploaded, not dropped | ISOLATED | PASS |
 | C4: the same on two phones that were apart, on the real services | `C4_aSideSwitchedOnBothPhonesWhileApartLeavesOneRunning`, on GitHub | One side running | See the PR | DEPLOYED | See the PR |
 | Style, lint, unit tests, coverage, mutation and screenshots | `scripts/local-ci.sh` | No failure | See the table on the PR | STATIC, ISOLATED | See the PR |
 | It works on a device | Emulator tests on GitHub, on all the audit's fixes together | Green | See the PR | INTEGRATED | See the PR |
@@ -51,3 +52,4 @@ Both parents see a feed being timed and either can switch breast. If the other p
 
 - 2026-12-26: created.
 - 2026-12-26: after the code review, the two sides no longer share one id: discarding one could delete the other parent's.
+- 2026-12-26: after the review of the pull request, the last look at the side and its removal are one step on the phone, after the server has answered.

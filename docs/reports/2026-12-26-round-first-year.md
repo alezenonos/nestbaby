@@ -28,6 +28,7 @@ The page showed 1.9 litres as 1 litre and 1 hour 59 minutes as 1 hour. That was 
 ## What was done
 
 - `printing/YearTotal.kt` rounds to the nearest whole litre and hour.
+- The emulator test of the page (`PrintButtonsTest`) expected no litres for one bottle of 120 ml; it now expects "Under 1 litre".
 
 ## Verification / evidence
 
