@@ -55,7 +55,7 @@ class PreferenceKeyValues(
  */
 class ReminderPrefs(
     private val store: KeyValues,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
     private val state = MutableStateFlow(load())
 
@@ -89,7 +89,7 @@ class ReminderPrefs(
             ?.filter { it.isNotEmpty() }
             ?.map { line ->
                 val (kind, since, at) = line.split(SEPARATOR)
-                Reminder(ReminderKind.valueOf(kind), read(since), read(at))
+                Reminder(ReminderKind.valueOf(kind), read(since), moment(at, zone()))
             }.orEmpty()
 
     /** Keeps [reminders] as the pending ones, so an alarm can show them while the app is closed. */
@@ -97,7 +97,7 @@ class ReminderPrefs(
         store.put(
             PENDING,
             reminders
-                .joinToString("\n") { listOf(it.kind.name, write(it.since), write(it.at)).joinToString(SEPARATOR) }
+                .joinToString("\n") { listOf(it.kind.name, write(it.since), it.at.toString()).joinToString(SEPARATOR) }
                 .ifEmpty { null },
         )
 
@@ -146,4 +146,13 @@ class ReminderPrefs(
         const val LAST_SYNCED = "last_synced"
         const val SEPARATOR = "|"
     }
+}
+
+/** The moment [text] tells: one kept as such, or the clock time an older version of the app kept, in [zone]. */
+private fun moment(
+    text: String,
+    zone: ZoneId,
+): Instant {
+    if (text.endsWith("Z")) return Instant.parse(text)
+    return LocalDateTime.parse(text).atZone(zone).toInstant()
 }
