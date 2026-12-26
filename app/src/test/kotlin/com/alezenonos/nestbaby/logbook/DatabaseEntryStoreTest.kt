@@ -460,6 +460,34 @@ class DatabaseEntryStoreTest {
             assertEquals(at.plusMinutes(10), saved.ended)
         }
 
+    // Issue 136: a corrected time, too, is the one on the clock it was corrected on.
+    @Test
+    fun `an edit the phone could not save is saved later on the clock it was made on`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var full = false
+            var zone = nicosia
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun update(edit: EntryEdit) {
+                        if (full) error("disk full")
+                        super.update(edit)
+                    }
+                }
+            val saves = PhoneSaves()
+            val scope = backgroundScope + saves
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), scope, { halfPastTwelve }, { zone })
+            val dose = Entry.Medicine(at.minusHours(1), YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(dose)
+
+            full = true
+            store.update(dose.copy(at = at), YOU, dose)
+            full = false
+            zone = ZoneId.of("Europe/London")
+            saves.retry()
+            val row = table.stored.value.single()
+            assertEquals(listOf(NOON, "Asia/Nicosia"), listOf(row.occurredAt, row.timeZone))
+        }
+
     private companion object {
         const val NOON = "2026-12-18T12:00:00Z"
     }

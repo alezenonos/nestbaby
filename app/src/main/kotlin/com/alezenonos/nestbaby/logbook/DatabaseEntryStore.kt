@@ -97,7 +97,10 @@ class DatabaseEntryStore(
         entry: Entry,
         by: String,
         original: Entry?,
-    ) = writes.write(entry.id) { ctx -> table.update(editOf(entry, original, ctx)) }
+    ) {
+        val zone = zone()
+        writes.write(entry.id) { ctx -> table.update(editOf(entry, original, ctx, zone)) }
+    }
 
     override fun switchSide(
         ended: Entry.Breastfeed,
@@ -106,7 +109,9 @@ class DatabaseEntryStore(
         next: Entry.Breastfeed,
     ) {
         val zone = zone()
-        writes.write(ended.id, next.id) { ctx -> table.switch(editOf(ended, original, ctx), next.toRow(ctx, zone)) }
+        writes.write(ended.id, next.id) { ctx ->
+            table.switch(editOf(ended, original, ctx, zone), next.toRow(ctx, zone))
+        }
     }
 
     override fun delete(id: String) = writes.write(id) { table.delete(id) }
@@ -125,13 +130,14 @@ class DatabaseEntryStore(
         entry: Entry,
         original: Entry?,
         ctx: LogContext,
+        zone: ZoneId,
     ): EntryEdit {
-        val row = entry.toRow(ctx, zone())
-        val before = original ?: shown[entry.id]?.toEntry(ctx, zone())
+        val row = entry.toRow(ctx, zone)
+        val before = original ?: shown[entry.id]?.toEntry(ctx, zone)
         // Comparing the shown clock time, not the moment, keeps a dose-only edit from moving the entry on
         // the night the clocks go back, when one clock time is two moments.
         val sameTime = before?.at == entry.at
-        val old = before?.toRow(ctx, zone())
+        val old = before?.toRow(ctx, zone)
         val sameDetails = old != null && sameJson(old.details, row.details)
         // What an import kept for later is not on the form, so an edit carries it over.
         val kept = importedExtras(shown[entry.id]?.details.orEmpty())
