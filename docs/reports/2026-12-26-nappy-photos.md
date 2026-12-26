@@ -58,6 +58,7 @@ parents have them. Guests see the log, so a nappy photo must not reach them thro
 | At least 80% of non-UI lines run; 90% of mutations make a test fail | `:app:koverVerifyDebug`, `:app:pitestDebug` | 80%; 90% | 81.3% of lines; test strength 90% | ISOLATED | PASS |
 | The camera's file opens on Android; the forms work on a device | `CameraPhotosTest` and `QuickLoggingTest`, emulator on GitHub, [run 51888124039](https://github.com/alezenonos/nestbaby/actions/runs/51888124039) | pass | passed | INTEGRATED | PASS |
 | The other parent's phone gets the photo, through the real services | `TwoPhoneSyncTest`, failed before the live migration, run again after it: [run 51917088029](https://github.com/alezenonos/nestbaby/actions/runs/51917088029) | pass | passed | INTEGRATED | PASS |
+| No nappy photo stays in the live test family, also after a stopped run | `test_clear_test_nappies.py`, against a stand-in for the backend; a count on the live database, 2026-12-26 09:01 UTC | only the test's own nappies are deleted; 0 | as expected; 0 | ISOLATED | PARTIAL: not yet seen deleting one from the live family |
 | A photo taken in the app is not in the phone's gallery | by hand on a phone | not there | not run | DEPLOYED | NOT_ASSESSED |
 
 Not in order: most Kotlin tests were written with the code, not seen failing before it. The mutation run is the check
@@ -75,6 +76,8 @@ correction could stay (now one waits for the other).
   this version holds back every later change from that phone (seen in the two-phone test).
 - **Both phones update before a nappy photo is added.** An older app cannot read a photo that is not on a memory: it
   closes, at every start, until it is updated. Nothing in the app prevents this; today one phone has it.
+- The two-phone test puts a nappy photo in the live test family, and the release's update test starts an older app there.
+  `scripts/clear-test-nappies.sh` deletes what a stopped run left: after every two-phone run and before the update test.
 - Try on a real phone: does its camera leave a copy in the gallery? Then: the other phone, a guest's phone, no signal.
 - When the phone's storage is full, the nappy is kept and tried again, but its photo is not.
 - The policy's "Last updated" date and `POLICY_VERSION` change together on the day this ships.

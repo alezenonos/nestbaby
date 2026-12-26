@@ -423,7 +423,7 @@ class TwoPhoneSyncTest {
     fun `C1_aNappyPhotoReachesTheOtherPhoneAndGoesWithTheNappy`() =
         runBlocking<Unit> {
             val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
-            val nappy = Entry.Nappy(now, YOU, NappyKind.DIRTY, rash = false)
+            val nappy = Entry.Nappy(now, YOU, NappyKind.DIRTY, rash = false, note = NAPPY_PHOTO_NOTE)
             writtenEntries += nappy.id
             val photosA = phoneA.photos("a")
             val photosB = phoneB.photos("b")
@@ -795,6 +795,9 @@ class TwoPhoneSyncTest {
         val INVITE_CODE = Regex("[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}")
         const val INVITE_HOURS = 72L
         const val SKEW_SECONDS = 60L
+
+        // How scripts/clear-test-nappies.sh knows the nappy a stopped run left behind.
+        const val NAPPY_PHOTO_NOTE = "Two-phone test: nappy photo"
         const val IMPORT_ID = "c5c5c5c5-0000-4000-8000-000000000001"
     }
 }
