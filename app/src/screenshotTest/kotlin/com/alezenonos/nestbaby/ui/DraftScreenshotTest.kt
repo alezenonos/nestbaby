@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.logbook.BornEarly
+import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
@@ -90,6 +91,47 @@ fun TodayStillFeedingScreenshot() =
         Entry.Breastfeed(now.minusMinutes(3), YOU, Side.LEFT, null),
     )
 
+/** Design, Today cards: what the feeds card says after [last], with nothing else logged. */
+@Composable
+private fun TodayAfter(
+    vararg last: Entry,
+    actions: TodayActions = TodayActions(),
+) = NestBabyTheme { TodayScreen(Shown(now, Logbook(last.toList())), FeedCardActions({}, {}, {}), {}, actions) }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun TodayAfterBothSidesScreenshot() =
+    TodayAfter(
+        Entry.Breastfeed(now.minusMinutes(40), YOU, Side.LEFT, 12, ended = now.minusMinutes(28)),
+        Entry.Breastfeed(now.minusMinutes(28), YOU, Side.RIGHT, 13, ended = now.minusMinutes(15)),
+    )
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun TodayAfterMealScreenshot() {
+    val foods = "Egg, avocado, oat porridge with pear, yogurt and a piece of toast"
+    TodayAfter(Entry.Solids(now.minusMinutes(1439), YOU, foods, size = Portion.HALF))
+}
+
+/** A narrow phone with larger letters: what does not fit beside the time goes under it, never small. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 360, heightDp = 600, fontScale = 1.3f)
+@Composable
+fun TodayNarrowLargerLettersScreenshot() =
+    TodayAfter(Entry.Solids(now.minusMinutes(1439), YOU, "Egg, avocado", size = Portion.HALF))
+
+/** Design, Today cards: a meal nobody measured says only the food; a card with every kind switched off has no +. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun TodayAfterUnmeasuredMealScreenshot() =
+    TodayAfter(
+        Entry.Solids(now.minusDays(3), YOU, "Banana"),
+        actions = TodayActions(hidden = setOf(LogKind.NAPPY, LogKind.MEMORY)),
+    )
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
@@ -140,6 +182,21 @@ private val solidsBook =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun LogSheetQuickButtonsScreenshot() = LogSheetOver(solidsBook)
+
+/** Design, Today cards: the + on the feeds card offers only feeds. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun FeedCardSheetScreenshot() = CardSheetOver(Category.FEED)
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
+@Composable
+fun HealthCardSheetScreenshot() = CardSheetOver(Category.HEALTH)
+
+@Composable
+private fun CardSheetOver(card: Category) =
+    NestBabyTheme { CardSheetContent(card, LogSheet(now, solidsBook), SheetActions {}) }
 
 /** Design: while a feed runs its card leads to the timer. */
 @PreviewTest

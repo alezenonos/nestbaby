@@ -80,21 +80,6 @@ class FormatTest {
 
     // Issue 101, with its own example: fed at 23:50, looked at 00:30.
     @Test
-    fun `the last feed says how long ago it was, whichever day it was on`() {
-        val now = LocalDate.of(2026, 12, 19).atTime(0, 30)
-        assertEquals("Last 40 min ago", lastFeedText(LocalDate.of(2026, 12, 18).atTime(23, 50), now))
-        assertEquals("Last 24 h 30 min ago", lastFeedText(LocalDate.of(2026, 12, 18).atTime(0, 0), now))
-        assertEquals("Last on 17-12-2026", lastFeedText(LocalDate.of(2026, 12, 17).atTime(23, 59), now))
-        assertEquals("None yet", lastFeedText(null, now))
-    }
-
-    @Test
-    fun `a feed logged a little ahead of the clock was just now`() {
-        val now = LocalDate.of(2026, 12, 19).atTime(12, 0)
-        assertEquals("Last 0 min ago", lastFeedText(now.plusMinutes(10), now))
-    }
-
-    @Test
     fun `C3 a time picked after midnight for a dose before midnight lands on the day before`() {
         val now = LocalDate.of(2026, 12, 19).atTime(0, 10)
         assertEquals(LocalDate.of(2026, 12, 18).atTime(23, 50), timeOnDay(now.toLocalDate(), 23, 50, now))

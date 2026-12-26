@@ -2,7 +2,6 @@ package com.alezenonos.nestbaby.logbook
 
 import java.io.Serializable
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 /** One day's entries, newest first. */
 data class Day(
@@ -51,10 +50,7 @@ class Logbook(
         return Logbook(entries.filter { it.category == category })
     }
 
-    /** When the newest feed of any day began, or null when none was ever logged. */
-    fun lastFeed(): LocalDateTime? = entries.firstOrNull(::isFeed)?.at
-
-    // A side that continues a feed (switched breast) is part of that feed, not a feed of its own.
+    /** Whether a feed is counted by [entry]: a side that continues one (switched breast) is part of that feed. */
     internal fun isFeed(entry: Entry) =
         when (entry) {
             is Entry.Breastfeed -> startsAFeed(entry)
@@ -67,6 +63,13 @@ class Logbook(
         bottle.imported &&
             bottle.milk == Milk.FORMULA &&
             entries.any { it is Entry.Bottle && it.imported && it.milk == Milk.EXPRESSED && it.at == bottle.at }
+
+    /** All of the bottle that [bottle] counts for: itself, and the formula an import brought in with it. */
+    internal fun wholeBottle(bottle: Entry.Bottle): List<Entry.Bottle> {
+        val mixed = bottle.imported && bottle.milk == Milk.EXPRESSED
+        val rest = entries.filterIsInstance<Entry.Bottle>().filter { it.at == bottle.at && isRestOfABottle(it) }
+        return listOf(bottle) + if (mixed) rest else emptyList()
+    }
 
     /** The counts for [date]. */
     fun summary(date: LocalDate): DaySummary {

@@ -30,12 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.quicklog.LogKind
+import com.alezenonos.nestbaby.quicklog.cardKinds
 import com.alezenonos.nestbaby.quicklog.mostLogged
 import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.FeedTint
@@ -141,6 +143,30 @@ internal fun LogSheetContent(
             top.forEach { QuickCard(it, sheet, actions) }
             EverythingElse(sheet.on - top.toSet(), actions.onForm)
         }
+    }
+}
+
+/** The short sheet behind the + on one [card] of Today: a card with quick buttons for each of its kinds. */
+@Composable
+internal fun CardSheetContent(
+    card: Category,
+    sheet: LogSheet,
+    actions: SheetActions,
+) {
+    val today = sheet.now.toLocalDate()
+    val kinds = remember(sheet.book, today, sheet.on) { sheet.book.cardKinds(card, today, sheet.on) }
+    val title =
+        when (card) {
+            Category.FEED -> "Which feed?"
+            Category.NAPPY -> "Which nappy?"
+            Category.HEALTH -> "What was it?"
+        }
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        kinds.forEach { QuickCard(it, sheet, actions) }
     }
 }
 
