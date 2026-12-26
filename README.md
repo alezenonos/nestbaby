@@ -115,8 +115,9 @@ Underneath the screens:
 - Saving a copy (`exporting/`): a parent saves the whole log as one zip file (tables of entries,
   memories, and allergies and conditions that open in a spreadsheet, and the memories' photos) wherever the phone's save screen can put it. The file is not
   encrypted, which the app says first. Bringing in history reads it back: what is still here stays,
-  what is gone returns. Its photos come back in a second step: unzip the file, then choose its `photos`
-  folder. The same step brings photos back to a phone that lost them, such as a new one. A photo that could not be fetched is left out of the copy, and the app says how many.
+  what is gone returns. Its photos come back in a second step from the same file, which the app opens itself. The
+  same step brings photos back to a phone that lost them, such as a new one. While it runs, the file and one photo
+  at a time are in the app's own cache, not encrypted, and are deleted at the end. A photo that could not be fetched is left out of the copy, and the app says how many.
 - The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
   their variations, and foods. Anything typed instead is remembered from the family's own entries and
   offered first next time, on both phones; a new bottle starts on the last amount and milk logged, the

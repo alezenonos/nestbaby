@@ -1,13 +1,16 @@
 package com.alezenonos.nestbaby.photos
 
 import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 /**
  * The folder at [tree], as the phone's folder picker gave it, without the folders inside it. The app keeps its
@@ -48,4 +51,10 @@ class PhoneFolder(
             // There was no lasting access to give up.
         }
     }
+}
+
+/** The saved copy at [uri], as the phone's file picker gave it, to take photos from. */
+fun Context.savedCopy(uri: Uri): ZippedPhotos {
+    val place = File(openCopies(cacheDir), UUID.randomUUID().toString())
+    return ZippedPhotos(place) { contentResolver.openInputStream(uri) }
 }

@@ -27,7 +27,7 @@ import kotlinx.serialization.json.jsonArray
 
 const val FOLDER_UNREADABLE = "The folder couldn't be opened. Nothing was added."
 
-/** A file in the folder the parent chose, at an [address] the app can read. */
+/** A file in the folder the parent chose, at an [address] that [PhotoFolder.ready] makes readable. */
 data class SavedFile(
     val name: String,
     val address: String,
@@ -81,10 +81,16 @@ data class SavedPhotosState(
     val message: String? = null,
 )
 
-/** The folder the parent chose. */
+/** The folder the parent chose, or a file that holds one. */
 interface PhotoFolder {
+    /** What the parent is told when it cannot be read. */
+    val unreadable: String get() = FOLDER_UNREADABLE
+
     /** The files in it; throws when it cannot be read. */
     suspend fun files(): List<SavedFile>
+
+    /** Where the app can read the file at [address] until the next one is asked for; throws when it cannot. */
+    suspend fun ready(address: String): String = address
 
     /** Gives up the app's access to it. */
     fun close()
@@ -92,7 +98,7 @@ interface PhotoFolder {
 
 /**
  * Attaches a folder of photos saved from another app to the memories brought in from it, by file name, and brings
- * back photos this phone no longer has from the folder of a saved copy. Lives as long as the app, so leaving the
+ * back photos this phone no longer has from a saved copy. Lives as long as the app, so leaving the
  * screen does not stop photos already agreed to.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -139,8 +145,18 @@ class SavedPhotosFlow(
     private var work: Work? = null
 
     init {
-        // What a folder has for one family is never shown to the next.
-        scope.launch { current.collect { family -> if (family != null) forgetUnless(family) } }
+        scope.launch {
+            var known = false
+            current.collect { family ->
+                // What a folder has for one family is never shown to the next, or kept by a parent who left it.
+                if (family != null) {
+                    forgetUnless(family)
+                } else if (known) {
+                    forget()
+                }
+                known = family != null
+            }
+        }
     }
 
     /** Shows what [folder] has for the memories. */
@@ -159,7 +175,7 @@ class SavedPhotosFlow(
                 @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
             ) {
                 HandledFailures.tell(failed)
-                end(mine, SavedPhotosState(message = FOLDER_UNREADABLE))
+                end(mine, SavedPhotosState(message = folder.unreadable))
             }
         }
     }
@@ -172,7 +188,7 @@ class SavedPhotosFlow(
             for ((index, photo) in found.match.toAdd.withIndex()) {
                 val adding = SavedPhotosStep.Adding(index + 1, found.match.toAdd.size)
                 if (!show(mine, SavedPhotosState(adding), mine.family)) return@launch
-                when (addOne(photo)) {
+                when (addOne(photo, mine.folder)) {
                     Added.YES -> done = done.copy(added = done.added + 1)
                     Added.FAILED -> done = done.copy(failed = done.failed + 1)
                     Added.NO_ROOM -> done = done.copy(noRoom = done.noRoom + 1)
@@ -190,7 +206,10 @@ class SavedPhotosFlow(
     private enum class Added { YES, FAILED, NO_ROOM, NOT_NEEDED, NO_KEY }
 
     // Looked at again for each: the other parent's changes may have arrived since the folder was matched.
-    private suspend fun addOne(photo: SavedPhoto): Added {
+    private suspend fun addOne(
+        photo: SavedPhoto,
+        folder: PhotoFolder,
+    ): Added {
         val here = store.photos.value[photo.memoryId].orEmpty()
         val remembered =
             known.value
@@ -203,13 +222,37 @@ class SavedPhotosFlow(
             !remembered || !needed -> Added.NOT_NEEDED
             !lost && here.size >= PHOTO_LIMIT -> Added.NO_ROOM
             else ->
-                when (store.addSaved(photo)) {
+                when (addReady(photo, folder)) {
                     null -> Added.YES
                     MEMORY_GONE -> Added.NOT_NEEDED
                     NO_KEY_YET -> Added.NO_KEY
                     else -> Added.FAILED
                 }
         }
+    }
+
+    private suspend fun addReady(
+        photo: SavedPhoto,
+        folder: PhotoFolder,
+    ): String? {
+        val address =
+            try {
+                folder.ready(photo.address)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") failed: Exception,
+            ) {
+                HandledFailures.tell(failed)
+                return NOT_ADDED
+            }
+        return store.addSaved(photo.copy(address = address))
+    }
+
+    /** Back to the start when the screen closes, unless photos are being added: that goes on. */
+    @Synchronized
+    fun leave() {
+        if (steps.value.step !is SavedPhotosStep.Adding) forget()
     }
 
     /** Back to the start: when the parent leaves the screen, or signs out. */

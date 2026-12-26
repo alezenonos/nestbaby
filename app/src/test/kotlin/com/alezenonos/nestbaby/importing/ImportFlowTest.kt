@@ -7,6 +7,7 @@ import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryRow
+import com.alezenonos.nestbaby.reports.ToldFailures
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,9 +17,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.Instant
@@ -28,6 +31,8 @@ import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 /** Choosing a file, its summary, saving, importing again and undoing. The file's rows are made up. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ImportFlowTest {
+    @RegisterExtension val told = ToldFailures()
+
     private data class Context(
         override val authorId: String = "user-me",
         override val familyId: String = "family-1",
@@ -126,6 +131,7 @@ class ImportFlowTest {
             assertEquals(listOf("sleep, not brought in yet" to 1), summary.leftOut)
             assertEquals(1, summary.photos, "the vaccine's photo is not brought in")
             assertTrue(summary.canSave)
+            assertFalse(summary.savedCopy, "its photos are not in the file")
             assertEquals(0, table.entries.size, "nothing is saved before the parent says so")
         }
 
@@ -298,6 +304,7 @@ class ImportFlowTest {
         flowTest { flow ->
             flow.read { throw IOException("gone") }
             assertEquals(ImportState(ImportStep.Choose, UNREADABLE), flow.state.value)
+            assertEquals(listOf("gone"), told.messages)
         }
 
     @Test
@@ -308,6 +315,7 @@ class ImportFlowTest {
             flow.save()
             assertEquals(NOT_SAVED, flow.state.value.message)
             assertTrue(flow.state.value.step is ImportStep.Summary)
+            assertEquals(listOf("disk full"), told.messages)
             table.full = false
             flow.save()
             assertEquals(ImportStep.Done(1, 0), flow.state.value.step)
@@ -321,6 +329,7 @@ class ImportFlowTest {
             table.full = true
             flow.undo("import-1")
             assertEquals(NOT_CHANGED, flow.state.value.message)
+            assertEquals(listOf("disk full"), told.messages)
             assertNull(
                 flow.imports.value
                     .single()
@@ -421,8 +430,9 @@ class ImportFlowTest {
                 flow.summary().counts,
             )
             assertEquals(2, flow.summary().alreadyHere)
+            assertTrue(flow.summary().savedCopy)
             flow.save()
-            assertEquals(ImportStep.Done(added = 3, broughtBack = 0), flow.state.value.step)
+            assertEquals(ImportStep.Done(added = 3, broughtBack = 0, savedCopy = true), flow.state.value.step)
             assertEquals(Triple(2, 1, 2), Triple(table.entries.size, table.memories.size, table.health.size))
 
             flow.read { readImportFile(saved.toByteArray().inputStream()) }
