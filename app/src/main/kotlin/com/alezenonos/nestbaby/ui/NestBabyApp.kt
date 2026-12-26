@@ -186,6 +186,13 @@ class ParentTools(
     /** Makes files for a print studio. */
     internal val studio = StudioSaver()
 
+    /** Closes what these tools have open, for a screen that has to show at once. */
+    internal fun leave() {
+        copies.leave()
+        studio.interrupt()
+        savedPhotos?.leave()
+    }
+
     /** Leaves nothing of the last parent's files for the next one. */
     fun forget() {
         imports.forget()
