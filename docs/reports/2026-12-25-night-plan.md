@@ -61,7 +61,7 @@ meant to be read half asleep. The design is in `docs/superpowers/specs/2026-12-2
 | Style, code smells, Android Lint | ktlint, detekt, lint: no warnings | PASS | STATIC |
 | Reminders do not ring in the other parent's turn as the app starts | Regression test that failed before the fix | PASS | ISOLATED |
 | A reminder from before an early swap still waits for the morning; moving back never repeats a step (both found in review) | Regression tests that failed before the fixes | PASS | ISOLATED |
-| The taps lead on, and the set-up saves, on a device | `NightHostTest` on GitHub's emulator | NOT_ASSESSED until that run | INTEGRATED |
+| The taps lead on, and the set-up saves, on a device | `NightHostTest` on GitHub's emulator, run by hand on the branch at a405c97; run again after the review fixes, see the PR | PASS | INTEGRATED |
 | Two phones agree on the plan through the real services | Needs the migration and sync settings live | NOT_ASSESSED | DEPLOYED |
 | The ready-made plans are sound advice for a baby | Compared with the published guidance by the agent, through a page-reading tool; no health professional | NOT_ASSESSED | EXTERNAL |
 
