@@ -1,13 +1,13 @@
 package com.alezenonos.nestbaby.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,7 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.R
-import com.alezenonos.nestbaby.feeding.lastFormula
+import com.alezenonos.nestbaby.feeding.BottleMilk
+import com.alezenonos.nestbaby.feeding.milksUsed
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
@@ -29,15 +30,14 @@ import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.quicklog.lastBottle
 import com.alezenonos.nestbaby.quicklog.usualAmounts
 import com.alezenonos.nestbaby.ui.theme.FeedTint
-import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.LocalDateTime
 
 private const val DEFAULT_BOTTLE_ML = 70
 
 /**
- * Logs a bottle: amount, typed or with a stepper and the family's usual amounts, when, milk, for formula its brand and
- * variation, and an optional note. A new bottle starts on the last amount and milk logged in [book], with the
- * milk folded into one line. With [initial] it edits that bottle instead, keeping its id and author.
+ * Logs a bottle: amount, typed or with a stepper and the family's usual amounts, when, the milk, picked from one
+ * list on a screen of its own ([MilkPicker]), and an optional note. A new bottle starts on the last amount and
+ * milk logged in [book]. With [initial] it edits that bottle instead, keeping its id and author.
  */
 @Composable
 internal fun BottleScreen(
@@ -49,25 +49,35 @@ internal fun BottleScreen(
 ) {
     val before = initial ?: book.lastBottle()
     var milk by rememberSaveable { mutableStateOf(before?.milk ?: Milk.FORMULA) }
-    val last = if (initial == null) book.lastFormula() else null
-    var brand by rememberSaveable { mutableStateOf(initial?.brand ?: last?.first.orEmpty()) }
-    var variation by rememberSaveable { mutableStateOf(initial?.variation ?: last?.second.orEmpty()) }
+    var brand by rememberSaveable { mutableStateOf(before?.brand.orEmpty()) }
+    var variation by rememberSaveable { mutableStateOf(before?.variation.orEmpty()) }
+    // Nothing to go by yet: the milk has to be looked at once.
+    var choosing by rememberSaveable { mutableStateOf(before == null) }
     var amount by rememberSaveable { mutableIntStateOf(startAmount(initial, before)) }
     var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
     val save = {
         val bottle = initial ?: Entry.Bottle(at, YOU, amount, milk)
-        val formula = milk == Milk.FORMULA
         onSave(
             bottle.copy(
                 at = at,
                 millilitres = amount,
                 milk = milk,
                 note = note,
-                brand = if (formula) brand.trim() else "",
-                variation = if (formula && brand.isNotBlank()) variation.trim() else "",
+                brand = brand,
+                variation = variation,
             ),
         )
+    }
+    if (choosing) {
+        val used = remember(book) { book.milksUsed() }
+        MilkPicker(used, onBack = { choosing = false }) { picked ->
+            milk = picked.milk
+            brand = picked.brand
+            variation = picked.variation
+            choosing = false
+        }
+        return
     }
     val title = if (initial == null) "Bottle" else "Edit bottle"
     FormScreen(
@@ -80,16 +90,7 @@ internal fun BottleScreen(
         BottleAmount(amount, initial?.millilitres, usual) { amount = it }
         WhenRow(at, now, onChange = { at = it })
         SectionLabel("Milk")
-        // Nothing to go by yet: the milk has to be looked at once.
-        FoldedMilk(milk, "$brand $variation", open = before == null) {
-            Choices(Milk.entries.map { it to it.label }, milk) { milk = it }
-            if (milk == Milk.FORMULA) {
-                FormulaPicker(brand, variation, book) { pickedBrand, pickedVariation ->
-                    brand = pickedBrand
-                    variation = pickedVariation
-                }
-            }
-        }
+        MilkCard(BottleMilk(milk, brand, variation).name) { choosing = true }
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },
@@ -105,33 +106,21 @@ private fun startAmount(
     last: Entry.Bottle?,
 ): Int = initial?.millilitres ?: last?.millilitres?.takeIf { it > 0 } ?: DEFAULT_BOTTLE_ML
 
-/** The [milk] and its [formula] in one line until "Change" opens the [choices]; [open] starts with them. */
+/** The bottle's milk by its whole [name], and the way to another one. */
 @Composable
-private fun FoldedMilk(
-    milk: Milk,
-    formula: String,
-    open: Boolean,
-    choices: @Composable () -> Unit,
+private fun MilkCard(
+    name: String,
+    onChange: () -> Unit,
 ) {
-    var choosing by rememberSaveable { mutableStateOf(open) }
-    if (choosing) {
-        choices()
-    } else {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconTile(R.drawable.ic_bottle, FeedTint)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(milk.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    if (milk == Milk.FORMULA && formula.isNotBlank()) {
-                        Text(formula.trim(), fontSize = 14.sp, color = Muted)
-                    }
-                }
-                TextButton(onClick = { choosing = true }) { Text("Change", fontSize = 15.sp) }
-            }
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Change", onClick = onChange)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTile(R.drawable.ic_bottle, FeedTint)
+            Text(name, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Change", fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
         }
     }
 }

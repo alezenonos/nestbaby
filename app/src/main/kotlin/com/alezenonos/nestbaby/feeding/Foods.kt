@@ -28,7 +28,7 @@ fun typedAfter(
     typed: String,
     listed: List<FoodOption>,
 ): String {
-    val found = typed.foldForSearch() in food.foldForSearch() || listed.search(typed).any { it.name == food }
+    val found = findFoods(typed, listOf(food), listed).any { sameName(it.name, food) }
     return if (found) "" else typed
 }
 
@@ -40,8 +40,9 @@ fun List<String>.toggled(food: String): List<String> =
 fun List<String>.hasFood(food: String): Boolean = any { it.foldForSearch() == food.foldForSearch() }
 
 /**
- * The foods to offer while [typed] is searched for: up to [limit] as [suggest] finds them, after any of the
- * [picked] ones it would leave out, so what was picked stays in sight.
+ * The foods to offer while [typed] is searched for: up to [limit] as [findNames] finds them, after any of the
+ * [picked] ones that leaves out, so what was picked stays in sight. The family's [used] ones come before the
+ * [listed]. Once a whole name is typed the other foods follow it, so another can still be tapped.
  */
 fun foodChoices(
     picked: List<String>,
@@ -50,6 +51,30 @@ fun foodChoices(
     listed: List<FoodOption>,
     limit: Int,
 ): List<String> {
-    val found = suggest(typed, used, listed, limit)
-    return picked.filterNot { found.hasFood(it) } + found
+    val all = findFoods("", used, listed)
+    val found = findFoods(typed, used, listed) + if (all.any { sameName(it.name, typed) }) all else emptyList()
+    val offered = found.map { it.name }.distinctNames().take(limit)
+    return picked.filterNot { offered.hasFood(it) } + offered
+}
+
+/**
+ * The one food [typed] to add as a new one; null when it is among the [used] or [listed] foods already, under
+ * any of their names.
+ */
+fun newFood(
+    typed: String,
+    used: List<String>,
+    listed: List<FoodOption>,
+): String? = foodsIn(typed).singleOrNull()?.takeIf { isNewName(it, used + listed.flatMap { food -> food.names }) }
+
+/** The [used] foods, then the [listed] ones, that match [query], as [findNames] finds them. */
+internal fun findFoods(
+    query: String,
+    used: List<String>,
+    listed: List<FoodOption>,
+): List<FoodOption> {
+    // A food used before is still found by the other names the list has for it.
+    val known = listed.associateBy { it.name.bare() }
+    val own = used.map { name -> known[name.bare()]?.copy(name = name) ?: FoodOption("", name) }
+    return findNames(query, own, listed) { it.names }
 }
