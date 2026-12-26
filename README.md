@@ -42,7 +42,8 @@ The full scope, including what nestbaby will not do, is in
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
 medicine, temperature, vaccines and growth. Today shows large how long ago the last feed was and how much, over the day's
-counts; the + on each of its cards opens a short sheet with only that card's kinds, and the one on Memories the
+counts, with quietly under them how many feeds, millilitres and nappies there were by the same time yesterday (nothing
+for a kind not logged at all that day); the + on each of its cards opens a short sheet with only that card's kinds, and the one on Memories the
 memory form. Once something was measured, a Growth card on Today opens a
 line of each measure by age. The + sheet opens on the three kinds the family logged most, each saying what
 was last logged: one tap saves a bottle in a usual amount or a nappy, with Undo, or starts the timer on a

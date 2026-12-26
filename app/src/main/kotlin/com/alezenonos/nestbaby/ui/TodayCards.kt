@@ -5,9 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,12 +41,15 @@ import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.DaySummary
 import com.alezenonos.nestbaby.logbook.LastFeed
+import com.alezenonos.nestbaby.logbook.YesterdaySoFar
 import com.alezenonos.nestbaby.logbook.agoText
+import com.alezenonos.nestbaby.logbook.byThisTimeText
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.feedTimeText
 import com.alezenonos.nestbaby.logbook.lastFeed
 import com.alezenonos.nestbaby.logbook.plural
 import com.alezenonos.nestbaby.logbook.timeText
+import com.alezenonos.nestbaby.logbook.yesterdaySoFar
 import com.alezenonos.nestbaby.quicklog.LogKind
 import com.alezenonos.nestbaby.quicklog.category
 import com.alezenonos.nestbaby.ui.theme.FeedTint
@@ -89,9 +95,11 @@ internal fun DayCards(
     val today = now.toLocalDate()
     val summary = remember(book, today) { book.summary(today) }
     val last = remember(book) { book.lastFeed() }
+    val before = remember(book, now) { book.yesterdaySoFar(now) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LastFeedCard(last, summary, now, actions.adding(Category.FEED))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LastFeedCard(last, summary to before, now, actions.adding(Category.FEED))
+        // Both as high as the higher one: yesterday's count can give Nappies a line more.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
                 "Nappies",
                 R.drawable.ic_nappy,
@@ -101,6 +109,7 @@ internal fun DayCards(
                     "${summary.wet} wet · ${summary.dirty} dirty",
                     "a nappy",
                     actions.adding(Category.NAPPY),
+                    before.nappies?.let { byThisTimeText(it) },
                 ),
             )
             val health = book.entries.firstOrNull { it.category == Category.HEALTH && it.at.toLocalDate() == today }
@@ -120,14 +129,18 @@ internal fun DayCards(
     }
 }
 
-/** How long ago the [last] feed was and how much, readable at arm's length, over the day's totals. */
+/**
+ * How long ago the [last] feed was and how much, readable at arm's length, over the day's totals beside
+ * yesterday's.
+ */
 @Composable
 private fun LastFeedCard(
     last: LastFeed?,
-    summary: DaySummary,
+    totals: Pair<DaySummary, YesterdaySoFar>,
     now: LocalDateTime,
     onAdd: (() -> Unit)?,
 ) {
+    val (summary, before) = totals
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -144,8 +157,9 @@ private fun LastFeedCard(
             last?.let { WhenAndHowMuch(it, now) }
             HorizontalDivider(color = Line)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Total("${plural(summary.feeds.toLong(), "feed")} today")
-                Total("${summary.bottleMillilitres} ml in bottles")
+                Total("${plural(summary.feeds.toLong(), "feed")} today", before.feeds?.let { byThisTimeText(it) })
+                val bottles = before.bottleMillilitres?.let { byThisTimeText(it, "ml") }
+                Total("${summary.bottleMillilitres} ml in bottles", bottles)
             }
         }
     }
@@ -237,15 +251,25 @@ private fun HowMuch(
 }
 
 @Composable
-private fun RowScope.Total(text: String) {
-    Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+private fun RowScope.Total(
+    text: String,
+    before: String?,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        before?.let { Text(it, fontSize = 13.sp, color = Muted, lineHeight = 18.sp) }
+    }
 }
 
-/** What a [StatCard] says under its count, and what its + adds; without [onAdd] it has none. */
+/**
+ * What a [StatCard] says under its count, its count yesterday [before], and
+ * what its + adds; without [onAdd] it has none.
+ */
 private class StatDetail(
     val text: String,
     val adds: String,
     val onAdd: (() -> Unit)?,
+    val before: String? = null,
 )
 
 @Composable
@@ -256,7 +280,7 @@ private fun RowScope.StatCard(
     count: Int,
     detail: StatDetail,
 ) {
-    Card(modifier = Modifier.weight(1f)) {
+    Card(modifier = Modifier.weight(1f).fillMaxHeight()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconTile(icon, tint, size = 32.dp)
@@ -271,7 +295,8 @@ private fun RowScope.StatCard(
                 )
                 detail.onAdd?.let { AddTo(detail.adds, tint, it) }
             }
-            Text(detail.text, fontSize = 13.sp, color = Muted, lineHeight = 18.sp, minLines = 2)
+            val text = listOfNotNull(detail.text, detail.before).joinToString("\n")
+            Text(text, fontSize = 13.sp, color = Muted, lineHeight = 18.sp, minLines = 2)
         }
     }
 }
