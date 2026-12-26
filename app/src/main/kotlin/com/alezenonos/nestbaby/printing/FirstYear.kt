@@ -72,7 +72,7 @@ fun Logbook.firstYear(
     me: String?,
 ): FirstYear? {
     val birthday = born.plusYears(1)
-    val year = Logbook(entries.filter { it.at.toLocalDate() >= born && it.at.toLocalDate() < birthday && it.told() })
+    val year = filter { it.at.toLocalDate() >= born && it.at.toLocalDate() < birthday && it.told() }
     if (year.entries.isEmpty()) return null
     val feeds = year.entries.filter(year::isFeed)
     val starts = List(MONTHS) { born.plusMonths(it.toLong()) }
