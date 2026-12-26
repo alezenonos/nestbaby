@@ -23,19 +23,19 @@ class RetimedTest {
         val settings = ReminderSettings(Duration.ofHours(2), Duration.ofHours(3), Duration.ofHours(6))
         val saved =
             listOf(
-                Reminder(FORGOT_NAPPY, at(8), at(20)),
-                Reminder(FORGOT_FEED, at(8), at(20)),
-                Reminder(NAPPY, at(8), at(20)),
-                Reminder(FEED, at(8), at(20)),
+                reminder(FORGOT_NAPPY, at(8), at(20)),
+                reminder(FORGOT_FEED, at(8), at(20)),
+                reminder(NAPPY, at(8), at(20)),
+                reminder(FEED, at(8), at(20)),
             )
         assertEquals(
             listOf(
-                Reminder(FEED, at(8), at(10)),
-                Reminder(NAPPY, at(8), at(11)),
-                Reminder(FORGOT_FEED, at(8), at(14)),
-                Reminder(FORGOT_NAPPY, at(8), at(14)),
+                reminder(FEED, at(8), at(10)),
+                reminder(NAPPY, at(8), at(11)),
+                reminder(FORGOT_FEED, at(8), at(14)),
+                reminder(FORGOT_NAPPY, at(8), at(14)),
             ),
-            retimed(saved, settings),
+            retimed(saved, settings, nicosia),
         )
     }
 
@@ -43,12 +43,13 @@ class RetimedTest {
     fun `quiet hours hold a reminder on the clock it is read on`() {
         // Design: a reminder due in quiet hours rings when they end. Due 05:00, so 07:00.
         val settings = ReminderSettings(feedAfter = Duration.ofHours(3), quiet = night)
-        assertEquals(listOf(Reminder(FEED, at(2), at(7))), retimed(listOf(Reminder(FEED, at(2), at(9))), settings))
+        val saved = listOf(reminder(FEED, at(2), at(9)))
+        assertEquals(listOf(reminder(FEED, at(2), at(7))), retimed(saved, settings, nicosia))
     }
 
     @Test
     fun `a reminder whose kind is switched off keeps its time`() {
-        val saved = listOf(Reminder(NAPPY, at(8), at(11)))
-        assertEquals(saved, retimed(saved, ReminderSettings()))
+        val saved = listOf(reminder(NAPPY, at(8), at(11)))
+        assertEquals(saved, retimed(saved, ReminderSettings(), nicosia))
     }
 }

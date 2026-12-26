@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -32,12 +33,12 @@ class ReminderSchedulerTest {
     ): LocalDateTime = on.atTime(hour, minute)
 
     /** Records the alarm the scheduler asked for; null when cancelled. */
-    private class FakeAlarms : Alarms {
+    private inner class FakeAlarms : Alarms {
         var alarm: LocalDateTime? = null
         var sets = 0
 
-        override fun set(at: LocalDateTime) {
-            alarm = at
+        override fun set(at: Instant) {
+            alarm = LocalDateTime.ofInstant(at, zone)
             sets++
         }
 
@@ -46,11 +47,12 @@ class ReminderSchedulerTest {
         }
     }
 
+    private var zone = nicosia
     private var now = at(10)
     private val alarms = FakeAlarms()
     private val store = MemoryKeyValues()
-    private val prefs = ReminderPrefs(store)
-    private val scheduler = ReminderScheduler(prefs, alarms) { now }
+    private val prefs = ReminderPrefs(store) { zone }
+    private val scheduler = ReminderScheduler(prefs, alarms) { now.atZone(zone).toInstant() }
 
     private fun bottle(at: LocalDateTime) = Entry.Bottle(at, "Alex", 120, Milk.FORMULA)
 
@@ -69,7 +71,7 @@ class ReminderSchedulerTest {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3), nappyAfter = Duration.ofHours(4)))
         scheduler.update(book(bottle(at(9)), nappy(at(9))))
         assertEquals(at(12), alarms.alarm)
-        assertEquals(listOf(Reminder(FEED, at(9), at(12)), Reminder(NAPPY, at(9), at(13))), prefs.pending())
+        assertEquals(listOf(reminder(FEED, at(9), at(12)), reminder(NAPPY, at(9), at(13))), prefs.pending())
     }
 
     @Test
@@ -96,12 +98,12 @@ class ReminderSchedulerTest {
         scheduler.update(book(bottle(at(9)), nappy(at(9))))
         now = at(12)
         val shown = scheduler.fired()
-        assertEquals(Reminder(FEED, at(9), at(12)), shown?.reminder)
+        assertEquals(reminder(FEED, at(9), at(12)), shown?.reminder)
         assertEquals("Last feed 3 h ago", shown?.text?.title)
         assertEquals(at(13), alarms.alarm)
         assertEquals(setOf(FEED to at(9)), prefs.shown())
         scheduler.update(book(bottle(at(9)), nappy(at(9))))
-        assertEquals(listOf(Reminder(NAPPY, at(9), at(13))), prefs.pending())
+        assertEquals(listOf(reminder(NAPPY, at(9), at(13))), prefs.pending())
     }
 
     @Test
@@ -109,8 +111,8 @@ class ReminderSchedulerTest {
         prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
         scheduler.update(book(bottle(at(9))))
         now = at(12, 5)
-        val reopened = ReminderScheduler(ReminderPrefs(store), alarms) { now }
-        assertEquals(Reminder(FEED, at(9), at(12)), reopened.fired()?.reminder)
+        val reopened = ReminderScheduler(ReminderPrefs(store) { zone }, alarms) { now.atZone(zone).toInstant() }
+        assertEquals(reminder(FEED, at(9), at(12)), reopened.fired()?.reminder)
     }
 
     @Test
@@ -169,7 +171,7 @@ class ReminderSchedulerTest {
         val settings = ReminderSettings(nappyAfter = Duration.ofHours(2))
         scheduler.save(settings)
         assertEquals(settings, scheduler.settings.value)
-        assertEquals(settings, ReminderPrefs(store).settings.value)
+        assertEquals(settings, ReminderPrefs(store) { zone }.settings.value)
     }
 
     @Test
@@ -217,9 +219,9 @@ class ReminderSchedulerTest {
     fun `after a time zone change a reminder that now falls in quiet hours waits for them to end`() {
         // A feed at 05:00 Nicosia time with a 3 h reminder rings at 08:00 there. In London (two hours
         // behind in winter) that is 06:00, inside quiet hours that end at 07:00.
-        var zone = ZoneId.of("Asia/Nicosia")
+        zone = ZoneId.of("Asia/Nicosia")
         val zoned = ReminderPrefs(MemoryKeyValues()) { zone }
-        val travelling = ReminderScheduler(zoned, alarms) { now }
+        val travelling = ReminderScheduler(zoned, alarms) { now.atZone(zone).toInstant() }
         now = at(6)
         zoned.save(ReminderSettings(feedAfter = Duration.ofHours(3), quiet = night))
         travelling.update(book(bottle(at(5))))
@@ -235,9 +237,9 @@ class ReminderSchedulerTest {
         // A feed at 03:00 London time with a 3 h reminder is due at 06:00, held to 07:00 by quiet hours.
         // In Nicosia (two hours ahead in winter) the feed shows at 05:00, so the reminder is due at 08:00,
         // after quiet hours, not at 09:00.
-        var zone = ZoneId.of("Europe/London")
+        zone = ZoneId.of("Europe/London")
         val zoned = ReminderPrefs(MemoryKeyValues()) { zone }
-        val travelling = ReminderScheduler(zoned, alarms) { now }
+        val travelling = ReminderScheduler(zoned, alarms) { now.atZone(zone).toInstant() }
         now = at(4)
         zoned.save(ReminderSettings(feedAfter = Duration.ofHours(3), quiet = night))
         travelling.update(book(bottle(at(3))))

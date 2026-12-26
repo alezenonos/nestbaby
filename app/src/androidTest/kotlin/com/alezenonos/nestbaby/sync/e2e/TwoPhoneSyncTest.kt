@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -298,6 +299,39 @@ class TwoPhoneSyncTest {
             )
             phoneA.entryStore().delete(open.id)
             goneFromTheServer(open.id)
+        }
+
+    // Issue 139: a feed the other parent deletes leaves this phone's timer, and the next one is saved.
+    @Test
+    fun `C4_aRunningFeedDeletedOnTheOtherPhoneLeavesTheTimer`() =
+        runBlocking<Unit> {
+            val store = phoneA.entryStore()
+            val timer = FeedTimer(store)
+            val seeing = scope.launch { store.book.collect(timer::seen) }
+            val now = LocalDateTime.now().withNano(0)
+            val first = timer.start(Side.LEFT, now)
+            writtenEntries += first.id
+            waitFor("phone B to show the feed") {
+                phoneB
+                    .entryStore()
+                    .book.value
+                    .find(first.id)
+            }
+            phoneB.entryStore().delete(first.id)
+            waitFor("phone A's timer to let the feed go") {
+                Unit.takeIf { timer.current(store.book.value, first.id)?.id != first.id }
+            }
+            val next = timer.start(Side.RIGHT, now.plusSeconds(1))
+            writtenEntries += next.id
+            waitFor("phone B to show the next feed") {
+                phoneB
+                    .entryStore()
+                    .book.value
+                    .find(next.id)
+            }
+            seeing.cancel()
+            store.delete(next.id)
+            goneFromTheServer(next.id)
         }
 
     // Issue 142: the side that ended and the one that began reach the other parent together.
