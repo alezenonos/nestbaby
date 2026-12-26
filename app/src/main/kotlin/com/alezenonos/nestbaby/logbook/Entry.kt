@@ -184,7 +184,7 @@ sealed interface Entry : Serializable {
 
     /**
      * A solid food. How much was eaten is optional: a rough [size], and [grams] if it was weighed. The food
-     * is blank when an import did not name one.
+     * is blank when an import did not name one. [marks] say how some of its foods went down.
      */
     data class Solids(
         override val at: LocalDateTime,
@@ -194,13 +194,25 @@ sealed interface Entry : Serializable {
         override val id: String = newId(),
         override val changedBy: String? = null,
         val size: Portion? = null,
+        val marks: List<FoodMark> = emptyList(),
     ) : Entry {
         override val category = Category.FEED
         override val title get() = "Solids"
         override val detail
             get() =
-                listOfNotNull(food.ifBlank { "food not recorded" }, size?.label, grams?.let { "$it g" })
+                listOfNotNull(food.ifBlank { "food not recorded" }, size?.label, grams?.let { "$it g" }, reactionText)
                     .joinToString(" · ")
+
+        // Names the foods, unless the meal was that one food.
+        private val reactionText: String?
+            get() {
+                val foods = marks.filter { it.reaction != null }.joinToString(", ") { it.food }
+                return when (foods) {
+                    "" -> null
+                    food -> "had a reaction"
+                    else -> "had a reaction ($foods)"
+                }
+            }
     }
 
     /** A nappy change. A dirty one may say what it looked like: its [texture] and [colour]. */

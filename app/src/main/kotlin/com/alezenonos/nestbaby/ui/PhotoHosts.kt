@@ -2,7 +2,6 @@ package com.alezenonos.nestbaby.ui
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -30,6 +29,7 @@ import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.photos.PhotoStore
+import com.alezenonos.nestbaby.photos.picture
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -190,4 +190,7 @@ private fun Picture(
 }
 
 private suspend fun ByteArray.drawable(worker: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? =
-    withContext(worker) { BitmapFactory.decodeByteArray(this@drawable, 0, size)?.asImageBitmap() }
+    withContext(worker) { picture(SCREEN_SIDE)?.asImageBitmap() }
+
+/** What a photo on the whole screen needs on its longer side: a phone's 1,440 dots across, at 4 to 3. */
+private const val SCREEN_SIDE = 1920

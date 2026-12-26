@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.photos
 
+import com.alezenonos.nestbaby.reports.ToldFailures
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -12,11 +13,14 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.io.File
 import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FamilyPhotosTest : FamilyPhotosSetup() {
+    @RegisterExtension val told = ToldFailures()
+
     @Test
     fun `an added photo shows at once and its files follow its record to the store`() =
         test {
@@ -414,6 +418,7 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
         test {
             pictures.meanwhile = { error("the other app failed") }
             assertNull(backgroundScope.photos().preview("beach"))
+            assertEquals(listOf("the other app failed"), told.messages)
         }
 
     @Test

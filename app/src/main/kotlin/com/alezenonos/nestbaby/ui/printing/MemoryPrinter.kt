@@ -2,7 +2,6 @@ package com.alezenonos.nestbaby.ui.printing
 
 import android.app.Activity
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.print.PrintManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.AlertDialog
@@ -22,6 +21,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.photos.pictureSize
 import com.alezenonos.nestbaby.printing.missingQuestion
 import com.alezenonos.nestbaby.ui.Shown
 import kotlinx.coroutines.CoroutineDispatcher
@@ -66,11 +66,7 @@ internal suspend fun readyToPrint(
 }
 
 /** The width over the height of the picture in this file; null when it holds none. */
-private fun ByteArray.shape(): Float? {
-    val about = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(this, 0, size, about)
-    return if (about.outWidth > 0 && about.outHeight > 0) about.outWidth.toFloat() / about.outHeight else null
-}
+private fun ByteArray.shape(): Float? = pictureSize()?.let { it.width.toFloat() / it.height }
 
 /** Prints memories: gets their photos, asks when some are missing, then opens the phone's print screen. */
 @Stable

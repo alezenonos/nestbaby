@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +53,7 @@ import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.NappyTint
+import com.alezenonos.nestbaby.ui.theme.OnTeal
 import com.alezenonos.nestbaby.ui.theme.Teal
 import com.alezenonos.nestbaby.ui.theme.Tint
 import java.time.Duration
@@ -204,7 +204,7 @@ private fun RunningFeedCard(
     ) {
         FeedCardTop(feed, began, now)
         if (actions != null && askStillFeeding(began, now)) {
-            Text("Still feeding?", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("Still feeding?", color = OnTeal, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CardChoice("Stop now", Modifier.weight(1f)) { actions.onStop(feed) }
                 CardChoice("Set the end time", Modifier.weight(1f)) { actions.onSetEnd(feed) }
@@ -223,8 +223,8 @@ private fun CardChoice(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-        border = BorderStroke(1.dp, Color.White),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = OnTeal),
+        border = BorderStroke(1.dp, OnTeal),
     ) {
         Text(label, fontSize = 14.sp)
     }
@@ -244,21 +244,21 @@ private fun FeedCardTop(
         Icon(
             painterResource(R.drawable.ic_breastfeed),
             contentDescription = null,
-            tint = Color.White,
+            tint = OnTeal,
             modifier = Modifier.size(26.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 "Feed in progress · ${feed.side.label} side",
-                color = Color.White,
+                color = OnTeal,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Text("Started ${timeText(began)} by ${byText(feed.by)}", color = Color.White, fontSize = 13.sp)
+            Text("Started ${timeText(began)} by ${byText(feed.by)}", color = OnTeal, fontSize = 13.sp)
         }
         Text(
             timerText(Duration.between(began, now).seconds),
-            color = Color.White,
+            color = OnTeal,
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
         )

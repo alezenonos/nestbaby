@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +37,7 @@ import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.quicklog.LogKind
 import com.alezenonos.nestbaby.quicklog.mostLogged
+import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.FeedTint
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Ink
@@ -54,6 +55,8 @@ internal class KindLook(
 )
 
 internal val LogKind.look: KindLook
+    @Composable
+    @ReadOnlyComposable
     get() =
         when (this) {
             LogKind.BREASTFEED -> KindLook(R.drawable.ic_breastfeed, FeedTint, LogChoice.BREASTFEED)
@@ -67,7 +70,10 @@ internal val LogKind.look: KindLook
             LogKind.MEMORY -> KindLook(R.drawable.ic_star, MemoryTint, LogChoice.MEMORY)
         }
 
-private val timerLook = KindLook(R.drawable.ic_clock, FeedTint, LogChoice.TIMER)
+private val timerLook: KindLook
+    @Composable
+    @ReadOnlyComposable
+    get() = KindLook(R.drawable.ic_clock, FeedTint, LogChoice.TIMER)
 
 private const val PER_ROW = 3
 
@@ -170,7 +176,7 @@ private fun RowScope.KindButton(
         modifier = Modifier.weight(1f).height(92.dp),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, Line),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Ink),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = CardFill, contentColor = Ink),
         contentPadding = PaddingValues(4.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -25,9 +25,7 @@ import com.alezenonos.nestbaby.printing.PlannedPage
 import com.alezenonos.nestbaby.printing.planPages
 import com.alezenonos.nestbaby.printing.writtenBy
 import com.alezenonos.nestbaby.ui.festive
-import com.alezenonos.nestbaby.ui.theme.Ink
-import com.alezenonos.nestbaby.ui.theme.MemoryTint
-import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.LightPalette
 import com.alezenonos.nestbaby.ui.tint
 import java.time.LocalDate
 
@@ -75,7 +73,9 @@ internal class MemoryPages(
     private val sheet: Sheet,
     private val about: PrintedFor,
 ) {
-    private val tint = memory.festive?.tint ?: MemoryTint
+    // Paper is white whatever the screen looks like.
+    private val look = LightPalette
+    private val tint = memory.festive?.let(look::tint) ?: look.memory
 
     val pages: List<PlannedPage> =
         planPages(sheet.paper, shapes, memory.festive != null) { width ->
@@ -152,11 +152,11 @@ internal class MemoryPages(
         onPanel: Boolean,
     ): List<Paragraph> {
         val gap = sheet.paper.short * GAP
-        val title = paragraph(memory.title, TITLE, if (onPanel) tint.foreground else Ink, width, bold = true)
+        val title = paragraph(memory.title, TITLE, if (onPanel) tint.foreground else look.ink, width, bold = true)
         val age = ageAt(about.born, memory.date)?.let { paragraph(it, AGE, tint.foreground, width, gap, bold = true) }
-        val date = paragraph(longDateText(memory.date), DATE, Muted, width, gap)
-        val note = memory.note.takeIf { it.isNotEmpty() }?.let { paragraph(it, NOTE, Ink, width, gap * 2) }
-        val writer = memory.writtenBy(about.me)?.let { paragraph(it, WRITER, Muted, width, gap * 2) }
+        val date = paragraph(longDateText(memory.date), DATE, look.muted, width, gap)
+        val note = memory.note.takeIf { it.isNotEmpty() }?.let { paragraph(it, NOTE, look.ink, width, gap * 2) }
+        val writer = memory.writtenBy(about.me)?.let { paragraph(it, WRITER, look.muted, width, gap * 2) }
         return listOfNotNull(title, age, date, note, writer)
     }
 

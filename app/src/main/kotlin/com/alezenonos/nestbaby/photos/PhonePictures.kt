@@ -14,13 +14,13 @@ import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 /**
- * Reads pictures through [resolver] and draws them again as JPEG files, the right way up. Drawing them
- * again is what leaves out the place, the camera and everything else the original file says. [older] uses the
- * decoder Android 8 has, which tests also ask for on newer phones. Addresses of [camera] are photos taken in the app.
+ * Reads pictures through [resolver] and draws them again as JPEG files, the right way up and at the size they
+ * were taken, up to [PhotoSize.FULL]'s. Drawing them again is what leaves out the place, the camera and everything
+ * else the original file says. [older] uses the decoder Android 8 has, which tests also ask for on newer phones.
+ * Addresses of [camera] are photos taken in the app.
  */
 class PhonePictures(
     private val resolver: ContentResolver,
@@ -30,12 +30,22 @@ class PhonePictures(
 ) : PictureReader {
     override suspend fun read(address: String): Picture? =
         withContext(worker) {
-            drawn(address, PhotoSize.FULL)?.let { Picture(small = file(it.within(PhotoSize.SMALL)), full = file(it)) }
+            val small = drawn(address, PhotoSize.SMALL.longSide)?.jpeg(QUALITIES)
+            val full = small?.let { largest(address) }
+            if (full == null) null else Picture(small, full)
+        }
+
+    /** The full copy, or a smaller one on a phone without the memory for a large picture. */
+    private fun largest(address: String): ByteArray? =
+        try {
+            drawn(address, PhotoSize.FULL.longSide)?.jpeg(FULL_QUALITIES)
+        } catch (_: OutOfMemoryError) {
+            drawn(address, SHORT_OF_MEMORY)?.jpeg(FULL_QUALITIES)
         }
 
     override suspend fun preview(address: String): ByteArray? =
         withContext(worker) {
-            drawn(address, PhotoSize.SMALL)?.let(::file)
+            drawn(address, PhotoSize.SMALL.longSide)?.jpeg(QUALITIES)
         }
 
     override suspend fun drop(address: String) {
@@ -45,14 +55,14 @@ class PhonePictures(
 
     private fun drawn(
         address: String,
-        size: PhotoSize,
+        longSide: Int,
     ): Bitmap? =
         try {
             val uri = address.toUri()
             if (older || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-                olderDecoded(uri, size)
+                olderDecoded(uri, longSide)
             } else {
-                decoded(uri, size)
+                decoded(uri, longSide)
             }
         } catch (_: IOException) {
             null
@@ -64,10 +74,10 @@ class PhonePictures(
     @RequiresApi(Build.VERSION_CODES.P)
     private fun decoded(
         uri: Uri,
-        size: PhotoSize,
+        longSide: Int,
     ): Bitmap =
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
-            val fit = PictureSize(info.size.width, info.size.height).within(size.longSide)
+            val fit = PictureSize(info.size.width, info.size.height).within(longSide)
             decoder.setTargetSize(fit.width, fit.height)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
@@ -75,16 +85,15 @@ class PhonePictures(
     /** Android 8: the older decoder, which leaves turning the picture the right way up to the app. */
     private fun olderDecoded(
         uri: Uri,
-        size: PhotoSize,
+        longSide: Int,
     ): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        val options = BitmapFactory.Options().apply { inSampleSize = 1 }
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / (options.inSampleSize * 2) >= size.longSide) options.inSampleSize *= 2
+        val options = BitmapFactory.Options()
+        options.inSampleSize = PictureSize(bounds.outWidth, bounds.outHeight).halvesFor(longSide)
         val upright = resolver.openInputStream(uri)?.use { upright(ExifInterface(it)) } ?: Matrix()
         val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-        return bitmap?.within(size)?.drawnWith(upright)
+        return bitmap?.within(longSide)?.drawnWith(upright)
     }
 
     /** What makes a picture with this [exif] upright: a flip from side to side first, then a turn. */
@@ -96,25 +105,18 @@ class PhonePictures(
 
     private fun Bitmap.drawnWith(change: Matrix): Bitmap = Bitmap.createBitmap(this, 0, 0, width, height, change, true)
 
-    private fun Bitmap.within(size: PhotoSize): Bitmap {
-        val fit = PictureSize(width, height).within(size.longSide)
+    private fun Bitmap.within(longSide: Int): Bitmap {
+        val fit = PictureSize(width, height).within(longSide)
         return scale(fit.width, fit.height)
     }
 
-    /** [bitmap] as a file the store takes: at lower quality if a very detailed picture would be too large. */
-    private fun file(bitmap: Bitmap): ByteArray =
-        QUALITIES
-            .asSequence()
-            .map { quality ->
-                val bytes = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, bytes)
-                bytes.toByteArray()
-            }.let { files -> files.firstOrNull { it.size <= LARGEST_FILE } ?: files.last() }
-
     private companion object {
-        val QUALITIES = listOf(85, 70, 50)
+        val QUALITIES = listOf(85)
 
-        /** Under the store's 3 MB, with room for what encrypting adds. */
-        const val LARGEST_FILE = 3_000_000
+        /** High first: these are the copies that are printed. */
+        val FULL_QUALITIES = listOf(92, 85, 70, 50)
+
+        /** Sharp on a screen, and a ninth of the memory. */
+        const val SHORT_OF_MEMORY = 2000
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.timeText
+import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.FeedTint
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Line
@@ -39,6 +41,8 @@ import com.alezenonos.nestbaby.ui.theme.Tint
 
 /** The colour pair of an entry's category. */
 internal val Category.tint: Tint
+    @Composable
+    @ReadOnlyComposable
     get() =
         when (this) {
             Category.FEED -> FeedTint
@@ -62,11 +66,11 @@ internal val Entry.icon: Int
             is Entry.Cream -> R.drawable.ic_cream
         }
 
-/** A rounded card, white unless it has another [color], with the designs' thin border. */
+/** A rounded card, with the look's own background unless it has another [color], with the designs' thin border. */
 @Composable
 internal fun Card(
     modifier: Modifier = Modifier,
-    color: Color = Color.White,
+    color: Color = CardFill,
     content: @Composable () -> Unit,
 ) {
     Surface(

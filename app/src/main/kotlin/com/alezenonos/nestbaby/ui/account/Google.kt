@@ -33,10 +33,17 @@ import com.alezenonos.nestbaby.account.UnfinishedAccount
 import com.alezenonos.nestbaby.sync.backend.GoogleSheet
 import com.alezenonos.nestbaby.ui.FormScreen
 import com.alezenonos.nestbaby.ui.SaveButton
+import com.alezenonos.nestbaby.ui.theme.LocalPalette
 
-// Google's own colours for the light button (its branding guidelines), not the app's.
-private val GoogleInk = Color(0xFF1F1F1F)
-private val GoogleLine = Color(0xFF747775)
+/** Google's own colours for its button (its branding guidelines), not the app's. */
+private class GoogleLook(
+    val fill: Color,
+    val ink: Color,
+    val line: Color,
+)
+
+private val lightGoogle = GoogleLook(Color.White, Color(0xFF1F1F1F), Color(0xFF747775))
+private val darkGoogle = GoogleLook(Color(0xFF131314), Color(0xFFE3E3E3), Color(0xFF8E918F))
 
 /** Opens [sheet] and hands its answer to [onAnswer]; null without a sheet. */
 @Composable
@@ -53,13 +60,14 @@ internal fun GoogleButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val look = if (LocalPalette.current.dark) darkGoogle else lightGoogle
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = GoogleInk),
-        border = BorderStroke(1.dp, GoogleLine),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = look.fill, contentColor = look.ink),
+        border = BorderStroke(1.dp, look.line),
     ) {
         Image(painterResource(R.drawable.ic_google), contentDescription = null, Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
