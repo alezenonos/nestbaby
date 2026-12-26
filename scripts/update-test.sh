@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks that updating from an earlier version keeps the phone's data: entries, a memory's photo, and a
-# change logged offline that was not sent yet (app/src/androidTest/.../update/UpdateKeepsDataTest.kt).
+# Checks that updating from an earlier version keeps the phone's data: entries, a memory's photo, and
+# changes made offline that were not sent yet, a new entry and a correction (app/src/androidTest/.../update/UpdateKeepsDataTest.kt).
 #
 #   PREVIOUS=<commit or tag> SYNC_TEST_EMAIL_A=... SYNC_TEST_PASSWORD_A=... \
 #     NESTBABY_SUPABASE_URL=... NESTBABY_SUPABASE_PUBLISHABLE_KEY=... NESTBABY_POWERSYNC_URL=... \
@@ -47,7 +47,9 @@ finish() {
   } > "$out/results.xml"
   adb emu kill >/dev/null 2>&1 || true
   git -C "$repo" worktree remove --force "$previous" >/dev/null 2>&1 || true
-  rm -rf "$work"
+  # The emulator may still be writing here as it stops. A folder left behind is not a failed check, and
+  # without this it would turn one that passed into a failure.
+  rm -rf "$work" || true
 }
 trap finish EXIT
 

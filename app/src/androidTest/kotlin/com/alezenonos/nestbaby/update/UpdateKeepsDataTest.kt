@@ -37,8 +37,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * An update keeps what the phone holds: entries, a memory's photo, and a change logged offline that has not
- * reached the server yet.
+ * An update keeps what the phone holds: entries, a memory's photo, and changes made offline that have not
+ * reached the server yet: a new entry, and a correction to one the server already has.
  *
  * Two halves, run by `scripts/update-test.sh` on one emulator, never by the ordinary test runs:
  * [seedBeforeTheUpdate] runs in the PREVIOUS version, through the app's own objects, and leaves the phone
@@ -80,7 +80,8 @@ class UpdateKeepsDataTest {
             backend.signIn(arg("syncTestEmailA"), arg("syncTestPasswordA"))
             familyReady()
 
-            flows.logging.store.add(bottle(onlineEntry, 90))
+            val first = bottle(onlineEntry, 90)
+            flows.logging.store.add(first)
             waitFor("the first entry to be saved") { rowCount("entry", onlineEntry).takeIf { it == 1 } }
             requireNotNull(flows.logging.memories).add(Memory("Update test", LocalDate.now(), YOU, id = memoryId))
             waitFor("the memory to be saved") { rowCount("memory", memoryId).takeIf { it == 1 } }
@@ -96,7 +97,9 @@ class UpdateKeepsDataTest {
             delay(3.seconds)
             flows.logging.store.add(bottle(offlineEntry, 120))
             waitFor("the offline entry to be saved") { rowCount("entry", offlineEntry).takeIf { it == 1 } }
-            assertTrue("the offline entry waits to be sent", backend.pendingCount() > 0)
+            flows.logging.store.update(first.copy(millilitres = 95), YOU, original = first)
+            waitFor("the offline correction to be saved") { millilitres(onlineEntry).takeIf { it == "95" } }
+            assertTrue("the offline entry and correction wait to be sent", backend.pendingCount() >= 2)
 
             record.writeText("${photo.id}\n${sha256(full)}\n")
         }
@@ -110,21 +113,21 @@ class UpdateKeepsDataTest {
                 // Still offline: what is checked here is what the update kept on the phone.
                 val state = waitFor("the saved sign-in to load") { backend.authState.first { it != AuthState.Unknown } }
                 assertTrue("still signed in after the update", state is AuthState.SignedIn)
-                assertEquals("the entry sent before the update", 1, rowCount("entry", onlineEntry))
+                assertEquals("the entry sent before the update, corrected offline", "95", millilitres(onlineEntry))
                 assertEquals("the entry logged offline", 1, rowCount("entry", offlineEntry))
                 assertEquals("the memory", 1, rowCount("memory", memoryId))
-                assertTrue("the offline entry still waits to be sent", backend.pendingCount() > 0)
+                assertTrue("the offline changes still wait to be sent", backend.pendingCount() >= 2)
                 val photo = waitFor("the photo on its memory") { photos.photos.value[memoryId]?.singleOrNull() }
                 assertEquals("the same photo", photoId, photo.id)
                 val full = photos.picture(photo.id, PhotoSize.FULL)
                 assertEquals("the photo opens, unchanged", fullHash, full?.let(::sha256))
 
                 network(on = true)
-                waitFor("the offline entry to be sent", 120.seconds) {
+                waitFor("the offline changes to be sent", 120.seconds) {
                     backend.pendingCount().takeIf { it == 0 }
                 }
                 // An empty queue is not proof: a change the server refused leaves it too. Ask the server.
-                assertEquals("the entry sent before the update, on the server", listOf("90"), onServer(onlineEntry))
+                assertEquals("the offline correction, on the server", listOf("95"), onServer(onlineEntry))
                 assertEquals("the entry logged offline, on the server", listOf("120"), onServer(offlineEntry))
             } finally {
                 cleanUp()
@@ -188,6 +191,12 @@ class UpdateKeepsDataTest {
         waitFor("the family to arrive", 60.seconds) { backend.familyView(userId).first() }
         // The stores follow the same family through their own collectors: give those a moment.
         delay(2.seconds)
+    }
+
+    /** The bottle amount the phone holds for [id]. */
+    private suspend fun millilitres(id: String): String {
+        val sql = "SELECT CAST(json_extract(details, '\$.ml') AS TEXT) FROM entry WHERE id = ?"
+        return backend.database.get(sql, listOf(id)) { it.getString(0).orEmpty() }
     }
 
     private suspend fun rowCount(
