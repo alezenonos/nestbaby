@@ -59,6 +59,15 @@ class ReadyPlansTest {
     }
 
     @Test
+    fun `under 6 months it says there is no settling method, and staying close names the baby`() {
+        assertEquals(
+            "No settling method: at this age babies need to feed at night.",
+            ReadyPlan.SHARE.says("Mia"),
+        )
+        assertEquals("Stay within reach until Mia sleeps.", ReadyPlan.CLOSE.says("Mia"))
+    }
+
+    @Test
     fun `an edited plan says so, and moving back is not an edit`() {
         val back = plan.using(ReadyPlan.BACK)
         assertFalse(back.edited)

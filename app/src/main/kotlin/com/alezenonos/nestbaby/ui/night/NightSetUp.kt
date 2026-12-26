@@ -34,6 +34,7 @@ import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.night.Cot
 import com.alezenonos.nestbaby.night.NightPlan
 import com.alezenonos.nestbaby.night.NightPlans
+import com.alezenonos.nestbaby.night.NightQuestion
 import com.alezenonos.nestbaby.night.ReadyPlan
 import com.alezenonos.nestbaby.night.Soothe
 import com.alezenonos.nestbaby.night.USUAL_SWAP
@@ -43,6 +44,7 @@ import com.alezenonos.nestbaby.night.draftPlan
 import com.alezenonos.nestbaby.night.edited
 import com.alezenonos.nestbaby.night.firstChoices
 import com.alezenonos.nestbaby.night.pictureAt
+import com.alezenonos.nestbaby.night.questionsFor
 import com.alezenonos.nestbaby.night.readyPlans
 import com.alezenonos.nestbaby.night.shiftText
 import com.alezenonos.nestbaby.night.stepSwap
@@ -57,24 +59,6 @@ import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.Line
 import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.LocalDateTime
-
-/** The questions of the night plan, one on each page; [FIRST] and [THEN] only for parents who change its steps. */
-internal enum class NightQuestion { WHO, WHERE, PLAN, FIRST, THEN }
-
-/** The questions for [view]'s family: none about turns for a parent alone, nor a plan to pick when none is [ready]. */
-internal fun questionsFor(
-    view: FamilyView,
-    ready: List<ReadyPlan>,
-    changing: Boolean,
-): List<NightQuestion> =
-    NightQuestion.entries.filter {
-        when (it) {
-            NightQuestion.WHO -> view.otherParent != null
-            NightQuestion.WHERE -> true
-            NightQuestion.PLAN -> ready.isNotEmpty()
-            NightQuestion.FIRST, NightQuestion.THEN -> changing || ready.isEmpty()
-        }
-    }
 
 /** Sets up the night plan of [view]'s family, one question at a time; [onBack] goes back to the Family tab. */
 @Composable
