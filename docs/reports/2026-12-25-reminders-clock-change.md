@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date created | 2026-12-25 |
-| Last edited | 2026-12-25 |
+| Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review) |
@@ -34,7 +34,7 @@ early or late.
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | An interval is as long as it says on both nights the clocks change in Cyprus | `RemindersTest`, `ReminderTextTest` | moments worked out by hand from the 2027 dates | as expected | ISOLATED | PASS |
-| Quiet hours end on the clock on those nights | `RemindersTest` | 07:00 | as expected | ISOLATED | PASS |
+| Quiet hours end on the clock on those nights, and never bring a reminder forward in the hour that comes twice | `RemindersTest` | 07:00; the second 03:30 | as expected | ISOLATED | PASS |
 | A reminder kept by an earlier version is still read | `ReminderPrefsTest` | same time | as expected | ISOLATED | PASS |
 | Alarms on a phone over a clock change | by hand | on time | not run | DEPLOYED | NOT_ASSESSED |
 | The other suites | `scripts/local-ci.sh` | pass | see the pull request | ISOLATED | NOT_ASSESSED |
@@ -51,3 +51,4 @@ early or late.
 ## Change log
 
 - 2026-12-25: created.
+- 2026-12-26: quiet hours that end in the hour that comes twice (review of PR 172).

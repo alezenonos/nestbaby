@@ -8,6 +8,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** The reminders a phone can give: time to feed, time for a nappy, and "forgot to log?" for each. */
 enum class ReminderKind { FEED, NAPPY, FORGOT_FEED, FORGOT_NAPPY }
@@ -43,8 +44,8 @@ data class QuietHours(
     ): Instant {
         val due = LocalDateTime.ofInstant(at, zone)
         val rings = ringTime(due)
-        // The moment itself when nothing holds it: on the night the clocks go back its time comes twice.
-        return if (rings == due) at else rings.atZone(zone).toInstant()
+        // On the night the clocks go back an hour comes twice: a reminder due in the second one stays in it.
+        return ZonedDateTime.ofLocal(rings, zone, zone.rules.getOffset(at)).toInstant()
     }
 }
 

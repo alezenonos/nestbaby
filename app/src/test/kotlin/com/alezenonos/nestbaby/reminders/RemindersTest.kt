@@ -236,4 +236,14 @@ class RemindersTest {
         val rings = due(bottle(evening), settings = settings).single().at
         assertEquals(Instant.parse("2027-10-31T05:00:00Z"), rings)
     }
+
+    @Test
+    fun `quiet hours that end in the hour that comes twice never bring a reminder forward`() {
+        val quiet = QuietHours(LocalTime.of(2, 0), LocalTime.of(3, 30))
+        val settings = ReminderSettings(feedAfter = hours(3), quiet = quiet)
+        // 01:15 is 22:15 UTC the day before, three hours later 01:15 UTC: 03:15 for the second time. The
+        // quiet hours then end at the second 03:30, which is 01:30 UTC.
+        val rings = due(bottle(LocalDate.of(2027, 10, 31).atTime(1, 15)), settings = settings).single().at
+        assertEquals(Instant.parse("2027-10-31T01:30:00Z"), rings)
+    }
 }
