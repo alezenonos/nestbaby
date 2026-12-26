@@ -232,7 +232,7 @@ fun NestBabyApp(
     var timed by rememberSaveable { mutableStateOf<String?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var editOnOpen by rememberSaveable { mutableStateOf(false) }
-    val timer = remember(active, family?.view?.isGuest) { FeedTimer(active, ownOnly = family?.view?.isGuest == true) }
+    val timer = feedTimer(active, guest = family?.view?.isGuest == true)
     // A tapped reminder opens its form over whatever was open; a feed being timed carries on.
     OnEachTap(start.taps) { tap ->
         opened = null
