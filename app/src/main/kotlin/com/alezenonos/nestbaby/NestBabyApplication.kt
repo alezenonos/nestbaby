@@ -184,8 +184,8 @@ class NestBabyApplication : Application() {
     }
 
     /**
-     * Removes the photos, and what the reports kept, from a phone whose parent left the family or was
-     * removed from it while still signed in.
+     * Removes the photos, the unsaved changes and what the reports kept from a phone whose parent left the family
+     * or was removed from it while still signed in.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun followForRemoval(backend: Backend) {
@@ -195,6 +195,7 @@ class NestBabyApplication : Application() {
                 .filter { it == false }
                 .collect {
                     photoFiles.clear()
+                    saves.forget()
                     reports?.forget()
                 }
         }

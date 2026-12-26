@@ -243,7 +243,7 @@ class GuestThreePhoneTest {
     /** This phone's entries as the app shows them: where they go and whose name they carry is the app's rule. */
     private suspend fun Backend.entryStore(): DatabaseEntryStore {
         stores[this]?.let { return it }
-        // A write made before the phone knows its family would be dropped.
+        // A write made before the phone knows its family would only be kept for later.
         waitFor("a phone's log to open") { log().value?.takeIf { it.childId == childId } }
         return DatabaseEntryStore(PowerSyncEntryTable(database), log(), scope).also { stores[this] = it }
     }

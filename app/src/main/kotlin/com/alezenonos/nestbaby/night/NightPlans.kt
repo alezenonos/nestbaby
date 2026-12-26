@@ -19,8 +19,8 @@ import java.time.ZoneId
 
 /**
  * The parents' night plan and how each night went, kept in the phone's database and synced to the other
- * parent. While [context] is null (nobody signed in, no family yet, or a guest) there is nothing and changes
- * are ignored.
+ * parent. While [context] is null (nobody signed in, no family yet, or a guest) there is nothing, and a change
+ * is kept until the family is known.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NightPlans(

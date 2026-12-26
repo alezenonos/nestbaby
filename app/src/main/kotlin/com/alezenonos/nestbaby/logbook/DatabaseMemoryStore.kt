@@ -29,8 +29,8 @@ interface MemoryTable {
 
 /**
  * A [MemoryStore] kept in the phone's database, so memories survive closing the app and sync to the
- * family. While [context] is null (nobody signed in, or no family yet) there are none and changes are
- * ignored. Changes are saved one at a time, in the order they were made.
+ * family. While [context] is null (nobody signed in, or no family yet) there are none, and a change is
+ * kept until the family is known. Changes are saved one at a time, in the order they were made.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseMemoryStore(
