@@ -6,7 +6,7 @@
 | Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (screenshots, full run and review to come) |
+| Status | In progress (awaiting review; merges last, after #158, #176, #163 and #167) |
 | Related | branch `claude/project-thread-3weov2` |
 
 ## Task
@@ -35,6 +35,7 @@ as dd/mm/yyyy on English phones.
 - `ui/WhenRow.kt`: the calendar takes typed dates year first on English phones, through a region whose English does so.
 - `ui/GrowthScreens.kt`, `ui/FamilyScreen.kt`: dates written out by hand follow.
 - Tests and comments follow. `DateDialogTest` is new.
+- 73 screenshots are drawn again, on top of the features this merges after.
 
 ## Verification / evidence
 
@@ -44,11 +45,15 @@ as dd/mm/yyyy on English phones.
 | The calendar's typing field is year first | a throwaway screenshot of it | "2025-12-03" | as expected; "03/12/2025" before | ISOLATED | PASS |
 | A date typed on a phone is read year first | `DateDialogTest` (emulator, GitHub only; not seen failing first, as there is no emulator here) | 20260201 gives 1 February 2026 | not run yet | INTEGRATED | NOT_ASSESSED |
 | Style and code smells | `ktlintCheck`, `detektMain`, `detektTest` | no findings | none | STATIC | PASS |
-| Screenshots and the other suites | `scripts/local-ci.sh` | pass | not run yet | ISOLATED | NOT_ASSESSED |
+| Only dates changed on the screens | old and new screenshots compared, eight looked at, large text included | differences only where a date stands | as expected | ISOLATED | PASS |
+| No day-first date is left | search of the app's code and tests | none | none | STATIC | PASS |
+| Lint, coverage (80%), unit and screenshot tests, debug build | the Gradle tasks of `ciQuick` | pass | as expected | ISOLATED | PASS |
+| Mutation tests, schema tests | GitHub | pass | see the pull request | ISOLATED | NOT_ASSESSED |
 
 ## Outstanding / next steps
 
-- Redraw the screenshots once the features waiting to merge are in, and check the dates on their screens.
+- On a phone in another language than English, a date is still typed that language's way.
+- The year-first typing field rests on the phone's own data for that region. The emulator test covers Android 16 only.
 - `SignOutTest` ("without a connection the phone still signs out") failed once in a full run and passed alone. It does
   not touch dates. It looks like a test that sometimes fails by itself; the cause was not looked for.
 
