@@ -64,6 +64,8 @@ profile there: allergies with what to do, and conditions with a care note (which
 allergies unless a parent turns that off, and a condition only while it is current and a parent shares it: both are on a guest's Today, which says "Ask the
 parents" rather than that there are no allergies. While a condition has a cream, Today shows its care note with a
 "Cream applied" button and an Undo, for parents too. The solids and medicine forms name the allergies at the top.
+The profile also takes the due date of a baby born early: for one born before 37 weeks the growth curves then count
+from it for one year, or two if born before 32 weeks, with a note that no health professional has checked this.
 Anyone in the family can change
 their own name by tapping it there, and delete their account from the bottom of it: the log
 stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
@@ -87,7 +89,7 @@ and signing out warns first. A dirty nappy can have one photo, taken with the ph
 only: it stays covered in the log until a tap, a list under the Timeline's Nappies shows them all for the doctor, and after
 30 days the app asks whether they can go. They are left out of a saved copy. Red, black (after the first three days) and
 pale say to call the doctor. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
-change while it is open and tries again. A guest logs and sees the log, but the server gives them
+change while it is open and tries again; signing out counts it among the changes that would be lost. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
 500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
 without signal can arrive together. One over the limit stays on the phone, is sent when there is room again, and Today

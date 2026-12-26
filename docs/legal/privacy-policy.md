@@ -18,7 +18,7 @@ question or request, write to azenresearchlabs@gmail.com.
 | Your account | Name, email address, a protected form of your password if you have one, and which version of this policy and the terms you agreed to and when |
 | Google sign-in, only if you use it | What Google sends us when you choose your account: your name, your email address, Google's number for your account and a link to your profile picture. The app does not use the picture; the link stays in our sign-in provider's record of your account |
 | Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
-| Your baby | Name and date of birth, and whether the baby is a girl or a boy if a parent chooses it for the growth curves |
+| Your baby | Name and date of birth, whether the baby is a girl or a boy if a parent chooses it for the growth curves, and the due date if a parent adds it for a baby born early |
 | The baby's health profile, only what parents add | Allergies and what to do about them, and conditions with a care note (which cream and when), whether guests see each, and the date a condition got better |
 | The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, creams, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
 | Nappy photos, only if a parent adds one | One photo on a dirty nappy, to show a doctor, with who added it and when. It is health data about the baby |
@@ -55,7 +55,7 @@ health data we cannot open an account. We make no automated decisions about you 
 ## Who can see it
 
 - **Parents in your family** see the whole log, nappy photos, the memories with their photos, and who logged what.
-- **Guests**, such as a grandparent or carer, see your baby's name, date of birth and sex, and the full
+- **Guests**, such as a grandparent or carer, see your baby's name, date of birth, sex and due date, and the full
   log, including health entries. From the health profile they see allergies unless a parent turns that off,
   and a condition only while the baby has it and a parent shares it. Hiding a condition does not hide
   medicines, creams or nappies in the log. They do not see memories, photos or the names of other members, and the app

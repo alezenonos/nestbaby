@@ -132,6 +132,7 @@ sealed interface Entry : Serializable {
     /**
      * A bottle feed of [millilitres] of [milk]; 0 when an import had no amount. A formula bottle may
      * name its [brand] and the brand's [variation], from the pick-list or typed; both are blank when not given.
+     * One from another app is [imported].
      */
     data class Bottle(
         override val at: LocalDateTime,
@@ -143,6 +144,7 @@ sealed interface Entry : Serializable {
         override val changedBy: String? = null,
         val brand: String = "",
         val variation: String = "",
+        val imported: Boolean = false,
     ) : Entry {
         override val category = Category.FEED
         override val title get() = if (millilitres > 0) "Bottle · $millilitres ml" else "Bottle · amount not recorded"
