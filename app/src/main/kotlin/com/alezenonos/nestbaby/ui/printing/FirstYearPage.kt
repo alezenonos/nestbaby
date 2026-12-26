@@ -26,12 +26,7 @@ import com.alezenonos.nestbaby.printing.YearColour
 import com.alezenonos.nestbaby.printing.onPaper
 import com.alezenonos.nestbaby.printing.planYear
 import com.alezenonos.nestbaby.printing.yearScale
-import com.alezenonos.nestbaby.ui.theme.FeedTint
-import com.alezenonos.nestbaby.ui.theme.Ink
-import com.alezenonos.nestbaby.ui.theme.Line
-import com.alezenonos.nestbaby.ui.theme.MemoryTint
-import com.alezenonos.nestbaby.ui.theme.Muted
-import com.alezenonos.nestbaby.ui.theme.NappyTint
+import com.alezenonos.nestbaby.ui.theme.LightPalette
 import com.alezenonos.nestbaby.ui.theme.Tint
 
 private const val CORNER = 20f
@@ -94,17 +89,17 @@ private fun Canvas.block(block: Block) {
     withClip(box) { drawRoundRect(whole, block.round, block.round, paint) }
 }
 
-/** The colour of a block, and that of words. */
+/** The colour of a block, and that of words. Paper is white whatever the screen looks like. */
 private val YearColour.tint
     get() =
         when (this) {
-            YearColour.INK -> plain(Ink)
-            YearColour.MUTED -> plain(Muted)
-            YearColour.LINE -> plain(Line)
-            YearColour.STRONG -> plain(MemoryTint.foreground)
-            YearColour.FEEDS -> FeedTint
-            YearColour.NAPPIES, YearColour.FOODS -> NappyTint
-            YearColour.NIGHTS -> MemoryTint
+            YearColour.INK -> plain(LightPalette.ink)
+            YearColour.MUTED -> plain(LightPalette.muted)
+            YearColour.LINE -> plain(LightPalette.line)
+            YearColour.STRONG -> plain(LightPalette.memory.foreground)
+            YearColour.FEEDS -> LightPalette.feed
+            YearColour.NAPPIES, YearColour.FOODS -> LightPalette.nappy
+            YearColour.NIGHTS -> LightPalette.memory
             // Told apart by people who see colours differently too, on white.
             YearColour.BREASTFEEDS -> plain(Color(0xFF008A7C))
             YearColour.BOTTLES -> plain(Color(0xFFC47A0C))

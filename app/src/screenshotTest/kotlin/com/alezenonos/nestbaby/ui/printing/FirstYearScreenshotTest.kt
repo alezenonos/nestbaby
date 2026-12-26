@@ -146,8 +146,10 @@ private val choices =
     }
 
 @Composable
-private fun Choosing(picked: PagePhoto?) =
-    NestBabyTheme {
+private fun Choosing(
+    picked: PagePhoto?,
+    dark: Boolean = false,
+) = NestBabyTheme(dark) {
         val page = drawnPage(fullYear, "Mia", picked?.photo, picked?.let { picture(900, 1200) })
         val pick = PhotoPick(choices, picked, ShownPhotos(emptyMap(), art))
         FullScreen {
@@ -161,6 +163,12 @@ private fun Choosing(picked: PagePhoto?) =
 @Composable
 fun FirstYearScreenScreenshot() = Choosing(choices.first())
 
+/** Design, Dark screen: the page itself stays white, as the paper is. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFF14120F, widthDp = 390, heightDp = 844)
+@Composable
+fun DarkFirstYearScreenshot() = Choosing(choices.first(), dark = true)
+
 /** The phone's largest font size, and no photo. */
 @PreviewTest
 @Preview(widthDp = 390, heightDp = 844, fontScale = 2f)
@@ -172,6 +180,12 @@ fun FirstYearLargestFontScreenshot() = Choosing(null)
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
 fun PrintWithFirstYearScreenshot() = NestBabyTheme { FullScreen { YearFirst() } }
+
+/** Design, Dark screen: the row for the first year is a card like the others. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFF14120F, widthDp = 390, heightDp = 844)
+@Composable
+fun DarkPrintWithFirstYearScreenshot() = NestBabyTheme(dark = true) { FullScreen { YearFirst() } }
 
 /** The phone's largest font size. */
 @PreviewTest

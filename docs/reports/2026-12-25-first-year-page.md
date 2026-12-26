@@ -63,8 +63,6 @@ Parents could already print memories, one a page, at home or as files for a stud
 
 - Run the emulator tests by hand on the branch.
 - Print one at home, and order one from a studio.
-- The dark screen makes the app's colours follow the theme. Once it is merged, this page needs the light colours, as
-  paper is white, and the row in Print memories needs the card's colour.
 - The unconfirmed decisions above are the human partner's to change.
 
 ## References
@@ -76,3 +74,5 @@ Parents could already print memories, one a page, at home or as files for a stud
 - 2026-12-25: created.
 - 2026-12-26: every studio size; merged with the typed sizes of the studio export.
 - 2026-12-26: an imported bottle of both milks counted twice as a feed (found in review); it now counts once.
+- 2026-12-26: merged with the dark screen: the page keeps the light colours, as paper is white, and the row in Print
+  memories has the card's colour.
