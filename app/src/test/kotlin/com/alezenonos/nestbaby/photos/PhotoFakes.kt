@@ -24,8 +24,11 @@ open class FamilyPhotosSetup {
         override val familyId: String = "fam1",
         override val childId: String = "child1",
         val members: Int = 2,
+        val other: String? = null,
     ) : LogContext {
         override val hasOtherParent get() = members > 1
+
+        override fun isOtherParent(userId: String) = userId == other
 
         override fun nameOf(userId: String) = "Someone"
     }

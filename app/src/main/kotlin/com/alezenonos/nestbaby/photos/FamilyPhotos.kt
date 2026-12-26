@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -88,13 +90,11 @@ class FamilyPhotos(
      */
     suspend fun waitingCount(): Int {
         val waiting = if (current.value?.hasOtherParent == true) files.waiting() else emptySet()
-        return adding.get() + saved(waiting)
+        return adding.get() + table.saved(waiting)
     }
 
     /** How many photos this phone would lose if it were cleared now, counted in the same way. */
-    suspend fun leavingCount(): Int = adding.get() + saved(files.here(PhotoSize.FULL))
-
-    private suspend fun saved(ids: Set<String>) = (ids.intersect(table.ids()) - table.unsentIds()).size
+    suspend fun leavingCount(): Int = adding.get() + table.saved(files.here(PhotoSize.FULL))
 
     override fun add(
         memoryId: String,
@@ -136,6 +136,10 @@ class FamilyPhotos(
     }
 
     override suspend fun preview(picked: String): ByteArray? = attempt(null) { parts.pictures.preview(picked) }
+
+    override suspend fun all(): Map<String, List<Photo>> = files.shown(known.filterNotNull().first())
+
+    override suspend fun fullSizes(): Map<String, Long> = withContext(worker) { files.fullSizes }
 
     override suspend fun picture(
         id: String,
@@ -194,6 +198,9 @@ private class Known(
     val rows: List<PhotoRow>,
 )
 
+/** How many of the photos [ids] have a record that the server has too. */
+private suspend fun PhotoTable.saved(ids: Set<String>) = (ids.intersect(ids()) - unsentIds()).size
+
 /** The photos [known] by memory, in the order they were added. */
 private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
     val here = here()
@@ -206,7 +213,8 @@ private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
         .map { row ->
             // An only parent's photos were never sent anywhere, so nothing is on its way.
             val gone = row.id !in here && (row.deliveredAt != null || !shared)
-            Photo(row.id, row.memoryId, row.id in here, row.id in waiting, row.sourceName, gone)
+            val mine = known?.family?.isOtherParent(row.authorId) != true
+            Photo(row.id, row.memoryId, row.id in here, row.id in waiting, row.sourceName, gone, mine)
         }.groupBy { it.memoryId }
 }
 

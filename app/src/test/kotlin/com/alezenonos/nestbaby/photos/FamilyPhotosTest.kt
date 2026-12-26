@@ -1,7 +1,9 @@
 package com.alezenonos.nestbaby.photos
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -90,6 +92,40 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
             assertEquals(NOT_ADDED, photos.addSaved(SavedPhoto("m1", "c.jpg", "beach")))
             assertEquals(1, table.stored.value.size)
             assertEquals(0, photos.waitingCount())
+        }
+
+    /** Save a copy design, "The reminder": each photo is counted on one phone, and one who left counts on none. */
+    @Test
+    fun `it says which photos the other parent added, and the photos of one who left are this parent's`() =
+        test {
+            table.stored.value = listOf("user-sam", "user-me", "gone").map { row("photo of $it").copy(authorId = it) }
+            context.value = Parent(other = "user-sam")
+            val photos = backgroundScope.photos()
+            val notMine = photos.photos.value["m1"]!!.filterNot { it.mine }
+            assertEquals(listOf("photo of user-sam"), notMine.map { it.id })
+            context.value = Parent(members = 1)
+            assertEquals(listOf(true, true, true), photos.photos.value["m1"]!!.map { it.mine })
+        }
+
+    @Test
+    fun `all the photos are given only once the phone has read which there are`() =
+        test {
+            table.stored.value = listOf(row("p1"))
+            context.value = null
+            val photos = backgroundScope.photos()
+            val all = backgroundScope.async(Dispatchers.Unconfined) { photos.all() }
+            assertFalse(all.isCompleted)
+            context.value = Parent()
+            assertEquals(listOf("p1"), all.await().getValue("m1").map { it.id })
+        }
+
+    @Test
+    fun `it says how large the full photos on this phone are`() =
+        test {
+            val files = phone()
+            table.stored.value = listOf(row("p1"))
+            files.save("p1", PhotoSize.FULL, ByteArray(7))
+            assertEquals(mapOf("p1" to 7L), backgroundScope.photos(files).fullSizes())
         }
 
     @Test

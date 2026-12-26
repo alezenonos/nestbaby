@@ -10,6 +10,7 @@ const val PHOTO_LIMIT = 3
  * A photo on a memory. [here] is whether this phone has its small copy yet, and [waiting] whether it was added
  * on this phone for the other parent and is not in the store yet. [sourceName] is the file name it had in another
  * app, if any. [gone] is a photo this phone does not have and that will not arrive by itself: only a saved copy has it.
+ * [mine] is false for one the other parent added, whose phone reminds them of it.
  */
 data class Photo(
     val id: String,
@@ -18,12 +19,16 @@ data class Photo(
     val waiting: Boolean = false,
     val sourceName: String? = null,
     val gone: Boolean = false,
+    val mine: Boolean = true,
 )
 
 /** The family's photos, as the screens use them. */
 interface PhotoStore {
     /** Every memory's photos by the memory's id, the one added first in front. */
     val photos: StateFlow<Map<String, List<Photo>>>
+
+    /** The [photos], once the phone has read which there are: right after it starts they are still empty. */
+    suspend fun all(): Map<String, List<Photo>> = photos.value
 
     /** Adds the pictures at [picked], the addresses the phone's photo picker gave, to a memory being saved. */
     fun add(
@@ -45,6 +50,9 @@ interface PhotoStore {
         id: String,
         size: PhotoSize,
     ): ByteArray?
+
+    /** How many bytes each full photo on this phone takes, by the photo's id. */
+    suspend fun fullSizes(): Map<String, Long> = emptyMap()
 
     /** A small picture of one just picked, before it is saved. */
     suspend fun preview(picked: String): ByteArray?

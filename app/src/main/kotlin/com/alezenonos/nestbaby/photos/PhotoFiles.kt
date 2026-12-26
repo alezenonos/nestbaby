@@ -28,10 +28,12 @@ private const val FULL_SIDE = 2048
  * The phone's copies of the family's photos in [folder], encrypted as they are in the store, which of them
  * still wait to upload, and the family's keys, already encrypted by the caller.
  *
+ * @param onCleared forgets what else is known of the photos, once they are all removed.
  * @param hasRoom whether a file with this name can still be written; tests answer no for a full phone.
  */
 class PhotoFiles(
     private val folder: File,
+    private val onCleared: () -> Unit = {},
     hasRoom: (String) -> Boolean = { true },
 ) {
     private val disk = WholeFiles(folder, hasRoom)
@@ -61,6 +63,13 @@ class PhotoFiles(
 
     /** The photos whose copy of this [size] is on this phone. */
     fun here(size: PhotoSize = PhotoSize.SMALL): Set<String> = idsWith(size.fileName)
+
+    /** How many bytes each full photo on this phone takes. */
+    val fullSizes: Map<String, Long>
+        get() {
+            val full = PhotoSize.FULL
+            return here(full).associateWith { File(folder, "$it.${full.fileName}").length() }
+        }
 
     /** The photos added on this phone whose files are not in the store yet. */
     fun waiting(): Set<String> = idsWith(WAITING)
@@ -99,6 +108,7 @@ class PhotoFiles(
     fun clear() {
         turn++
         folder.deleteRecursively()
+        onCleared()
         counter.update { it + 1 }
     }
 

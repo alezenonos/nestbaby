@@ -125,6 +125,13 @@ class FamilyViewTest {
     }
 
     @Test
+    fun `another parent is someone else in the family who is no guest`() {
+        val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
+        val view = familyView("alex", listOf(alex, sam, maria), listOf(child))!!
+        assertEquals(listOf("sam"), listOf("alex", "sam", "maria", "left").filter(view::isOtherParent))
+    }
+
+    @Test
     fun `a guest does not count as another parent`() {
         val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
         assertEquals(false, familyView("alex", listOf(alex), listOf(child))!!.hasOtherParent)

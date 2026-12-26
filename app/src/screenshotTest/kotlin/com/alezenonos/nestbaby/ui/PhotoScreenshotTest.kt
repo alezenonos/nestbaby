@@ -30,6 +30,7 @@ import com.alezenonos.nestbaby.logbook.album
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.ui.exporting.CopyReminder
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import com.android.tools.screenshot.PreviewTest
 import java.time.LocalDate
@@ -81,8 +82,9 @@ private fun Album(
     memories: List<Memory>,
     saved: Map<String, List<Photo>>,
     name: String = "Mia",
+    reminder: CopyReminder? = null,
 ) {
-    MemoriesScreen(memories.album(name, born, today), born, ShownPhotos(saved, art), rememberAlbumPlace()) {}
+    MemoriesScreen(memories.album(name, born, today), born, ShownPhotos(saved, art), rememberAlbumPlace(), reminder) {}
 }
 
 /**
@@ -100,6 +102,16 @@ fun MemoriesWithPhotosScreenshot() =
                 smile.id to listOf(Photo("p2", smile.id, here = false)),
             )
         Album(listOf(beach, smile, steps), saved)
+    }
+
+/** Save a copy design, "The reminder": it stands above the memories, never over them. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MemoriesCopyReminderScreenshot() =
+    NestBabyTheme {
+        val saved = mapOf(beach.id to photosOf(beach, 1), smile.id to photosOf(smile, 1))
+        Album(listOf(beach, smile, steps), saved, reminder = CopyReminder(12, shared = true, {}, {}))
     }
 
 /** A picture of one [width] and [height], with a dark dot in the middle of its top and bottom edges. */

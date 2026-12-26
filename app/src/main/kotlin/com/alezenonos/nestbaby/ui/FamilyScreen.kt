@@ -37,6 +37,7 @@ import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.ui.account.DeleteAccountButton
 import com.alezenonos.nestbaby.ui.account.Message
+import com.alezenonos.nestbaby.ui.exporting.CopyRow
 import com.alezenonos.nestbaby.ui.reports.ReportsSetting
 import com.alezenonos.nestbaby.ui.theme.Muted
 
@@ -79,7 +80,7 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
                 Setting("Health profile", health.summary, onClick = health.onOpen.takeIf { family != null })
                 val source = "From another baby app's file, or a saved copy"
                 Setting("Bring in your history", source, onClick = family?.open?.onImport)
-                Setting("Save a copy", "The whole log as one file you keep", onClick = family?.open?.onCopy)
+                CopyRow(family?.open)
             }
         }
         FestiveGroup(family)

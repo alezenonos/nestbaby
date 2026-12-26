@@ -48,6 +48,7 @@ import com.alezenonos.nestbaby.ui.account.Finishing
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.account.askingGoogle
 import com.alezenonos.nestbaby.ui.exporting.CopyHost
+import com.alezenonos.nestbaby.ui.exporting.copyNews
 import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.family.HealthHost
@@ -211,6 +212,7 @@ private fun Tabs(
                             health = HealthLink(health.profileSummary()) { over = ParentScreen.HEALTH },
                             festive = tools?.baby?.festive,
                         ),
+                    copies = copyNews(tools),
                 )
             FamilyTab(it, invites, signOut, summary, open, membership).counted(access)
         }

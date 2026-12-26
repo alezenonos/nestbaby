@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.exporting.CopyFlow
+import com.alezenonos.nestbaby.exporting.CopyRecord
 import com.alezenonos.nestbaby.exporting.LogTables
 import com.alezenonos.nestbaby.family.AccountDeletion
 import com.alezenonos.nestbaby.family.BabyCorrection
@@ -118,7 +119,10 @@ class NestBabyApplication : Application() {
     }
 
     /** The phone's copies of the family's photos, encrypted, kept apart from the synced database. */
-    private val photoFiles: PhotoFiles by lazy { PhotoFiles(File(filesDir, "photos")) }
+    private val photoFiles: PhotoFiles by lazy {
+        val folder = File(filesDir, "photos")
+        PhotoFiles(folder, onCleared = { copyRecord.clear() })
+    }
 
     private val photosOwner: PhotosOwner by lazy { PhotosOwner(File(filesDir, "photos-owner"), photoFiles) }
 
@@ -135,6 +139,11 @@ class NestBabyApplication : Application() {
     /** What this phone's + sheet leaves out, kept apart from the family's data. */
     private val sheetKinds: SheetKinds by lazy {
         SheetKinds(PreferenceKeyValues(getSharedPreferences("sheet", MODE_PRIVATE)))
+    }
+
+    /** Which photos are in a saved copy, known for as long as the photos themselves are on this phone. */
+    private val copyRecord: CopyRecord by lazy {
+        CopyRecord(PreferenceKeyValues(getSharedPreferences("copies", MODE_PRIVATE)))
     }
 
     /**
@@ -285,7 +294,7 @@ class NestBabyApplication : Application() {
                 parents =
                     ParentTools(
                         ImportFlow(PowerSyncImportTable(it.database), contexts, scope),
-                        CopyFlow(LogTables(table, memories, health), photos, contexts, scope),
+                        CopyFlow(LogTables(table, memories, health), photos, contexts, scope, copyRecord),
                         BabyTools(
                             CurveChoice(contexts, scope) { child, sex ->
                                 it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))

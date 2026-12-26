@@ -16,8 +16,11 @@ to another app, and put them back if they are lost.
 ## What a parent sees
 
 1. Family, "Save a copy" says what is in the file and that anyone who has it can read it.
+   It says how many photos there are, how many are new and about how large they are, and to put the file off
+   this phone.
 2. The phone's own save screen asks where it goes. The app needs no cloud account and no permission.
-3. "1,240 records saved", or that it could not be saved there. A new file that failed halfway is
+3. "Copy saved" with how many records and photos, "Saved, but only on this phone" (see "The reminder"),
+   or that it could not be saved there. A new file that failed halfway is
    deleted, so it cannot pass for a backup. An older file picked to be replaced is never deleted; the
    parent is told it may be damaged.
 4. To put records back: "Bring in your history", choose the .zip file. The same summary, confirmation and
@@ -58,6 +61,25 @@ It holds what is on this phone. Records hidden by undoing an import are not in i
 - A breastfeed that was still being timed is left out, so its timer does not start again.
 - Whatever cannot be read, or the server would refuse, is counted in the summary.
 
+## The reminder
+
+Approved by the owner on 2026-12-26, from sketches. Photos live only on the parents' phones, so they are lost with
+a phone unless a copy holds them.
+
+- A card above the memories says how many new photos are only on this phone, or on both parents' phones. "Save a copy"
+  opens that screen; "Not now" hides the card for a week. There is no notification, and guests never see it.
+- The card shows once a week at most: a copy hides it for a week too, even when a photo is added the next day.
+- The Family tab's "Save a copy" row says how many photos are in no copy, also in the weeks the card is hidden.
+- A photo counts on the phone of the parent who added it. One added by a parent who left counts for the other.
+  Only photos a copy would hold count: the full picture is here, and its memory is on show.
+- The last copy counts, not the ones before: the parent is told that older copies can go, unless this one is
+  without a photo.
+- A copy saved on the phone itself counts for nothing, and the screen says why. The app knows it by the address of the
+  place: the phone's own storage (memory cards too), downloads and media. Any other place counts.
+- Which photos are in a copy is kept on this phone only, for as long as the photos: when the server ends a session both
+  stay for the same parent, and signing out or leaving the family removes both. If saving over an older copy fails, that
+  copy may be damaged, so it counts no more.
+
 ## Approaches
 
 | Approach | Trade-off |
@@ -84,7 +106,14 @@ It holds what is on this phone. Records hidden by undoing an import are not in i
   years of entries at 15 a day.
 - The baby's profile (birth date, girl or boy) is in the read-me only.
 
+- The app sees that a cloud drive took the file, not that it finished sending it or that it is still there. The screen
+  says to look.
+- A new phone does not know of copies saved before, so photos brought back from one are counted as new until the
+  next copy.
+- The size is an estimate: a photo that is not on this phone yet is taken to be as large as the others.
+
 ## Change log
 
 - 2026-12-22: created.
 - 2026-12-23: photos are in the file.
+- 2026-12-26: the reminder.

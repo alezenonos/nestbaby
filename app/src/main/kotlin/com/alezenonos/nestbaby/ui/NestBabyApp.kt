@@ -78,6 +78,7 @@ import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.ui.exporting.copyReminder
 import com.alezenonos.nestbaby.ui.printing.PrintHost
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
@@ -498,7 +499,13 @@ private fun MainScreen(
                     TodayScreen(shown, actions.feedActions, onOpen, onCream) { actions.onOver(Over.GROWTH) }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES ->
-                    MemoriesScreen(shown.album(), shown.born, shown.photos, album) { actions.onOpen(it.id) }
+                    MemoriesScreen(
+                        shown.album(),
+                        shown.born,
+                        shown.photos,
+                        album,
+                        shown.family?.copyReminder(shown.now.toLocalDate()),
+                    ) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }
