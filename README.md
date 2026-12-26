@@ -22,7 +22,7 @@ The first release covers, in priority order:
 
 | Area | What a parent can log |
 |---|---|
-| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
+| Feeding | Bottle (amount, and which milk: a formula by its whole name, expressed, cow's or goat's milk, or oat drink), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture, a colour and one photo to show the doctor |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
 | Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, saved as a PDF, or made into files for a print studio; after the first birthday, one page with the first year's numbers and a photo |
@@ -131,10 +131,11 @@ Underneath the screens:
   what is gone returns. Its photos come back in a second step from the same file, which the app opens itself. The
   same step brings photos back to a phone that lost them, such as a new one. While it runs, the file and one photo
   at a time are in the app's own cache, not encrypted, and are deleted at the end. A photo that could not be fetched is left out of the copy, and the app says how many.
-- The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
-  their variations, and foods. Anything typed instead is remembered from the family's own entries and
-  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, the
-  amount can be typed as well as stepped, and a meal takes several foods.
+- The milk and food lists (`feeding/`) are on the bottle and solids forms, each under a search that stays in
+  place. It finds whole names, such as a formula's brand and variation together, and forgives a wrong letter or
+  two. A name that isn't there can be added; it is remembered from the family's own entries and offered first
+  next time, on both phones. A food typed close to one already there is asked about on Save. A new bottle starts
+  on the last amount and milk logged, the amount can be typed as well as stepped, and a meal takes several foods.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in

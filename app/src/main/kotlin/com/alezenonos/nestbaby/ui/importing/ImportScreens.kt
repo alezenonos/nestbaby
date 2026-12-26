@@ -298,7 +298,8 @@ private fun Summary(
             }
         SectionLabel("Which milk?")
         Text(question, fontSize = 15.sp)
-        Choices(Milk.entries.map { it to it.label }, summary.milk) { milk -> milk?.let(answers.onMilk) }
+        val milks = listOf(Milk.FORMULA, Milk.EXPRESSED).map { it to it.label }
+        Choices(milks, summary.milk) { milk -> milk?.let(answers.onMilk) }
     }
     if (summary.doubles.isNotEmpty()) Doubles(summary, answers.onLeaveOut)
     if (summary.leftOut.isNotEmpty()) Counts("Left out", summary.leftOut)

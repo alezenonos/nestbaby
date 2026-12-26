@@ -67,6 +67,27 @@ class FoodCatalogueTest {
             .forEach { assertTrue(it in ids, "missing $it") }
     }
 
+    // The list the owner approved in the sketch of 2026-12-26.
+    @Test
+    fun `there are 123 foods, each under its own name`() {
+        val names =
+            FoodCatalogue.solids.values
+                .flatten()
+                .map { it.name }
+        assertEquals(123, names.size)
+        assertEquals(names.size, names.distinctBy { it.words() }.size)
+        listOf("Porridge oats", "Halloumi", "Koupepia", "Pastitsio", "Salmon", "Peas", "Strawberries", "Yoghurt")
+            .forEach { assertTrue(it in names, "missing $it") }
+    }
+
+    @Test
+    fun `foods keep the ids they were released with`() {
+        val ids = FoodCatalogue.solids.mapValues { (_, foods) -> foods.map { it.id } }
+        assertTrue("strained_yoghurt" in ids.getValue(FoodGroup.PROTEIN_AND_DAIRY))
+        val cereals = ids.getValue(FoodGroup.CEREALS_BREAD_AND_PASTA)
+        assertTrue(cereals.containsAll(listOf("baby_rice_cereal", "milk_cereal", "frutokrema")))
+    }
+
     @Test
     fun `honey is not offered`() {
         assertFalse(allOptions.any { "honey" in it.name.lowercase() || "honey" in it.id })
@@ -142,28 +163,35 @@ class FoodCatalogueTest {
         )
     }
 
-    // Expected brands and variations come from the 2026-12-19 shop and pharmacy survey the owner approved
-    // (Greek and Cypriot pharmacy and supermarket listings, a February 2026 UK survey of formula on sale).
+    // Expected brands and variations come from the 2026-12-19 and 2026-12-26 shop and pharmacy surveys the owner
+    // approved (Greek and Cypriot pharmacy and supermarket listings, a February 2026 UK survey of formula on sale).
     @Test
     fun `formula brands cover the surveyed Cypriot, Greek and UK shelves`() {
         val brands = FoodCatalogue.formulaBrands.map { it.option.name }
         listOf(
             "Almiron",
             "Aptamil",
+            "Babybio",
+            "BEBA",
+            "Bebivita",
+            "Blemil",
             "Bonya",
             "Buona",
             "Capricare",
             "Cow & Gate",
             "Frezylac",
             "Frisolac",
+            "Hero Baby",
             "HiPP",
             "Holle",
             "Humana",
             "Kabrita",
             "Kendamil",
             "Korres",
+            "Lebenswert",
             "Lupilu",
             "Mamia",
+            "Milumil",
             "Nactalia",
             "NAN",
             "NANNYcare",
@@ -173,8 +201,9 @@ class FoodCatalogueTest {
             "Sanilac",
             "Similac",
             "SMA",
+            "Töpfer",
         ).forEach { assertTrue(it in brands, "missing brand $it") }
-        assertEquals(25, brands.size)
+        assertEquals(33, brands.size)
     }
 
     @Test
@@ -202,13 +231,15 @@ class FoodCatalogueTest {
         val kendamil = FoodCatalogue.variationsOf("Kendamil").map { it.name }
         assertEquals(listOf("Classic", "Organic", "Goat", "Comfort"), kendamil)
         assertEquals(listOf("Gold"), FoodCatalogue.variationsOf("nactalia").map { it.name })
-        assertTrue(FoodCatalogue.variationsOf("Holle").isEmpty())
+        assertEquals(listOf("Bio", "Bio A2", "Bio Goat"), FoodCatalogue.variationsOf("Holle").map { it.name })
+        assertTrue(FoodCatalogue.variationsOf("Similac").isEmpty())
         assertTrue(FoodCatalogue.variationsOf("Not a brand").isEmpty())
     }
 
     @Test
-    fun `21 brands come with variations and the rest are brand only`() {
-        assertEquals(21, FoodCatalogue.formulaBrands.count { it.variations.isNotEmpty() })
+    fun `all but three brands come with variations`() {
+        val brandOnly = FoodCatalogue.formulaBrands.filter { it.variations.isEmpty() }
+        assertEquals(listOf("BEBA", "Bebivita", "Similac"), brandOnly.map { it.option.name })
     }
 
     @Test
@@ -222,6 +253,8 @@ class FoodCatalogueTest {
         assertEquals(setOf("anti_reflux"), kinds("Aptamil", "Anti-reflux"))
         assertEquals(setOf("hungry_baby"), kinds("SMA", "Extra Hungry"))
         assertEquals(setOf("constipation"), kinds("Novalac", "IT"))
+        assertEquals(setOf("organic_formula", "goats_milk_formula"), kinds("Babybio", "Caprea goat"))
+        assertEquals(setOf("comfort_formula"), kinds("Hero Baby", "Nutrasense Comfort+"))
         assertEquals(emptySet<String>(), kinds("Nactalia", "Gold"))
     }
 

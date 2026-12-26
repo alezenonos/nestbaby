@@ -18,7 +18,10 @@ data class FoodOption(
     val name: String,
     val aliases: List<String> = emptyList(),
     val kinds: Set<String> = emptySet(),
-)
+) {
+    /** Every name it is found by, its own first. */
+    val names: List<String> get() = listOf(name) + aliases
+}
 
 /**
  * A formula brand and the variations of it sold in shops, such as its goat's milk or comfort line.
@@ -34,9 +37,9 @@ data class FormulaBrand(
 enum class FoodGroup(
     val label: String,
 ) {
-    FIRST_FOODS("First foods"),
     VEGETABLES("Vegetables"),
     FRUIT("Fruit"),
+    CEREALS_BREAD_AND_PASTA("Cereals, bread and pasta"),
     SOUPS_AND_DISHES("Soups and dishes"),
     PROTEIN_AND_DAIRY("Protein and dairy"),
 }
@@ -74,8 +77,8 @@ object FoodCatalogue {
         )
 
     /**
-     * Formula brands and their variations as sold in Cyprus, Greece and the UK, from a survey of
-     * pharmacy and supermarket listings in December 2026. Anything else is typed in. Built on each
+     * Formula brands and their variations as sold in Cyprus, Greece, the UK, Ireland and the rest of Europe, from
+     * pharmacy and supermarket listings read in December 2026. Anything else is typed in. Built on each
      * read (a few dozen small objects), so the code that builds it is checked by the mutation tests too.
      */
     val formulaBrands: List<FormulaBrand>
@@ -92,9 +95,19 @@ object FoodCatalogue {
                     "brand_aptamil",
                     "Aptamil",
                     plain("Standard", "Advanced", "Profutura") +
-                        listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, PEPTI, "Hungry" to HUNGRY),
+                        listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, PEPTI, "Hungry" to HUNGRY) +
+                        plain("Pronutra", "Care") +
+                        listOf("HA" to HA),
                     aliases = listOf("Milupa"),
                 ),
+                brand(
+                    "brand_babybio",
+                    "Babybio",
+                    listOf("Optima" to ORGANIC, "Caprea goat" to ORGANIC + GOAT),
+                ),
+                brand("brand_beba", "BEBA", emptyList(), aliases = listOf("Nestlé")),
+                brand("brand_bebivita", "Bebivita", emptyList()),
+                brand("brand_blemil", "Blemil", plain("Optimum")),
                 brand("brand_bonya", "Bonya", plain("Standard")),
                 brand("brand_buona", "Buona", plain("BBmilk")),
                 brand("brand_capricare", "Capricare", listOf("Goat" to GOAT)),
@@ -125,25 +138,36 @@ object FoodCatalogue {
                     aliases = listOf("NouNou", "Νουνού", "Frisomel", "Frisogrow"),
                 ),
                 brand(
+                    "brand_hero_baby",
+                    "Hero Baby",
+                    plain("Standard", "Nutrasense") + listOf("Nutrasense Comfort+" to COLIC),
+                ),
+                brand(
                     "brand_hipp",
                     "HiPP",
-                    listOf("Bio Combiotic" to ORGANIC, "HA Combiotic" to HA, COMFORT, ANTI_REFLUX),
+                    listOf("Bio Combiotic" to ORGANIC, "HA Combiotic" to HA, COMFORT, ANTI_REFLUX, "Goat" to GOAT),
                 ),
-                brand("brand_holle", "Holle", emptyList()),
+                brand(
+                    "brand_holle",
+                    "Holle",
+                    listOf("Bio" to ORGANIC, "Bio A2" to ORGANIC, "Bio Goat" to ORGANIC + GOAT),
+                ),
                 brand(
                     "brand_humana",
                     "Humana",
-                    plain("Standard", "Optimum", "Platinum") + listOf("AR Expert" to REFLUX),
+                    plain("Standard", "Optimum", "Platinum") + listOf("AR Expert" to REFLUX, "AC Expert" to COLIC),
                 ),
-                brand("brand_kabrita", "Kabrita", emptyList()),
+                brand("brand_kabrita", "Kabrita", listOf("Goat" to GOAT)),
                 brand(
                     "brand_kendamil",
                     "Kendamil",
                     plain("Classic") + listOf("Organic" to ORGANIC, "Goat" to GOAT, COMFORT),
                 ),
                 brand("brand_korres", "Korres", listOf("Bio" to ORGANIC)),
+                brand("brand_lebenswert", "Lebenswert", listOf("Bio" to ORGANIC)),
                 brand("brand_lupilu", "Lupilu", plain("Standard"), aliases = listOf("Lidl")),
                 brand("brand_mamia", "Mamia", plain("Standard"), aliases = listOf("Aldi")),
+                brand("brand_milumil", "Milumil", plain("Standard")),
                 brand("brand_nactalia", "Nactalia", plain("Gold")),
                 brand(
                     "brand_nan",
@@ -174,7 +198,7 @@ object FoodCatalogue {
                             "Allernova AR+" to HA + REFLUX,
                         ),
                 ),
-                brand("brand_rontamil", "Rontamil", emptyList()),
+                brand("brand_rontamil", "Rontamil", plain("Complete") + listOf("AR Complete" to REFLUX)),
                 brand("brand_s26", "S-26", plain("Gold", "Progress Gold"), aliases = listOf("Wyeth")),
                 brand(
                     "brand_sanilac",
@@ -188,6 +212,7 @@ object FoodCatalogue {
                     plain("Standard", "Little Steps", "Advanced", "Pro") +
                         listOf(COMFORT, ANTI_REFLUX, LACTOSE_FREE, "Extra Hungry" to HUNGRY),
                 ),
+                brand("brand_topfer", "Töpfer", listOf("Bio" to ORGANIC)),
             )
 
     /** The listed variations of the brand called [brand], ignoring case and accents; empty when it has none. */
@@ -199,17 +224,6 @@ object FoodCatalogue {
     /** Solid foods by group, in [FoodGroup] order. */
     val solids: Map<FoodGroup, List<FoodOption>> =
         linkedMapOf(
-            FoodGroup.FIRST_FOODS to
-                listOf(
-                    FoodOption(
-                        "baby_rice_cereal",
-                        "Baby rice cereal",
-                        listOf("rice cream", "krema ryzioy", "κρέμα ρυζιού"),
-                    ),
-                    FoodOption("milk_cereal", "Milk cereal (farine)", listOf("farine lactee", "φαρίν λακτέ")),
-                    FoodOption("frutokrema", "Fruit cream with biscuit (frutokrema)", listOf("φρουτόκρεμα")),
-                    FoodOption("strained_yoghurt", "Strained yoghurt", listOf("Greek yoghurt", "giaourti", "γιαούρτι")),
-                ),
             FoodGroup.VEGETABLES to
                 listOf(
                     FoodOption("courgette", "Courgette", listOf("zucchini", "kolokythaki", "κολοκυθάκι")),
@@ -221,6 +235,24 @@ object FoodCatalogue {
                     FoodOption("green_beans", "Green beans", listOf("fasolakia", "φασολάκια")),
                     FoodOption("broccoli", "Broccoli", listOf("brokolo", "μπρόκολο")),
                     FoodOption("avocado", "Avocado", listOf("αβοκάντο")),
+                    FoodOption("asparagus", "Asparagus", listOf("sparangia", "σπαράγγια")),
+                    FoodOption("aubergine", "Aubergine", listOf("eggplant", "melitzana", "μελιτζάνα")),
+                    FoodOption("beetroot", "Beetroot", listOf("beets", "pantzari", "παντζάρι")),
+                    FoodOption("butternut_squash", "Butternut squash"),
+                    FoodOption("cabbage", "Cabbage", listOf("lachano", "λάχανο")),
+                    FoodOption("cauliflower", "Cauliflower", listOf("kounoupidi", "κουνουπίδι")),
+                    FoodOption("celery", "Celery", listOf("selino", "σέλινο")),
+                    FoodOption("cucumber", "Cucumber", listOf("angouri", "αγγούρι")),
+                    FoodOption("kale", "Kale"),
+                    FoodOption("leek", "Leek", listOf("praso", "πράσο")),
+                    FoodOption("okra", "Okra", listOf("bamies", "μπάμιες")),
+                    FoodOption("parsnip", "Parsnip", listOf("pastinaki", "παστινάκι")),
+                    FoodOption("peas", "Peas", listOf("arakas", "αρακάς")),
+                    FoodOption("pepper", "Pepper", listOf("capsicum", "piperia", "πιπεριά")),
+                    FoodOption("spinach", "Spinach", listOf("spanaki", "σπανάκι")),
+                    FoodOption("swede", "Swede", listOf("rutabaga")),
+                    FoodOption("sweetcorn", "Sweetcorn", listOf("corn", "kalampoki", "καλαμπόκι")),
+                    FoodOption("tomato", "Tomato", listOf("ntomata", "ντομάτα")),
                 ),
             FoodGroup.FRUIT to
                 listOf(
@@ -234,6 +266,48 @@ object FoodCatalogue {
                     FoodOption("melon", "Melon", listOf("peponi", "πεπόνι")),
                     FoodOption("figs", "Figs", listOf("syka", "σύκα")),
                     FoodOption("carob_syrup", "Carob syrup", listOf("charoupomelo", "χαρουπόμελο")),
+                    FoodOption("blueberries", "Blueberries", listOf("blueberry", "μύρτιλα")),
+                    FoodOption("cherries", "Cherries", listOf("cherry", "kerasia", "κεράσια")),
+                    FoodOption("dates", "Dates", listOf("chourmades", "χουρμάδες")),
+                    FoodOption("grapes", "Grapes", listOf("stafylia", "σταφύλια")),
+                    FoodOption("kiwi", "Kiwi", listOf("kiwi fruit", "ακτινίδιο")),
+                    FoodOption("mandarin", "Mandarin", listOf("clementine", "tangerine", "satsuma", "μανταρίνι")),
+                    FoodOption("mango", "Mango", listOf("μάνγκο")),
+                    FoodOption("nectarine", "Nectarine", listOf("nektarini", "νεκταρίνι")),
+                    FoodOption("orange", "Orange", listOf("portokali", "πορτοκάλι")),
+                    FoodOption("papaya", "Papaya", listOf("παπάγια")),
+                    FoodOption("pineapple", "Pineapple", listOf("ananas", "ανανάς")),
+                    FoodOption("plum", "Plum", listOf("damaskino", "δαμάσκηνο")),
+                    FoodOption("pomegranate", "Pomegranate", listOf("rodi", "ρόδι")),
+                    FoodOption("prunes", "Prunes", listOf("dried plums", "αποξηραμένα δαμάσκηνα")),
+                    FoodOption("raspberries", "Raspberries", listOf("raspberry", "σμέουρα")),
+                    FoodOption("strawberries", "Strawberries", listOf("strawberry", "fraoules", "φράουλες")),
+                ),
+            FoodGroup.CEREALS_BREAD_AND_PASTA to
+                listOf(
+                    FoodOption(
+                        "baby_rice_cereal",
+                        "Baby rice cereal",
+                        listOf("rice cream", "krema ryzioy", "κρέμα ρυζιού"),
+                    ),
+                    FoodOption("milk_cereal", "Milk cereal (farine)", listOf("farine lactee", "φαρίν λακτέ")),
+                    FoodOption("frutokrema", "Fruit cream with biscuit (frutokrema)", listOf("φρουτόκρεμα")),
+                    FoodOption("bread", "Bread", listOf("psomi", "ψωμί")),
+                    FoodOption("breadsticks", "Breadsticks", listOf("kritsinia", "κριτσίνια")),
+                    FoodOption("chapatti", "Chapatti", listOf("chapati")),
+                    FoodOption("couscous", "Couscous", listOf("κουσκούς")),
+                    FoodOption("noodles", "Noodles"),
+                    FoodOption("pancakes", "Pancakes", listOf("τηγανίτες")),
+                    FoodOption("pasta", "Pasta", listOf("makaronia", "μακαρόνια")),
+                    FoodOption("pitta_bread", "Pitta bread", listOf("pita", "πίτα")),
+                    FoodOption("porridge_oats", "Porridge oats", listOf("oatmeal", "vromi", "βρώμη")),
+                    FoodOption("quinoa", "Quinoa", listOf("κινόα")),
+                    FoodOption("rice", "Rice", listOf("ryzi", "ρύζι")),
+                    FoodOption("rice_cakes", "Rice cakes", listOf("ρυζογκοφρέτες")),
+                    FoodOption("rusks", "Rusks", listOf("paximadia", "παξιμάδια")),
+                    FoodOption("semolina", "Semolina", listOf("simigdali", "σιμιγδάλι")),
+                    FoodOption("toast", "Toast"),
+                    FoodOption("wheat_biscuits", "Wheat biscuits"),
                 ),
             FoodGroup.SOUPS_AND_DISHES to
                 listOf(
@@ -247,6 +321,21 @@ object FoodCatalogue {
                     FoodOption("kritharaki", "Orzo (kritharaki)", listOf("κριθαράκι")),
                     FoodOption("pourgouri", "Bulgur pilaf (pourgouri)", listOf("bulgur", "πουργούρι")),
                     FoodOption("fides_soup", "Vermicelli soup (fides)", listOf("φιδές")),
+                    FoodOption("fish_soup", "Fish soup", listOf("psarosoupa", "kakavia", "ψαρόσουπα")),
+                    FoodOption("koupepia", "Koupepia", listOf("dolmades", "stuffed vine leaves", "κουπέπια")),
+                    FoodOption("macaroni_cheese", "Macaroni cheese", listOf("mac and cheese")),
+                    FoodOption("mashed_potato", "Mashed potato", listOf("poures", "πουρές")),
+                    FoodOption("keftedes", "Meatballs (keftedes)", listOf("κεφτέδες")),
+                    FoodOption("moussaka", "Moussaka", listOf("μουσακάς")),
+                    FoodOption("omelette", "Omelette", listOf("omelet", "ομελέτα")),
+                    FoodOption("pastitsio", "Pastitsio", listOf("makaronia tou fournou", "παστίτσιο")),
+                    FoodOption("rizogalo", "Rice pudding (rizogalo)", listOf("ρυζόγαλο")),
+                    FoodOption("risotto", "Risotto", listOf("ριζότο")),
+                    FoodOption("spaghetti_bolognese", "Spaghetti bolognese", listOf("μακαρόνια με κιμά")),
+                    FoodOption("spanakorizo", "Spinach rice (spanakorizo)", listOf("σπανακόρυζο")),
+                    FoodOption("gemista", "Stuffed vegetables (gemista)", listOf("γεμιστά")),
+                    FoodOption("tomato_soup", "Tomato soup", listOf("ντοματόσουπα")),
+                    FoodOption("youvarlakia", "Youvarlakia", listOf("giouvarlakia", "γιουβαρλάκια")),
                 ),
             FoodGroup.PROTEIN_AND_DAIRY to
                 listOf(
@@ -260,19 +349,28 @@ object FoodCatalogue {
                     FoodOption("feta", "Feta cheese", listOf("φέτα")),
                     FoodOption("hummus", "Hummus", listOf("houmous", "χούμους")),
                     FoodOption("tahini", "Tahini", listOf("tahinosalata", "ταχίνι")),
+                    FoodOption("strained_yoghurt", "Strained yoghurt", listOf("Greek yoghurt", "giaourti", "γιαούρτι")),
+                    FoodOption("almond_butter", "Almond butter", listOf("αμυγδαλοβούτυρο")),
+                    FoodOption("beans", "Beans", listOf("baked beans", "fasolia", "φασόλια")),
+                    FoodOption("cheddar", "Cheddar cheese"),
+                    FoodOption("cottage_cheese", "Cottage cheese"),
+                    FoodOption("halloumi", "Halloumi", listOf("χαλλούμι")),
+                    FoodOption("kefir", "Kefir", listOf("κεφίρ")),
+                    FoodOption("peanut_butter", "Peanut butter", listOf("φυστικοβούτυρο")),
+                    FoodOption("pork", "Pork", listOf("choirino", "χοιρινό")),
+                    FoodOption("prawns", "Prawns", listOf("shrimp", "garides", "γαρίδες")),
+                    FoodOption("salmon", "Salmon", listOf("solomos", "σολομός")),
+                    FoodOption("sardines", "Sardines", listOf("sardeles", "σαρδέλες")),
+                    FoodOption("tofu", "Tofu"),
+                    FoodOption("tuna", "Tuna", listOf("tonos", "τόνος")),
+                    FoodOption("turkey", "Turkey", listOf("galopoula", "γαλοπούλα")),
+                    FoodOption("yoghurt", "Yoghurt", listOf("yogurt", "giaourti", "γιαούρτι")),
                 ),
         )
 }
 
-/**
- * The options whose name or any alias contains [query], ignoring case, accents and surrounding
- * spaces, in their original order. A blank query returns every option.
- */
-fun List<FoodOption>.search(query: String): List<FoodOption> {
-    val needle = query.foldForSearch()
-    if (needle.isEmpty()) return this
-    return filter { option -> (listOf(option.name) + option.aliases).any { needle in it.foldForSearch() } }
-}
+/** The options whose name or aliases match [query], as [findNames] finds them. A blank query returns every option. */
+fun List<FoodOption>.search(query: String): List<FoodOption> = findNames(query, emptyList(), this) { it.names }
 
 // The formula kinds a variation can carry, as ids of FoodCatalogue.formulaTypes.
 private val NONE = emptySet<String>()

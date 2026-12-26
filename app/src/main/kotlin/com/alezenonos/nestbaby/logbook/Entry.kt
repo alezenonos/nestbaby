@@ -18,6 +18,9 @@ enum class Milk(
 ) {
     FORMULA("Formula"),
     EXPRESSED("Expressed milk"),
+    COW("Cow's milk"),
+    GOAT("Goat's milk"),
+    OAT("Oat drink"),
 }
 
 /** What a nappy held. */
