@@ -5,17 +5,22 @@ import com.alezenonos.nestbaby.logbook.HealthTable
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryTable
 import com.alezenonos.nestbaby.logbook.sameAs
+import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,6 +33,8 @@ const val NOT_REPLACED =
 
 /** The file the parent picked on the phone's save screen, which makes it, empty, before the app has it. */
 interface CopyPlace {
+    val at: SavedAt
+
     /** Whether it holds nothing yet; false also when the phone cannot tell. */
     suspend fun isNew(): Boolean
 
@@ -50,12 +57,20 @@ sealed interface CopyState {
         val of: Int = 0,
     ) : CopyState
 
-    /** Saved with [photos] photos; [missing] more could not be fetched. */
+    /**
+     * Saved with [photos] photos; [missing] more could not be fetched. [remind] is whether photos are still in no
+     * copy away from this phone, for which the reminder comes back. [olderNeeded] is whether a memory names a photo
+     * that is not in the app, such as one of a saved copy whose photos were not brought back: an older copy may
+     * be the only place that has it.
+     */
     data class Done(
         val records: Int,
         val on: LocalDate,
         val photos: Int = 0,
         val missing: Int = 0,
+        val at: SavedAt = SavedAt.ELSEWHERE,
+        val remind: Boolean = false,
+        val olderNeeded: Boolean = false,
     ) : CopyState
 }
 
@@ -68,13 +83,15 @@ class LogTables(
 
 /**
  * Saves a copy of the signed-in parent's family log, as it is on this phone, wherever they pick, with the full
- * [photos] that can be fetched. Lives as long as the app, so turning the phone does not stop it.
+ * [photos] that can be fetched, and has the [record] remember which. Lives as long as the app, so turning the
+ * phone does not stop it.
  */
 class CopyFlow(
     private val tables: LogTables,
     private val photos: PhotoStore?,
     context: Flow<LogContext?>,
     private val scope: CoroutineScope,
+    val record: CopyRecord,
     private val today: () -> LocalDate = LocalDate::now,
 ) {
     private val steps = MutableStateFlow<CopyState>(CopyState.Ready())
@@ -105,15 +122,59 @@ class CopyFlow(
             val written =
                 ready != null && attempt { place.write { ready.writeTo(it, fetched, pictures(family, mine)) } } != null
             if (!written && new) attempt { place.delete() }
+            if (mine != turn) return@launch
             val next =
                 when {
-                    ready != null && written ->
-                        CopyState.Done(ready.size, today(), fetched.size, ready.photoIds.size - fetched.size)
+                    ready != null && written -> done(ready, fetched, place.at)
                     ready == null || new -> CopyState.Ready(NOT_COPIED)
-                    else -> CopyState.Ready(NOT_REPLACED)
+                    else -> {
+                        // It may have been the copy that the photos were in.
+                        if (place.at != SavedAt.THIS_PHONE) record.clear()
+                        CopyState.Ready(NOT_REPLACED)
+                    }
                 }
-            if (mine == turn) steps.value = next
+            steps.value = next
         }
+    }
+
+    /** A copy on this phone is lost with it, so it counts for no photo and only puts the reminder off. */
+    private suspend fun done(
+        copy: FamilyCopy,
+        fetched: List<String>,
+        at: SavedAt,
+    ): CopyState.Done {
+        val on = today()
+        if (at == SavedAt.THIS_PHONE) record.later(on) else record.saved(fetched, on)
+        val remind = at == SavedAt.THIS_PHONE && size.first().new > 0
+        val missing = copy.photoIds.size - fetched.size
+        return CopyState.Done(copy.size, on, fetched.size, missing, at, remind, copy.namesOthers)
+    }
+
+    /** What a copy made now would hold: the photos of the memories on show, as the log and the photos change. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val size: Flow<CopySize> =
+        current.flatMapLatest { family ->
+            if (family == null || photos == null) {
+                flowOf(CopySize())
+            } else {
+                val rows = tables.memories.rows(family.familyId, family.childId)
+                combine(photos.photos, rows, photos.fullSizes, record.state) { all, memories, sizes, copied ->
+                    sizeOf(memories.flatMap { all[it.id].orEmpty() }, sizes, copied)
+                }
+            }
+        }
+
+    /** A photo still to be fetched is taken to be as large as the others. */
+    private fun sizeOf(
+        photos: List<Photo>,
+        sizes: Map<String, Long>,
+        copied: CopiedPhotos,
+    ): CopySize {
+        val offered = photos.filterNot { it.gone }
+        val known = offered.mapNotNull { sizes[it.id] }
+        val each = if (known.isEmpty()) 0 else known.sum() / known.size
+        val bytes = known.sum() + each * (offered.size - known.size)
+        return CopySize(offered.size, copied.missing(offered, sizes.keys), bytes)
     }
 
     /** Those of the photos [ids] that this phone now has in full; the encrypted files stay on it. */
@@ -159,7 +220,7 @@ class CopyFlow(
                 tables.memories.rows(family.familyId, family.childId).first(),
                 tables.health.rows(family.familyId, family.childId).first(),
             )
-        return FamilyCopy(family, baby, rows, today(), photos?.photos?.value.orEmpty())
+        return FamilyCopy(family, baby, rows, today(), photos?.all().orEmpty())
     }
 
     /** Back to the start when the screen closes, unless a copy is being saved: its result shows next time. */

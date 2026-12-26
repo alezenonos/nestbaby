@@ -1,6 +1,8 @@
 package com.alezenonos.nestbaby.photos
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import java.io.Serializable
 
 /** The most photos a memory may have. The server holds it too: of two parents adding at once, the last is refused. */
@@ -11,6 +13,7 @@ const val PHOTO_LIMIT = 3
  * [waiting] whether it was added on this phone for the other parent and is not in the store yet. [sourceName] is the
  * file name it had in another app, if any. [gone] is a photo this phone does not have and that will not arrive by
  * itself: only a saved copy has it.
+ * [mine] is false for one the other parent added, whose phone reminds them of it.
  */
 data class Photo(
     val id: String,
@@ -19,12 +22,16 @@ data class Photo(
     val waiting: Boolean = false,
     val sourceName: String? = null,
     val gone: Boolean = false,
+    val mine: Boolean = true,
 )
 
 /** The family's photos, as the screens use them. */
 interface PhotoStore {
     /** Every memory's and nappy's photos by its id, the one added first in front. */
     val photos: StateFlow<Map<String, List<Photo>>>
+
+    /** The [photos], once the phone has read which there are: right after it starts they are still empty. */
+    val all: suspend () -> Map<String, List<Photo>> get() = { photos.value }
 
     /** Whether a photo can be added now. Asked before the camera opens: a photo it takes has no other copy. */
     val canAdd: suspend () -> Boolean
@@ -55,6 +62,9 @@ interface PhotoStore {
         id: String,
         size: PhotoSize,
     ): ByteArray?
+
+    /** How many bytes each full photo on this phone takes, by the photo's id, as they arrive. */
+    val fullSizes: Flow<Map<String, Long>> get() = flowOf(emptyMap())
 
     /** A small picture of one just picked, before it is saved. */
     suspend fun preview(picked: String): ByteArray?

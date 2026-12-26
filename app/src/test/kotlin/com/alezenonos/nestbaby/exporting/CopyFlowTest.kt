@@ -13,18 +13,23 @@ import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhoto
+import com.alezenonos.nestbaby.reminders.MemoryKeyValues
+import com.alezenonos.nestbaby.reports.ToldFailures
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -34,6 +39,8 @@ import java.util.zip.ZipInputStream
 /** Saving a copy from the parent's tap to the file: done, failed, and signed out meanwhile. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CopyFlowTest {
+    @RegisterExtension val told = ToldFailures()
+
     private data class Context(
         override val authorId: String = "user-me",
         override val familyId: String = "family-1",
@@ -44,6 +51,9 @@ class CopyFlowTest {
 
     private val asked = mutableListOf<Pair<String, String>>()
     private var gate = CompletableDeferred(Unit)
+
+    // What the memory's photos were called where it was brought in from, as the database holds it.
+    private var photoNames: String? = null
 
     private val entries =
         object : EntryTable {
@@ -79,7 +89,8 @@ class CopyFlowTest {
             ): Flow<List<MemoryRow>> =
                 flow {
                     asked += familyId to childId
-                    emit(listOf(MemoryRow("m", familyId, childId, "First smile", "2026-12-18", null, "user-me")))
+                    val smile = MemoryRow("m", familyId, childId, "First smile", "2026-12-18", null, "user-me")
+                    emit(listOf(smile.copy(photoNames = photoNames)))
                 }
 
             override suspend fun insert(row: MemoryRow) = Unit
@@ -115,6 +126,7 @@ class CopyFlowTest {
     private class Place(
         var content: ByteArray? = ByteArray(0),
         private val full: Boolean = false,
+        override val at: SavedAt = SavedAt.DRIVE,
     ) : CopyPlace {
         override suspend fun isNew() = content?.isEmpty() == true
 
@@ -133,12 +145,16 @@ class CopyFlowTest {
     private class Photos : PhotoStore {
         override val canAdd: suspend () -> Boolean = { error("not used") }
         override val photos = MutableStateFlow(emptyMap<String, List<Photo>>())
+        override val fullSizes = MutableStateFlow(mapOf("p1" to 2_000_000L, "p2" to 4_000_000L, "p9" to 90_000_000L))
+        var loaded = CompletableDeferred(Unit)
         var fetch: suspend (String) -> ByteArray? = { "picture $it".toByteArray() }
 
         override suspend fun picture(
             id: String,
             size: PhotoSize,
         ) = fetch(id).also { assertEquals(PhotoSize.FULL, size) }
+
+        override val all = suspend { loaded.await().let { photos.value } }
 
         override fun add(
             memoryId: String,
@@ -172,13 +188,14 @@ class CopyFlowTest {
 
     private val context = MutableStateFlow<LogContext?>(Context())
     private val file = Place()
+    private val record = CopyRecord(MemoryKeyValues())
     private val mia = CopiedBaby("Mia", LocalDate.of(2026, 10, 16), sex = null)
-    private val done = CopyState.Done(4, LocalDate.of(2026, 12, 19))
+    private val done = CopyState.Done(4, LocalDate.of(2026, 12, 19), at = SavedAt.DRIVE)
 
     private fun flowTest(body: suspend CoroutineScope.(CopyFlow) -> Unit) =
         runTest(UnconfinedTestDispatcher()) {
             val tables = LogTables(entries, memories, health)
-            val flow = CopyFlow(tables, photos, context, backgroundScope) { LocalDate.of(2026, 12, 19) }
+            val flow = CopyFlow(tables, photos, context, backgroundScope, record) { LocalDate.of(2026, 12, 19) }
             backgroundScope.body(flow)
         }
 
@@ -226,6 +243,112 @@ class CopyFlowTest {
             photos.fetch = { id -> if (id == "p1") throw IOException("unreadable") else ByteArray(1) }
             flow.save(mia, file)
             assertEquals(done.copy(photos = 1, missing = 1), flow.state.value)
+            assertEquals(listOf("unreadable"), told.messages)
+        }
+
+    /** Its records were brought back from a saved copy, its photos were not: they are still only in that copy. */
+    @Test
+    fun `older copies are still needed while a memory names a photo that is not on this phone`() =
+        flowTest { flow ->
+            photos.photos.value = mapOf("m" to listOf(Photo("p1", "m", sourceName = "a.jpg")))
+            photoNames = """["a.jpg","b.jpg"]"""
+            flow.save(mia, file)
+            assertEquals(done.copy(photos = 1, olderNeeded = true), flow.state.value)
+
+            photoNames = """["a.jpg"]"""
+            flow.save(mia, file)
+            assertEquals(done.copy(photos = 1), flow.state.value)
+        }
+
+    /** Design, "The reminder": only what a copy away from this phone really holds counts. */
+    @Test
+    fun `the photos in a saved copy are remembered, those left out of it are not`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            photos.fetch = { id -> ByteArray(1).takeIf { id == "p2" } }
+            flow.save(mia, file)
+            assertEquals(setOf("p2"), record.state.value.ids)
+        }
+
+    @Test
+    fun `a copy on this phone does not count, and the reminder is back in a week`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            flow.save(mia, Place(at = SavedAt.THIS_PHONE))
+            val here = done.copy(photos = 2, at = SavedAt.THIS_PHONE, remind = true)
+            assertEquals(here, flow.state.value)
+            assertEquals(2, flow.size.first().new)
+            assertEquals(LocalDate.of(2026, 12, 26), record.state.value.quietUntil)
+
+            flow.save(mia, file)
+            flow.save(mia, Place(at = SavedAt.THIS_PHONE))
+            assertEquals(here.copy(remind = false), flow.state.value, "a copy elsewhere has them all")
+            assertEquals(0, flow.size.first().new)
+        }
+
+    @Test
+    fun `a new copy that failed changes nothing about what is remembered`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            flow.save(mia, file)
+            val before = record.state.value
+            flow.save(mia, Place(full = true))
+            assertEquals(before, record.state.value)
+        }
+
+    @Test
+    fun `when saving over an older copy fails, that one may be damaged and counts no more`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            flow.save(mia, file)
+            flow.save(mia, Place(content = ByteArray(9), full = true, at = SavedAt.THIS_PHONE))
+            assertEquals(setOf("p1", "p2"), record.state.value.ids, "the one elsewhere was not touched")
+            flow.save(mia, Place(content = ByteArray(9), full = true))
+            assertEquals(CopiedPhotos(), record.state.value)
+        }
+
+    @Test
+    fun `before saving, it says how many photos there are, how many are new, and about how large they are`() =
+        flowTest { flow ->
+            assertEquals(CopySize(photos = 0, new = 0, bytes = 0), flow.size.first())
+            val more = listOf(Photo("p3", "m", here = false), Photo("p4", "m", here = false, gone = true))
+            photos.photos.value = mapOf("m" to two.getValue("m") + more)
+            record.saved(listOf("p1"), LocalDate.of(2026, 12, 1))
+            // The third is not here yet: it is taken to be as large as the others. Nothing can fetch the fourth.
+            assertEquals(CopySize(photos = 3, new = 1, bytes = 9_000_000), flow.size.first())
+            photos.fullSizes.value = emptyMap()
+            assertEquals(CopySize(photos = 3, new = 0, bytes = 0), flow.size.first())
+            context.value = null
+            assertEquals(CopySize(), flow.size.first())
+        }
+
+    @Test
+    fun `a full photo that arrives after its small one is counted at once`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            photos.fullSizes.value = mapOf("p1" to 2_000_000L)
+            val seen = mutableListOf<Int>()
+            launch { flow.size.collect { seen += it.new } }
+            photos.fullSizes.value += "p2" to 4_000_000L
+            assertEquals(listOf(1, 2), seen)
+        }
+
+    @Test
+    fun `photos of a memory that is no longer shown are not asked for, because no copy holds them`() =
+        flowTest { flow ->
+            photos.photos.value = two + ("undone" to listOf(Photo("p9", "undone")))
+            assertEquals(CopySize(photos = 2, new = 2, bytes = 6_000_000), flow.size.first())
+        }
+
+    @Test
+    fun `right after the app starts, a copy waits for the photos instead of being without them`() =
+        flowTest { flow ->
+            photos.loaded = CompletableDeferred()
+            flow.save(mia, file)
+            assertEquals(CopyState.Saving(), flow.state.value)
+            photos.photos.value = two
+            photos.loaded.complete(Unit)
+            assertEquals(done.copy(photos = 2), flow.state.value)
         }
 
     @Test

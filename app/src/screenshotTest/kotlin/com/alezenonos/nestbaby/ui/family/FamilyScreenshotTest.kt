@@ -11,12 +11,14 @@ import com.alezenonos.nestbaby.family.Relationship
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.importing.NOT_AN_EXPORT
 import com.alezenonos.nestbaby.logbook.Sex
+import com.alezenonos.nestbaby.ui.CopyNews
 import com.alezenonos.nestbaby.ui.FamilyScreen
 import com.alezenonos.nestbaby.ui.FamilyTab
 import com.alezenonos.nestbaby.ui.Invites
 import com.alezenonos.nestbaby.ui.LiveInvite
 import com.alezenonos.nestbaby.ui.Membership
 import com.alezenonos.nestbaby.ui.Naming
+import com.alezenonos.nestbaby.ui.Openers
 import com.alezenonos.nestbaby.family.deletionQuestion
 import com.alezenonos.nestbaby.ui.account.DeleteAccountDialog
 import com.alezenonos.nestbaby.ui.account.FormStatus
@@ -37,7 +39,8 @@ private fun tab(
     userId: String,
     live: LiveInvite? = null,
     others: List<FamilyMember> = listOf(sam),
-) = FamilyTab(view(userId, others), Invites({}, {}, live), {})
+    open: Openers = Openers(),
+) = FamilyTab(view(userId, others), Invites({}, {}, live), {}, open = open)
 
 private fun view(
     userId: String,
@@ -122,6 +125,13 @@ fun SettlingScreenshot() = NestBabyTheme { SettlingScreen {} }
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun FamilyTabOwnerScreenshot() = NestBabyTheme { FamilyScreen(tab("alex")) }
+
+/** Save a copy design, "The reminder": the row says so for as long as photos are in no copy. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun FamilyTabPhotosNotCopiedScreenshot() =
+    NestBabyTheme { FamilyScreen(tab("alex", open = Openers(copies = CopyNews(missing = 12)))) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

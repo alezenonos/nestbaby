@@ -34,6 +34,14 @@ class PhotoFilesTest {
     }
 
     @Test
+    fun `it knows how large the full photos are`() {
+        files.save("p1", PhotoSize.FULL, some)
+        files.save("p1", PhotoSize.SMALL, ByteArray(9))
+        files.save("p2", PhotoSize.SMALL, some)
+        assertEquals(mapOf("p1" to 3L), files.fullSizes)
+    }
+
+    @Test
     fun `keeping some photos removes every file of the others, and leaves the family's keys`() {
         val one = files
         listOf("p1", "p2").forEach { id ->
