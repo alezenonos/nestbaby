@@ -4,23 +4,32 @@ import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.RejectedChanges
 import com.powersync.PowerSyncDatabase
+import com.powersync.db.ThrowableTransactionCallback
 import com.powersync.db.crud.CrudEntry
 import com.powersync.db.crud.CrudRow
 import com.powersync.db.crud.CrudTransaction
 import com.powersync.db.crud.UpdateType
+import com.powersync.db.internal.PowerSyncTransaction
+import com.powersync.db.schema.Table
+import com.powersync.db.schema.TrackPreviousValuesOptions
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.IOException
 import java.lang.reflect.Proxy
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.URLDecoder
 import kotlin.concurrent.thread
 
 /**
@@ -32,6 +41,7 @@ class ReportingUploaderTest {
     private val rejected = RejectedChanges()
     private val reached = MutableStateFlow<DailyLimit?>(null)
     private var finished = 0
+    private val removed = mutableListOf<String>()
 
     /** At each pause, the limit reached and how many uploads had finished. */
     private val whilePaused = mutableListOf<Pair<DailyLimit?, Int>>()
@@ -90,6 +100,181 @@ class ReportingUploaderTest {
         assertNull(reached.value)
     }
 
+    // Issue 186: both parents edit one bottle while offline; the second upload put back the first one's amount.
+    @Test
+    fun `C4 an edit leaves what the other parent changed on the server meanwhile`() {
+        val sent =
+            edit(
+                before = """{"ml":120,"milk":"formula"}""",
+                after = """{"ml":120,"milk":"formula","note":"slept after"}""",
+                Answer(200, body = stored("""{"ml":90,"milk":"formula"}""", "10:00:00.123456")),
+                Answer(200, body = WRITTEN),
+            )
+        assertEquals(listOf("GET", "PATCH"), sent.map { it.method })
+        assertEquals("""{"ml":90,"milk":"formula","note":"slept after"}""".json(), sent.last().details())
+        // Written only over the version it was merged with.
+        assertTrue("updated_at=eq.2026-12-26T10:00:00.123456+00:00" in sent.last().query, sent.last().query)
+        assertTrue("id=eq.row" in sent.last().query, sent.last().query)
+        assertEquals(1, finished)
+    }
+
+    @Test
+    fun `C4 an edit is merged again when the other parent's arrives in between`() {
+        val sent =
+            edit(
+                before = """{"ml":120,"milk":"formula"}""",
+                after = """{"ml":120,"milk":"formula","note":"slept after"}""",
+                Answer(200, body = stored("""{"ml":120,"milk":"formula"}""", "10:00:00")),
+                Answer(200, body = "[]"),
+                Answer(200, body = stored("""{"ml":90,"milk":"formula"}""", "10:00:01")),
+                Answer(200, body = WRITTEN),
+            )
+        assertEquals(listOf("GET", "PATCH", "GET", "PATCH"), sent.map { it.method })
+        assertEquals("""{"ml":90,"milk":"formula","note":"slept after"}""".json(), sent.last().details())
+        assertEquals(1, finished)
+    }
+
+    // Issue 188: both parents switched one feed while apart, and a second side was left running. Issue 204: the same
+    // when the other parent stopped it, as the stop wins.
+    @Test
+    fun `C4 a feed the other parent stopped or switched first is not switched again`() {
+        val sent = switch(here = RUNNING, Answer(200, body = ENDED))
+        assertEquals(listOf("GET"), sent.map { it.method })
+        assertTrue("id=eq.row" in sent.single().query, sent.single().query)
+        assertEquals(1, finished)
+        // It leaves this phone too, so it cannot be stopped later: that would change a row the server never got.
+        assertEquals(listOf("next"), removed)
+        assertEquals(emptyList<RejectedChange>(), rejected.events.replayCache)
+    }
+
+    // An upload cut short after the end was saved is sent again: that end is this phone's own, not the other parent's.
+    @Test
+    fun `C4 a side switched to is kept when nobody else ended the feed`() {
+        for (shown in listOf(STILL_RUNNING, ENDED_HERE)) {
+            val sent = switch(here = RUNNING, Answer(200, body = shown), *SAVED)
+            assertEquals(listOf("GET", "GET", "PATCH", "POST"), sent.map { it.method })
+        }
+        assertEquals(2, finished)
+        assertEquals(emptyList<String>(), removed)
+    }
+
+    // Once stopped it is a finished feed: never lost, even beside another, and even when it is stopped while the
+    // server is being asked.
+    @Test
+    fun `C4 a side switched to and stopped is kept, however late it is stopped`() {
+        for (asked in 0..1) {
+            val sent = switch(here = RUNNING, Answer(200, body = ENDED), *SAVED, stoppedAfter = asked)
+            assertEquals(listOf("GET", "GET", "PATCH", "POST"), sent.map { it.method })
+        }
+        assertEquals(emptyList<String>(), removed)
+    }
+
+    // An access rule that forbids the edit writes no row and says nothing; asking for ever would block the queue.
+    @Test
+    fun `an edit this person may not make does not hold up the queue`() {
+        val row = stored("""{"ml":90,"milk":"formula"}""", "10:00:00")
+        val sent =
+            edit(
+                before = """{"ml":120}""",
+                after = """{"ml":100}""",
+                Answer(200, body = row),
+                Answer(200, body = "[]"),
+                Answer(200, body = row),
+                Answer(204),
+            )
+        assertEquals(4, sent.size)
+        assertEquals(1, finished)
+    }
+
+    // The server shows no rows to a request without a session, just as for a deleted entry.
+    @Test
+    fun `C4 an edit sent without a session stays in the queue though no row is shown`() {
+        val status =
+            statusOf { edit("""{"ml":120}""", """{"ml":100}""", Answer(200, body = "[]"), Answer(401, "42501")) }
+        assertEquals(401, status)
+        assertEquals(0, finished)
+        assertEquals(emptyList<RejectedChange>(), rejected.events.replayCache)
+    }
+
+    @Test
+    fun `an edit of the time alone is sent as it is`() {
+        val change = """{"op":"PATCH","type":"entry","id":"row","data":{"occurred_at":"2026-12-26T10:00:00Z"}}"""
+        val sent = send(CrudEntry.fromRow(CrudRow("1", change, 1)), Answer(204))
+        assertEquals(listOf("PATCH"), sent.map { it.method })
+        assertEquals("""{"occurred_at":"2026-12-26T10:00:00Z"}""", sent.single().body)
+    }
+
+    @Test
+    fun `the phone queues an entry's details with what they were`() {
+        val tables = localSchema.tables.filterIsInstance<Table>()
+        val tracked = tables.associate { it.name to it.options.trackPreviousValues }
+        val details = TrackPreviousValuesOptions(columnFilter = listOf("details"), onlyWhenChanged = true)
+        assertEquals(mapOf("entry" to details), tracked.filterValues { it != null })
+    }
+
+    /** What the server shows of the row, last changed on 26 December at [time]. */
+    private fun stored(
+        details: String,
+        time: String,
+    ) = """[{"details":$details,"updated_at":"2026-12-26T$time+00:00"}]"""
+
+    /** Uploads one edit of an entry's details, as the phone queues it; the requests it made. */
+    private fun edit(
+        before: String,
+        after: String,
+        vararg answers: Answer,
+    ): List<Request> {
+        val (old, new) = listOf(before, after).map { JsonPrimitive(it).toString() }
+        val change = """{"op":"PATCH","type":"entry","id":"row","data":{"details":$new},"old":{"details":$old}}"""
+        return send(CrudEntry.fromRow(CrudRow("1", change, 1)), *answers)
+    }
+
+    /**
+     * Uploads a switch from a left side to the side `next`, which is as [here] on the phone until it is stopped after
+     * [stoppedAfter] requests; the requests.
+     */
+    private fun switch(
+        here: String,
+        vararg answers: Answer,
+        stoppedAfter: Int = Int.MAX_VALUE,
+    ): List<Request> {
+        val (old, new) = listOf(RUNNING, """{"side":"left","minutes":5}""").map { JsonPrimitive(it).toString() }
+        val ended = """"ended_at":"2026-12-26T10:05:00Z""""
+        val end = """{"op":"PATCH","type":"entry","id":"row","data":{$ended,"details":$new},"old":{"details":$old}}"""
+        val side = """"type":"breastfeed","child_id":"baby","details":${JsonPrimitive(RUNNING)}"""
+        val next = """{"op":"PUT","type":"entry","id":"next","data":{$side}}"""
+        val changes = listOf(end, next).map { CrudEntry.fromRow(CrudRow("1", it, 1)) }
+        val details = { asked: Int -> if (asked < stoppedAfter) here else STOPPED }
+        return send(changes, answers.toList(), details)
+    }
+
+    /** Uploads [change] to a server that gives [answers] in turn; the requests it made. */
+    private fun send(
+        change: CrudEntry,
+        vararg answers: Answer,
+    ) = send(listOf(change), answers.toList()) { null }
+
+    private fun send(
+        changes: List<CrudEntry>,
+        answers: List<Answer>,
+        here: (Int) -> String?,
+    ): List<Request> {
+        val sent = mutableListOf<Request>()
+        val left = ArrayDeque(answers)
+        val answer = { request: Request ->
+            sent += request
+            left.removeFirst()
+        }
+        val phone = databaseWith(CrudTransaction(1, changes) { finished++ }) { here(sent.size) }
+        serving(answer) { it.uploadMutations(phone) }
+        assertEquals(emptyList<Answer>(), left.toList())
+        return sent
+    }
+
+    private fun String.json() = Json.parseToJsonElement(this)
+
+    private fun Request.details() = body.json().jsonObject["details"]
+
     private fun put(
         table: String,
         id: String,
@@ -106,8 +291,8 @@ class ReportingUploaderTest {
     ): List<List<String>> {
         val sent = mutableListOf<List<String>>()
         val left = ArrayDeque(answers.toList())
-        val answer = { body: String ->
-            sent += Regex(""""id":"(\w+)"""").findAll(body).map { it.groupValues[1] }.toList()
+        val answer = { request: Request ->
+            sent += Regex(""""id":"(\w+)"""").findAll(request.body).map { it.groupValues[1] }.toList()
             left.removeFirst()
         }
         serving(answer) { it.uploadMutations(databaseWith(CrudTransaction(1, changes) { finished++ })) }
@@ -130,9 +315,9 @@ class ReportingUploaderTest {
         uploader.uploadMutations(databaseWith(CrudTransaction(1, listOf(change)) { finished++ }))
     }
 
-    /** Runs [upload] against a server that gives each request's body to [answer]. */
+    /** Runs [upload] against a server that gives each request to [answer]. */
     private fun serving(
-        answer: (String) -> Answer,
+        answer: (Request) -> Answer,
         upload: suspend (ReportingUploader) -> Unit,
     ) = ServerSocket(0).use { server ->
         thread(isDaemon = true) {
@@ -147,10 +332,18 @@ class ReportingUploaderTest {
         runBlocking { upload(uploader) }
     }
 
-    /** An HTTP [status], and the database's [code] when it refuses. */
+    /** A request as the server reads it, its [query] decoded. */
+    private data class Request(
+        val method: String,
+        val query: String,
+        val body: String,
+    )
+
+    /** An HTTP [status], the database's [code] when it refuses, and otherwise the rows in [body]. */
     private data class Answer(
         val status: Int,
         val code: String? = null,
+        val body: String = "",
     ) {
         companion object {
             val TAKEN = Answer(201)
@@ -158,13 +351,15 @@ class ReportingUploaderTest {
         }
     }
 
-    private fun Socket.reply(answer: (String) -> Answer) {
+    private fun Socket.reply(answer: (Request) -> Answer) {
         val request = getInputStream().bufferedReader()
         val head = generateSequence { request.readLine()?.ifEmpty { null } }.toList()
         val length = head.firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }?.substringAfter(":")
         val sent = CharArray(length?.trim()?.toInt() ?: 0) { request.read().toChar() }.concatToString()
-        val (status, code) = answer(sent)
-        val body = code?.let { """{"code":"$it","details":null,"hint":null,"message":"refused"}""" }.orEmpty()
+        val (method, address) = head.first().split(" ")
+        val query = URLDecoder.decode(address.substringAfter("?", ""), Charsets.UTF_8)
+        val (status, code, rows) = answer(Request(method, query, sent))
+        val body = code?.let { """{"code":"$it","details":null,"hint":null,"message":"refused"}""" } ?: rows
         val reply =
             listOf(
                 "HTTP/1.1 $status Answer",
@@ -177,10 +372,46 @@ class ReportingUploaderTest {
         getOutputStream().write(reply.toByteArray())
     }
 
-    /** A database of which only the upload queue is used. */
-    private fun databaseWith(queue: CrudTransaction) =
-        Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PowerSyncDatabase::class.java)) { _, method, _ ->
-            check(method.name == "getNextCrudTransaction") { "not used: ${method.name}" }
-            queue
-        } as PowerSyncDatabase
+    /** A database of which only the upload [queue] is used, and the details of an entry, [here]. */
+    private fun databaseWith(
+        queue: CrudTransaction,
+        here: () -> String? = { null },
+    ): PowerSyncDatabase {
+        val inside =
+            fake<PowerSyncTransaction> { method, args ->
+                when (method) {
+                    "getOptional" -> here()
+                    "execute" -> 1L.also { removed += (args[1] as List<*>).single().toString() }
+                    else -> error("not used: $method")
+                }
+            }
+        return fake { method, args ->
+            when (method) {
+                "getNextCrudTransaction" -> queue
+                "writeTransaction" -> (args[0] as ThrowableTransactionCallback<*>).execute(inside)
+                else -> error("not used: $method")
+            }
+        }
+    }
+
+    private inline fun <reified T> fake(crossinline answer: (String, List<Any?>) -> Any?): T =
+        Proxy.newProxyInstance(javaClass.classLoader, arrayOf(T::class.java)) { _, method, args ->
+            answer(method.name, args.orEmpty().toList())
+        } as T
+
+    private companion object {
+        /** What the server answers to an edit that found its row. */
+        const val WRITTEN = """[{"id":"row"}]"""
+
+        /** A side being timed, and what the server shows of the one before it: ended by the other parent, or not. */
+        const val RUNNING = """{"side":"left"}"""
+        const val STOPPED = """{"side":"left","minutes":5}"""
+        const val ENDED = """[{"details":{"side":"left","minutes":3},"ended_at":"2026-12-26T10:03:00+00:00"}]"""
+        const val ENDED_HERE = """[{"details":$STOPPED,"ended_at":"2026-12-26T10:05:00+00:00"}]"""
+        const val STILL_RUNNING = """[{"details":$RUNNING,"ended_at":null}]"""
+        const val STORED = """[{"details":$RUNNING,"updated_at":"2026-12-26T10:00:00+00:00"}]"""
+
+        /** The answers that save a switch: the end merged into the side it ends, then the new side. */
+        val SAVED = arrayOf(Answer(200, body = STORED), Answer(200, body = WRITTEN), Answer.TAKEN)
+    }
 }

@@ -31,6 +31,7 @@ import com.alezenonos.nestbaby.night.asks
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.tealButton
+import java.time.Duration
 import java.time.LocalDateTime
 
 /**
@@ -59,12 +60,13 @@ internal fun AllergiesCard(
 
 /**
  * A condition the baby has now, with its care note. With a cream it says when [last] it was put on, and
- * [onApplied] logs it now.
+ * [onApplied] logs it now, unless next to no time has [passed] since.
  */
 @Composable
 internal fun ConditionCareCard(
     item: HealthItem,
     last: Entry.Cream?,
+    passed: Duration?,
     now: LocalDateTime,
     onApplied: () -> Unit,
 ) = Card(modifier = Modifier.fillMaxWidth()) {
@@ -84,7 +86,7 @@ internal fun ConditionCareCard(
             // Off for a minute after it is logged, so a second tap does not log it twice.
             Button(
                 onClick = onApplied,
-                enabled = !justApplied(last?.at, now),
+                enabled = !justApplied(passed),
                 colors = tealButton(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Cream applied") }

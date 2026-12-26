@@ -20,10 +20,10 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Changes to the phone's database for the signed-in family, saved one at a time in the order they were
  * made. A change made before the family is known waits up to [FAMILY_WAIT] for it: the screens appear once
- * the phone knows the family, and this learns it a moment later. Still unknown by then (nobody signed in),
- * the change is ignored. One made before signing out, or before moving to another family, is dropped
- * rather than saved there. One that fails is kept, counted in the scope's [PhoneSaves] and tried again before
- * the next change; it holds up only later changes about the same entry.
+ * the phone knows the family, and this learns it a moment later. One that fails, or whose family is still not
+ * known by then, is kept, counted in the scope's [PhoneSaves] and tried again before the next change and once
+ * the family is known; it holds up only later changes about the same entry. One made before signing out
+ * ([forget]), or before moving to another family, is dropped rather than saved there.
  */
 internal class FamilyWrites(
     context: Flow<LogContext?>,
@@ -42,6 +42,9 @@ internal class FamilyWrites(
     // What could not be saved, oldest first. Only the jobs, which run one at a time, use it.
     private val kept = mutableListOf<Write>()
 
+    // Goes up at each sign-out, so a change still waiting for a family is not saved in the next person's.
+    @Volatile private var signOuts = 0
+
     init {
         saves.follow(this)
         scope.launch {
@@ -53,6 +56,7 @@ internal class FamilyWrites(
                 }
             }
         }
+        scope.launch { current.filterNotNull().collect { run { saveAll(kept.toList(), tellIf = { false }) } } }
     }
 
     /** Saves [change]; [about] are the ids of what it changes. Changes that name none keep their order. */
@@ -64,13 +68,16 @@ internal class FamilyWrites(
         val family =
             current.value?.let { CompletableDeferred<LogContext?>(it) }
                 ?: scope.async { withTimeoutOrNull(FAMILY_WAIT) { current.filterNotNull().first() } }
-        val write = Write(family, about.toSet().ifEmpty { setOf(UNNAMED) }, change)
+        val write = Write(family, signOuts, about.toSet().ifEmpty { setOf(UNNAMED) }, change)
         run { saveAll(kept + write, tellIf = { write in kept }) }
     }
 
     override fun retry() = run { saveAll(kept.toList(), tellIf = kept::isNotEmpty) }
 
-    override fun forget() = run { saveAll(emptyList(), tellIf = { false }) }
+    override fun forget() {
+        signOuts++
+        run { saveAll(emptyList(), tellIf = { false }) }
+    }
 
     private fun run(job: suspend () -> Unit) {
         saves.began()
@@ -91,12 +98,22 @@ internal class FamilyWrites(
         saves.kept(kept.size - before, tellIf())
     }
 
-    /** Whether [write] is done with: saved, or dropped with the family it was made in. */
+    /**
+     * Whether [write] is done with: saved, or dropped with the sign-in or the family it was made in. Not while the
+     * family is unknown, which also happens for a moment to a family that was known.
+     */
     private suspend fun save(write: Write): Boolean {
-        val context = write.context.await() ?: return true
+        val made = write.context.await()
         val now = current.value
-        val moved = now?.familyId != context.familyId || now.authorId != context.authorId
-        return moved || saved(write, context)
+        return when {
+            write.signOuts != signOuts -> true
+            now == null -> false
+            else -> {
+                val context = made ?: now
+                val moved = now.familyId != context.familyId || now.authorId != context.authorId
+                moved || saved(write, context)
+            }
+        }
     }
 
     private suspend fun saved(
@@ -118,6 +135,7 @@ internal class FamilyWrites(
     private class Write(
         // The family when the change was made, or once it became known within the wait; null if it did not.
         val context: Deferred<LogContext?>,
+        val signOuts: Int,
         val about: Set<String>,
         val change: suspend (LogContext) -> Unit,
     )

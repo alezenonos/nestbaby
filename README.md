@@ -80,8 +80,12 @@ Leaving waits until the phone has uploaded what it logged, and the server still 
 removed member's phone had not sent, if it happened while they were a member. What a parent
 in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
-on its own clock. A breastfeed being timed is saved as it starts, so it keeps running when the app
-closes and shows on both phones, where either parent can switch side, stop or discard it; after an
+on its own clock, and on the night the clocks go back a time that comes twice is the latest that has been. When both parents change the same entry, also while
+one of them has no signal, both changes stay, unless they changed the same thing: then the later one counts.
+A breastfeed being timed counts the time that
+passes, whatever the clock does, and is saved as it starts, so it keeps running when the app
+closes and shows on both phones, where either parent can switch side, stop or discard it, and what one
+has ended the other cannot switch, even without signal: the stop wins; after an
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
 changed it, and edits or deletes it; the Memories tab shows them as an album, month by month, with how old the baby
@@ -96,7 +100,7 @@ to the other parent's phone, so one that is on neither the phone nor the server 
 signing out warns first, and a card above the memories, once a week at most, says when new photos are in no saved copy. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
 only: it stays covered in the log until a tap, a list under the Timeline's Nappies shows them all for the doctor, and after
 30 days the app asks whether they can go. They are left out of a saved copy. Red, black (after the first three days) and
-pale say to call the doctor. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
+pale say to call the doctor. If the phone cannot save a change (its storage is full, say, or it is still finding the family), the app says so, keeps the
 change while it is open and tries again; signing out counts it among the changes that would be lost. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
 500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
@@ -114,7 +118,7 @@ Underneath the screens:
   one already in the log (the same kind, at most 15 minutes apart, such as a feed logged in both apps) is shown next to
   it and left out, unless the parent unticks it. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
-  changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
+  changed; a bottle of both milks counts as one feed, and two bottles at one time as two; undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
   is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
   the photos in, and each goes to the memory that names it. Photos already here are skipped. The screen lists the

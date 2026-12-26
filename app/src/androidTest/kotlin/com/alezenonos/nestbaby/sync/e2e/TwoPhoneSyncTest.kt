@@ -128,7 +128,7 @@ class TwoPhoneSyncTest {
             phoneB.start(scope)
             phoneA.signIn(arg("syncTestEmailA"), arg("syncTestPasswordA"))
             phoneB.signIn(arg("syncTestEmailB"), arg("syncTestPasswordB"))
-            joinTestFamily()
+            familyId = testFamilyOf(phoneA, phoneB)
             // Names each phone's sync state on a timeout, so a failure says why (for example a
             // refused sign-in token) rather than only that time ran out.
             withTimeoutOrNull(SYNC_WAIT) {
@@ -279,16 +279,7 @@ class TwoPhoneSyncTest {
             assertEquals("Parent A", onB.by)
             assertEquals(started, onB.at)
             FeedTimer(phoneB.entryStore()).stop(onB, started.plusMinutes(4).plusSeconds(30))
-            val stopped =
-                waitFor("phone A to show the feed stopped") {
-                    (
-                        phoneA
-                            .entryStore()
-                            .book.value
-                            .find(open.id) as? Entry.Breastfeed
-                    )?.takeIf { !it.running }
-                }
-            assertEquals(5, stopped.minutes)
+            val stopped = phoneA.bookOnceEnded(open.id, minutes = 5, "A").find(open.id) as Entry.Breastfeed
             assertEquals(started.plusMinutes(4).plusSeconds(30), stopped.ended)
             assertTrue(
                 phoneA
@@ -357,12 +348,74 @@ class TwoPhoneSyncTest {
             listOf(left, right).forEach { goneFromTheServer(it.id) }
         }
 
+    // Issue 188: two right sides were left running.
+    @Test
+    fun `C4_aSideSwitchedOnBothPhonesWhileApartLeavesOneRunning`() =
+        runBlocking<Unit> {
+            val began = LocalDateTime.now().withNano(0).minusMinutes(9)
+            val left = Entry.Breastfeed(began, YOU, Side.LEFT, null)
+            writtenEntries += left.id
+            phoneA.entryStore().add(left)
+            val onB = waitFor("phone B to show the feed") { phoneB.shownEntry(left.id) as? Entry.Breastfeed }
+
+            phoneA.disconnect()
+            phoneB.disconnect()
+            val right = FeedTimer(phoneA.entryStore()).switch(left, Side.RIGHT, began.plusMinutes(3))
+            val again = FeedTimer(phoneB.entryStore()).switch(onB, Side.RIGHT, began.plusMinutes(5))
+            writtenEntries += listOf(right.id, again.id)
+            // Each switch is two changes: one side's end and the other's start.
+            waitFor("both phones to hold their switch") {
+                (phoneA.pendingCount() to phoneB.pendingCount()).takeIf { it == 2 to 2 }
+            }
+            phoneA.connect()
+            waitFor("phone A to upload its switch") { phoneA.pendingCount().takeIf { it == 0 } }
+            phoneB.connect()
+            waitFor("phone B to upload its switch") { phoneB.pendingCount().takeIf { it == 0 } }
+
+            for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+                val book = phone.bookOnceEnded(left.id, minutes = 3, name)
+                val sides = book.entries.filterIsInstance<Entry.Breastfeed>().filter { !it.at.isBefore(began) }
+                assertEquals(listOf(right.id), sides.filter { it.running }.map { it.id })
+                assertEquals(began.plusMinutes(3), book.find(right.id)?.at)
+            }
+            listOf(left, right).forEach { phoneA.entryStore().delete(it.id) }
+            listOf(left, right).forEach { goneFromTheServer(it.id) }
+        }
+
+    // Issue 204: the owner decided that the stop wins.
+    @Test
+    fun `C4_aFeedStoppedOnOnePhoneStaysStoppedWhenTheOtherSwitchedItOffline`() =
+        runBlocking<Unit> {
+            val began = LocalDateTime.now().withNano(0).minusMinutes(9)
+            val left = Entry.Breastfeed(began, YOU, Side.LEFT, null)
+            writtenEntries += left.id
+            phoneA.entryStore().add(left)
+            val onB = waitFor("phone B to show the feed") { phoneB.shownEntry(left.id) as? Entry.Breastfeed }
+
+            phoneB.disconnect()
+            val right = FeedTimer(phoneB.entryStore()).switch(onB, Side.RIGHT, began.plusMinutes(5))
+            writtenEntries += right.id
+            waitFor("phone B to hold its switch") { phoneB.pendingCount().takeIf { it == 2 } }
+            // Held back until it is queued, so an empty queue below means that the server has it.
+            phoneA.disconnect()
+            FeedTimer(phoneA.entryStore()).stop(left, began.plusMinutes(3))
+            waitFor("phone A to hold its stop") { phoneA.pendingCount().takeIf { it == 1 } }
+            phoneA.connect()
+            waitFor("phone A to upload its stop") { phoneA.pendingCount().takeIf { it == 0 } }
+            phoneB.connect()
+            waitFor("phone B to upload its switch") { phoneB.pendingCount().takeIf { it == 0 } }
+
+            for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+                assertNull(phone.bookOnceEnded(left.id, minutes = 3, name).find(right.id))
+            }
+        }
+
     @Test
     fun `C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`() =
         runBlocking<Unit> {
-            val contextA = MutableStateFlow(phoneA.testContext())
+            val contextA = MutableStateFlow(phoneA.testContext(familyId, childId))
             val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
-            val contextB = MutableStateFlow(phoneB.testContext())
+            val contextB = MutableStateFlow(phoneB.testContext(familyId, childId))
             val storeB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
             val written = Memory("Memory sync test", LocalDate.now(), YOU, "Written on phone A.")
             val memory = written.copy(festive = Festive.CHRISTMAS)
@@ -396,7 +449,7 @@ class TwoPhoneSyncTest {
             writtenMemories += memory.id
             val photosA = phoneA.photos("a")
             val photosB = phoneB.photos("b")
-            val contextA = MutableStateFlow(phoneA.testContext())
+            val contextA = MutableStateFlow(phoneA.testContext(familyId, childId))
             val storeA = DatabaseMemoryStore(PowerSyncMemoryTable(phoneA.database), contextA, scope)
             storeA.add(memory)
             val problem = photosA.addSaved(SavedPhoto(memory.id, "smile.jpg", "picked"))
@@ -428,7 +481,7 @@ class TwoPhoneSyncTest {
             val photosA = phoneA.photos("a")
             val photosB = phoneB.photos("b")
             val table = PowerSyncEntryTable(phoneA.database)
-            val storeA = DatabaseEntryStore(table, MutableStateFlow(phoneA.testContext()), scope)
+            val storeA = DatabaseEntryStore(table, MutableStateFlow(phoneA.testContext(familyId, childId)), scope)
             storeA.add(nappy)
             photosA.addToNappy(nappy.id, "picked")
             val onB = waitFor("phone B to have the nappy's photo") { photosB.of(nappy.id)?.takeIf { it.here } }
@@ -464,7 +517,7 @@ class TwoPhoneSyncTest {
                 picker,
                 PhotosOwner(File(folder, "owner"), files),
             )
-        return FamilyPhotos(parts, MutableStateFlow(testContext()), scope)
+        return FamilyPhotos(parts, MutableStateFlow(testContext(familyId, childId)), scope)
     }
 
     // Design (2026-12-21-import-design.md): what one parent brings in shows on the other phone, in their
@@ -478,7 +531,7 @@ class TwoPhoneSyncTest {
                     "[Vaccine] Vaccine,[Baby First] Baby First\n" +
                     "Vaccine,${System.currentTimeMillis()},Europe/Athens,Sam,$run-1,other,Import test,\n" +
                     "Baby First,${System.currentTimeMillis()},Europe/Athens,Sam,$run-2,other,,Import test"
-            val contextA = phoneA.testContext()
+            val contextA = phoneA.testContext(familyId, childId)
             val rows = readNaraExport(file).toRows(contextA, IMPORT_ID, unsaidMilk = null)
             val vaccine = rows.entries.single().id
             val first = rows.memories.single().id
@@ -493,7 +546,7 @@ class TwoPhoneSyncTest {
                 val onB = waitFor("phone B to show the import") { phoneB.shownEntry(vaccine) }
                 assertEquals(listOf(ANOTHER_APP, "Import test"), listOf(onB.by, onB.detail))
                 assertEquals(familyId, phoneB.familyOfEntry(vaccine))
-                val contextB = MutableStateFlow(phoneB.testContext())
+                val contextB = MutableStateFlow(phoneB.testContext(familyId, childId))
                 val memoriesB = DatabaseMemoryStore(PowerSyncMemoryTable(phoneB.database), contextB, scope)
                 waitFor("phone B to show the memory") { memoriesB.memories.value.withId(first) }
 
@@ -509,9 +562,42 @@ class TwoPhoneSyncTest {
 
     private suspend fun Backend.shownEntry(id: String): Entry? =
         PowerSyncEntryTable(database).rows(familyId, childId).first().find { it.id == id }?.toEntry(
-            testContext(),
+            testContext(familyId, childId),
             ZoneId.systemDefault(),
         )
+
+    // Issue 186: the second phone to upload put back the first one's amount.
+    @Test
+    fun `C4_editsMadeOfflineToDifferentFieldsAreBothKept`() =
+        runBlocking<Unit> {
+            val dose = Entry.Medicine(LocalDateTime.now().withNano(0), YOU, "Test medicine", "5", DoseUnit.ML)
+            writtenEntries += dose.id
+            phoneA.entryStore().add(dose)
+            val onB =
+                waitFor("phone B to show the dose") {
+                    phoneB.shownEntry(dose.id) as? Entry.Medicine
+                }
+
+            phoneA.disconnect()
+            phoneB.disconnect()
+            phoneA.entryStore().update(dose.copy(amount = "2"), by = YOU, original = dose)
+            phoneB.entryStore().update(onB.copy(name = "Test medicine 2"), by = YOU, original = onB)
+            waitFor("both phones to hold their edit") {
+                (phoneA.pendingCount() to phoneB.pendingCount()).takeIf { it == 1 to 1 }
+            }
+            phoneA.connect()
+            waitFor("phone A to upload its edit") { phoneA.pendingCount().takeIf { it == 0 } }
+            phoneB.connect()
+
+            for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+                waitFor("phone $name to show both edits") {
+                    (phone.shownEntry(dose.id) as? Entry.Medicine)
+                        ?.takeIf { it.name == "Test medicine 2" && it.amount == "2" && it.unit == DoseUnit.ML }
+                }
+            }
+            phoneA.entryStore().delete(dose.id)
+            goneFromTheServer(dose.id)
+        }
 
     @Test
     fun anEditShowsLastChangedByOnTheOtherPhone() =
@@ -660,30 +746,11 @@ class TwoPhoneSyncTest {
 
     private val stores = mutableMapOf<Backend, DatabaseEntryStore>()
 
-    /** Where this phone's entries and memories go: the test family, its baby and its parents' names. */
-    private suspend fun Backend.testContext(): LogContext {
-        val names =
-            database
-                .getAll("SELECT user_id, display_name FROM family_member WHERE family_id = ?", listOf(familyId)) {
-                    it.getString(0)!! to it.getString(1).orEmpty()
-                }.toMap()
-        val context =
-            object : LogContext {
-                override val authorId = userId()
-                override val familyId = this@TwoPhoneSyncTest.familyId
-                override val childId = this@TwoPhoneSyncTest.childId
-                override val hasOtherParent = true
-
-                override fun nameOf(userId: String) = names[userId] ?: "Someone"
-            }
-        return context
-    }
-
     /** This phone's entries as the app would show them, for the test family. */
     private suspend fun Backend.entryStore(): DatabaseEntryStore {
         stores[this]?.let { return it }
         // Already known, so the store uses it before the test's first write.
-        val known = MutableStateFlow(testContext())
+        val known = MutableStateFlow(testContext(familyId, childId))
         return DatabaseEntryStore(PowerSyncEntryTable(database), known, scope).also { stores[this] = it }
     }
 
@@ -693,79 +760,14 @@ class TwoPhoneSyncTest {
         return contexts.stateIn(scope, SharingStarted.Eagerly, null)
     }
 
-    private suspend fun Backend.familyOfEntry(id: String): String? =
-        database.getOptional("SELECT family_id FROM entry WHERE id = ?", listOf(id)) { it.getString(0)!! }
-
-    private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id
-
-    private suspend fun Backend.entryCount(id: String): Int =
-        database.get("SELECT count(*) FROM entry WHERE id = ?", listOf(id)) { it.getLong(0)!!.toInt() }
-
-    private suspend fun Backend.childCount(): Int {
-        val sql = "SELECT count(*) FROM child"
-        return database.get(sql) { it.getLong(0)!!.toInt() }
+    /** What this phone shows once the breastfeed with [id] has ended at [minutes]. */
+    private suspend fun Backend.bookOnceEnded(
+        id: String,
+        minutes: Int,
+        name: String,
+    ) = waitFor("phone $name to show the end of the feed") {
+        entryStore().book.value.takeIf { (it.find(id) as? Entry.Breastfeed)?.minutes == minutes }
     }
-
-    private suspend fun Backend.childOf(family: String): String? =
-        database.getOptional("SELECT id FROM child WHERE family_id = ?", listOf(family)) { it.getString(0)!! }
-
-    /** Makes sure A owns a family and B belongs to it, setting them up the first time. */
-    private suspend fun joinTestFamily() {
-        familyId = activeFamily(phoneA)
-            ?: phoneA.client.postgrest
-                .rpc(
-                    "create_family",
-                    buildJsonObject {
-                        put("child_id", UUID.randomUUID().toString())
-                        put("child_name", "Test baby")
-                        put("birth_date", "2026-01-01")
-                        put("display_name", "Parent A")
-                    },
-                ).decodeList<JsonObject>()
-                .single()["family_id"]!!
-                .jsonPrimitive.content
-        when (activeFamily(phoneB)) {
-            familyId -> {
-                Unit
-            }
-
-            null -> {
-                val code =
-                    phoneA.client.postgrest
-                        .rpc("create_invitation", buildJsonObject { put("target_family", familyId) })
-                        .decodeAs<String>()
-                val answer =
-                    phoneB.client.postgrest
-                        .rpc(
-                            "accept_invitation",
-                            buildJsonObject {
-                                put("code", code)
-                                put("display_name", "Parent B")
-                            },
-                        ).decodeList<JsonObject>()
-                        .single()
-                check(answer["refusal"] is JsonNull) { "Invitation refused: ${answer["refusal"]}" }
-            }
-
-            else -> {
-                error("Test account B already belongs to another family")
-            }
-        }
-    }
-
-    private suspend fun activeFamily(phone: Backend): String? =
-        phone.client
-            .from("family_member")
-            .select {
-                filter {
-                    eq("user_id", phone.userId())
-                    eq("status", "active")
-                }
-            }.decodeList<JsonObject>()
-            .firstOrNull()
-            ?.get("family_id")
-            ?.jsonPrimitive
-            ?.content
 
     private suspend fun <T : Any> waitFor(
         what: String,
@@ -801,3 +803,102 @@ class TwoPhoneSyncTest {
         const val IMPORT_ID = "c5c5c5c5-0000-4000-8000-000000000001"
     }
 }
+
+private suspend fun Backend.familyOfEntry(id: String): String? =
+    database.getOptional("SELECT family_id FROM entry WHERE id = ?", listOf(id)) { it.getString(0)!! }
+
+/** Where this phone's entries and memories go: the test [family], its baby [child] and its parents' names. */
+private suspend fun Backend.testContext(
+    family: String,
+    child: String,
+): LogContext {
+    val names =
+        database
+            .getAll("SELECT user_id, display_name FROM family_member WHERE family_id = ?", listOf(family)) {
+                it.getString(0)!! to it.getString(1).orEmpty()
+            }.toMap()
+    return object : LogContext {
+        override val authorId = userId()
+        override val familyId = family
+        override val childId = child
+        override val hasOtherParent = true
+
+        override fun nameOf(userId: String) = names[userId] ?: "Someone"
+    }
+}
+
+private fun Backend.userId(): String = requireNotNull(client.auth.currentUserOrNull()).id
+
+private suspend fun Backend.entryCount(id: String): Int =
+    database.get("SELECT count(*) FROM entry WHERE id = ?", listOf(id)) { it.getLong(0)!!.toInt() }
+
+private suspend fun Backend.childCount(): Int {
+    val sql = "SELECT count(*) FROM child"
+    return database.get(sql) { it.getLong(0)!!.toInt() }
+}
+
+private suspend fun Backend.childOf(family: String): String? =
+    database.getOptional("SELECT id FROM child WHERE family_id = ?", listOf(family)) { it.getString(0)!! }
+
+/** The family that A owns and B belongs to, setting it up the first time. */
+private suspend fun testFamilyOf(
+    phoneA: Backend,
+    phoneB: Backend,
+): String {
+    val familyId =
+        activeFamily(phoneA)
+            ?: phoneA.client.postgrest
+                .rpc(
+                    "create_family",
+                    buildJsonObject {
+                        put("child_id", UUID.randomUUID().toString())
+                        put("child_name", "Test baby")
+                        put("birth_date", "2026-01-01")
+                        put("display_name", "Parent A")
+                    },
+                ).decodeList<JsonObject>()
+                .single()["family_id"]!!
+                .jsonPrimitive.content
+    when (activeFamily(phoneB)) {
+        familyId -> {
+            Unit
+        }
+
+        null -> {
+            val code =
+                phoneA.client.postgrest
+                    .rpc("create_invitation", buildJsonObject { put("target_family", familyId) })
+                    .decodeAs<String>()
+            val answer =
+                phoneB.client.postgrest
+                    .rpc(
+                        "accept_invitation",
+                        buildJsonObject {
+                            put("code", code)
+                            put("display_name", "Parent B")
+                        },
+                    ).decodeList<JsonObject>()
+                    .single()
+            check(answer["refusal"] is JsonNull) { "Invitation refused: ${answer["refusal"]}" }
+        }
+
+        else -> {
+            error("Test account B already belongs to another family")
+        }
+    }
+    return familyId
+}
+
+private suspend fun activeFamily(phone: Backend): String? =
+    phone.client
+        .from("family_member")
+        .select {
+            filter {
+                eq("user_id", phone.userId())
+                eq("status", "active")
+            }
+        }.decodeList<JsonObject>()
+        .firstOrNull()
+        ?.get("family_id")
+        ?.jsonPrimitive
+        ?.content

@@ -1,7 +1,6 @@
 package com.alezenonos.nestbaby.reminders
 
 import com.alezenonos.nestbaby.logbook.Entry
-import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
@@ -60,7 +59,7 @@ class ReminderSchedulerTest {
 
     private fun nappy(at: LocalDateTime) = Entry.Nappy(at, "Sam", NappyKind.WET, rash = false)
 
-    private fun book(vararg entries: Entry) = Logbook(entries.toList())
+    private fun book(vararg entries: Entry) = bookOf(entries.toList(), zone)
 
     @Test
     fun `with every reminder off no alarm is set`() {
@@ -103,7 +102,7 @@ class ReminderSchedulerTest {
         assertEquals(reminder(FEED, at(9), at(12)), shown?.reminder)
         assertEquals("Last feed 3 h ago", shown?.text?.title)
         assertEquals(at(13), alarms.alarm)
-        assertEquals(setOf(FEED to at(9)), prefs.shown())
+        assertEquals(setOf(FEED to at(9).on()), prefs.shown())
         scheduler.update(book(bottle(at(9)), nappy(at(9))))
         assertEquals(listOf(reminder(NAPPY, at(9), at(13))), prefs.pending())
     }
@@ -133,7 +132,7 @@ class ReminderSchedulerTest {
         now = at(7)
         assertEquals(FORGOT_FEED, scheduler.fired()?.reminder?.kind)
         val lastFeed = at(23, 30, day.minusDays(1))
-        assertEquals(setOf(FEED to lastFeed, FORGOT_FEED to lastFeed), prefs.shown())
+        assertEquals(setOf(FEED to lastFeed.on(), FORGOT_FEED to lastFeed.on()), prefs.shown())
         assertNull(alarms.alarm)
     }
 
@@ -285,7 +284,7 @@ class ReminderSchedulerTest {
         assertEquals(at(3), alarms.alarm)
         now = at(7)
         scheduler.update(book(bottle(at(21, on = day.minusDays(1)))))
-        assertEquals(at(21, on = day.minusDays(1)), scheduler.fired()?.reminder?.since)
+        assertEquals(at(21, on = day.minusDays(1)).on(), scheduler.fired()?.reminder?.since)
     }
 
     @Test

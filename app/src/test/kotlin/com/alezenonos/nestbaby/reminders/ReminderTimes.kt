@@ -1,5 +1,8 @@
 package com.alezenonos.nestbaby.reminders
 
+import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -12,4 +15,13 @@ internal fun reminder(
     since: LocalDateTime,
     at: LocalDateTime,
     zone: ZoneId = nicosia,
-) = Reminder(kind, since, at.atZone(zone).toInstant())
+) = Reminder(kind, since.on(zone), at.on(zone))
+
+/** The moment this is on the clock of [zone]. */
+internal fun LocalDateTime.on(zone: ZoneId = nicosia): Instant = atZone(zone).toInstant()
+
+/** The log of a phone on the clock of [zone], as its database gives it. */
+internal fun bookOf(
+    entries: List<Entry>,
+    zone: ZoneId = nicosia,
+) = Logbook(entries, entries.associate { it.id to it.at.on(zone) })

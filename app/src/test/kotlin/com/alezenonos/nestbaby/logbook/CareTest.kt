@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -43,9 +44,9 @@ class CareTest {
 
     @Test
     fun `a second tap within a minute is a slip`() {
-        assertTrue(justApplied(now.minusSeconds(59), now))
-        assertFalse(justApplied(now.minusSeconds(60), now))
-        assertFalse(justApplied(null, now))
+        assertTrue(justApplied(Duration.ofSeconds(59)))
+        assertFalse(justApplied(Duration.ofSeconds(60)))
+        assertFalse(justApplied(null))
     }
 
     @Test

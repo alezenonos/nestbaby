@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * The baby's allergies and conditions, kept in the phone's database and synced to the family. A guest's phone
  * only ever holds what the parents share. While [context] is null (nobody signed in, or no family yet) there
- * is nothing and changes are ignored.
+ * is nothing, and a change is kept until the family is known.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HealthProfile(

@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.sync.backend
 
+import com.alezenonos.nestbaby.logbook.mergedDetails
 import com.alezenonos.nestbaby.sync.DailyLimit
 import com.alezenonos.nestbaby.sync.RejectedChange
 import com.alezenonos.nestbaby.sync.RejectedChanges
@@ -16,11 +17,15 @@ import com.powersync.db.crud.UpdateType
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
@@ -30,6 +35,10 @@ import kotlin.time.Duration.Companion.seconds
  * Dropping it lets the next download put the server's version back on the phone. A new row the
  * access rules refuse is first sent once more as a plain insert, which a member whose membership
  * has ended may still make for what they logged before it ended.
+ *
+ * An edit of an entry's details changes only the fields this phone changed, in the details as the server has
+ * them by then, so it does not undo what the other parent changed while this phone was offline. A feed they
+ * stopped or switched first is not switched again.
  *
  * An entry over a daily limit is asked about again after each [pause], and [reached] says which limit it is
  * until the server takes a change again or refuses it for good.
@@ -45,7 +54,8 @@ class ReportingUploader(
     override suspend fun uploadMutations(database: PowerSyncDatabase) {
         val tx = database.getNextCrudTransaction() ?: return
         if (tx.crud.none(::isImported)) {
-            super.uploadMutations(database)
+            val switched = supabaseClient.removeSwitchedMeanwhile(tx.crud, database)
+            if (switched) tx.complete(null) else super.uploadMutations(database)
             return
         }
         val refused = mutableListOf<RejectedChange>()
@@ -125,9 +135,41 @@ class ReportingUploader(
                     insertOnce(entry.table, row)
                 }
             }
-            UpdateType.PATCH -> table.update(values) { filter { eq("id", entry.id) } }
+            UpdateType.PATCH -> if (!mergedIn(entry, values)) table.update(values) { filter { eq("id", entry.id) } }
             UpdateType.DELETE -> table.delete { filter { eq("id", entry.id) } }
         }
+    }
+
+    /**
+     * Sends [values] with their details merged into those on the server; false when there is nothing to merge with
+     * and they are to be sent as they are: the details did not change, or the server shows no such row, as when it
+     * was deleted or the request went without a session.
+     */
+    private suspend fun mergedIn(
+        entry: CrudEntry,
+        values: JsonObject,
+    ): Boolean {
+        val before = entry.previousValues?.get(DETAILS)
+        val after = entry.opData?.get(DETAILS)
+        if (before == null || after == null) return false
+        var seen: String? = null
+        var sent: Boolean? = null
+        while (sent == null) {
+            val stored = supabaseClient.storedNow(entry)
+            val version = stored?.get(UPDATED_AT)?.jsonPrimitive?.contentOrNull
+            sent =
+                when (version) {
+                    // No row, or nothing was written though nobody else changed it: this person may not change it.
+                    null, seen -> false
+                    else -> {
+                        val merged = mergedDetails(stored[DETAILS].toString(), before, after)
+                        val changed = JsonObject(values + (DETAILS to Json.parseToJsonElement(merged)))
+                        true.takeIf { supabaseClient.writtenOver(version, entry, changed) }
+                    }
+                }
+            seen = version
+        }
+        return sent
     }
 
     private suspend fun insertOnce(
@@ -162,3 +204,27 @@ class ReportingUploader(
         val LOOK_AT_CLOCK_AFTER = 20.seconds
     }
 }
+
+/** The details of [entry]'s row on the server and when it last changed; null when the server shows no such row. */
+private suspend fun SupabaseClient.storedNow(entry: CrudEntry): JsonObject? =
+    from(entry.table)
+        .select(Columns.list(DETAILS, UPDATED_AT)) { filter { eq("id", entry.id) } }
+        .decodeSingleOrNull()
+
+/** Whether [changed] was written: only while the row is still of [version], as the other phone may upload too. */
+private suspend fun SupabaseClient.writtenOver(
+    version: String,
+    entry: CrudEntry,
+    changed: JsonObject,
+): Boolean =
+    from(entry.table)
+        .update(changed) {
+            select(Columns.list("id"))
+            filter {
+                eq("id", entry.id)
+                eq(UPDATED_AT, version)
+            }
+        }.decodeList<JsonObject>()
+        .isNotEmpty()
+
+private const val UPDATED_AT = "updated_at"

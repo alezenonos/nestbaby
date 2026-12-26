@@ -27,8 +27,8 @@ fun reminderText(
     lastSynced: LocalDateTime?,
     zone: ZoneId,
 ): ReminderText {
-    val ago = gapText(Duration.between(reminder.since.atZone(zone).toInstant(), now).toMinutes())
-    val time = timeText(reminder.since)
+    val ago = gapText(Duration.between(reminder.since, now).toMinutes())
+    val time = timeText(LocalDateTime.ofInstant(reminder.since, zone))
     val forgot = "Did you forget to log one? Tap to add it."
     val (title, text) =
         when (reminder.kind) {

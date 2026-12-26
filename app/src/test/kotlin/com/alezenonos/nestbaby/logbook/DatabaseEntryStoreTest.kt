@@ -60,8 +60,15 @@ class DatabaseEntryStoreTest {
             stored.value += row
         }
 
-        override suspend fun update(edit: EntryEdit) {
-            writes += "update ${edit.id}"
+        override suspend fun update(
+            id: String,
+            edit: (EntryRow) -> EntryEdit,
+        ) {
+            writes += "update $id"
+            stored.value.find { it.id == id }?.let { save(edit(it)) }
+        }
+
+        private fun save(edit: EntryEdit) {
             edits += edit
             stored.value =
                 stored.value.map { old ->
@@ -82,13 +89,14 @@ class DatabaseEntryStoreTest {
         }
 
         override suspend fun switch(
-            edit: EntryEdit,
-            row: EntryRow,
+            id: String,
+            edit: (EntryRow) -> EntryEdit?,
+            next: EntryRow,
         ) {
-            update(edit)
-            insert(row)
-            repeat(2) { writes.removeLast() }
-            writes += "switch ${edit.id} to ${row.id}"
+            val change = stored.value.find { it.id == id }?.let(edit) ?: return
+            save(change)
+            stored.value += next
+            writes += "switch $id to ${next.id}"
         }
 
         override suspend fun delete(id: String) {
@@ -280,6 +288,91 @@ class DatabaseEntryStoreTest {
             )
         }
 
+    // Issue 189. In Cyprus the clocks go from 04:00 back to 03:00 on 25 October 2026, at 01:00 UTC.
+    @Test
+    fun `C3 what is logged in the hour that comes twice is kept in the one it was logged in, and in order`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            var now = Instant.parse("2026-10-25T00:30:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val halfPastThree = LocalDateTime.of(2026, 10, 25, 3, 30)
+            val first = Entry.Medicine(halfPastThree, YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(first)
+            now = Instant.parse("2026-10-25T01:10:00Z")
+            val second = Entry.Medicine(halfPastThree.minusMinutes(20), YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(second)
+
+            assertEquals(
+                listOf("2026-10-25T00:30:00Z", "2026-10-25T01:10:00Z"),
+                table.stored.value.map { it.occurredAt },
+            )
+            assertEquals(listOf(second, first), store.book.value.entries)
+            assertEquals(now, store.book.value.momentOf(second))
+            val medicines = store.book.value.only(Category.HEALTH)
+            assertEquals(listOf(second, first), medicines.entries)
+        }
+
+    @Test
+    fun `a side switched in the second of the two hours ends and follows in it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val now = Instant.parse("2026-10-25T01:10:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val tenPast = LocalDateTime.of(2026, 10, 25, 3, 10)
+            val left = Entry.Breastfeed(tenPast.minusHours(1), YOU, Side.LEFT, null)
+            store.add(left)
+            val right = Entry.Breastfeed(tenPast, YOU, Side.RIGHT, null)
+            store.switchSide(left.copy(minutes = 120, ended = tenPast), by = YOU, original = left, next = right)
+            assertEquals(
+                listOf("2026-10-24T23:10:00Z" to now.toString(), now.toString() to null),
+                table.stored.value.map { it.occurredAt to it.endedAt },
+            )
+        }
+
+    // The server refuses an end before the start, and the edit would be dropped.
+    @Test
+    fun `C4 an edited side never ends before it begins, in the hour that comes twice`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            var now = Instant.parse("2026-10-25T01:25:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val three = LocalDateTime.of(2026, 10, 25, 3, 0)
+            val row = { table.stored.value.single() }
+            val times = { row().occurredAt to row().endedAt }
+            val running = Entry.Breastfeed(three.plusMinutes(20), YOU, Side.LEFT, null)
+            store.add(running)
+
+            // At 03:25 the second time, a side begun at 03:20 is given 20 minutes: the second 03:40 is still to come.
+            val given = running.copy(minutes = 20, ended = three.plusMinutes(40))
+            store.update(given, by = YOU, original = running)
+            assertEquals("2026-10-25T01:20:00Z" to "2026-10-25T01:40:00Z", times())
+
+            // One of the first hour, begun later when looked at the next day, with the same end.
+            table.stored.value = listOf(row().copy(occurredAt = FIRST_20, endedAt = FIRST_40))
+            now = Instant.parse("2026-10-26T12:00:00Z")
+            store.update(given.copy(at = three.plusMinutes(30), minutes = 10), by = YOU, original = given)
+            assertEquals("2026-10-25T01:30:00Z" to "2026-10-25T01:40:00Z", times())
+        }
+
+    // 10 minutes and 70 minutes after 03:20 the clock says 03:30, as it goes back an hour in between.
+    @Test
+    fun `C4 a side made an hour longer over the clock change ends an hour later`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val now = Instant.parse("2026-10-26T12:00:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val began = LocalDateTime.of(2026, 10, 25, 3, 20)
+            val feed = Entry.Breastfeed(began, YOU, Side.LEFT, 10, ended = began.plusMinutes(10))
+            table.stored.value = listOf(feed.toRow(me, nicosia).copy(occurredAt = FIRST_20, endedAt = FIRST_30))
+            val row = { table.stored.value.single() }
+
+            store.update(feed.copy(minutes = 70), by = YOU, original = feed)
+            assertEquals(FIRST_20 to "2026-10-25T01:30:00Z", row().occurredAt to row().endedAt)
+
+            store.update(feed, by = YOU, original = feed.copy(minutes = 70))
+            assertEquals(FIRST_20 to FIRST_30, row().occurredAt to row().endedAt)
+        }
+
     @Test
     fun `changing only the time does not resend the details`() =
         runTest(UnconfinedTestDispatcher()) {
@@ -380,6 +473,50 @@ class DatabaseEntryStoreTest {
             )
         }
 
+    // Issue 185: the form saves the fields it changed, not the ones it only showed.
+    @Test
+    fun `C4 a name edit keeps the other parent's dose correction made while the form was open`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val opened = Entry.Medicine(at, YOU, "Calpol", "5", DoseUnit.ML)
+            store.add(opened)
+            table.stored.value =
+                table.stored.value.map { it.copy(details = """{"name":"Calpol","amount":"2","unit":"ml"}""") }
+            store.update(opened.copy(name = "Calpol Infant"), by = YOU, original = opened)
+            val dose = store.book.value.find(opened.id) as Entry.Medicine
+            assertEquals(listOf("Calpol Infant", "2", DoseUnit.ML), listOf(dose.name, dose.amount, dose.unit))
+        }
+
+    // The correction may reach the phone after the save was tapped but before it is written.
+    @Test
+    fun `C4 an edit saved late is merged with the entry as it is by then`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var full = false
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun update(
+                        id: String,
+                        edit: (EntryRow) -> EntryEdit,
+                    ) {
+                        if (full) error("disk full")
+                        super.update(id, edit)
+                    }
+                }
+            val saves = PhoneSaves()
+            val store = (backgroundScope + saves).store(table, MutableStateFlow(me))
+            val opened = Entry.Medicine(at, YOU, "Calpol", "5", DoseUnit.ML)
+            store.add(opened)
+            full = true
+            store.update(opened.copy(name = "Calpol Infant"), by = YOU, original = opened)
+            table.stored.value =
+                table.stored.value.map { it.copy(details = """{"name":"Calpol","amount":"2","unit":"ml"}""") }
+            full = false
+            saves.retry()
+            val dose = store.book.value.find(opened.id) as Entry.Medicine
+            assertEquals(listOf("Calpol Infant", "2"), listOf(dose.name, dose.amount))
+        }
+
     @Test
     fun `a change made before the store has run is saved when the signed-in family is already known`() =
         runTest {
@@ -460,6 +597,32 @@ class DatabaseEntryStoreTest {
             assertEquals(at.plusMinutes(10), saved.ended)
         }
 
+    // Issue 188: the other parent's change reached this phone just before the tap; the switch left a side running.
+    @Test
+    fun `C4 switching a side that has just ended or been deleted starts nothing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val left = Entry.Breastfeed(at, YOU, Side.LEFT, null)
+            val right = Entry.Breastfeed(at.plusMinutes(10), YOU, Side.RIGHT, null)
+            val byThem = left.copy(minutes = 5, ended = at.plusMinutes(5))
+            val switch = {
+                val ended = left.copy(minutes = 10, ended = at.plusMinutes(10))
+                store.switchSide(ended, YOU, original = left, next = right)
+            }
+            store.add(left)
+            store.update(byThem, by = YOU, original = left)
+            switch()
+            val kept = store.book.value.entries
+            assertEquals(listOf(byThem), kept.map { it.withoutChange() })
+
+            store.delete(left.id)
+            switch()
+            assertEquals(emptyList<Entry>(), store.book.value.entries)
+        }
+
+    private fun Entry.withoutChange() = (this as Entry.Breastfeed).copy(changedBy = null)
+
     // Issue 136: a corrected time, too, is the one on the clock it was corrected on.
     @Test
     fun `an edit the phone could not save is saved later on the clock it was made on`() =
@@ -468,9 +631,12 @@ class DatabaseEntryStoreTest {
             var zone = nicosia
             val table =
                 object : FakeEntryTable() {
-                    override suspend fun update(edit: EntryEdit) {
+                    override suspend fun update(
+                        id: String,
+                        edit: (EntryRow) -> EntryEdit,
+                    ) {
                         if (full) error("disk full")
-                        super.update(edit)
+                        super.update(id, edit)
                     }
                 }
             val saves = PhoneSaves()
@@ -490,6 +656,11 @@ class DatabaseEntryStoreTest {
 
     private companion object {
         const val NOON = "2026-12-18T12:00:00Z"
+
+        /** 03:20, 03:30 and 03:40 in Cyprus the first time on 25 October 2026, before the clocks go back. */
+        const val FIRST_20 = "2026-10-25T00:20:00Z"
+        const val FIRST_30 = "2026-10-25T00:30:00Z"
+        const val FIRST_40 = "2026-10-25T00:40:00Z"
     }
 
     @Test

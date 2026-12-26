@@ -76,12 +76,12 @@ private fun QuietHours?.held(at: LocalDateTime) = this?.ringTime(at) ?: at
 
 /**
  * A reminder of [kind] that counts from the entry logged at [since] and rings at [at]. [kind] and
- * [since] together name the gap it is about, so it is shown once per gap. [at] is a moment, not a time on
+ * [since] together name the gap it is about, so it is shown once per gap. Both are moments, not times on
  * the clock, so an interval is as long as it says on the nights the clocks change.
  */
 data class Reminder(
     val kind: ReminderKind,
-    val since: LocalDateTime,
+    val since: Instant,
     val at: Instant,
 )
 
@@ -89,16 +89,16 @@ data class Reminder(
  * Every reminder [settings] switch on that has not been [shown] yet, soonest first, including any whose
  * time has passed. Feeds of every kind count for feed reminders, nappies for nappy reminders, and
  * health entries for none. A breastfeed being timed, on either phone, counts as a feed from its start, and
- * switching breast goes on with the same feed. Entries show on the clock of [zone].
+ * switching breast goes on with the same feed. Quiet hours are on the clock of [zone].
  */
 fun dueReminders(
     book: Logbook,
     settings: ReminderSettings,
-    shown: Set<Pair<ReminderKind, LocalDateTime>>,
+    shown: Set<Pair<ReminderKind, Instant>>,
     zone: ZoneId,
 ): List<Reminder> {
-    val lastFeed = book.entries.firstOrNull(book::isFeed)?.at
-    val lastNappy = book.entries.firstOrNull { it is Entry.Nappy }?.at
+    val lastFeed = book.entries.firstOrNull(book::isFeed)?.let(book::momentOf)
+    val lastNappy = book.entries.firstOrNull { it is Entry.Nappy }?.let(book::momentOf)
     val candidates =
         listOf(
             Triple(ReminderKind.FEED, lastFeed, settings.feedAfter),
@@ -111,17 +111,10 @@ fun dueReminders(
             if (since == null || after == null || (kind to since) in shown) {
                 null
             } else {
-                Reminder(kind, since, settings.ringTime(since, after, zone))
+                Reminder(kind, since, settings.ringTime(since.plus(after), zone))
             }
         }.sortedWith(SOONEST)
 }
-
-/** When a reminder [after] the entry at [since] rings. */
-private fun ReminderSettings.ringTime(
-    since: LocalDateTime,
-    after: Duration,
-    zone: ZoneId,
-): Instant = ringTime(since.atZone(zone).toInstant().plus(after), zone)
 
 private val SOONEST = compareBy<Reminder>({ it.at }, { it.kind })
 
@@ -143,7 +136,7 @@ fun retimed(
                     ReminderKind.NAPPY -> settings.nappyAfter
                     ReminderKind.FORGOT_FEED, ReminderKind.FORGOT_NAPPY -> settings.forgotAfter
                 }
-            if (after == null) reminder else reminder.copy(at = settings.ringTime(reminder.since, after, zone))
+            if (after == null) reminder else reminder.copy(at = settings.ringTime(reminder.since.plus(after), zone))
         }.sortedWith(SOONEST)
 
 /** The reminder to [show] next, and the reminders it [standsFor], which count as shown with it. */

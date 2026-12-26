@@ -29,7 +29,8 @@ interface EntryStore {
 
     /**
      * Saves the side [ended] over [original], as [by], and the side [next] that follows it, together: never
-     * one without the other.
+     * one without the other. Neither when that side is no longer running, as when the other parent has just ended
+     * or deleted it.
      */
     fun switchSide(
         ended: Entry.Breastfeed,
@@ -62,7 +63,7 @@ class InMemoryEntryStore(
         by: String,
         original: Entry.Breastfeed,
         next: Entry.Breastfeed,
-    ) = state.update { it.replace(ended.changed(by)).add(next) }
+    ) = state.update { if (it.isRunning(ended.id)) it.replace(ended.changed(by)).add(next) else it }
 
     override fun delete(id: String) = state.update { it.remove(id) }
 }

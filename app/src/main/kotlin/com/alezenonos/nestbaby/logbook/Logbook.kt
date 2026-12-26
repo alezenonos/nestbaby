@@ -1,7 +1,9 @@
 package com.alezenonos.nestbaby.logbook
 
 import java.io.Serializable
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** One day's entries, newest first. */
 data class Day(
@@ -19,27 +21,52 @@ data class DaySummary(
     val health: Int,
 )
 
-/** An immutable list of entries, always newest first. Serializable so it survives screen rotation. */
+/**
+ * An immutable list of entries, always newest first. Serializable so it survives screen rotation. [moments] is when
+ * each entry was, by its id, where that is known: on the night the clocks go back, a clock time alone does not say.
+ */
 class Logbook(
     entries: List<Entry>,
+    private val moments: Map<String, Instant> = emptyMap(),
 ) : Serializable {
-    val entries: List<Entry> = entries.sortedByDescending { it.at }
+    val entries: List<Entry> = entries.sortedByDescending { momentOf(it) }
+
+    @Transient
+    private var found: Neighbours? = null
+
+    /** The entries by when they were. Worked out when first asked for, and not saved, as it comes from the entries. */
+    internal val neighbours: Neighbours get() = found ?: Neighbours(this).also { found = it }
 
     private companion object {
         private const val serialVersionUID = 1L
     }
 
+    /**
+     * The moment of [entry]'s start; without a known one, the latest its clock time has been on this phone by [now], or
+     * the first when it has not.
+     */
+    fun momentOf(
+        entry: Entry,
+        now: Instant = Instant.MIN,
+    ): Instant = moments[entry.id] ?: entry.at.momentBy(now, ZoneId.systemDefault())
+
+    /** Only the entries [keep] says, each at the moment it had. */
+    internal fun filter(keep: (Entry) -> Boolean): Logbook = Logbook(entries.filter(keep), moments)
+
     /** A new logbook with [entry] added in its place by time. */
-    fun add(entry: Entry): Logbook = Logbook(entries + entry)
+    fun add(entry: Entry): Logbook = Logbook(entries + entry, moments)
 
     /** The entry with [id], or null. */
     fun find(id: String): Entry? = entries.firstOrNull { it.id == id }
 
     /** A new logbook with the entry of the same id swapped for [entry]; an unknown id changes nothing. */
-    fun replace(entry: Entry): Logbook = Logbook(entries.map { if (it.id == entry.id) entry else it })
+    fun replace(entry: Entry): Logbook {
+        val swapped = entries.map { if (it.id == entry.id) entry else it }
+        return Logbook(swapped, moments - entry.id)
+    }
 
     /** A new logbook without the entry with [id]. */
-    fun remove(id: String): Logbook = Logbook(entries.filterNot { it.id == id })
+    fun remove(id: String): Logbook = filter { it.id != id }
 
     /** Entries grouped by day, newest day first. */
     fun byDay(): List<Day> = entries.groupBy { it.at.toLocalDate() }.map { (date, list) -> Day(date, list) }
@@ -47,7 +74,7 @@ class Logbook(
     /** Only the entries of [category]; null keeps everything. */
     fun only(category: Category?): Logbook {
         if (category == null) return this
-        return Logbook(entries.filter { it.category == category })
+        return filter { it.category == category }
     }
 
     /** Whether a feed is counted by [entry]: a side that continues one (switched breast) is part of that feed. */
@@ -57,19 +84,6 @@ class Logbook(
             is Entry.Bottle -> !isRestOfABottle(entry)
             else -> entry.category == Category.FEED
         }
-
-    // An import brings in a bottle of both milks as two entries of one moment; the breast milk counts for both.
-    private fun isRestOfABottle(bottle: Entry.Bottle) =
-        bottle.imported &&
-            bottle.milk == Milk.FORMULA &&
-            entries.any { it is Entry.Bottle && it.imported && it.milk == Milk.EXPRESSED && it.at == bottle.at }
-
-    /** All of the bottle that [bottle] counts for: itself, and the formula an import brought in with it. */
-    internal fun wholeBottle(bottle: Entry.Bottle): List<Entry.Bottle> {
-        val mixed = bottle.imported && bottle.milk == Milk.EXPRESSED
-        val rest = entries.filterIsInstance<Entry.Bottle>().filter { it.at == bottle.at && isRestOfABottle(it) }
-        return listOf(bottle) + if (mixed) rest else emptyList()
-    }
 
     /** The counts for [date]. */
     fun summary(date: LocalDate): DaySummary {
