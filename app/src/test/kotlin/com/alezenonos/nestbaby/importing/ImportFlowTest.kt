@@ -212,6 +212,20 @@ class ImportFlowTest {
             assertTrue(flow.imports.value.all { it.undoneAt == null })
         }
 
+    // Issue 138: a file with one record of an undone import brings back all of that import, so it says so.
+    @Test
+    fun `the summary counts everything an undone import brings back, in the file or not`() =
+        flowTest { flow ->
+            flow.read { nara(vaccine, growth, first) }
+            flow.save()
+            flow.undo("import-1")
+            flow.read { nara(vaccine) }
+            val summary = flow.summary()
+            assertEquals(listOf(0, 0, 3, 2), with(summary) { listOf(fresh, alreadyHere, comingBack, notInFile) })
+            flow.save()
+            assertEquals(ImportStep.Done(added = 0, broughtBack = 3), flow.state.value.step)
+        }
+
     @Test
     fun `only bringing back makes no new import`() =
         flowTest { flow ->

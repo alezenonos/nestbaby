@@ -207,8 +207,8 @@ internal fun Weight(
 }
 
 /**
- * A text field with chips under it that fill it in: [suggestions] for what is typed so far. Typing calls
- * [onValue]; a tapped chip calls [onPick], which is [onValue] unless told apart.
+ * A text field under chips that fill it in: [suggestions] for what is typed so far, clear of the keyboard. Typing
+ * calls [onValue]; a tapped chip calls [onPick], which is [onValue] unless told apart.
  */
 @Composable
 internal fun PickField(
@@ -218,13 +218,6 @@ internal fun PickField(
     onPick: ((String) -> Unit)? = null,
     onValue: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValue,
-        label = { Text(label) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -233,6 +226,13 @@ internal fun PickField(
             FilterChip(selected = name == value, onClick = { (onPick ?: onValue)(name) }, label = { Text(name) })
         }
     }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValue,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**
