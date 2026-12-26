@@ -34,11 +34,22 @@ private val filters =
         Category.HEALTH to "Health",
     )
 
-/** Every entry, newest first, grouped by day, with a filter per category. */
+/**
+ * The nappy photos on the Timeline: the [entries] that have one get a mark, [onList] opens the list for the doctor,
+ * and [question] asks about old ones.
+ */
+internal class TimelinePhotos(
+    val entries: Set<String>,
+    val onList: () -> Unit,
+    val question: (@Composable () -> Unit)? = null,
+)
+
+/** Every entry, newest first, grouped by day, with a filter per category, and [photos] for a parent. */
 @Composable
 internal fun TimelineScreen(
     book: Logbook,
     today: LocalDate,
+    photos: TimelinePhotos? = null,
     onOpen: (Entry) -> Unit,
 ) {
     var filter by rememberSaveable { mutableStateOf<Category?>(null) }
@@ -55,6 +66,10 @@ internal fun TimelineScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            photos?.question?.let { item(key = "old photos") { it() } }
+            if (filter == Category.NAPPY && photos != null && photos.entries.isNotEmpty()) {
+                item(key = "photos") { NappyPhotosRow(photos.onList) }
+            }
             if (days.isEmpty()) {
                 item(key = "empty") {
                     Text(emptyTimelineText(filter), color = Muted, modifier = Modifier.padding(top = 24.dp))
@@ -73,7 +88,9 @@ internal fun TimelineScreen(
                         }
                     Column(modifier = Modifier.padding(top = 8.dp)) { SectionLabel("$name · ${dateText(day.date)}") }
                 }
-                items(day.entries, key = { it.id }) { EntryRow(it) { onOpen(it) } }
+                items(day.entries, key = { it.id }) { entry ->
+                    EntryRow(entry, hasPhoto = photos?.entries?.contains(entry.id) == true) { onOpen(entry) }
+                }
             }
         }
     }

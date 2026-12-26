@@ -62,7 +62,7 @@ class SignOutGuardTest {
         val changes = "3 changes have not uploaded yet and would be lost."
         val photos =
             "12 photos would leave this phone. We don't keep photos on our server, so they may not come back when " +
-                "you sign in again. Save a copy first, on the Family tab."
+                "you sign in again. Save a copy first, on the Family tab. Nappy photos are never in it."
         val change = "1 change has not uploaded yet and would be lost."
         assertEquals(change, lostChangesWarning(SignOutResult.WouldLose(1)))
         assertEquals(changes, lostChangesWarning(SignOutResult.WouldLose(3)))

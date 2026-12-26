@@ -164,7 +164,7 @@ class QuickLoggingTest {
         assertNull(nappy?.texture)
         assertNull(nappy?.colour)
         tap("Mushy")
-        tap("Grey")
+        tap("Pale or grey")
         tap("Save")
         assertEquals(Texture.MUSHY, nappy?.texture)
         assertEquals(Colour.GREY, nappy?.colour)

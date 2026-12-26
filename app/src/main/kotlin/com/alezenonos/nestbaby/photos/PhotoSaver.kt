@@ -6,6 +6,14 @@ import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.util.UUID
 
+/** The picture at [address] to add to a memory or an entry; [name] is the file name it had in another app. */
+internal class NewPhoto(
+    val address: String,
+    val name: String? = null,
+    val memoryId: String? = null,
+    val entryId: String? = null,
+)
+
 /** Puts pictures on this phone, encrypted: new photos with their record, and copies of ones the family has. */
 internal class PhotoSaver(
     private val parts: PhotoParts,
@@ -22,20 +30,23 @@ internal class PhotoSaver(
     /** Adds one picture; what to tell the parent when that cannot be done, else null. */
     suspend fun add(
         family: LogContext,
-        photo: SavedPhoto,
+        photo: NewPhoto,
     ): String? {
         val began = files.turn
-        val familyKey = keys.inUse(family.familyId) ?: askedKey(family)
+        val familyKey = keyFor(family)
         val picture = familyKey?.let { parts.pictures.read(photo.address) }
         return when {
             familyKey == null -> NO_KEY_YET
             picture == null -> NOT_ADDED
-            !table.awaitMemory(photo.memoryId) -> MEMORY_GONE
+            !hasItsRecord(photo) -> MEMORY_GONE
             save(Adding(family, photo, familyKey, began), picture) -> null
             // Signed out meanwhile: nobody to tell.
             else -> NOT_ADDED.takeIf { began == files.turn }
         }
     }
+
+    private suspend fun hasItsRecord(photo: NewPhoto) =
+        photo.memoryId?.let { table.awaitMemory(it) } ?: photo.entryId?.let { table.awaitEntry(it) } ?: false
 
     /** Makes the picture at [address] this phone's copy of [row]'s photo; what to say when it cannot, else null. */
     suspend fun bringBack(
@@ -74,14 +85,16 @@ internal class PhotoSaver(
     /** Removes the files of photos that have no record any more, while [family] is on the phone. */
     suspend fun tidy(family: LogContext) = saving.withLock { table.idsWhileIn(family.familyId)?.let(files::keepOnly) }
 
-    private suspend fun askedKey(family: LogContext): FamilyKey? {
+    /** The key new photos of [family] are locked with, asked for when this phone has none; null without signal. */
+    suspend fun keyFor(family: LogContext): FamilyKey? {
+        keys.inUse(family.familyId)?.let { return it }
         attempt(Unit) { transfer.askKeys(family) }
         return keys.inUse(family.familyId)
     }
 
     private class Adding(
         val family: LogContext,
-        val photo: SavedPhoto,
+        val photo: NewPhoto,
         val familyKey: FamilyKey,
         val began: Int,
     )
@@ -112,6 +125,7 @@ internal class PhotoSaver(
                         authorId = family.authorId,
                         createdAt = now().toString(),
                         sourceName = adding.photo.name,
+                        entryId = adding.photo.entryId,
                     ),
                 )
             }

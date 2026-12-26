@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.alezenonos.nestbaby.logbook.Memory
+import com.alezenonos.nestbaby.photos.OldPhotos
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoDraft
 import com.alezenonos.nestbaby.photos.PhotoSize
@@ -33,9 +34,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The photos of [store] as they are now, for the screens; null without a store. */
+/** The photos of [store] as they are now, for the screens; null without a store. [old] is the answer on old ones. */
 @Composable
-internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
+internal fun shownPhotos(
+    store: PhotoStore?,
+    old: OldPhotos?,
+): ShownPhotos? {
     if (store == null) return null
     val saved by store.photos.collectAsState()
     val art =
@@ -48,7 +52,12 @@ internal fun shownPhotos(store: PhotoStore?): ShownPhotos? {
                 pickedWhole = { address, modifier -> PickedPhoto(store, address, whole = true, modifier) },
             )
         }
-    return ShownPhotos(saved, art, { photo, size -> store.picture(photo.id, size) }) { memoryId, draft ->
+    val changeNappy = { entryId: String, draft: PhotoDraft ->
+        store.remove(draft.removed)
+        draft.picked.forEach { store.addToNappy(entryId, it) }
+    }
+    val nappies = NappyChanges(changeNappy, store::drop, store.canAdd, old)
+    return ShownPhotos(saved, art, { photo, size -> store.picture(photo.id, size) }, nappies) { memoryId, draft ->
         store.remove(draft.removed)
         store.add(memoryId, draft.picked)
     }
@@ -83,7 +92,7 @@ internal fun MemoryEditor(
 }
 
 /** The phone's own photo picker, for as many pictures as the number given; it needs no permission. */
-private class PickPhotos : ActivityResultContract<Int, List<Uri>>() {
+internal class PickPhotos : ActivityResultContract<Int, List<Uri>>() {
     override fun createIntent(
         context: Context,
         input: Int,
