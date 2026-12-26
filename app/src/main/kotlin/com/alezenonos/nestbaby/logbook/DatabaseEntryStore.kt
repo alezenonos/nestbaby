@@ -27,6 +27,12 @@ interface EntryTable {
     /** Saves [edit] over the row with its id. Family, child and author never change. */
     suspend fun update(edit: EntryEdit)
 
+    /** Saves [edit] as [update] does and the new [row], or neither. */
+    suspend fun switch(
+        edit: EntryEdit,
+        row: EntryRow,
+    )
+
     suspend fun delete(id: String)
 }
 
@@ -94,6 +100,18 @@ class DatabaseEntryStore(
     ) {
         val zone = zone()
         writes.write(entry.id) { ctx -> table.update(editOf(entry, original, ctx, zone)) }
+    }
+
+    override fun switchSide(
+        ended: Entry.Breastfeed,
+        by: String,
+        original: Entry.Breastfeed,
+        next: Entry.Breastfeed,
+    ) {
+        val zone = zone()
+        writes.write(ended.id, next.id) { ctx ->
+            table.switch(editOf(ended, original, ctx, zone), next.toRow(ctx, zone))
+        }
     }
 
     override fun delete(id: String) = writes.write(id) { table.delete(id) }

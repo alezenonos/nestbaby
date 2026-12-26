@@ -81,6 +81,16 @@ class DatabaseEntryStoreTest {
                 }
         }
 
+        override suspend fun switch(
+            edit: EntryEdit,
+            row: EntryRow,
+        ) {
+            update(edit)
+            insert(row)
+            repeat(2) { writes.removeLast() }
+            writes += "switch ${edit.id} to ${row.id}"
+        }
+
         override suspend fun delete(id: String) {
             writes += "delete $id"
             stored.value = stored.value.filterNot { it.id == id }
@@ -425,6 +435,29 @@ class DatabaseEntryStoreTest {
             val row = table.stored.value.single()
             // 14:00 in Nicosia in December is 12:00 UTC, wherever the phone is by the time it is saved.
             assertEquals(listOf(dose.id, NOON, "Asia/Nicosia"), listOf(row.id, row.occurredAt, row.timeZone))
+        }
+
+    // Issue 142: closing the app or a full phone between the two would leave two sides running, or none.
+    @Test
+    fun `switching side ends one side and starts the other in one save`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val left = Entry.Breastfeed(at, YOU, Side.LEFT, null)
+            store.add(left)
+            val ended = left.copy(minutes = 10, ended = at.plusMinutes(10))
+            val right = Entry.Breastfeed(at.plusMinutes(10), YOU, Side.RIGHT, null)
+            store.switchSide(ended, by = YOU, original = left, next = right)
+            assertEquals(listOf("insert ${left.id}", "switch ${left.id} to ${right.id}"), table.writes)
+            assertEquals(
+                listOf(right.id),
+                store.book.value
+                    .openFeeds()
+                    .map { it.id },
+            )
+            val saved = store.book.value.find(left.id) as Entry.Breastfeed
+            assertEquals(10, saved.minutes)
+            assertEquals(at.plusMinutes(10), saved.ended)
         }
 
     // Issue 136: a corrected time, too, is the one on the clock it was corrected on.
