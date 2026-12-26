@@ -59,7 +59,9 @@ sealed interface CopyState {
 
     /**
      * Saved with [photos] photos; [missing] more could not be fetched. [remind] is whether photos are still in no
-     * copy away from this phone, for which the reminder comes back.
+     * copy away from this phone, for which the reminder comes back. [olderNeeded] is whether a memory names a photo
+     * that is not in the app, such as one of a saved copy whose photos were not brought back: an older copy may
+     * be the only place that has it.
      */
     data class Done(
         val records: Int,
@@ -68,6 +70,7 @@ sealed interface CopyState {
         val missing: Int = 0,
         val at: SavedAt = SavedAt.ELSEWHERE,
         val remind: Boolean = false,
+        val olderNeeded: Boolean = false,
     ) : CopyState
 }
 
@@ -143,7 +146,8 @@ class CopyFlow(
         val on = today()
         if (at == SavedAt.THIS_PHONE) record.later(on) else record.saved(fetched, on)
         val remind = at == SavedAt.THIS_PHONE && size.first().new > 0
-        return CopyState.Done(copy.size, on, fetched.size, copy.photoIds.size - fetched.size, at, remind)
+        val missing = copy.photoIds.size - fetched.size
+        return CopyState.Done(copy.size, on, fetched.size, missing, at, remind, copy.namesOthers)
     }
 
     /** What a copy made now would hold: the photos of the memories on show, as the log and the photos change. */
@@ -154,8 +158,8 @@ class CopyFlow(
                 flowOf(CopySize())
             } else {
                 val rows = tables.memories.rows(family.familyId, family.childId)
-                combine(photos.photos, rows, record.state) { all, memories, copied ->
-                    sizeOf(memories.flatMap { all[it.id].orEmpty() }, photos.fullSizes(), copied)
+                combine(photos.photos, rows, photos.fullSizes, record.state) { all, memories, sizes, copied ->
+                    sizeOf(memories.flatMap { all[it.id].orEmpty() }, sizes, copied)
                 }
             }
         }

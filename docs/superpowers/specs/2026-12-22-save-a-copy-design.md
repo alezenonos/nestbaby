@@ -73,7 +73,7 @@ a phone unless a copy holds them.
 - A photo counts on the phone of the parent who added it. One added by a parent who left counts for the other.
   Only photos a copy would hold count: the full picture is here, and its memory is on show.
 - The last copy counts, not the ones before: the parent is told that older copies can go, unless this one is
-  without a photo.
+  without a photo, or a memory names one that is not in the app (its records were brought back, its photos were not).
 - A copy saved on the phone itself counts for nothing, and the screen says why. The app knows it by the address of the
   place: the phone's own storage (memory cards too), downloads and media. Any other place counts.
 - Which photos are in a copy is kept on this phone only, for as long as the photos: when the server ends a session both

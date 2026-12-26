@@ -13,10 +13,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -139,7 +142,11 @@ class FamilyPhotos(
 
     override suspend fun all(): Map<String, List<Photo>> = files.shown(known.filterNotNull().first())
 
-    override suspend fun fullSizes(): Map<String, Long> = withContext(worker) { files.fullSizes }
+    override val fullSizes: Flow<Map<String, Long>> =
+        files.changes
+            .map { files.fullSizes }
+            .distinctUntilChanged()
+            .flowOn(worker)
 
     override suspend fun picture(
         id: String,

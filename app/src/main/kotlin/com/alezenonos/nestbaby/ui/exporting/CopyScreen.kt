@@ -182,7 +182,8 @@ private fun Saved(copy: CopyState.Done) {
         )
     }
     // An older copy may be the only place with a photo this one is without.
-    val older = if (copy.missing == 0) " Then you can delete older copies: this one has everything." else ""
+    val whole = copy.missing == 0 && !copy.olderNeeded
+    val older = if (whole) " Then you can delete older copies: this one has everything." else ""
     when (copy.at) {
         SavedAt.THIS_PHONE -> {
             Body(

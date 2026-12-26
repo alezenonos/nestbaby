@@ -35,6 +35,8 @@ approved sketches of a calmer reminder: only when there are new photos in no cop
   for ever; a copy made right after the app started could be without photos and still say it had everything; a copy
   damaged by a failed save still counted; the parent was told to delete older copies before the new one was seen in
   Drive; the card could appear out of sight above the album.
+- The automated review of the pull request found two more, both fixed: a parent who had brought back only the records
+  of a copy was told to delete that copy; a full photo that arrived after its small one was counted late.
 - `Photo.mine`: whether the other parent added it.
 
 ## Verification / evidence
@@ -44,6 +46,8 @@ approved sketches of a calmer reminder: only when there are new photos in no cop
 | The count, the quiet week, and that they survive a restart and end at sign-out | `CopyRecordTest`, written first | As in the design | As expected | ISOLATED | PASS |
 | Only photos the copy really holds count; a copy on the phone or a failed one counts for none | `CopyFlowTest`, written first | As in the design | As expected | ISOLATED | PASS |
 | The other parent's photos are not counted; those of one who left, and only of memories on show, are | `CopyFlowTest`, `FamilyPhotosTest`, `FamilyViewTest` | As in the design | As expected | ISOLATED | PASS |
+| The parent is not told to delete older copies while a memory names a photo that is not in the app | `CopyFlowTest`, failed before the fix; the screen's wording read in the code | As in the design | As expected | ISOLATED (state), STATIC (wording) | PASS |
+| A full photo that arrives later is counted at once | `CopyFlowTest`, `FamilyPhotosTest`, failed before the fix | Counted when the file is here | As expected | ISOLATED | PASS |
 | Words, sizes and places | `CopySizeTest` | As sketched | As expected | ISOLATED | PASS |
 | The screens | Screenshot tests, looked at | As sketched | As expected | ISOLATED | PASS |
 | It is forgotten when the photos leave this phone, and not when the server ends a session | `PhotosOwnerTest` | As in the design | As expected | ISOLATED | PASS |

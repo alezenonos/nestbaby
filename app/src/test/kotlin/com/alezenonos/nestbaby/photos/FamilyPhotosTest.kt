@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
@@ -120,12 +121,16 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
         }
 
     @Test
-    fun `it says how large the full photos on this phone are`() =
+    fun `it says how large the full photos on this phone are, also when one arrives`() =
         test {
             val files = phone()
-            table.stored.value = listOf(row("p1"))
+            table.stored.value = listOf(row("p1"), row("p2"))
             files.save("p1", PhotoSize.FULL, ByteArray(7))
-            assertEquals(mapOf("p1" to 7L), backgroundScope.photos(files).fullSizes())
+            val sizes = backgroundScope.photos(files).fullSizes
+            assertEquals(mapOf("p1" to 7L), sizes.first())
+            val both = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { sizes.first { it.size == 2 } }
+            files.save("p2", PhotoSize.FULL, ByteArray(9))
+            assertEquals(mapOf("p1" to 7L, "p2" to 9L), both.await())
         }
 
     @Test

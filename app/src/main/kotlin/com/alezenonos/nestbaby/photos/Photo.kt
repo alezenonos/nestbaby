@@ -1,6 +1,8 @@
 package com.alezenonos.nestbaby.photos
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import java.io.Serializable
 
 /** The most photos a memory may have. The server holds it too: of two parents adding at once, the last is refused. */
@@ -51,8 +53,8 @@ interface PhotoStore {
         size: PhotoSize,
     ): ByteArray?
 
-    /** How many bytes each full photo on this phone takes, by the photo's id. */
-    suspend fun fullSizes(): Map<String, Long> = emptyMap()
+    /** How many bytes each full photo on this phone takes, by the photo's id, as they arrive. */
+    val fullSizes: Flow<Map<String, Long>> get() = flowOf(emptyMap())
 
     /** A small picture of one just picked, before it is saved. */
     suspend fun preview(picked: String): ByteArray?

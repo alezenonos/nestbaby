@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -50,6 +51,9 @@ class CopyFlowTest {
 
     private val asked = mutableListOf<Pair<String, String>>()
     private var gate = CompletableDeferred(Unit)
+
+    // What the memory's photos were called where it was brought in from, as the database holds it.
+    private var photoNames: String? = null
 
     private val entries =
         object : EntryTable {
@@ -80,7 +84,8 @@ class CopyFlowTest {
             ): Flow<List<MemoryRow>> =
                 flow {
                     asked += familyId to childId
-                    emit(listOf(MemoryRow("m", familyId, childId, "First smile", "2026-12-18", null, "user-me")))
+                    val smile = MemoryRow("m", familyId, childId, "First smile", "2026-12-18", null, "user-me")
+                    emit(listOf(smile.copy(photoNames = photoNames)))
                 }
 
             override suspend fun insert(row: MemoryRow) = Unit
@@ -134,7 +139,7 @@ class CopyFlowTest {
     /** The photos of the one memory; [fetch] stands in for getting a full picture, null when that fails. */
     private class Photos : PhotoStore {
         override val photos = MutableStateFlow(emptyMap<String, List<Photo>>())
-        var sizes = mapOf("p1" to 2_000_000L, "p2" to 4_000_000L, "p9" to 90_000_000L)
+        override val fullSizes = MutableStateFlow(mapOf("p1" to 2_000_000L, "p2" to 4_000_000L, "p9" to 90_000_000L))
         var loaded = CompletableDeferred(Unit)
         var fetch: suspend (String) -> ByteArray? = { "picture $it".toByteArray() }
 
@@ -142,8 +147,6 @@ class CopyFlowTest {
             id: String,
             size: PhotoSize,
         ) = fetch(id).also { assertEquals(PhotoSize.FULL, size) }
-
-        override suspend fun fullSizes() = sizes
 
         override suspend fun all() = loaded.await().let { photos.value }
 
@@ -230,6 +233,20 @@ class CopyFlowTest {
             assertEquals(listOf("unreadable"), told.messages)
         }
 
+    /** Its records were brought back from a saved copy, its photos were not: they are still only in that copy. */
+    @Test
+    fun `older copies are still needed while a memory names a photo that is not on this phone`() =
+        flowTest { flow ->
+            photos.photos.value = mapOf("m" to listOf(Photo("p1", "m", sourceName = "a.jpg")))
+            photoNames = """["a.jpg","b.jpg"]"""
+            flow.save(mia, file)
+            assertEquals(done.copy(photos = 1, olderNeeded = true), flow.state.value)
+
+            photoNames = """["a.jpg"]"""
+            flow.save(mia, file)
+            assertEquals(done.copy(photos = 1), flow.state.value)
+        }
+
     /** Design, "The reminder": only what a copy away from this phone really holds counts. */
     @Test
     fun `the photos in a saved copy are remembered, those left out of it are not`() =
@@ -286,10 +303,21 @@ class CopyFlowTest {
             record.saved(listOf("p1"), LocalDate.of(2026, 12, 1))
             // The third is not here yet: it is taken to be as large as the others. Nothing can fetch the fourth.
             assertEquals(CopySize(photos = 3, new = 1, bytes = 9_000_000), flow.size.first())
-            photos.sizes = emptyMap()
+            photos.fullSizes.value = emptyMap()
             assertEquals(CopySize(photos = 3, new = 0, bytes = 0), flow.size.first())
             context.value = null
             assertEquals(CopySize(), flow.size.first())
+        }
+
+    @Test
+    fun `a full photo that arrives after its small one is counted at once`() =
+        flowTest { flow ->
+            photos.photos.value = two
+            photos.fullSizes.value = mapOf("p1" to 2_000_000L)
+            val seen = mutableListOf<Int>()
+            launch { flow.size.collect { seen += it.new } }
+            photos.fullSizes.value += "p2" to 4_000_000L
+            assertEquals(listOf(1, 2), seen)
         }
 
     @Test
