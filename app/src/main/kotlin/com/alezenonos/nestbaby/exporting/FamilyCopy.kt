@@ -75,6 +75,10 @@ class FamilyCopy(
     /** The photos that belong in it. */
     val photoIds: List<String> get() = photoFiles.keys.toList()
 
+    /** Whether a memory names a photo that is not among [photoIds], so this copy will be without it. */
+    val namesOthers: Boolean
+        get() = rows.memories.any { memory -> !photoFiles.values.containsAll(memory.photosNamed().orEmpty()) }
+
     // Made at once: what is wrong with a record shows before the file the parent picked is touched.
     private val tables =
         listOf(

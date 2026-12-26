@@ -79,6 +79,9 @@ class FamilyViewTest {
         assertNull(familyView("alex", listOf(alex), listOf(child.copy(dueDate = "soon")))?.early)
         val view = familyView("alex", listOf(alex), listOf(child.copy(dueDate = "2026-11-20")))
         assertEquals(BornEarly(LocalDate.of(2026, 10, 16), LocalDate.of(2026, 11, 20)), view?.early)
+        assertEquals(LocalDate.of(2026, 11, 20), view?.ageFrom(LocalDate.of(2027, 1, 1)))
+        val term = familyView("alex", listOf(alex), listOf(child))
+        assertEquals(LocalDate.of(2026, 10, 16), term?.ageFrom(LocalDate.of(2027, 1, 1)))
     }
 
     @Test
@@ -101,8 +104,8 @@ class FamilyViewTest {
     fun `a parent's line says their role and when they joined`() {
         val owner = FamilyMember("alex", "Alex", "owner", LocalDate.of(2026, 10, 16))
         val parent = FamilyMember("sam", "Sam", "parent", LocalDate.of(2026, 10, 17))
-        assertEquals("Owner · joined 16-10-2026", memberLine(owner))
-        assertEquals("Parent · joined 17-10-2026", memberLine(parent))
+        assertEquals("Owner · joined 2026-10-16", memberLine(owner))
+        assertEquals("Parent · joined 2026-10-17", memberLine(parent))
         assertEquals("Parent", memberLine(FamilyMember("sam", "Sam", "parent", null)))
     }
 
@@ -110,7 +113,7 @@ class FamilyViewTest {
     fun `a guest's line says who they are to the baby`() {
         val joined = LocalDate.of(2026, 10, 18)
         assertEquals(
-            "Grandmother · joined 18-10-2026",
+            "Grandmother · joined 2026-10-18",
             memberLine(FamilyMember("maria", "Maria", "guest", joined, "grandmother")),
         )
         assertEquals("Day carer", memberLine(FamilyMember("dan", "Dan", "guest", null, "day_carer")))
@@ -131,6 +134,13 @@ class FamilyViewTest {
         assertEquals(true, familyView("alex", listOf(alex, maria), listOf(child))!!.canInviteParent)
         assertEquals(false, familyView("alex", listOf(alex, sam), listOf(child))!!.canInviteParent)
         assertEquals(false, familyView("alex", listOf(alex, sam, maria), listOf(child))!!.canInviteParent)
+    }
+
+    @Test
+    fun `another parent is someone else in the family who is no guest`() {
+        val maria = MemberRow("fam", "maria", "guest", "active", "2026-10-18T09:00:00Z", "Maria", "grandmother")
+        val view = familyView("alex", listOf(alex, sam, maria), listOf(child))!!
+        assertEquals(listOf("sam"), listOf("alex", "sam", "maria", "left").filter(view::isOtherParent))
     }
 
     @Test

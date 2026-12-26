@@ -165,6 +165,14 @@ internal fun RemindersScreen(
                 SwitchRow("Quiet hours", "Reminders wait until they end", settings.isOn(ReminderSwitch.QUIET)) {
                     onTurn(ReminderSwitch.QUIET, it)
                 }
+                if (settings.off?.usual != null) {
+                    Text(
+                        "By the night plan, this phone also stays quiet in the other parent's turn.",
+                        color = Muted,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    )
+                }
                 settings.quiet?.let { quiet ->
                     StepRow("From", quiet.from.toString()) { up ->
                         onChange(settings.copy(quiet = quiet.copy(from = stepTime(quiet.from, up))))

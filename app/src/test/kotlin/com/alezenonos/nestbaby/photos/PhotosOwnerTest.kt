@@ -8,8 +8,10 @@ import java.io.File
 class PhotosOwnerTest {
     @TempDir lateinit var folder: File
     private val files by lazy {
-        PhotoFiles(File(folder, "photos")).also { it.save("p1", PhotoSize.FULL, byteArrayOf(1)) }
+        val place = File(folder, "photos")
+        PhotoFiles(place, onCleared = { cleared++ }).also { it.save("p1", PhotoSize.FULL, byteArrayOf(1)) }
     }
+    private var cleared = 0
     private val here get() = files.here(PhotoSize.FULL)
 
     // A new one each time, as after the app restarts.
@@ -21,6 +23,7 @@ class PhotosOwnerTest {
         owner.phoneCleared()
         owner.use("mia")
         assertEquals(setOf("p1"), here)
+        assertEquals(0, cleared, "nor is it forgotten which of them are in a saved copy")
     }
 
     @Test
@@ -30,6 +33,7 @@ class PhotosOwnerTest {
         assertEquals(setOf("p1"), here, "not before the phone is cleared")
         owner.phoneCleared()
         assertEquals(emptySet<String>(), here)
+        assertEquals(1, cleared)
     }
 
     @Test

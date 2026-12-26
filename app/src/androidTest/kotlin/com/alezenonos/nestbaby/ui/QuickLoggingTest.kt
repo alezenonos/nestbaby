@@ -43,7 +43,7 @@ class QuickLoggingTest {
     @Test
     fun solidsSaveWithOnlyAFood() {
         show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
-        composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
+        composeRule.onNodeWithText("Search or type a food").performTextInput("Banana")
         tap("Save")
         assertEquals("Banana", solids?.food)
         assertNull(solids?.size)
@@ -58,7 +58,7 @@ class QuickLoggingTest {
         tap("Yogurt")
         tap("Rizalevro")
         tap("Egg")
-        composeRule.onNodeWithText("Search or type another food").performTextInput("Pea mash")
+        composeRule.onNodeWithText("Search or type a food").performTextInput("Pea mash")
         tap("Save")
         assertEquals("Yogurt, Rizalevro, Pea mash", solids?.food)
     }
@@ -80,8 +80,8 @@ class QuickLoggingTest {
         assertEquals(emptyList<FoodMark>(), solids?.marks)
         tap("Not keen")
         tap("Egg")
-        composeRule.onNodeWithText("Search or type another food").performScrollTo().performTextInput("Pea mash")
-        tap("Add")
+        composeRule.onNodeWithText("Search or type a food").performTextInput("Pea mash")
+        tap("Add “Pea mash” as a new food")
         composeRule.onNodeWithText("Pea mash · first time logged").performScrollTo().assertIsDisplayed()
         tap("OK")
         tap("Save")
@@ -93,14 +93,14 @@ class QuickLoggingTest {
     fun aTypedFoodStaysWhenAnotherIsTapped() {
         val book = Logbook(listOf(Entry.Solids(now.minusDays(1), "Sam", "Egg")))
         show { SolidsScreen(null, Shown(now, book), {}) { solids = it } }
-        composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
+        composeRule.onNodeWithText("Search or type a food").performTextInput("Banana")
         tap("Egg")
         tap("Save")
         assertEquals("Egg, Banana", solids?.food)
     }
 
     @Test
-    fun aBottleStartsAtTheLastAmountWithTheLastMilkFolded() {
+    fun aBottleStartsAtTheLastAmountWithTheLastMilk() {
         val last = Entry.Bottle(now.minusHours(4), "Sam", 200, Milk.FORMULA, brand = "Kendamil", variation = "Goat")
         var bottle: Entry.Bottle? = null
         show { BottleScreen(null, now, Logbook(listOf(last)), {}) { bottle = it } }
@@ -112,6 +112,45 @@ class QuickLoggingTest {
         tap("Expressed milk")
         tap("Save")
         assertEquals(listOf(200, Milk.EXPRESSED, ""), listOf(bottle?.millilitres, bottle?.milk, bottle?.brand))
+    }
+
+    @Test
+    fun aMilkIsFoundByAMisspelledWholeNameAndANewOneCanBeAdded() {
+        var bottle: Entry.Bottle? = null
+        // With no bottle logged yet, the milk is asked first.
+        show { BottleScreen(null, now, Logbook(emptyList()), {}) { bottle = it } }
+        composeRule.onNodeWithText("Search or type a milk").performTextInput("kendalim organic")
+        composeRule.onNodeWithText("Kendamil Organic").performClick()
+        tap("Save")
+        assertEquals(listOf("Kendamil", "Organic"), listOf(bottle?.brand, bottle?.variation))
+        tap("Change")
+        composeRule.onNodeWithText("Search or type a milk").performTextInput("Nuckies")
+        composeRule.onNodeWithText("Add “Nuckies” as a new milk").performClick()
+        tap("Save")
+        assertEquals(listOf(Milk.FORMULA, "Nuckies", ""), listOf(bottle?.milk, bottle?.brand, bottle?.variation))
+    }
+
+    @Test
+    fun aFoodThatIsNotInTheListIsAdded() {
+        show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
+        composeRule.onNodeWithText("Search or type a food").performTextInput("Fig jam")
+        tap("Add “Fig jam” as a new food")
+        composeRule.onNodeWithText("Search or type a food").performTextInput("brocoli")
+        tap("Broccoli")
+        tap("Save")
+        assertEquals("Fig jam, Broccoli", solids?.food)
+    }
+
+    @Test
+    fun aFoodTypedNearAListedOneIsAskedAboutBeforeItIsSaved() {
+        show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
+        composeRule.onNodeWithText("Search or type a food").performTextInput("brocoli, bananna")
+        tap("Save")
+        composeRule.onNodeWithText("Did you mean Broccoli?").assertIsDisplayed()
+        assertNull(solids)
+        composeRule.onNodeWithText("Yes, Broccoli").performClick()
+        composeRule.onNodeWithText("No, keep “bananna”").performClick()
+        assertEquals("Broccoli, bananna", solids?.food)
     }
 
     @Test
@@ -139,7 +178,7 @@ class QuickLoggingTest {
     @Test
     fun aRoughSizeCanBeTakenBackAndGramsWaitUnderMoreDetail() {
         show { SolidsScreen(null, Shown(now, Logbook(emptyList())), {}) { solids = it } }
-        composeRule.onNodeWithText("Search or type another food").performTextInput("Banana")
+        composeRule.onNodeWithText("Search or type a food").performTextInput("Banana")
         tap("A little")
         composeRule.onNodeWithText("Not weighed").assertDoesNotExist()
         tap("More detail")

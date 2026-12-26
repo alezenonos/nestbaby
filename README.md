@@ -22,7 +22,7 @@ The first release covers, in priority order:
 
 | Area | What a parent can log |
 |---|---|
-| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
+| Feeding | Bottle (amount, and which milk: a formula by its whole name, expressed, cow's or goat's milk, or oat drink), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture, a colour and one photo to show the doctor |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
 | Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, saved as a PDF, or made into files for a print studio; after the first birthday, one page with the first year's numbers and a photo |
@@ -31,6 +31,7 @@ The first release covers, in priority order:
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
 | Dark screen | A dim, warm look for night feeds: the phone's own choice, always, never, or between hours a parent picks, on each phone (Family tab, Screen) |
+| Night plan | Who gets up at night and what to do first, agreed by day and shared by both parents. Ready-made plans for the baby's age, from published guidance, which parents can change; no health professional has checked them. From 22:00 to 07:00 the app opens on one picture, one instruction and one large button; the parent who is off is told to sleep and their reminders wait; Today asks once in the morning how the night was (Family tab, Night plan) |
 
 The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
@@ -92,7 +93,7 @@ backend settings keeps its sample memories, without photos. A memory has one mai
 the phone's own photo picker: the first shows whole in the album, on the memory's page and on its form, and a tap opens one
 full screen. Photos are kept at the size the camera took them, up to 6,000 pixels on the longer side, so that they print sharp. The server holds the limit of three too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
-and signing out warns first. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
+signing out warns first, and a card above the memories, once a week at most, says when new photos are in no saved copy. A dirty nappy can have one photo, taken with the phone's camera or picked, for the parents
 only: it stays covered in the log until a tap, a list under the Timeline's Nappies shows them all for the doctor, and after
 30 days the app asks whether they can go. They are left out of a saved copy. Red, black (after the first three days) and
 pale say to call the doctor. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
@@ -131,10 +132,11 @@ Underneath the screens:
   what is gone returns. Its photos come back in a second step from the same file, which the app opens itself. The
   same step brings photos back to a phone that lost them, such as a new one. While it runs, the file and one photo
   at a time are in the app's own cache, not encrypted, and are deleted at the end. A photo that could not be fetched is left out of the copy, and the app says how many.
-- The food and formula pick-lists (`feeding/`) are on the bottle and solids forms: formula brands with
-  their variations, and foods. Anything typed instead is remembered from the family's own entries and
-  offered first next time, on both phones; a new bottle starts on the last amount and milk logged, the
-  amount can be typed as well as stepped, and a meal takes several foods.
+- The milk and food lists (`feeding/`) are on the bottle and solids forms, each under a search that stays in
+  place. It finds whole names, such as a formula's brand and variation together, and forgives a wrong letter or
+  two. A name that isn't there can be added; it is remembered from the family's own entries and offered first
+  next time, on both phones. A food typed close to one already there is asked about on Save. A new bottle starts
+  on the last amount and milk logged, the amount can be typed as well as stepped, and a meal takes several foods.
 
 Design documents live in [`docs/superpowers/specs/`](docs/superpowers/specs/), how the work is
 assured in [`docs/assurance/`](docs/assurance/), and every piece of work leaves a report in

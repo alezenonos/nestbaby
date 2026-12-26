@@ -221,7 +221,7 @@ private val GrowthMeasure.source: String
                 GrowthMeasure.LENGTH -> "length/height-for-age, 2006"
                 GrowthMeasure.HEAD -> "head circumference-for-age, 2007"
             }
-        return "WHO, Child Growth Standards, $table. Read on 21-12-2026."
+        return "WHO, Child Growth Standards, $table. Read on 2026-12-21."
     }
 
 /** One set of measurements in the list: what was measured, on which day, and who logged it. */

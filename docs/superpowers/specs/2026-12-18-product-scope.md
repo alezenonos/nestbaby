@@ -71,7 +71,8 @@ These follow the first release for the first family, in the order set out in
 - More than one baby per family, chosen from settings. The data model supports it from the first
   release; the picker comes later.
 - Other carers, such as grandparents or a nanny, with roles.
-- Sleep and pumping.
+- Logging sleep, and pumping. The night plan is built (see `2026-12-25-night-plan-design.md`): it helps parents
+  settle the baby at night, and does not record sleep.
 - Reminders for the next medicine dose.
 - Trends and charts.
 - An automatic regular copy of the family's data to the parent's own cloud drive.
@@ -94,7 +95,8 @@ These follow the first release for the first family, in the order set out in
 
 - **Fast entry.** The common case of each tracker takes a few taps. Detail fields are optional.
 - **Records, not advice.** Health entries are what a parent recorded, not a diagnosis. The app gives
-  no medical advice.
+  no medical advice. One exception, decided by the owner on 2026-12-26: the night plan offers ready-made plans that
+  follow named published guidance for the baby's age. The app says no health professional has checked them.
 - **Memories, not tests.** Milestones are the family's own record of moments. The app never judges
   whether a baby is on track.
 - **Attribution.** Every entry shows which parent logged it.
@@ -157,3 +159,5 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
 - 2026-12-25: the dark theme built, following the phone until a parent picks otherwise.
 - 2026-12-25: each food of a meal can say how it went down and whether the baby had a reaction, in the
   parent's own words. The app gives no advice about it.
+- 2026-12-25: a night plan the parents share, asked for by the owner. Logging sleep stays in "Later".
+- 2026-12-26: ready-made night plans by age, an exception to "records, not advice".

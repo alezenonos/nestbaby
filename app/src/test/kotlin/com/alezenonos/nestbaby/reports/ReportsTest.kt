@@ -108,7 +108,7 @@ class ReportsTest {
         reports.opened()
         val expected =
             listOf(
-                "Week of 11-01-2027",
+                "Week of 2027-01-11",
                 "Days opened: 1 to 2",
                 "Entries saved: 1 to 10",
                 "Used: nappies, reminders, import",
@@ -128,7 +128,7 @@ class ReportsTest {
         reports.choose(crashes = false, usage = true)
         later(30)
         reports.opened()
-        assertEquals(listOf("Week of 11-01-2027"), summaries().map { it.first() })
+        assertEquals(listOf("Week of 2027-01-11"), summaries().map { it.first() })
     }
 
     @Test
@@ -274,12 +274,12 @@ class ReportsTest {
         // At once on the open screen, and still there after the app closes.
         for (state in listOf(reports.state.value, reports().state.value)) {
             assertEquals("IllegalStateException", state.lastCrash?.first())
-            assertEquals("Week of 11-01-2027", state.lastSummary?.first())
+            assertEquals("Week of 2027-01-11", state.lastSummary?.first())
         }
         reports.choose(crashes = false, usage = true)
         assertNull(reports.state.value.lastCrash)
         assertEquals(
-            "Week of 11-01-2027",
+            "Week of 2027-01-11",
             reports.state.value.lastSummary
                 ?.first(),
         )

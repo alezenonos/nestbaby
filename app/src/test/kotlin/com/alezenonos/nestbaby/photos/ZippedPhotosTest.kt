@@ -56,6 +56,20 @@ class ZippedPhotosTest(
         }
 
     @Test
+    fun `the picked file is let go once the copy is here`() =
+        runTest {
+            var closed = false
+            val picked =
+                object : FilterInputStream(ByteArrayInputStream(zip("photos/a.jpg" to "a"))) {
+                    override fun close() {
+                        closed = true
+                    }
+                }
+            assertEquals(1, photos { picked }.files().size)
+            assertTrue(closed)
+        }
+
+    @Test
     fun `one photo at a time is taken out, to a place the app can read`() =
         runTest {
             val copy = photos("photos/a.jpg" to "first photo", "photos/b.jpg" to "second")

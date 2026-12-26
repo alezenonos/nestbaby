@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.alezenonos.nestbaby.feeding.milksUsed
 import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Colour
@@ -275,6 +276,24 @@ private val formulaBook =
 @Composable
 fun BottleLastFormulaScreenshot() = NestBabyTheme { BottleScreen(null, now, formulaBook, {}) {} }
 
+@Composable
+private fun MilksFor(typed: String) = NestBabyTheme { MilkSearch(typed, formulaBook.milksUsed(), {}, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MilkPickerScreenshot() = MilksFor("")
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 420)
+@Composable
+fun MilkPickerMisspelledScreenshot() = MilksFor("kendalim organic")
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 420, fontScale = 2f)
+@Composable
+fun MilkPickerNewMilkLargestFontScreenshot() = MilksFor("Nuckies")
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
@@ -492,7 +511,7 @@ fun GrowthFormScreenshot() = NestBabyTheme { GrowthFormScreen(null, now, born, {
 fun GrowthEditScreenshot() =
     NestBabyTheme { GrowthFormScreen(Entry.Growth(now, YOU, grams = 5240, headMm = 385), now, born, {}) {} }
 
-/** Issue 106: on a US phone too the calendar puts the day first, as the rest of the app does. */
+/** Issue 106: on a US phone too the calendar goes by the app's English, with weeks from Monday. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, locale = "en-rUS")
 @Composable
@@ -593,6 +612,11 @@ fun TodayLongMemoryScreenshot() {
 @Composable
 fun MedicineUnusualDoseScreenshot() =
     NestBabyTheme { ConfirmDose(checkNotNull(doseQuestion("250", DoseUnit.ML)), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 300)
+@Composable
+fun DidYouMeanScreenshot() = NestBabyTheme { DidYouMean("brocoli", "Broccoli", {}, {}) {} }
 
 /** Issue 105: a measurement from before the birth says why it cannot be saved. */
 @PreviewTest

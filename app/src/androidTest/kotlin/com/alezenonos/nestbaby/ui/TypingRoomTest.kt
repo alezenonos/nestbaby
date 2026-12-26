@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,18 +47,18 @@ class TypingRoomTest {
     }
 
     @Test
-    fun aBrandIsPickedRightAfterTypingItsStart() {
+    fun aMilkIsPickedRightAfterTypingItsStart() {
         val saved = mutableListOf<Entry.Bottle>()
         composeRule.setContent {
             NestBabyTheme {
                 Box(Modifier.height(ROOM)) { BottleScreen(null, now, Logbook(emptyList()), {}) { saved += it } }
             }
         }
-        composeRule.onNodeWithText("Search or type a brand").performScrollTo().performClick()
-        composeRule.onNodeWithText("Search or type a brand").performTextInput("Almi")
-        composeRule.onNodeWithText("Almiron").performClick()
+        composeRule.onNodeWithText("Search or type a milk").performClick()
+        composeRule.onNodeWithText("Search or type a milk").performTextInput("Almi")
+        composeRule.onNodeWithText("Almiron Standard").performClick()
         composeRule.onNodeWithText("Save").performClick()
-        assertEquals(listOf("Almiron"), saved.map { it.brand })
+        assertEquals(listOf("Almiron" to "Standard"), saved.map { it.brand to it.variation })
     }
 
     private companion object {

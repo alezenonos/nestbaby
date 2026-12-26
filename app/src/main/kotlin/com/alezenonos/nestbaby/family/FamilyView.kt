@@ -79,7 +79,21 @@ data class FamilyView(
     /** Whether another parent can still be invited: a family has at most two, the owner included. */
     val canInviteParent get() = members.count { !it.isGuest } < MAX_PARENTS
 
-    override val hasOtherParent get() = members.any { !it.isGuest && it.userId != userId }
+    /** The date the baby's age counts from on [day], for what follows guidance by age: later for one born early. */
+    fun ageFrom(day: LocalDate): LocalDate = early?.ageFrom(day) ?: birthDate
+
+    /** The user ids of the family's parents, the owner first. */
+    val parentIds get() = members.filterNot { it.isGuest }.map { it.userId }
+
+    /** The user id of the other parent; null for a parent alone. */
+    val otherParent get() = parentIds.firstOrNull { it != userId }
+
+    override val hasOtherParent get() = otherParent != null
+
+    override fun isOtherParent(userId: String): Boolean {
+        val member = members.firstOrNull { it.userId == userId }
+        return member?.isGuest == false && userId != this.userId
+    }
 
     /**
      * Whether the signed-in member can delete the family: its owner, alone in it, with none of its
@@ -141,7 +155,7 @@ private fun dateOf(text: String): LocalDate? =
         null
     }
 
-/** The line under a member's name: "Owner · joined 16-10-2026", or who a guest is to the baby. */
+/** The line under a member's name: "Owner · joined 2026-10-16", or who a guest is to the baby. */
 fun memberLine(member: FamilyMember): String {
     val role =
         when (member.role) {

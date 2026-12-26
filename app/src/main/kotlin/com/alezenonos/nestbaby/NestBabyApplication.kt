@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import com.alezenonos.nestbaby.account.AccountFlow
 import com.alezenonos.nestbaby.exporting.CopyFlow
+import com.alezenonos.nestbaby.exporting.CopyRecord
 import com.alezenonos.nestbaby.exporting.LogTables
 import com.alezenonos.nestbaby.family.AccountDeletion
 import com.alezenonos.nestbaby.family.BabyCorrection
@@ -24,6 +25,8 @@ import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.look.ScreenPrefs
+import com.alezenonos.nestbaby.night.NightPlans
+import com.alezenonos.nestbaby.night.offTurns
 import com.alezenonos.nestbaby.photos.CameraPhotos
 import com.alezenonos.nestbaby.photos.FamilyPhotos
 import com.alezenonos.nestbaby.photos.KeystoreSafe
@@ -63,6 +66,7 @@ import com.alezenonos.nestbaby.sync.backend.PowerSyncFestiveTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncHealthTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncNightTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncPhotoTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.BabyTools
@@ -122,7 +126,10 @@ class NestBabyApplication : Application() {
     }
 
     /** The phone's copies of the family's photos, encrypted, kept apart from the synced database. */
-    private val photoFiles: PhotoFiles by lazy { PhotoFiles(File(filesDir, "photos")) }
+    private val photoFiles: PhotoFiles by lazy {
+        val folder = File(filesDir, "photos")
+        PhotoFiles(folder, onCleared = { copyRecord.clear() })
+    }
 
     private val photosOwner: PhotosOwner by lazy { PhotosOwner(File(filesDir, "photos-owner"), photoFiles) }
 
@@ -139,6 +146,11 @@ class NestBabyApplication : Application() {
     /** What this phone's + sheet leaves out, kept apart from the family's data. */
     private val sheetKinds: SheetKinds by lazy {
         SheetKinds(PreferenceKeyValues(getSharedPreferences("sheet", MODE_PRIVATE)))
+    }
+
+    /** Which photos are in a saved copy, known for as long as the photos themselves are on this phone. */
+    private val copyRecord: CopyRecord by lazy {
+        CopyRecord(PreferenceKeyValues(getSharedPreferences("copies", MODE_PRIVATE)))
     }
 
     /** This phone's answer to whether old nappy photos can go. */
@@ -287,6 +299,8 @@ class NestBabyApplication : Application() {
             val health = PowerSyncHealthTable(it.database)
             val store = DatabaseEntryStore(table, contexts, scope, zoneChanges = timeZoneChanges())
             scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
+            val nights = PowerSyncNightTable(it.database)
+            scope.launch(Dispatchers.Main) { offTurns(nights, contexts).collect(reminders::offTurns) }
             val memoryStore = DatabaseMemoryStore(memories, contexts, scope)
             Logging(
                 reports?.let { counting -> CountedEntries(store, counting) } ?: store,
@@ -303,7 +317,7 @@ class NestBabyApplication : Application() {
                 parents =
                     ParentTools(
                         ImportFlow(PowerSyncImportTable(it.database), contexts, scope),
-                        CopyFlow(LogTables(table, memories, health), photos, contexts, scope),
+                        CopyFlow(LogTables(table, memories, health), photos, contexts, scope, copyRecord),
                         BabyTools(
                             CurveChoice(contexts, scope) { child, sex ->
                                 it.database.execute("UPDATE child SET sex = ? WHERE id = ?", listOf(sex, child))
@@ -324,6 +338,7 @@ class NestBabyApplication : Application() {
                         ),
                         photos,
                         photos?.let { store -> SavedPhotosFlow(memories, store, contexts, scope) },
+                        NightPlans(nights, contexts.forParents(), scope),
                     ),
             )
         }

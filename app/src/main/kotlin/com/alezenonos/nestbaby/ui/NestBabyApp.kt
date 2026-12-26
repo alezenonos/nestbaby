@@ -71,6 +71,10 @@ import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
+import com.alezenonos.nestbaby.night.Effort
+import com.alezenonos.nestbaby.night.NightPlan
+import com.alezenonos.nestbaby.night.NightPlans
+import com.alezenonos.nestbaby.night.PlanAsk
 import com.alezenonos.nestbaby.photos.OldPhotos
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
@@ -79,6 +83,7 @@ import com.alezenonos.nestbaby.reminders.ReminderScheduler
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reports.left
 import com.alezenonos.nestbaby.sync.SyncNews
+import com.alezenonos.nestbaby.ui.exporting.copyReminder
 import com.alezenonos.nestbaby.ui.printing.StudioSaver
 import com.alezenonos.nestbaby.ui.printing.canPrint
 import com.alezenonos.nestbaby.ui.reports.LocalReports
@@ -101,7 +106,7 @@ private const val TICK_MILLIS = 1_000L
  * what the header says about sync and the memories, newest first. [curves] saves which growth curves the
  * baby has. [photos] are the memories' photos; null hides photos. [health] is the baby's health profile, as
  * far as this phone gets it, and [syncedAt] when the phone last finished a sync. [studio] makes files for a print
- * studio; null hides that.
+ * studio; null hides that. [nights] is how each night went, null while the parents have no night plan.
  */
 internal data class Shown(
     val now: LocalDateTime,
@@ -114,6 +119,7 @@ internal data class Shown(
     val health: List<HealthItem> = emptyList(),
     val syncedAt: LocalDateTime? = null,
     val studio: StudioSaver? = null,
+    val nights: NightAnswers? = null,
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
@@ -133,6 +139,9 @@ internal data class Shown(
 
     /** The memories, month by month. */
     fun album(): List<AlbumMonth> = memories.album(babyName, born, now.toLocalDate())
+
+    /** What the Memories tab shows. */
+    fun page() = ShownAlbum(album(), born, family?.copyReminder(now.toLocalDate()))
 }
 
 /**
@@ -182,8 +191,19 @@ class PhoneSettings(
 )
 
 /**
+ * How each night went, by the day it began; [onRate] keeps an answer. [ask] is what there is to ask about the plan,
+ * and [onPlan] keeps the plan its answer leaves.
+ */
+internal class NightAnswers(
+    val efforts: Map<LocalDate, Effort>,
+    val onRate: (LocalDate, Effort) -> Unit = { _, _ -> },
+    val ask: PlanAsk? = null,
+    val onPlan: (NightPlan) -> Unit = {},
+)
+
+/**
  * What a guest cannot do: bring in history, save a copy of the log, change what is known about the [baby], and
- * keep [photos] on memories and nappies, [savedPhotos] from another app too.
+ * keep [photos] on memories and nappies, [savedPhotos] from another app too. [nights] is the parents' night plan.
  */
 class ParentTools(
     val imports: ImportFlow,
@@ -191,6 +211,7 @@ class ParentTools(
     val baby: BabyTools,
     val photos: PhotoStore?,
     val savedPhotos: SavedPhotosFlow?,
+    val nights: NightPlans,
 ) {
     /** Makes files for a print studio. */
     internal val studio = StudioSaver()
@@ -310,7 +331,7 @@ fun NestBabyApp(
 
 /** The time from [clock], read again every second while [ticking] so timers move. */
 @Composable
-private fun currentTime(
+internal fun currentTime(
     clock: () -> LocalDateTime,
     ticking: Boolean,
 ): LocalDateTime {
@@ -551,7 +572,7 @@ private fun MainScreen(
                     TimelineScreen(book, now.toLocalDate(), photos, onOpen)
                 }
                 Tab.MEMORIES ->
-                    MemoriesScreen(shown.album(), shown.born, shown.photos, album) { actions.onOpen(it.id) }
+                    MemoriesScreen(shown.page(), shown.photos, album) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }

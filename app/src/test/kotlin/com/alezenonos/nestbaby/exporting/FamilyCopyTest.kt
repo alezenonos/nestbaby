@@ -176,6 +176,16 @@ class FamilyCopyTest {
         assertTrue("photos" in files.getValue("read-me.txt"))
     }
 
+    /** The size said before saving is that of the pictures: these are compressed already. */
+    @Test
+    fun `pictures go in as they are`() {
+        val photos = mapOf("m-1" to listOf(Photo("p1", "m-1")))
+        val copy = FamilyCopy(Me, mia, LogRows(emptyList(), listOf(memory())), LocalDate.of(2026, 12, 19), photos)
+        val zip = ByteArrayOutputStream()
+        runBlocking { copy.writeTo(zip, listOf("p1")) { ByteArray(100_000) } }
+        assertTrue(zip.size() > 100_000)
+    }
+
     @Test
     fun `a photo that could not be fetched is still named, but has no file`() {
         val photos = mapOf("m-1" to listOf(Photo("p1", "m-1"), Photo("p2", "m-1")))

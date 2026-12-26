@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.reminders
 
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.night.OffTurns
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -36,7 +37,10 @@ class ReminderScheduler(
     val settings: StateFlow<ReminderSettings> get() = prefs.settings
 
     /** Keeps the parent's new [settings]. */
-    fun save(settings: ReminderSettings) = prefs.save(settings)
+    fun save(settings: ReminderSettings) = prefs.save(settings.copy(off = prefs.settings.value.off))
+
+    /** Keeps when this phone's parent is [off] by the night plan; null without one. */
+    fun offTurns(off: OffTurns?) = prefs.save(prefs.settings.value.copy(off = off))
 
     /**
      * Runs [update] for every change to [books] or the settings, for as long as it is
@@ -89,16 +93,16 @@ class ReminderScheduler(
     private fun pending() = retimed(prefs.pending(), prefs.settings.value, prefs.zone())
 
     /**
-     * When a reminder due [at] rings, seen at [now]: never inside quiet hours. One already past waits for
-     * the quiet hours [now] falls in to end; one ahead is checked again, as a time zone change can move it
-     * into them.
+     * When a reminder due [at] rings, seen at [now]: never inside quiet hours or the other parent's turn. One
+     * already past waits for the quiet hours [now] falls in to end; one ahead is checked again, as a time zone
+     * change can move it into them.
      */
     private fun ringTime(
         at: Instant,
         now: Instant,
     ): Instant {
-        val quiet = prefs.settings.value.quiet ?: return at
-        return quiet.ringTime(maxOf(at, now), prefs.zone())
+        val rings = prefs.settings.value.ringTime(maxOf(at, now), prefs.zone())
+        return if (rings == now) at else rings
     }
 
     /** Forgets every setting and reminder and cancels the alarm, as when the parent signs out. */

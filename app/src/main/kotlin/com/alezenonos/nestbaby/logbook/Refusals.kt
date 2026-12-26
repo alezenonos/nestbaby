@@ -20,4 +20,5 @@ private const val ONE_PHOTO_TOO_MANY =
     "A photo wasn't added: a memory can have up to $PHOTO_LIMIT photos, and a nappy 1. " +
         "If you picked it from this phone, it is still there. If you took it in the app, it is gone."
 
-private val SHOWN_TABLES = setOf("entry", "memory", "import_batch", "child", "photo", "health_item")
+private val SHOWN_TABLES =
+    setOf("entry", "memory", "import_batch", "child", "photo", "health_item", "night_plan", "night_rating")

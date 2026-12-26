@@ -47,6 +47,7 @@ Timeline to know whether that is usual for the baby.
 | No count for a kind not logged yesterday | Same | None, also with entries the days around it | As expected | ISOLATED | PASS |
 | One feed for switched sides and for an imported bottle of both milks | Same (the switched-sides test was added after the code) | 1 feed, all millilitres | As expected | ISOLATED | PASS |
 | The lines fit | Screenshots: light, dark, narrow with larger letters, largest letters | Nothing cut off | As expected | ISOLATED | PASS |
+| Style, smells, Lint, unit tests, coverage (80%), mutation strength (90%), screenshots | `scripts/local-ci.sh` before main was merged in | Pass | Pass; the database suites were skipped, nothing of theirs changed | ISOLATED | PASS |
 | Emulator and two-phone tests on this branch | GitHub | Pass | Not run yet | INTEGRATED, DEPLOYED | NOT_ASSESSED |
 | On a real phone | By hand | Reads well at arm's length | Not tried | DEPLOYED | NOT_ASSESSED |
 
@@ -55,6 +56,8 @@ No critical instance (C1 to C7) is touched.
 ## Outstanding / next steps
 
 - Open the pull request after the full test build, then run the full checks on GitHub.
+- After the merge of main, only style, smells, Lint, unit tests and screenshots were run again; coverage and mutation
+  testing follow with the pull request.
 - When the clocks change, "the same time yesterday" is the same time on the clock, which can be 23 or 25 hours ago.
 
 ## Change log
