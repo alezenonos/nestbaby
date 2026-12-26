@@ -238,7 +238,7 @@ private fun Summary(
             }
         SectionLabel("Which milk?")
         Text(question, fontSize = 15.sp)
-        Choices(Milk.entries.map { it to it.label }, summary.milk) { milk -> milk?.let(onMilk) }
+        Choices(listOf(Milk.FORMULA, Milk.EXPRESSED).map { it to it.label }, summary.milk) { milk -> milk?.let(onMilk) }
     }
     if (summary.leftOut.isNotEmpty()) Counts("Left out", summary.leftOut)
     if (summary.photos > 0) {

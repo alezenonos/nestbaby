@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.alezenonos.nestbaby.feeding.milksUsed
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
@@ -201,6 +202,24 @@ private val formulaBook =
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun BottleLastFormulaScreenshot() = NestBabyTheme { BottleScreen(null, now, formulaBook, {}) {} }
+
+@Composable
+private fun MilksFor(typed: String) = NestBabyTheme { MilkSearch(typed, formulaBook.milksUsed(), {}, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun MilkPickerScreenshot() = MilksFor("")
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 420)
+@Composable
+fun MilkPickerMisspelledScreenshot() = MilksFor("kendalim organic")
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 420, fontScale = 2f)
+@Composable
+fun MilkPickerNewMilkLargestFontScreenshot() = MilksFor("Nuckies")
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -497,6 +516,11 @@ fun TodayLongMemoryScreenshot() {
 @Composable
 fun MedicineUnusualDoseScreenshot() =
     NestBabyTheme { ConfirmDose(checkNotNull(doseQuestion("250", DoseUnit.ML)), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 300)
+@Composable
+fun DidYouMeanScreenshot() = NestBabyTheme { DidYouMean("brocoli", "Broccoli", {}, {}) {} }
 
 /** Issue 105: a measurement from before the birth says why it cannot be saved. */
 @PreviewTest

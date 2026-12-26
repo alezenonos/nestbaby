@@ -62,6 +62,8 @@ class EntryRowsTest {
         assertDetails("""{"ml":120,"milk":"formula"}""", row)
         val noted = Entry.Bottle(twoPm, YOU, 90, Milk.EXPRESSED, note = "sleepy").toRow(me, nicosia)
         assertDetails("""{"ml":90,"milk":"expressed","note":"sleepy"}""", noted)
+        val cow = Entry.Bottle(twoPm, YOU, 90, Milk.COW).toRow(me, nicosia)
+        assertDetails("""{"ml":90,"milk":"cow"}""", cow)
         val goat = Entry.Bottle(twoPm, YOU, 120, Milk.FORMULA, brand = "Kendamil", variation = "Goat")
         val branded = goat.toRow(me, nicosia)
         assertDetails("""{"ml":120,"milk":"formula","brand":"Kendamil","variation":"Goat"}""", branded)
@@ -202,6 +204,8 @@ class EntryRowsTest {
         val entries =
             listOf(
                 Entry.Bottle(twoPm, YOU, 120, Milk.FORMULA, note = "sleepy"),
+                Entry.Bottle(twoPm, YOU, 120, Milk.GOAT),
+                Entry.Bottle(twoPm, YOU, 120, Milk.OAT),
                 Entry.Bottle(twoPm, YOU, 150, Milk.FORMULA, brand = "Frezylac", variation = "Platinum"),
                 Entry.Breastfeed(twoPm, YOU, Side.RIGHT, 7),
                 Entry.Solids(twoPm, YOU, "Avocado", 35),
@@ -270,7 +274,7 @@ class EntryRowsTest {
         assertNull(row("medicine", "{}").toEntry(me, nicosia))
         assertNull(row("medicine", "not json").toEntry(me, nicosia))
         assertNull(row("bottle", """{"ml":"lots","milk":"formula"}""").toEntry(me, nicosia))
-        assertNull(row("bottle", """{"ml":120,"milk":"cow"}""").toEntry(me, nicosia))
+        assertNull(row("bottle", """{"ml":120,"milk":"camel"}""").toEntry(me, nicosia))
         assertNull(row("bottle", """{"ml":120,"milk":"formula","brand":7}""").toEntry(me, nicosia))
         assertNull(row("vaccine", """{"name":5}""").toEntry(me, nicosia))
         assertNull(row("vaccine", """{"name":"MMR"}""").copy(occurredAt = "yesterday").toEntry(me, nicosia))

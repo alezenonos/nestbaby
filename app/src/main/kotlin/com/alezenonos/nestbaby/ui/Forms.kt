@@ -16,8 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -28,11 +26,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.alezenonos.nestbaby.R
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.NappyKind
@@ -46,22 +42,21 @@ import com.alezenonos.nestbaby.ui.theme.Muted
 import java.time.Duration
 import java.time.LocalDateTime
 
-/** A full screen form: back arrow and title, the fields, and a Save button at the bottom. */
+/**
+ * A full screen form: back arrow and title, the fields, and a Save button at the bottom. The fields scroll
+ * under [top], which stays in place.
+ */
 @Composable
 internal fun FormScreen(
     title: String,
     onBack: () -> Unit,
     bottom: @Composable () -> Unit,
+    top: @Composable () -> Unit = {},
     fields: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.height(64.dp).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        }
+        ScreenTitle(title, onBack)
+        top()
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
