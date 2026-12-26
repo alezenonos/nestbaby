@@ -46,6 +46,9 @@ as the worst case.
   provider's own dark colours.
 - The time window check moved out of the reminders' quiet hours into `LocalTime.within`, used by both.
 - README, product scope, blueprint and design guide updated. No database change.
+- `SignOutTest`, which this change does not otherwise touch, failed now and then (once in the checks on
+  GitHub, once locally): it could sign in before the client had finished starting, which then set it to
+  signed out. In a loop, 18 of 3,000 tries failed; with the test waiting for the client, none did.
 
 ## Verification / evidence
 
