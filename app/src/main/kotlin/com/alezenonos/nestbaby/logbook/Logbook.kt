@@ -55,7 +55,7 @@ class Logbook(
     fun lastFeed(): LocalDateTime? = entries.firstOrNull(::isFeed)?.at
 
     // A side that continues a feed (switched breast) is part of that feed, not a feed of its own.
-    private fun isFeed(entry: Entry) =
+    internal fun isFeed(entry: Entry) =
         when (entry) {
             is Entry.Breastfeed -> startsAFeed(entry)
             is Entry.Bottle -> !isRestOfABottle(entry)

@@ -8,7 +8,6 @@ import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.SOMEONE
 import com.alezenonos.nestbaby.logbook.YOU
-import com.alezenonos.nestbaby.logbook.startsAFeed
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -75,8 +74,7 @@ fun Logbook.firstYear(
     val birthday = born.plusYears(1)
     val year = Logbook(entries.filter { it.at.toLocalDate() >= born && it.at.toLocalDate() < birthday && it.told() })
     if (year.entries.isEmpty()) return null
-    val feeds =
-        year.entries.filter { it.category == Category.FEED && (it !is Entry.Breastfeed || year.startsAFeed(it)) }
+    val feeds = year.entries.filter(year::isFeed)
     val starts = List(MONTHS) { born.plusMonths(it.toLong()) }
     val byMonth = feeds.groupBy { feed -> starts.indexOfLast { it <= feed.at.toLocalDate() } }
     return FirstYear(

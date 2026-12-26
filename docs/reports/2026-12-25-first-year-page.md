@@ -75,3 +75,4 @@ Parents could already print memories, one a page, at home or as files for a stud
 
 - 2026-12-25: created.
 - 2026-12-26: every studio size; merged with the typed sizes of the studio export.
+- 2026-12-26: an imported bottle of both milks counted twice as a feed (found in review); it now counts once.

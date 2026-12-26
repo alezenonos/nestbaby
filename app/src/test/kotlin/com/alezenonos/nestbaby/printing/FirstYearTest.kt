@@ -141,6 +141,20 @@ class FirstYearTest {
     }
 
     @Test
+    fun `an imported bottle of both milks counts once, with all its millilitres`() {
+        val night = born.plusDays(1).atTime(3, 0)
+        val milk = Entry.Bottle(night, ANOTHER_APP, 700, Milk.EXPRESSED, imported = true)
+        val formula = Entry.Bottle(night, ANOTHER_APP, 400, Milk.FORMULA, imported = true)
+
+        val year = year(milk, formula)!!
+        assertEquals(
+            listOf("1 feed", "1 litre of milk from bottles", "1 feed between midnight and 6"),
+            year.totals.map { "${it.number} ${it.label}" },
+        )
+        assertEquals(1, year.months.first().getValue(FeedKind.BOTTLES))
+    }
+
+    @Test
     fun `foods are counted once each, and rounded down once there are many`() {
         fun foods(count: Int) = totals(meal(List(count) { "Food $it" }.joinToString(", "))).last()
 
