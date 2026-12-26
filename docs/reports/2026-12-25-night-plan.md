@@ -7,7 +7,7 @@
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress |
-| Related | Built on PR 158 (Today cards) and PR 155 (dark screen) |
+| Related | Built on PR 158 (Today cards) |
 
 ## Task
 
@@ -58,18 +58,18 @@ meant to be read half asleep. The design is in `docs/superpowers/specs/2026-12-2
 | Tests notice wrong logic | Mutation testing: test strength 90% (bar 90%) | PASS | ISOLATED |
 | Line coverage of non-UI code is at least 80% | Kover | PASS | ISOLATED |
 | Only a family's active parents get or change the plan and the answers (C2); the server refuses unknown steps, plans and places | Schema tests and sync filter parity, on a throwaway database | PASS | INTEGRATED |
-| The screens look as approved, large text and dark look included | 19 night screenshots, and 14 of the Family tab with its new row, looked at | PASS | ISOLATED |
+| The screens look as approved, large text and dark look included | 20 night screenshots, and 14 of the Family tab with its new row, looked at | PASS | ISOLATED |
 | Style, code smells, Android Lint | ktlint, detekt, lint: no warnings | PASS | STATIC |
 | Reminders do not ring in the other parent's turn as the app starts | Regression test that failed before the fix | PASS | ISOLATED |
 | A reminder from before an early swap still waits for the morning; moving back never repeats a step (both found in review) | Regression tests that failed before the fixes | PASS | ISOLATED |
 | The taps lead on, and the set-up saves, on a device | `NightHostTest` on GitHub's emulator, run by hand on the branch at a405c97; run again after the review fixes, see the PR | PASS | INTEGRATED |
-| Two phones agree on the plan through the real services | Needs the migration and sync settings live | NOT_ASSESSED | DEPLOYED |
+| Two phones agree on the plan through the real services | Both are live; needs this version on two phones | NOT_ASSESSED | DEPLOYED |
 | The ready-made plans are sound advice for a baby | Compared with the published guidance by the agent, through a page-reading tool; no health professional | NOT_ASSESSED | EXTERNAL |
 
 ## Outstanding / next steps
 
-- **Order of release:** the migration, then the sync settings, then the app. An app with these tables before the server
-  has them would queue changes the server refuses. Each live step waits for the owner's yes.
+- **Order of release:** the migration, then the sync settings, then the app. The first two went live on 2026-12-26, each
+  with the owner's yes; the app follows with the next version.
 - `POLICY_VERSION` and the policy's date are set on the day a version ships.
 - An older version of the app ignores the plan: its parent sees no night screen and their reminders ring.
 - The phones agree once both have synced. A swap made offline reaches the other phone later.
