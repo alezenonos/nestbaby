@@ -228,6 +228,7 @@ private fun Tabs(
                 screen?.onClose?.invoke()
                 flows.setup?.forget()
                 tools?.copies?.leave()
+                tools?.studio?.interrupt()
                 tools?.savedPhotos?.leave()
             }
         }
