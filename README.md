@@ -25,7 +25,7 @@ The first release covers, in priority order:
 | Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture, a colour and one photo to show the doctor |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
-| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, saved as a PDF, or made into files for a print studio |
+| Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, saved as a PDF, or made into files for a print studio; after the first birthday, one page with the first year's numbers and a photo |
 | Family | One account per parent, one shared baby, and a timeline that shows who logged what |
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
@@ -40,7 +40,9 @@ The full scope, including what nestbaby will not do, is in
 
 Early development; there is no release yet. The app is a clickable draft: Today, Timeline,
 Memories and Family tabs, a breastfeed timer, and forms for breastfeeds, bottles, solids, nappies,
-medicine, temperature, vaccines and growth. Once something was measured, a Growth card on Today opens a
+medicine, temperature, vaccines and growth. Today shows large how long ago the last feed was and how much, over the day's
+counts; the + on each of its cards opens a short sheet with only that card's kinds, and the one on Memories the
+memory form. Once something was measured, a Growth card on Today opens a
 line of each measure by age. The + sheet opens on the three kinds the family logged most, each saying what
 was last logged: one tap saves a bottle in a usual amount or a nappy, with Undo, or starts the timer on a
 side. "Choose" switches off what a parent does not track, on their phone only. Tapping an entry opens it to see who logged it and who last

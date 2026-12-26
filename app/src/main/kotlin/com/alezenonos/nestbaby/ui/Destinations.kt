@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.alezenonos.nestbaby.R
+import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.reports.Part
 import com.alezenonos.nestbaby.ui.printing.PrintHost
 
@@ -22,8 +23,18 @@ enum class Tab(
     FAMILY("Family", R.drawable.ic_family),
 }
 
-/** What can be shown over the tabs: the + sheet or a screen of its own. */
-internal enum class Over { LOG_SHEET, GROWTH, PRINT, NAPPY_PHOTOS }
+/** What can be shown over the tabs: the + sheet, a short one for one [card] on Today, or a whole screen. */
+internal enum class Over(
+    val card: Category? = null,
+) {
+    LOG_SHEET,
+    FEED_SHEET(Category.FEED),
+    NAPPY_SHEET(Category.NAPPY),
+    HEALTH_SHEET(Category.HEALTH),
+    GROWTH,
+    PRINT,
+    NAPPY_PHOTOS,
+}
 
 /** The forms the + sheet opens. */
 internal enum class LogChoice(

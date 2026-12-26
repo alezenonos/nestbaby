@@ -4,6 +4,7 @@ import com.alezenonos.nestbaby.logbook.ANOTHER_APP
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.lastFeed
 import com.alezenonos.nestbaby.logbook.startsAFeed
 import com.alezenonos.nestbaby.logbook.toEntry
 import com.alezenonos.nestbaby.logbook.toMemory
@@ -102,7 +103,7 @@ class ImportedRowsTest {
         val book = Book(entries(event(Bottle(portions, "Brand A"))))
         val day = book.summary(shownNoon.toLocalDate())
         assertEquals(1 to 110, day.feeds to day.bottleMillilitres)
-        assertEquals(shownNoon, book.lastFeed())
+        assertEquals(shownNoon, book.lastFeed()?.at)
     }
 
     @Test

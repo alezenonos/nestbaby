@@ -1,6 +1,7 @@
 package com.alezenonos.nestbaby.ui.printing
 
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.printing.PrintKind
 import com.alezenonos.nestbaby.reports.HandledFailures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -47,6 +48,12 @@ internal enum class StudioProblem { NOT_SAVED, OLD_FILE_DAMAGED }
 
 /** Files to make for a studio, in a place the parent picked. */
 internal interface StudioOrder {
+    /** What the files are of. */
+    val kind: PrintKind
+
+    /** Whether the photos print so small that the small copy the phone keeps is sharp enough. */
+    val smallWillDo: Boolean
+
     /** Gets the memories and their photos. */
     suspend fun prepare(): ReadyToPrint
 
@@ -76,6 +83,10 @@ internal class StudioSaver(
     private var job: Job? = null
     private var answered = CompletableDeferred<Boolean>()
     private var choosing = false
+    private var kind: PrintKind? = null
+
+    /** What the screen has something to show about that the parent has not left behind, or null for nothing. */
+    val unseen: PrintKind? get() = kind.takeIf { steps.value != StudioState.Ready() }
 
     // A cancelled one is busy until it has cleaned up.
     private val busy get() = job?.isCompleted == false
@@ -91,6 +102,7 @@ internal class StudioSaver(
      */
     fun save(order: StudioOrder) {
         if (busy) return
+        kind = order.kind
         val known = choosing
         choosing = false
         steps.value = StudioState.GettingPhotos
@@ -114,7 +126,7 @@ internal class StudioSaver(
         val pages =
             attempt {
                 val ready = order.prepare()
-                if (goOn(ready)) {
+                if (goOn(ready, order.smallWillDo)) {
                     order.make(ready.memories) { page, of -> steps.value = StudioState.Making(page, of) }
                 } else {
                     0
@@ -127,8 +139,12 @@ internal class StudioSaver(
         }
     }
 
-    private suspend fun goOn(ready: ReadyToPrint): Boolean {
-        val small = ready.memories.sumOf { memory -> memory.photos.count { it.size == PhotoSize.SMALL } }
+    private suspend fun goOn(
+        ready: ReadyToPrint,
+        smallWillDo: Boolean,
+    ): Boolean {
+        val photos = if (smallWillDo) emptyList() else ready.memories.flatMap { it.photos }
+        val small = photos.count { it.size == PhotoSize.SMALL }
         if (ready.without == 0 && small == 0) return true
         answered = CompletableDeferred()
         steps.value = StudioState.Asking(ready.without, small)
@@ -157,9 +173,6 @@ internal class StudioSaver(
     fun interrupt() {
         if (busy && steps.value !is StudioState.Making) cancel()
     }
-
-    /** Whether the screen has something to show that the parent has not left behind. */
-    val hasNews get() = steps.value != StudioState.Ready()
 
     /** When the parent signs out. */
     fun forget() {

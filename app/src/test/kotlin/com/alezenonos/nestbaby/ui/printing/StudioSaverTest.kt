@@ -4,6 +4,7 @@ import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.printing.PrintKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,8 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.time.LocalDate
@@ -29,6 +29,8 @@ class StudioSaverTest {
         private val overOld: Boolean = false,
         private val cleaning: Deferred<Unit> = CompletableDeferred(Unit),
     ) : StudioOrder {
+        override var kind = PrintKind.MEMORIES
+        override var smallWillDo = false
         val photos = CompletableDeferred<Unit>()
         val drawn = CompletableDeferred<Unit>()
         var prepared = 0
@@ -126,18 +128,18 @@ class StudioSaverTest {
             val saver = StudioSaver(backgroundScope)
             val order = Order(fail = IOException("full"))
             order.photos.complete(Unit)
-            assertFalse(saver.hasNews)
+            assertNull(saver.unseen)
             after { saver.start(order) }
             after { saver.leave() }
-            assertTrue(saver.hasNews)
+            assertEquals(PrintKind.MEMORIES, saver.unseen)
             after { order.drawn.complete(Unit) }
             assertEquals(StudioState.Ready(StudioProblem.NOT_SAVED), saver.state.value)
-            assertTrue(saver.hasNews)
+            assertEquals(PrintKind.MEMORIES, saver.unseen)
 
             saver.interrupt()
-            assertTrue(saver.hasNews, "a tapped reminder does not hide it")
+            assertEquals(PrintKind.MEMORIES, saver.unseen, "a tapped reminder does not hide it")
             saver.leave()
-            assertFalse(saver.hasNews)
+            assertNull(saver.unseen)
         }
 
     @Test
@@ -206,6 +208,42 @@ class StudioSaverTest {
             order.photos.complete(Unit)
             after { saver.start(order) }
             assertEquals(StudioState.Asking(without = 0, small = 1), saver.state.value)
+        }
+
+    @Test
+    fun `it does not ask about a small copy that prints small enough`() =
+        runTest {
+            val copy = PrintedPhoto(Photo("p", "smile"), PhotoSize.SMALL, 1f)
+            val saver = StudioSaver(backgroundScope)
+            val order = Order(memory = PrintedMemory(smile.memory, listOf(copy))).apply { smallWillDo = true }
+            order.photos.complete(Unit)
+            after { saver.start(order) }
+            assertEquals(StudioState.Making(1, 2), saver.state.value)
+
+            val missing = Order(without = 1).apply { smallWillDo = true }
+            missing.photos.complete(Unit)
+            after { order.drawn.complete(Unit) }
+            after { saver.start(missing) }
+            assertEquals(StudioState.Asking(without = 1, small = 0), saver.state.value)
+        }
+
+    @Test
+    fun `it knows what it is making until the parent has seen the end`() =
+        runTest {
+            val saver = StudioSaver(backgroundScope)
+            assertNull(saver.unseen)
+            val order = Order().apply { kind = PrintKind.FIRST_YEAR }
+            order.photos.complete(Unit)
+            after { saver.start(order) }
+            assertEquals(PrintKind.FIRST_YEAR, saver.unseen)
+            after { order.drawn.complete(Unit) }
+            assertEquals(PrintKind.FIRST_YEAR, saver.unseen)
+            after { saver.leave() }
+            assertNull(saver.unseen)
+
+            val album = Order().apply { photos.complete(Unit) }
+            after { saver.start(album) }
+            assertEquals(PrintKind.MEMORIES, saver.unseen)
         }
 
     @Test

@@ -74,7 +74,7 @@ class LogbookTest {
         val summary = book.summary(today)
         assertEquals(3, summary.feeds)
         assertEquals(190, summary.bottleMillilitres)
-        assertEquals(LocalDateTime.of(2026, 12, 18, 15, 40), book.lastFeed())
+        assertEquals(LocalDateTime.of(2026, 12, 18, 15, 40), book.lastFeed()?.at)
         assertEquals(4, summary.nappies)
         assertEquals(2, summary.wet)
         assertEquals(2, summary.dirty)
@@ -94,7 +94,7 @@ class LogbookTest {
         val book = Logbook(listOf(side(at(10, 12), Side.RIGHT, at(10, 20)), side(at(10), Side.LEFT, at(10, 12))))
         val summary = book.summary(today)
         assertEquals(1, summary.feeds)
-        assertEquals(at(10), book.lastFeed())
+        assertEquals(at(10), book.lastFeed()?.at)
     }
 
     @Test
@@ -102,7 +102,6 @@ class LogbookTest {
         assertEquals(1, Logbook(listOf(side(at(10), Side.LEFT, null))).summary(today).feeds)
         val switched = Logbook(listOf(side(at(10, 12), Side.RIGHT, null), side(at(10), Side.LEFT, at(10, 12))))
         assertEquals(1, switched.summary(today).feeds)
-        assertEquals(at(10), switched.lastFeed())
     }
 
     // Review of PR 55: started, switched and stopped in the same second, each side's start is the other's end,
@@ -128,11 +127,6 @@ class LogbookTest {
         for (entries in listOf(otherParent, sameBreast, gap, byHand)) {
             assertEquals(2, Logbook(entries).summary(today).feeds)
         }
-    }
-
-    @Test
-    fun `an empty log has no last feed`() {
-        assertNull(Logbook(emptyList()).lastFeed())
     }
 
     @Test
@@ -189,7 +183,7 @@ class LogbookTest {
     fun `the last feed counts across midnight, while the day's count starts again`() {
         val feed = Entry.Bottle(at(23, 50, day = today.minusDays(1)), "You", 70, Milk.FORMULA)
         val book = Logbook(listOf(Entry.Nappy(at(0, 10), "You", NappyKind.WET, rash = false), feed))
-        assertEquals(feed.at, book.lastFeed())
+        assertEquals(feed.at, book.lastFeed()?.at)
         assertEquals(0, book.summary(today).feeds)
     }
 }

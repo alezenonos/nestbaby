@@ -539,8 +539,17 @@ private fun MainScreen(
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (tab) {
-                Tab.TODAY ->
-                    TodayScreen(shown, actions.feedActions, onOpen, onCream) { actions.onOver(Over.GROWTH) }
+                Tab.TODAY -> {
+                    val today =
+                        TodayActions(
+                            hidden = actions.quick.hiddenKinds(),
+                            onCream = onCream,
+                            onGrowth = { actions.onOver(Over.GROWTH) },
+                            onAdd = { card -> actions.onOver(Over.entries.first { it.card == card }) },
+                            onAddMemory = { onForm(LogChoice.MEMORY) },
+                        )
+                    TodayScreen(shown, actions.feedActions, onOpen, today)
+                }
                 Tab.TIMELINE -> {
                     val photos = timelinePhotos(shown) { actions.onOver(Over.NAPPY_PHOTOS) }
                     TimelineScreen(book, now.toLocalDate(), photos, onOpen)
@@ -551,7 +560,7 @@ private fun MainScreen(
             }
         }
     }
-    if (over == Over.LOG_SHEET) LogSheetHost(shown, actions)
+    if (over == Over.LOG_SHEET || over?.card != null) LogSheetHost(shown, actions, over.card)
 }
 
 @Composable

@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -39,7 +41,9 @@ import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.printing.PrintChoice
+import com.alezenonos.nestbaby.printing.PrintKind
 import com.alezenonos.nestbaby.printing.PrintPicks
+import com.alezenonos.nestbaby.printing.firstYearTitle
 import com.alezenonos.nestbaby.printing.printLabel
 import com.alezenonos.nestbaby.printing.toPrint
 import com.alezenonos.nestbaby.ui.FullScreen
@@ -47,6 +51,7 @@ import com.alezenonos.nestbaby.ui.IconTile
 import com.alezenonos.nestbaby.ui.SaveButton
 import com.alezenonos.nestbaby.ui.Shown
 import com.alezenonos.nestbaby.ui.ShownPhotos
+import com.alezenonos.nestbaby.ui.theme.CardFill
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.tint
@@ -62,10 +67,17 @@ internal fun PrintHost(
     val printer = rememberMemoryPrinter(shown)
     var forStudio by rememberSaveable {
         // Files being made, or how that ended since the parent left, show first.
-        mutableStateOf(shown.studio?.hasNews == true)
+        mutableStateOf(shown.studio?.unseen == PrintKind.MEMORIES)
     }
     if (forStudio && shown.studio != null) {
-        StudioHost(shown, shown.studio, picks.ticked(shown.memories, today)) { forStudio = false }
+        val chosen = shown.memories.toPrint(picks.ticked(shown.memories, today))
+        StudioHost(shown, shown.studio, chosen, shown.asMemories()) { forStudio = false }
+        return
+    }
+    val firstYear by firstYearOf(shown)
+    var overYear by rememberSaveable { mutableStateOf(shown.studio?.unseen == PrintKind.FIRST_YEAR) }
+    if (overYear) {
+        FirstYearHost(shown, firstYear) { overYear = false }
         return
     }
     BackHandler(onBack = onBack)
@@ -78,6 +90,7 @@ internal fun PrintHost(
                 onToggle = { picks = picks.toggle(it.id, shown.memories, today) },
                 onPrint = { printer?.print(shown.memories.toPrint(ticked)) },
                 onStudio = { forStudio = true }.takeIf { shown.studio != null },
+                firstYear = firstYear?.let { YearRow(firstYearTitle(shown.babyName)) { overYear = true } },
             )
         PrintScreen(shown.memories, shown.photos, Ticks(picks.choice, ticked), actions)
     }
@@ -90,13 +103,23 @@ internal class Ticks(
     val ids: Set<String>,
 )
 
-/** What the screen that chooses memories to print can do. Without [onStudio] it offers no files for a studio. */
+/** The row that leads to the page of the first year, and its [title]. */
+internal class YearRow(
+    val title: String,
+    val onOpen: () -> Unit,
+)
+
+/**
+ * What the screen that chooses memories to print can do. Without [onStudio] it offers no files for a studio, and
+ * without [firstYear] no page of the first year.
+ */
 internal class PrintActions(
     val onBack: () -> Unit,
     val onChoice: (PrintChoice) -> Unit,
     val onToggle: (Memory) -> Unit,
     val onPrint: () -> Unit,
     val onStudio: (() -> Unit)? = null,
+    val firstYear: YearRow? = null,
 )
 
 /** The [memories], each with a box to tick, and one button that prints them. */
@@ -117,6 +140,7 @@ internal fun PrintScreen(
             }
             Text("Print memories", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
         }
+        actions.firstYear?.let { YearCard(it) }
         FlowRow(
             modifier = Modifier.padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -145,6 +169,27 @@ internal fun PrintScreen(
         }
     }
 }
+
+@Composable
+private fun YearCard(year: YearRow) =
+    Card(
+        onClick = year.onOpen,
+        colors = CardDefaults.cardColors(containerColor = CardFill),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconTile(R.drawable.ic_star, MemoryTint, 44.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(year.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("One page: a photo and the numbers", fontSize = 13.sp, color = Muted)
+            }
+            Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = Muted)
+        }
+    }
 
 private fun PrintChoice.label(count: Int): String =
     when (this) {
