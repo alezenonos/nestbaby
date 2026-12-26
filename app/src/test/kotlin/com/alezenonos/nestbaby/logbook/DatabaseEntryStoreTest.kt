@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -78,6 +79,16 @@ class DatabaseEntryStoreTest {
                         )
                     }
                 }
+        }
+
+        override suspend fun switch(
+            edit: EntryEdit,
+            row: EntryRow,
+        ) {
+            update(edit)
+            insert(row)
+            repeat(2) { writes.removeLast() }
+            writes += "switch ${edit.id} to ${row.id}"
         }
 
         override suspend fun delete(id: String) {
@@ -387,10 +398,7 @@ class DatabaseEntryStoreTest {
             val table =
                 object : FakeEntryTable() {
                     override suspend fun insert(row: EntryRow) {
-                        if (writes.isEmpty()) {
-                            writes += "failed"
-                            error("disk full")
-                        }
+                        if ("MMR" in row.details) error("disk full")
                         super.insert(row)
                     }
                 }
@@ -399,6 +407,85 @@ class DatabaseEntryStoreTest {
             val second = Entry.Vaccine(at, YOU, "BCG")
             store.add(second)
             assertEquals(listOf(second), store.book.value.entries)
+        }
+
+    // Issue 136: the entry comes back as it was logged, once, however late it is saved.
+    @Test
+    fun `an entry the phone could not save is saved later with its own time and id`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var full = true
+            var zone = nicosia
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun insert(row: EntryRow) {
+                        if (full) error("disk full")
+                        super.insert(row)
+                    }
+                }
+            val saves = PhoneSaves()
+            val scope = backgroundScope + saves
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), scope, { halfPastTwelve }, { zone })
+            val dose = Entry.Medicine(at, YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(dose)
+            assertEquals(1, saves.unsaved.value.count)
+
+            full = false
+            zone = ZoneId.of("Europe/London")
+            saves.retry()
+            val row = table.stored.value.single()
+            // 14:00 in Nicosia in December is 12:00 UTC, wherever the phone is by the time it is saved.
+            assertEquals(listOf(dose.id, NOON, "Asia/Nicosia"), listOf(row.id, row.occurredAt, row.timeZone))
+        }
+
+    // Issue 142: closing the app or a full phone between the two would leave two sides running, or none.
+    @Test
+    fun `switching side ends one side and starts the other in one save`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val left = Entry.Breastfeed(at, YOU, Side.LEFT, null)
+            store.add(left)
+            val ended = left.copy(minutes = 10, ended = at.plusMinutes(10))
+            val right = Entry.Breastfeed(at.plusMinutes(10), YOU, Side.RIGHT, null)
+            store.switchSide(ended, by = YOU, original = left, next = right)
+            assertEquals(listOf("insert ${left.id}", "switch ${left.id} to ${right.id}"), table.writes)
+            assertEquals(
+                listOf(right.id),
+                store.book.value
+                    .openFeeds()
+                    .map { it.id },
+            )
+            val saved = store.book.value.find(left.id) as Entry.Breastfeed
+            assertEquals(10, saved.minutes)
+            assertEquals(at.plusMinutes(10), saved.ended)
+        }
+
+    // Issue 136: a corrected time, too, is the one on the clock it was corrected on.
+    @Test
+    fun `an edit the phone could not save is saved later on the clock it was made on`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var full = false
+            var zone = nicosia
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun update(edit: EntryEdit) {
+                        if (full) error("disk full")
+                        super.update(edit)
+                    }
+                }
+            val saves = PhoneSaves()
+            val scope = backgroundScope + saves
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), scope, { halfPastTwelve }, { zone })
+            val dose = Entry.Medicine(at.minusHours(1), YOU, "Calpol", "2.5", DoseUnit.ML)
+            store.add(dose)
+
+            full = true
+            store.update(dose.copy(at = at), YOU, dose)
+            full = false
+            zone = ZoneId.of("Europe/London")
+            saves.retry()
+            val row = table.stored.value.single()
+            assertEquals(listOf(NOON, "Asia/Nicosia"), listOf(row.occurredAt, row.timeZone))
         }
 
     private companion object {

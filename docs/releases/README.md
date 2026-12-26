@@ -7,7 +7,9 @@ folder. Both are committed before the version is tagged, so they are part of the
 ## `<version>-qa.md`: the QA record (required)
 
 Every release goes through exploratory QA on a release candidate. The gate blocks the release when
-this file is missing, names no candidate, or holds a blocking finding.
+this file is missing, names no candidate, or holds a blocking finding. When the missing file is the
+only thing left, a run started by hand says "Waiting for your check" instead of failing; it still
+builds nothing for Google Play. A tag without the file fails.
 
 ```markdown
 # QA v0.1.0

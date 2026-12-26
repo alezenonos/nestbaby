@@ -20,6 +20,7 @@ import com.alezenonos.nestbaby.logbook.DatabaseEntryStore
 import com.alezenonos.nestbaby.logbook.DatabaseMemoryStore
 import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
+import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.photos.FamilyPhotos
 import com.alezenonos.nestbaby.photos.KeystoreSafe
@@ -86,7 +87,9 @@ import java.time.LocalDate
  * state and the family's entries.
  */
 class NestBabyApplication : Application() {
-    private val scope = CoroutineScope(SupervisorJob())
+    /** What this phone could not save, over every store below: they all save on [scope]. */
+    private val saves = PhoneSaves()
+    private val scope = CoroutineScope(SupervisorJob() + saves)
 
     /** The backend, connected and syncing; null in a build without backend settings. */
     val backend: Backend? by lazy {
@@ -135,8 +138,8 @@ class NestBabyApplication : Application() {
 
     /**
      * Keeps the reminders told of each finished sync, for the offline line, and forgets this phone's
-     * reminders and + sheet choices when the parent signs out. Not in [reminders] itself: an alarm that rings
-     * while the app is closed must not start the backend.
+     * reminders, + sheet choices and unsaved changes when the parent signs out. Not in [reminders] itself: an
+     * alarm that rings while the app is closed must not start the backend.
      */
     private fun followForReminders(backend: Backend) {
         // On the main thread, like the alarm and the screens, so a sign-out cannot interleave with an update.
@@ -145,6 +148,7 @@ class NestBabyApplication : Application() {
             backend.authState.filter { it == AuthState.SignedOut }.collect {
                 reminders.clear()
                 sheetKinds.clear()
+                saves.forget()
             }
         }
     }
@@ -272,7 +276,7 @@ class NestBabyApplication : Application() {
                         .deliveredOnce(scope),
                     photos?.problems ?: emptyFlow(),
                 ),
-                PhoneSettings(reminders, sheetKinds),
+                PhoneSettings(reminders, sheetKinds, saves),
                 it.syncNews.stateIn(scope, SharingStarted.Eagerly, null),
                 memories = reports?.let { counting -> CountedMemories(memoryStore, counting) } ?: memoryStore,
                 parents =
@@ -309,8 +313,9 @@ class NestBabyApplication : Application() {
         val family = familyFlow ?: return@lazy null
         val entries = logging ?: return@lazy null
         val joins = JoinNotices(PhoneSeenMembers(this))
+        // Changes still on their way into the phone's database wait to upload too, so they are let in first.
         // A photo is not safe with its record alone: its files upload after it.
-        val pending = PendingUploads { backend.pendingCount() + (photos?.waitingCount() ?: 0) }
+        val pending = PendingUploads { saves.settled() + backend.pendingCount() + (photos?.waitingCount() ?: 0) }
         val leaving =
             Leaving(
                 MemberChanges(service, pending, scope),

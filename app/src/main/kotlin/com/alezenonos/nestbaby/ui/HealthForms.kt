@@ -66,6 +66,8 @@ internal fun MedicineScreen(
         SectionLabel("Medicine")
         NameField("Name", name, shown.book.medicineNames()) { name = it }
         SectionLabel("Dose")
+        // Over the amount, so the keyboard for it does not cover them.
+        Choices(DoseUnit.entries.map { it to it.label }, unit) { unit = it }
         OutlinedTextField(
             value = typed,
             onValueChange = { typed = it },
@@ -76,7 +78,6 @@ internal fun MedicineScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
         )
-        Choices(DoseUnit.entries.map { it to it.label }, unit) { unit = it }
         WhenRow(at, now, onChange = { at = it })
     }
     if (asking && question != null) {
