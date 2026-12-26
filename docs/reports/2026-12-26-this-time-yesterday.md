@@ -6,8 +6,8 @@
 | Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
-| Status | In progress (built, for the update after the full test build) |
-| Related | Branch `claude/project-thread-2ql7f6`; builds on PR 158 (Today cards) |
+| Status | Complete (for the update after the full test build) |
+| Related | Branch PR 184, branch `claude/project-thread-2ql7f6`; builds on PR 158 (Today cards) |
 
 ## Task
 
@@ -47,17 +47,17 @@ Timeline to know whether that is usual for the baby.
 | No count for a kind not logged yesterday | Same | None, also with entries the days around it | As expected | ISOLATED | PASS |
 | One feed for switched sides and for an imported bottle of both milks | Same (the switched-sides test was added after the code) | 1 feed, all millilitres | As expected | ISOLATED | PASS |
 | The lines fit | Screenshots: light, dark, narrow with larger letters, largest letters | Nothing cut off | As expected | ISOLATED | PASS |
-| Style, smells, Lint, unit tests, coverage (80%), mutation strength (90%), screenshots | `scripts/local-ci.sh` before main was merged in | Pass | Pass; the database suites were skipped, nothing of theirs changed | ISOLATED | PASS |
-| Emulator and two-phone tests on this branch | GitHub | Pass | Not run yet | INTEGRATED, DEPLOYED | NOT_ASSESSED |
+| Style, smells, Lint, unit tests, coverage (80%), mutation strength (90%), screenshots | `scripts/local-ci.sh` at 8d6be50, with main merged in | Pass | Pass, the database suites too | ISOLATED | PASS |
+| Emulator and two-phone tests on this branch | GitHub run 51959107793 at 8d6be50 | Pass | Pass | INTEGRATED, DEPLOYED | PASS |
 | On a real phone | By hand | Reads well at arm's length | Not tried | DEPLOYED | NOT_ASSESSED |
 
 No critical instance (C1 to C7) is touched.
 
 ## Outstanding / next steps
 
-- Open the pull request after the full test build, then run the full checks on GitHub.
-- After the merge of main, only style, smells, Lint, unit tests and screenshots were run again; coverage and mutation
-  testing follow with the pull request.
+- Try it on a real phone.
+- Mutation strength of the whole app is 89.9% on that run, which passes the 90% bar only by rounding; every tested mutation
+  of the new code was caught.
 - When the clocks change, "the same time yesterday" is the same time on the clock, which can be 23 or 25 hours ago.
 
 ## Change log
