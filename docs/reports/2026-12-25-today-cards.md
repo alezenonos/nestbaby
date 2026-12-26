@@ -74,3 +74,6 @@ The second got a test that failed first.
 - 2026-12-26: merged the updated dark screen and the bug fixes on `main`. Feed reminders still count a feed being timed
   from its start; an imported bottle of both milks shows all its millilitres. New test in `LastFeedTest`; `RemindersTest`
   passes unchanged.
+- 2026-12-26: merged with the nappy photos and the first-year page. Together they covered 79.9% of lines, under the bar
+  of 80%, so logic that no test ran got tests: the + of each card (`TodayActionsTest`), which forms count as left
+  unsaved (`LogChoiceTest`), and when the Growth screen tells of an early birth (`CurvesTest`).
