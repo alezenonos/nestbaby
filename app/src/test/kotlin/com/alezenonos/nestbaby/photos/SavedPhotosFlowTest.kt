@@ -509,7 +509,7 @@ class SavedPhotosFlowTest {
         }
 
     @Test
-    fun `a parent who is no longer in the family keeps nothing of the folder`() =
+    fun `C7 a parent who is no longer in the family keeps nothing of the folder`() =
         test {
             memories.rows.value = listOf(memory("m1", "Smile", """["a.jpg"]"""))
             val flow = backgroundScope.flow()
