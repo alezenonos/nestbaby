@@ -6,8 +6,8 @@
 | Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | alezenonos |
-| Status | In progress: waits for the owner's review and the emulator tests |
-| Related | Branch `claude/project-thread-61o4y5`, design `docs/superpowers/specs/2026-12-26-memory-ideas-design.md` |
+| Status | In progress: waits for the owner to review and merge, after the full test build |
+| Related | PR 177, branch `claude/project-thread-61o4y5`, design `docs/superpowers/specs/2026-12-26-memory-ideas-design.md` |
 
 ## Task
 
@@ -42,15 +42,14 @@ The memory form opened on an empty title box. The nappy size is not kept anywher
 | The ideas and the next nappy size follow the design | `MemoryIdeasTest`, written first (8 of 9 failed against stubs; the ninth checks that no idea names a first, an age, he or she) | All pass | 9 passed | ISOLATED | PASS |
 | Nothing else broke, together with main at 1965a93 | `scripts/local-ci.sh` at d270fa7: style, lint, unit, coverage, mutation, screenshot, build, schema and photo suites | No suite fails | All passed. The backup script suite failed first because this container's `age` is older than the suite needs; it passed with the version `install-tools.sh` pins | ISOLATED | PASS |
 | The screens match the sketch, also at the largest font | Looked at the three screenshots, drawn on Linux | Ideas under the title, nothing cut off | As expected, with the short name Mia | STATIC | PASS |
-| Tapping, going back and typing work on a phone | `MemoryIdeasScreenTest` on the emulator | All pass | Compiled and linted, not run: no emulator here | INTEGRATED | NOT_ASSESSED |
-| It works together with what main gained after 1965a93 | GitHub's checks on the pull request, which test it merged with main | Success | Not run yet; git finds no conflict | ISOLATED | NOT_ASSESSED |
+| Tapping, going back and typing work on a phone | The emulator job on GitHub, which runs `MemoryIdeasScreenTest` with the others ([run 51919971603](https://github.com/alezenonos/nestbaby/actions/runs/51919971603)) | All pass | Job passed; its log does not list the tests one by one | INTEGRATED | PASS |
+| It works together with what main gained after 1965a93 | GitHub's checks on the pull request, merged with main ([run 51919972866](https://github.com/alezenonos/nestbaby/actions/runs/51919972866)) | Success | Success | ISOLATED | PASS |
 | A screen reader says "Size 5" for the button 5 | By hand with a screen reader | Spoken as such | Not tried | INTEGRATED | NOT_ASSESSED |
 
 A code review of the change found nothing to fix.
 
 ## Outstanding / next steps
 
-- The emulator tests run on GitHub from a CI run started by hand on the branch.
 - Merge after the full test build, as the owner chose.
 - A very long baby name at the largest font was not drawn.
 - When the dark screen (PR 155) merges, look at the buttons on it.
