@@ -82,7 +82,8 @@ in a family logs is
 saved in the phone's synced database and reaches the other parent's phone; each phone shows times
 on its own clock, and on the night the clocks go back a time that comes twice is the latest that has been. When both parents change the same entry, also while
 one of them has no signal, both changes stay, unless they changed the same thing: then the later one counts.
-A breastfeed being timed is saved as it starts, so it keeps running when the app
+A breastfeed being timed counts the time that
+passes, whatever the clock does, and is saved as it starts, so it keeps running when the app
 closes and shows on both phones, where either parent can switch side, stop or discard it, and what one
 has ended the other cannot switch; after an
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
@@ -117,7 +118,7 @@ Underneath the screens:
   one already in the log (the same kind, at most 15 minutes apart, such as a feed logged in both apps) is shown next to
   it and left out, unless the parent unticks it. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
-  changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
+  changed; a bottle of both milks counts as one feed, and two bottles at one time as two; undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
   is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
   the photos in, and each goes to the memory that names it. Photos already here are skipped. The screen lists the

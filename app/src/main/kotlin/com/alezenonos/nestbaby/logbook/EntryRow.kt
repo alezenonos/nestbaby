@@ -51,7 +51,7 @@ fun Entry.toRow(
         timeZone = zone.id,
         details = details().toString(),
         authorId = context.authorId,
-        endedAt = (this as? Entry.Breastfeed)?.ended?.let { it.endBy(now, zone, began).toString() },
+        endedAt = (this as? Entry.Breastfeed)?.run { ended?.endOf(began, minutes ?: 0, zone)?.toString() },
     )
 
 /** The entry this row holds, its time shown on a phone in [zone]; null if the row cannot be read. */
@@ -69,7 +69,10 @@ fun EntryRow.toEntry(
         when (it) {
             is Entry.Breastfeed -> it.copy(imported = importId != null)
             // One logged here that came back from a saved copy names its logger.
-            is Entry.Bottle -> it.copy(imported = importId != null && importedLogger(details) == null)
+            is Entry.Bottle -> {
+                val imported = importId != null && importedLogger(details) == null
+                it.copy(imported = imported, event = importedEvent(details).takeIf { imported })
+            }
             else -> it
         }
     }

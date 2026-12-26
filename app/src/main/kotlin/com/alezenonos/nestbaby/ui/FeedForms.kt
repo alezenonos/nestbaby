@@ -17,32 +17,36 @@ import com.alezenonos.nestbaby.feeding.forMeal
 import com.alezenonos.nestbaby.feeding.toggled
 import com.alezenonos.nestbaby.feeding.typedAfter
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.MAX_MINUTES
 import com.alezenonos.nestbaby.logbook.Portion
 import com.alezenonos.nestbaby.logbook.START_MINUTES
 import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.edited
-import com.alezenonos.nestbaby.logbook.minutesBetween
+import com.alezenonos.nestbaby.logbook.minutesIn
+import com.alezenonos.nestbaby.logbook.passed
 import com.alezenonos.nestbaby.logbook.stepGrams
 import com.alezenonos.nestbaby.logbook.stepMinutes
 import java.time.LocalDateTime
 
 /**
  * Logs a breastfeed afterwards, by hand: side, minutes and when it started. With [initial] it edits it; for a
- * side still being timed it sets when it ended, the minutes starting at the time it has run so far.
+ * side still being timed it sets when it ended, the minutes starting at the time it has run so far, which
+ * [book] knows.
  */
 @Composable
 internal fun BreastfeedScreen(
     initial: Entry.Breastfeed?,
     now: LocalDateTime,
+    book: Logbook,
     onBack: () -> Unit,
     onSave: (Entry.Breastfeed) -> Unit,
 ) {
     val running = initial?.running == true
     var side by rememberSaveable { mutableStateOf(initial?.side ?: Side.LEFT) }
     var minutes by rememberSaveable {
-        val soFar = initial?.let { minutesBetween(it.at, now).coerceAtMost(MAX_MINUTES) }
+        val soFar = initial?.let { minutesIn(book.passed(it, now)).coerceAtMost(MAX_MINUTES) }
         mutableIntStateOf(initial?.minutes ?: soFar ?: START_MINUTES)
     }
     var at by rememberSaveable { mutableStateOf(initial?.at ?: now) }
@@ -56,7 +60,7 @@ internal fun BreastfeedScreen(
         bottom = {
             SaveButton {
                 val feed = initial ?: Entry.Breastfeed(at, YOU, side, minutes)
-                onSave(feed.edited(at, side, minutes))
+                onSave(book.edited(feed, at, side, minutes))
             }
         },
     ) {

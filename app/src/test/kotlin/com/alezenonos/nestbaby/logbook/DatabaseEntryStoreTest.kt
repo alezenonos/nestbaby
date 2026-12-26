@@ -354,6 +354,25 @@ class DatabaseEntryStoreTest {
             assertEquals("2026-10-25T01:30:00Z" to "2026-10-25T01:40:00Z", times())
         }
 
+    // 10 minutes and 70 minutes after 03:20 the clock says 03:30, as it goes back an hour in between.
+    @Test
+    fun `C4 a side made an hour longer over the clock change ends an hour later`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val now = Instant.parse("2026-10-26T12:00:00Z")
+            val store = DatabaseEntryStore(table, MutableStateFlow(me), backgroundScope, { now }, { nicosia })
+            val began = LocalDateTime.of(2026, 10, 25, 3, 20)
+            val feed = Entry.Breastfeed(began, YOU, Side.LEFT, 10, ended = began.plusMinutes(10))
+            table.stored.value = listOf(feed.toRow(me, nicosia).copy(occurredAt = FIRST_20, endedAt = FIRST_30))
+            val row = { table.stored.value.single() }
+
+            store.update(feed.copy(minutes = 70), by = YOU, original = feed)
+            assertEquals(FIRST_20 to "2026-10-25T01:30:00Z", row().occurredAt to row().endedAt)
+
+            store.update(feed, by = YOU, original = feed.copy(minutes = 70))
+            assertEquals(FIRST_20 to FIRST_30, row().occurredAt to row().endedAt)
+        }
+
     @Test
     fun `changing only the time does not resend the details`() =
         runTest(UnconfinedTestDispatcher()) {
@@ -638,8 +657,9 @@ class DatabaseEntryStoreTest {
     private companion object {
         const val NOON = "2026-12-18T12:00:00Z"
 
-        /** 03:20 and 03:40 in Cyprus the first time on 25 October 2026, before the clocks go back. */
+        /** 03:20, 03:30 and 03:40 in Cyprus the first time on 25 October 2026, before the clocks go back. */
         const val FIRST_20 = "2026-10-25T00:20:00Z"
+        const val FIRST_30 = "2026-10-25T00:30:00Z"
         const val FIRST_40 = "2026-10-25T00:40:00Z"
     }
 

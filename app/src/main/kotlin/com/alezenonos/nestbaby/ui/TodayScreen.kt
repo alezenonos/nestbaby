@@ -32,11 +32,11 @@ import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.askStillFeeding
 import com.alezenonos.nestbaby.logbook.changeableBy
 import com.alezenonos.nestbaby.logbook.dayText
-import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.growth
 import com.alezenonos.nestbaby.logbook.lastCream
 import com.alezenonos.nestbaby.logbook.onToday
 import com.alezenonos.nestbaby.logbook.openFeeds
+import com.alezenonos.nestbaby.logbook.passed
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.night.nightToRate
@@ -48,7 +48,6 @@ import com.alezenonos.nestbaby.ui.reports.ReportsCard
 import com.alezenonos.nestbaby.ui.theme.NappyTint
 import com.alezenonos.nestbaby.ui.theme.OnTeal
 import com.alezenonos.nestbaby.ui.theme.Teal
-import java.time.Duration
 import java.time.LocalDateTime
 
 private const val LATEST_COUNT = 3
@@ -98,11 +97,13 @@ internal fun TodayScreen(
         held?.let { item { HeldChangesCard(it) } }
         items(book.openFeeds(), key = { "timer-${it.id}" }) { feed ->
             // A guest watches a feed someone else is timing; only its own can be opened or stopped.
-            RunningFeedCard(feed, book.feedBegan(feed), now, feedActions.takeIf { feed.changeableBy(shown.guest) })
+            val change = feedActions.takeIf { feed.changeableBy(shown.guest) }
+            RunningFeedCard(openFeed(feed, shown), change)
         }
         if (shown.guest) item { AllergiesCard(shown.health, shown.syncedAt, now) }
         items(shown.health.onToday(shown.guest), key = { "care-${it.id}" }) { item ->
-            ConditionCareCard(item, book.lastCream(item.cream), now) { actions.onCream(item.cream) }
+            val last = book.lastCream(item.cream)
+            ConditionCareCard(item, last, last?.let { book.passed(it, now) }, now) { actions.onCream(item.cream) }
         }
         if (access != null && asking) item { ReportsCard(access.onOpen, access.reports::choose) }
         shown.nights?.takeUnless { shown.guest }?.let { nightCards(it, now) }
@@ -141,11 +142,10 @@ private fun HeldChangesCard(held: HeldChanges) {
 
 @Composable
 private fun RunningFeedCard(
-    feed: Entry.Breastfeed,
-    began: LocalDateTime,
-    now: LocalDateTime,
+    open: OpenFeed,
     actions: FeedCardActions?,
 ) {
+    val feed = open.side
     val tap = actions?.let { Modifier.clickable { it.onOpen(feed) } } ?: Modifier
     Column(
         modifier =
@@ -156,8 +156,8 @@ private fun RunningFeedCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        FeedCardTop(feed, began, now)
-        if (actions != null && askStillFeeding(began, now)) {
+        FeedCardTop(open)
+        if (actions != null && askStillFeeding(open.run)) {
             Text("Still feeding?", color = OnTeal, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CardChoice("Stop now", Modifier.weight(1f)) { actions.onStop(feed) }
@@ -185,11 +185,8 @@ private fun CardChoice(
 }
 
 @Composable
-private fun FeedCardTop(
-    feed: Entry.Breastfeed,
-    began: LocalDateTime,
-    now: LocalDateTime,
-) {
+private fun FeedCardTop(open: OpenFeed) {
+    val feed = open.side
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -208,10 +205,10 @@ private fun FeedCardTop(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Text("Started ${timeText(began)} by ${byText(feed.by)}", color = OnTeal, fontSize = 13.sp)
+            Text("Started ${timeText(open.began)} by ${byText(feed.by)}", color = OnTeal, fontSize = 13.sp)
         }
         Text(
-            timerText(Duration.between(began, now).seconds),
+            timerText(open.run.seconds),
             color = OnTeal,
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,

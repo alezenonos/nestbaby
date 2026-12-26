@@ -159,11 +159,11 @@ class DatabaseEntryStore(
             details = details.takeUnless { sameJson(it, stored.details) },
             updatedBy = ctx.authorId,
             updatedAt = now().toString(),
-            endedAt = row.endedAt.takeUnless { sameTime && entry.ended() == before.ended() },
+            endedAt = row.endedAt.takeUnless { sameTime && entry.lasted() == before.lasted() },
         )
     }
 
-    private fun Entry.ended() = (this as? Entry.Breastfeed)?.ended
+    private fun Entry.lasted() = (this as? Entry.Breastfeed)?.let { it.minutes to it.ended }
 
     private companion object {
         val EMPTY = Logbook(emptyList())
