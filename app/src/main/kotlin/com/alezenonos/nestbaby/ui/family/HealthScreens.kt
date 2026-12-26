@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.CREAM_LIMIT
 import com.alezenonos.nestbaby.logbook.CREAM_WHEN_LIMIT
 import com.alezenonos.nestbaby.logbook.HEALTH_NAME_LIMIT
@@ -31,6 +33,7 @@ import com.alezenonos.nestbaby.logbook.currentConditions
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.pastConditions
 import com.alezenonos.nestbaby.logbook.tidied
+import com.alezenonos.nestbaby.ui.BabyTools
 import com.alezenonos.nestbaby.ui.Card
 import com.alezenonos.nestbaby.ui.ConfirmDelete
 import com.alezenonos.nestbaby.ui.FormScreen
@@ -61,21 +64,42 @@ internal fun healthItems(tools: ParentTools?): List<HealthItem> =
         ?.value
         .orEmpty()
 
-/** What a parent can do on the health profile: open an item, add one, or change what guests see. */
+/** What a parent can do on the health profile: open an item or the due date, add one, or change what guests see. */
 internal class HealthActions(
     val onAdd: (HealthKind) -> Unit = {},
     val onOpen: (HealthItem) -> Unit = {},
     val onShareAllergies: (Boolean) -> Unit = {},
+    val onEarly: () -> Unit = {},
     /** Saves the item as it now is, over the one on show. */
     val onChange: (changed: HealthItem, original: HealthItem) -> Unit = { _, _ -> },
 )
 
-/** The baby's allergies and conditions, for the parents: the list, and the form for one of them over it. */
+/** The health profile of [view]'s baby, for the parents: the list, and the form for one thing on it over it. */
 @Composable
 internal fun HealthHost(
+    tools: BabyTools,
+    view: FamilyView,
+    onBack: () -> Unit,
+) {
+    var early by rememberSaveable { mutableStateOf(false) }
+    if (early) {
+        BackHandler { early = false }
+        BornEarlyScreen(view.birthDate, view.early?.due, onBack = { early = false }) {
+            tools.due.choose(it)
+            early = false
+        }
+    } else {
+        ItemsHost(tools.health, tools.correction.today(), view.early, onBack) { early = true }
+    }
+}
+
+@Composable
+private fun ItemsHost(
     profile: HealthProfile,
     today: LocalDate,
+    early: BornEarly?,
     onBack: () -> Unit,
+    onEarly: () -> Unit,
 ) {
     val items by profile.items.collectAsState()
     var adding by rememberSaveable { mutableStateOf<HealthKind?>(null) }
@@ -90,8 +114,9 @@ internal fun HealthHost(
     val item = editing ?: adding?.let { HealthItem(it, "", shared = shared) }
     if (item == null) {
         BackHandler(onBack = onBack)
-        val actions = HealthActions({ adding = it }, { editing = it }, profile::shareAllergies, profile::update)
-        HealthProfileScreen(items, today, onBack, actions)
+        val actions =
+            HealthActions({ adding = it }, { editing = it }, profile::shareAllergies, onEarly, profile::update)
+        HealthProfileScreen(items, today, early, onBack, actions)
         return
     }
     BackHandler(onBack = close)
@@ -105,11 +130,12 @@ internal fun HealthHost(
     }
 }
 
-/** The baby's allergies and conditions, each opening its form, with what guests see of them. */
+/** The baby's allergies, conditions and due date, each opening its form, with what guests see of them. */
 @Composable
 internal fun HealthProfileScreen(
     items: List<HealthItem>,
     today: LocalDate,
+    early: BornEarly?,
     onBack: () -> Unit,
     actions: HealthActions,
 ) = FormScreen("Health profile", onBack, bottom = {}) {
@@ -136,14 +162,30 @@ internal fun HealthProfileScreen(
         val detail = "Such as dry skin or nappy rash. Only parents see it until you share it."
         Setting("Add a condition", detail, onClick = { actions.onAdd(HealthKind.CONDITION) })
     }
-    val past = items.pastConditions()
+    PastConditions(items.pastConditions(), actions.onOpen)
+    SectionLabel("Born early")
+    Card(modifier = Modifier.fillMaxWidth()) {
+        if (early == null) {
+            val detail = "For a baby born before 37 weeks. The growth curves then count from the due date."
+            Setting("Add the due date", detail, onClick = actions.onEarly)
+        } else {
+            Setting("Due ${dateText(early.due)}", early.problem ?: "Born ${early.text}", onClick = actions.onEarly)
+        }
+    }
+}
+
+@Composable
+private fun PastConditions(
+    past: List<HealthItem>,
+    onOpen: (HealthItem) -> Unit,
+) {
     if (past.isNotEmpty()) {
         SectionLabel("Past, only parents see these")
         Card(modifier = Modifier.fillMaxWidth()) {
             Column {
                 past.forEach { item ->
                     val better = item.endedOn?.let { "Better on ${dateText(it)}" }.orEmpty()
-                    Setting(item.name, better, onClick = { actions.onOpen(item) })
+                    Setting(item.name, better, onClick = { onOpen(item) })
                 }
             }
         }

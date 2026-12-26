@@ -86,7 +86,7 @@ class Invites(
     val live: LiveInvite? = null,
 )
 
-/** A working invite code: its [line] ("… ends in 2 days"), a [message] when cancelling failed. */
+/** A working invite code: its [line] ("… ends in 72 hours"), a [message] when cancelling failed. */
 class LiveInvite(
     val line: String,
     val message: String?,

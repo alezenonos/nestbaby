@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Colour
 import com.alezenonos.nestbaby.logbook.DoseUnit
@@ -36,6 +37,7 @@ import com.alezenonos.nestbaby.sync.SyncNews
 import com.alezenonos.nestbaby.sync.heldChanges
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 private val now = LocalDateTime.of(2026, 12, 18, 16, 5)
@@ -462,6 +464,28 @@ fun GrowthFormScreenshot() = NestBabyTheme { GrowthFormScreen(null, now, born, {
 fun GrowthEditScreenshot() =
     NestBabyTheme { GrowthFormScreen(Entry.Growth(now, YOU, grams = 5240, headMm = 385), now, born, {}) {} }
 
+/** Issue 106: on a US phone too the calendar puts the day first, as the rest of the app does. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, locale = "en-rUS")
+@Composable
+fun DateDialogOnUsPhoneScreenshot() {
+    // A month gone by, so that no day in it is ever marked as today.
+    val day = LocalDate.of(2025, 12, 3)
+    NestBabyTheme { DateDialog(day, LocalDate.MIN..day, onDismiss = {}) {} }
+}
+
+/** Issue 136: a change this phone could not save. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun NotSavedDialogScreenshot() = NestBabyTheme { NotSavedDialog(1, {}) {} }
+
+/** Issue 151: going back from a form that was filled in asks first. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun DiscardDialogScreenshot() = NestBabyTheme { ConfirmDiscard({}) {} }
+
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
@@ -480,6 +504,16 @@ fun GrowthCurvesScreenshot() =
 @Composable
 fun GrowthCurvesGuestScreenshot() =
     NestBabyTheme { GrowthScreen(growthBook, born, GrowthActions({}, {}, {}), Curves(Sex.BOY)) }
+
+/** Health profile design: for a baby born early the curves count from the due date, and say so. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 1100)
+@Composable
+fun GrowthCurvesBornEarlyScreenshot() =
+    NestBabyTheme {
+        val curves = Curves(Sex.GIRL, BornEarly(born, born.plusDays(25))) {}
+        GrowthScreen(growthBook, born, GrowthActions({}, {}, {}), curves)
+    }
 
 /** Growth design: one measurement is a single named point, not an empty chart. */
 @PreviewTest

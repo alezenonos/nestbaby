@@ -30,7 +30,7 @@ object SyncedTables {
             ),
             SyncedTable(
                 "child",
-                listOf("family_id", "name", "birth_date", "sex", "festive_off", "easter"),
+                listOf("family_id", "name", "birth_date", "sex", "festive_off", "easter", "due_date"),
                 jsonColumns = setOf("festive_off"),
             ),
             SyncedTable(

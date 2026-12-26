@@ -53,6 +53,8 @@ class SignOutTest {
     private fun signsOut(port: Int) =
         runBlocking {
             val auth = client(port).auth
+            // The client starts in the background, and says "signed out" at the end of it.
+            auth.awaitInitialization()
             auth.importSession(signedIn, autoRefresh = false)
             assertNotNull(auth.currentSessionOrNull())
             auth.leave()

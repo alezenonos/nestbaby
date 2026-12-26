@@ -172,14 +172,17 @@ class InviteStatusTest {
         assertEquals(InviteState(), state)
     }
 
+    // Issue 151: a code that lasts 72 hours said "ends in 2 days" the moment it was made.
     @Test
-    fun `the line says how long the invite still works, rounded down`() {
+    fun `the line says how long the invite still works, to the nearest hour`() {
         fun line(left: Duration) = inviteLine(ends, ends.minus(left))
-        assertEquals("Invite code active · ends in 2 days", line(Duration.ofHours(71).plusMinutes(59)))
-        assertEquals("Invite code active · ends in 2 days", line(Duration.ofHours(48)))
-        assertEquals("Invite code active · ends in 1 day", line(Duration.ofHours(47).plusMinutes(59)))
-        assertEquals("Invite code active · ends in 1 day", line(Duration.ofHours(24)))
-        assertEquals("Invite code active · ends in 23 hours", line(Duration.ofHours(23).plusMinutes(59)))
+        assertEquals("Invite code active · ends in 72 hours", line(Duration.ofHours(72)))
+        assertEquals("Invite code active · ends in 72 hours", line(Duration.ofHours(72).minusSeconds(20)))
+        assertEquals("Invite code active · ends in 48 hours", line(Duration.ofHours(48)))
+        assertEquals("Invite code active · ends in 24 hours", line(Duration.ofHours(23).plusMinutes(30)))
+        assertEquals("Invite code active · ends in 23 hours", line(Duration.ofHours(23).plusMinutes(29)))
+        assertEquals("Invite code active · ends in 2 hours", line(Duration.ofMinutes(90)))
+        assertEquals("Invite code active · ends in 1 hour", line(Duration.ofMinutes(89)))
         assertEquals("Invite code active · ends in 1 hour", line(Duration.ofHours(1)))
         assertEquals("Invite code active · ends in under an hour", line(Duration.ofMinutes(59)))
     }
@@ -188,11 +191,11 @@ class InviteStatusTest {
     @Test
     fun `the line says whom the code is for, once the server has said`() {
         fun line(forWhom: String?) = inviteLine(ends, ends.minus(Duration.ofHours(48)), forWhom)
-        assertEquals("Invite code for the other parent · ends in 2 days", line("parent"))
-        assertEquals("Invite code for a guest · ends in 2 days", line("guest"))
-        assertEquals("Invite code for a guest (grandmother) · ends in 2 days", line("grandmother"))
-        assertEquals("Invite code active · ends in 2 days", line(null))
-        assertEquals("Invite code active · ends in 2 days", line("someone new"))
+        assertEquals("Invite code for the other parent · ends in 48 hours", line("parent"))
+        assertEquals("Invite code for a guest · ends in 48 hours", line("guest"))
+        assertEquals("Invite code for a guest (grandmother) · ends in 48 hours", line("grandmother"))
+        assertEquals("Invite code active · ends in 48 hours", line(null))
+        assertEquals("Invite code active · ends in 48 hours", line("someone new"))
     }
 
     @Test

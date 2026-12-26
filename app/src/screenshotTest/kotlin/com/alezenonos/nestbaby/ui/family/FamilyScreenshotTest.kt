@@ -216,7 +216,8 @@ fun FamilyTabParentScreenshot() = NestBabyTheme { FamilyScreen(tab("sam")) }
 @Composable
 fun FamilyTabLiveInviteScreenshot() =
     NestBabyTheme {
-        val invite = LiveInvite("Invite code for a guest (grandmother) · ends in 2 days", message = null, onCancel = {})
+        val line = "Invite code for a guest (grandmother) · ends in 72 hours"
+        val invite = LiveInvite(line, message = null, onCancel = {})
         FamilyScreen(tab("alex", invite, others = emptyList()))
     }
 

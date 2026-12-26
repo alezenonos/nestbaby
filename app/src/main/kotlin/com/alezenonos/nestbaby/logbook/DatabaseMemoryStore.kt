@@ -54,14 +54,14 @@ class DatabaseMemoryStore(
                 }
             }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    override fun add(memory: Memory) = writes.write { table.insert(memory.toRow(it, now().toString())) }
+    override fun add(memory: Memory) = writes.write(memory.id) { table.insert(memory.toRow(it, now().toString())) }
 
     // Who changed it is the signed-in parent, whatever [by] says; the server records the same on upload.
     override fun update(
         memory: Memory,
         by: String,
         original: Memory?,
-    ) = writes.write { ctx ->
+    ) = writes.write(memory.id) { ctx ->
         val before = original ?: shown[memory.id]
         table.update(
             MemoryEdit(
@@ -80,7 +80,7 @@ class DatabaseMemoryStore(
         )
     }
 
-    override fun delete(id: String) = writes.write { table.delete(id) }
+    override fun delete(id: String) = writes.write(id) { table.delete(id) }
 
     private fun show(
         rows: List<MemoryRow>,

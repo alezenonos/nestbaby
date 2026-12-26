@@ -48,6 +48,7 @@ import com.alezenonos.nestbaby.family.BabyCorrection
 import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.logbook.AlbumMonth
 import com.alezenonos.nestbaby.logbook.CurveChoice
+import com.alezenonos.nestbaby.logbook.DueDate
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.EntryStore
 import com.alezenonos.nestbaby.logbook.FeedTimer
@@ -59,6 +60,7 @@ import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.MemoryStore
+import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.logbook.SampleBaby
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.ageText
@@ -162,11 +164,12 @@ class Logging(
 
 /**
  * What is set on this phone for its parent alone: the [reminders], and the [kinds] its + sheet leaves out.
- * Without [kinds] nothing can be left out.
+ * Without [kinds] nothing can be left out. [saves] is what the phone could not save, which the app then says.
  */
 class PhoneSettings(
     val reminders: ReminderScheduler? = null,
     val kinds: SheetKinds? = null,
+    val saves: PhoneSaves? = null,
 )
 
 /**
@@ -202,13 +205,14 @@ class ParentTools(
 
 /**
  * What the parents keep about the baby itself: which growth curves to draw, the name and birth date, and the
- * [health] profile, which holds only what is shared on a guest's phone. [festive] says which touches the memory
- * form suggests.
+ * [health] profile, which holds only what is shared on a guest's phone. [due] is for a baby born early.
+ * [festive] says which touches the memory form suggests.
  */
 class BabyTools(
     val curves: CurveChoice,
     val correction: BabyCorrection,
     val health: HealthProfile,
+    val due: DueDate,
     val festive: FestiveSettings,
     /** When this phone last finished a sync, so a guest sees how old what is shared may be. */
     val syncedAt: StateFlow<LocalDateTime?>,
@@ -260,7 +264,7 @@ fun NestBabyApp(
     val memory = opened?.let(memories::withId)
     // Kept here, so the album is where it was when a memory is closed.
     val album = rememberAlbumPlace()
-    val snackbar = messagesOf(logging?.refusals ?: emptyFlow())
+    val snackbar = messagesOf(logging?.refusals ?: emptyFlow(), logging?.phone?.saves)
     val openId = { id: String, edit: Boolean ->
         opened = id
         editOnOpen = edit
