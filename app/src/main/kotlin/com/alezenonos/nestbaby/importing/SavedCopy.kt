@@ -70,6 +70,8 @@ internal class SavedCopy(
     // A family has one baby and a copy names it on every record: two names are two copies put together.
     override val babies = names.size.coerceAtLeast(1)
 
+    override val savedCopy = true
+
     override val photos: Int
         get() = memories.sumOf { row -> photoNames(json(row)).orEmpty().size }
 

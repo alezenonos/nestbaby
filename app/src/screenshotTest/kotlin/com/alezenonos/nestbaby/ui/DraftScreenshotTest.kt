@@ -28,6 +28,7 @@ import com.alezenonos.nestbaby.logbook.Texture
 import com.alezenonos.nestbaby.logbook.YOU
 import com.alezenonos.nestbaby.logbook.changed
 import com.alezenonos.nestbaby.logbook.doseQuestion
+import com.alezenonos.nestbaby.logbook.memoryIdeas
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.quicklog.LogKind
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
@@ -393,8 +394,10 @@ fun LogSheetGuestScreenshot() = LogSheetOver(newFamily, guest = true)
 @Composable
 fun DeleteDialogScreenshot() = NestBabyTheme { EntryScreen(changedDose, {}, EntryChange({}, {}), startAsking = true) }
 
+private val ideas = memoryIdeas(SampleBaby.NAME, listOf(Memory("Nappy size 1", now.toLocalDate().minusDays(30), YOU)))
+
 /** What the form goes by on a phone set to Cyprus. */
-private val help = MemoryHelp(now.toLocalDate(), FestiveTips(SampleBaby.born, "CY"))
+private val help = MemoryHelp(now.toLocalDate(), FestiveTips(SampleBaby.born, "CY"), ideas)
 
 private val changedMemory =
     Memory(
@@ -405,11 +408,22 @@ private val changedMemory =
         changedBy = YOU,
     )
 
-/** Design: a new memory starts on today, with Save off until it has a title. */
+/** Design: a new memory starts on today, with Save off until it has a title and a few ideas for one. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
 fun MemoryFormScreenshot() = NestBabyTheme { MemoryFormScreen(null, help, {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, fontScale = 2f)
+@Composable
+fun MemoryFormLargestFontScreenshot() = NestBabyTheme { MemoryFormScreen(null, help, {}) {} }
+
+/** Design: a new nappy size asks which one, once; after that the idea is the next size. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390)
+@Composable
+fun NappySizeIdeaScreenshot() = NestBabyTheme { MemoryIdeas(ideas, startAsking = true) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

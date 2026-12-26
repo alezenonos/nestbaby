@@ -1,7 +1,6 @@
 package com.alezenonos.nestbaby.ui.printing
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -14,6 +13,7 @@ import androidx.core.graphics.createBitmap
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.photos.Photo
 import com.alezenonos.nestbaby.photos.PhotoSize
+import com.alezenonos.nestbaby.photos.picture
 import com.alezenonos.nestbaby.printing.PagePicture
 import com.alezenonos.nestbaby.printing.PicturePdf
 import com.alezenonos.nestbaby.printing.PlannedPage
@@ -33,6 +33,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import kotlin.coroutines.coroutineContext
+import kotlin.math.ceil
 
 /** A photo that prints from its copy of this [size], and its [shape]: its width over its height. */
 internal class PrintedPhoto(
@@ -109,9 +110,9 @@ internal class PrintedPages(
         val bitmaps = mutableListOf<Bitmap>()
         try {
             // A page that carries on a long note has none.
-            page.of.photos
-                .take(page.plan.photos.size)
-                .forEach { bitmaps += picture(it) }
+            page.plan.photos.zip(page.of.photos).forEach { (box, photo) ->
+                bitmaps += picture(photo, ceil(maxOf(box.width, box.height)).toInt())
+            }
             page.drawing.draw(Canvas(sheet), page.plan) { bitmaps[it] }
         } finally {
             bitmaps.forEach { it.recycle() }
@@ -119,8 +120,11 @@ internal class PrintedPages(
     }
 
     /** The parent was told which photos are missing, so another one missing now stops the print. */
-    private suspend fun picture(printed: PrintedPhoto): Bitmap =
-        load(printed.photo, printed.size)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+    private suspend fun picture(
+        printed: PrintedPhoto,
+        longSide: Int,
+    ): Bitmap =
+        load(printed.photo, printed.size)?.picture(longSide)
             ?: throw IOException("A photo is gone")
 
     private companion object {

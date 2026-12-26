@@ -31,6 +31,7 @@ import com.alezenonos.nestbaby.photos.PhotoFiles
 import com.alezenonos.nestbaby.photos.PhotoParts
 import com.alezenonos.nestbaby.photos.PhotosOwner
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
+import com.alezenonos.nestbaby.photos.openCopies
 import com.alezenonos.nestbaby.quicklog.SheetKinds
 import com.alezenonos.nestbaby.reminders.AndroidAlarms
 import com.alezenonos.nestbaby.reminders.PreferenceKeyValues
@@ -196,6 +197,8 @@ class NestBabyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // What was being taken out of a saved copy when the app was stopped: photos that are not encrypted.
+        openCopies(cacheDir).deleteRecursively()
         val reports = reports ?: return
         HandledFailures.listener = reports::failed
         val phonesOwn = Thread.getDefaultUncaughtExceptionHandler()
