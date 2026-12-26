@@ -60,12 +60,15 @@ and some everyday foods are the agent's additions, shown to the owner in the ske
 | Style, code smells, Android Lint, 80% coverage | `scripts/local-ci.sh`; Lint again after a refused download | all pass | pass | STATIC | PASS |
 | Tests notice small code changes | `:app:pitestDebug` | at least 90% | 90% | ISOLATED | PASS |
 | Backup script | `supabase/backup/test.sh` | pass | stopped: the container's `age` tool is too old; nothing here touches it | ISOLATED | BLOCKED |
-| Typing, adding and the question work in the running app | `QuickLoggingTest` on an emulator | the design not run locally (no virtualisation); started by hand on GitHub, see the pull request | INTEGRATED | NOT_ASSESSED |
+| Typing, adding and the question work in the running app | `QuickLoggingTest` on GitHub's emulator, commit 13565cd | the design | pass | INTEGRATED | PASS |
 | It works on a real phone with its keyboard open | by hand | the design | not run | DEPLOYED | NOT_ASSESSED |
 
 A review of the diff before the pull request found six faults, all fixed with tests: "breast milk", "S26" and
 "zucchini" could be added as new names, hyphens hid matches ("lactose-free"), a first bottle could be saved as formula
 unseen, and the style check failed.
+
+The automated review of the pull request found two more, both fixed with tests: a brand's other name with a listed
+variation ("NouNou Comfort") could be added as new, and a name typed without its spaces was not found.
 
 ## Outstanding / next steps
 
