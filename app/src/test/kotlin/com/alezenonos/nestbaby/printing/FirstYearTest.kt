@@ -115,11 +115,39 @@ class FirstYearTest {
         assertEquals(expected, totals(*entries))
     }
 
+    // Issue 192: 1,998 ml read as "1 litre", and 999 ml and 59 minutes were not on the page at all.
     @Test
-    fun `litres and hours are rounded down, and left out when there is not a whole one`() {
-        assertEquals(listOf("2 feeds", "1 litre of milk from bottles"), totals(bottle(noon, 999), bottle(noon, 999)))
-        assertEquals(listOf("2 feeds", "1 hour of breastfeeding"), totals(breast(noon, 59), breast(noon, 60)))
-        assertEquals(listOf("2 feeds"), totals(bottle(noon, 999), breast(noon, 59)))
+    fun `litres are given to the nearest whole one`() {
+        fun litres(vararg millilitres: Int) = totals(*millilitres.map { bottle(noon, it) }.toTypedArray()).last()
+
+        assertEquals("1 litre of milk from bottles", litres(500))
+        assertEquals("1 litre of milk from bottles", litres(999))
+        assertEquals("1 litre of milk from bottles", litres(1_000))
+        assertEquals("1 litre of milk from bottles", litres(1_001))
+        assertEquals("1 litre of milk from bottles", litres(1_000, 499))
+        assertEquals("2 litres of milk from bottles", litres(1_000, 500))
+        assertEquals("2 litres of milk from bottles", litres(999, 999))
+    }
+
+    @Test
+    fun `hours are given to the nearest whole one`() {
+        fun hours(vararg minutes: Int) = totals(*minutes.map { breast(noon, it) }.toTypedArray()).last()
+
+        assertEquals("1 hour of breastfeeding", hours(30))
+        assertEquals("1 hour of breastfeeding", hours(59))
+        assertEquals("1 hour of breastfeeding", hours(60))
+        assertEquals("1 hour of breastfeeding", hours(61))
+        assertEquals("1 hour of breastfeeding", hours(60, 29))
+        assertEquals("2 hours of breastfeeding", hours(60, 30))
+    }
+
+    @Test
+    fun `less than half a litre or half an hour is said to be under one, and nothing at all is left out`() {
+        assertEquals(listOf("1 feed", "Under 1 litre of milk from bottles"), totals(bottle(noon, 1)))
+        assertEquals(listOf("1 feed", "Under 1 litre of milk from bottles"), totals(bottle(noon, 499)))
+        assertEquals(listOf("1 feed", "Under 1 hour of breastfeeding"), totals(breast(noon, 1)))
+        assertEquals(listOf("1 feed", "Under 1 hour of breastfeeding"), totals(breast(noon, 29)))
+        assertEquals(listOf("1 feed"), totals(bottle(noon, 0)))
     }
 
     @Test
