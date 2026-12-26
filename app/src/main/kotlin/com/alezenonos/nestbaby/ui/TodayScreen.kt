@@ -38,7 +38,9 @@ import com.alezenonos.nestbaby.logbook.onToday
 import com.alezenonos.nestbaby.logbook.openFeeds
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.timerText
+import com.alezenonos.nestbaby.night.nightToRate
 import com.alezenonos.nestbaby.sync.HeldChanges
+import com.alezenonos.nestbaby.ui.night.MorningCard
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.reports.ReportsCard
 import com.alezenonos.nestbaby.ui.theme.NappyTint
@@ -101,6 +103,10 @@ internal fun TodayScreen(
             ConditionCareCard(item, book.lastCream(item.cream), now) { actions.onCream(item.cream) }
         }
         if (access != null && asking) item { ReportsCard(access.onOpen, access.reports::choose) }
+        val rated = nightToRate(now)
+        if (shown.nights != null && rated != null && !shown.guest) {
+            item { MorningCard(rated, shown.nights.efforts) { shown.nights.onRate(rated, it) } }
+        }
         item { DayCards(shown, actions) }
         if (book.growth().isNotEmpty()) item { GrowthCard(book, actions.onGrowth) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }

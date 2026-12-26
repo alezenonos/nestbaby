@@ -22,6 +22,8 @@ import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.refusalMessage
 import com.alezenonos.nestbaby.look.ScreenPrefs
+import com.alezenonos.nestbaby.night.NightPlans
+import com.alezenonos.nestbaby.night.offTurns
 import com.alezenonos.nestbaby.photos.FamilyPhotos
 import com.alezenonos.nestbaby.photos.KeystoreSafe
 import com.alezenonos.nestbaby.photos.PhonePictures
@@ -58,6 +60,7 @@ import com.alezenonos.nestbaby.sync.backend.PowerSyncFestiveTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncHealthTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncImportTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncMemoryTable
+import com.alezenonos.nestbaby.sync.backend.PowerSyncNightTable
 import com.alezenonos.nestbaby.sync.backend.PowerSyncPhotoTable
 import com.alezenonos.nestbaby.sync.deliveredOnce
 import com.alezenonos.nestbaby.ui.BabyTools
@@ -266,6 +269,8 @@ class NestBabyApplication : Application() {
             val health = PowerSyncHealthTable(it.database)
             val store = DatabaseEntryStore(table, contexts, scope, zoneChanges = timeZoneChanges())
             scope.launch(Dispatchers.Main) { reminders.follow(store.book) }
+            val nights = PowerSyncNightTable(it.database)
+            scope.launch(Dispatchers.Main) { offTurns(nights, contexts).collect(reminders::offTurns) }
             val memoryStore = DatabaseMemoryStore(memories, contexts, scope)
             Logging(
                 reports?.let { counting -> CountedEntries(store, counting) } ?: store,
@@ -300,6 +305,7 @@ class NestBabyApplication : Application() {
                         ),
                         photos,
                         photos?.let { store -> SavedPhotosFlow(memories, store, contexts, scope) },
+                        NightPlans(nights, contexts.forParents(), scope),
                     ),
             )
         }

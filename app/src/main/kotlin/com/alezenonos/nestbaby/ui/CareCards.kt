@@ -125,5 +125,14 @@ internal fun Shown.following(logging: Logging?): Shown {
     val baby = logging?.parents?.baby ?: return shown
     val items by baby.health.items.collectAsState()
     val synced by baby.syncedAt.collectAsState()
-    return shown.copy(curves = baby.curves, health = items, syncedAt = synced)
+    val plan by logging.parents.nights.plan
+        .collectAsState()
+    val nights by logging.parents.nights.ratings
+        .collectAsState()
+    return shown.copy(
+        curves = baby.curves,
+        health = items,
+        syncedAt = synced,
+        nights = plan?.let { NightAnswers(nights, logging.parents.nights::rate) },
+    )
 }

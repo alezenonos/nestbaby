@@ -71,7 +71,8 @@ These follow the first release for the first family, in the order set out in
 - More than one baby per family, chosen from settings. The data model supports it from the first
   release; the picker comes later.
 - Other carers, such as grandparents or a nanny, with roles.
-- Sleep and pumping.
+- Logging sleep, and pumping. The night plan is built (see `2026-12-25-night-plan-design.md`): it helps parents
+  settle the baby at night, and does not record sleep.
 - Reminders for the next medicine dose.
 - Trends and charts.
 - An automatic regular copy of the family's data to the parent's own cloud drive.
@@ -155,3 +156,4 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
 - 2026-12-21: solids need only the food (rough size and grams optional); nappy texture and colour moved
   from "Later" into the first release. Logging must take very little time and never ask a parent to measure.
 - 2026-12-25: the dark theme built, following the phone until a parent picks otherwise.
+- 2026-12-25: a night plan the parents share, asked for by the owner. Logging sleep stays in "Later".

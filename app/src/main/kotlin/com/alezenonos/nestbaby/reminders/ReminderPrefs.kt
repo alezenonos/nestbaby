@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.reminders
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.alezenonos.nestbaby.night.OffTurns
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,13 +63,14 @@ class ReminderPrefs(
     /** The current settings; everything is off until the parent switches something on. */
     val settings: StateFlow<ReminderSettings> = state.asStateFlow()
 
-    /** Keeps [settings] and tells [settings]' watchers. */
+    /** Keeps [settings] and tells [settings]' watchers, for an alarm that rings while the app is closed too. */
     fun save(settings: ReminderSettings) {
         store.put(FEED, settings.feedAfter?.toMinutes()?.toString())
         store.put(NAPPY, settings.nappyAfter?.toMinutes()?.toString())
         store.put(FORGOT, settings.forgotAfter?.toMinutes()?.toString())
         store.put(QUIET_FROM, settings.quiet?.from?.toString())
         store.put(QUIET_TO, settings.quiet?.to?.toString())
+        store.put(OFF, settings.off?.text())
         state.value = settings
     }
 
@@ -132,6 +134,7 @@ class ReminderPrefs(
             nappyAfter = minutes(NAPPY),
             forgotAfter = minutes(FORGOT),
             quiet = if (from != null && to != null) QuietHours(LocalTime.parse(from), LocalTime.parse(to)) else null,
+            off = OffTurns.of(store.get(OFF)),
         )
     }
 
@@ -141,6 +144,7 @@ class ReminderPrefs(
         const val FORGOT = "forgot_after_minutes"
         const val QUIET_FROM = "quiet_from"
         const val QUIET_TO = "quiet_to"
+        const val OFF = "night_off"
         const val SHOWN = "shown_"
         const val PENDING = "pending"
         const val LAST_SYNCED = "last_synced"

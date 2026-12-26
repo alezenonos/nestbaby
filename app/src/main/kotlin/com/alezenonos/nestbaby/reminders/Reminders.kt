@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.reminders
 import com.alezenonos.nestbaby.logbook.Category
 import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.night.OffTurns
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -42,14 +43,24 @@ internal fun LocalTime.within(
 
 /**
  * One phone's reminder choices. Each interval is the parent's own; null means that reminder is off.
- * [forgotAfter] applies to feeds and nappies alike.
+ * [forgotAfter] applies to feeds and nappies alike. [off] is when the other parent is up, by the night plan;
+ * null without one.
  */
 data class ReminderSettings(
     val feedAfter: Duration? = null,
     val nappyAfter: Duration? = null,
     val forgotAfter: Duration? = null,
     val quiet: QuietHours? = null,
-)
+    val off: OffTurns? = null,
+) {
+    /** When a reminder due at [at] rings: never in the quiet hours, nor in the other parent's turn at night. */
+    fun ringTime(at: LocalDateTime): LocalDateTime {
+        val woken = quiet.held(at)
+        return quiet.held(off?.ringTime(woken) ?: woken)
+    }
+}
+
+private fun QuietHours?.held(at: LocalDateTime) = this?.ringTime(at) ?: at
 
 /**
  * A reminder of [kind] that counts from the entry logged at [since] and rings at [at]. [kind] and
@@ -86,7 +97,7 @@ fun dueReminders(
                 null
             } else {
                 val due = since.plus(after)
-                Reminder(kind, since, settings.quiet?.ringTime(due) ?: due)
+                Reminder(kind, since, settings.ringTime(due))
             }
         }.sortedWith(SOONEST)
 }
@@ -111,7 +122,7 @@ fun retimed(
                     ReminderKind.FORGOT_FEED, ReminderKind.FORGOT_NAPPY -> settings.forgotAfter
                 }
             val due = after?.let { reminder.since.plus(it) }
-            if (due == null) reminder else reminder.copy(at = settings.quiet?.ringTime(due) ?: due)
+            if (due == null) reminder else reminder.copy(at = settings.ringTime(due))
         }.sortedWith(SOONEST)
 
 /** The reminder to [show] next, and the reminders it [standsFor], which count as shown with it. */

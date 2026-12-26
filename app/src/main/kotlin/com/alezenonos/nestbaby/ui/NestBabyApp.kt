@@ -69,6 +69,8 @@ import com.alezenonos.nestbaby.logbook.feedBegan
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
+import com.alezenonos.nestbaby.night.Effort
+import com.alezenonos.nestbaby.night.NightPlans
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.quicklog.SheetKinds
@@ -97,7 +99,8 @@ private const val TICK_MILLIS = 1_000L
  * What the tabs show: the time, the log (feeds being timed included), the signed-in parent's family,
  * what the header says about sync and the memories, newest first. [curves] saves which growth curves the
  * baby has. [photos] are the memories' photos; null hides photos. [health] is the baby's health profile, as
- * far as this phone gets it, and [syncedAt] when the phone last finished a sync.
+ * far as this phone gets it, and [syncedAt] when the phone last finished a sync. [nights] is how each night went,
+ * null while the parents have no night plan.
  */
 internal data class Shown(
     val now: LocalDateTime,
@@ -109,6 +112,7 @@ internal data class Shown(
     val photos: ShownPhotos? = null,
     val health: List<HealthItem> = emptyList(),
     val syncedAt: LocalDateTime? = null,
+    val nights: NightAnswers? = null,
 ) {
     /** Whether the signed-in member is a guest: no memories, and only their own entries to change. */
     val guest get() = family?.view?.isGuest == true
@@ -163,9 +167,15 @@ class PhoneSettings(
     val kinds: SheetKinds? = null,
 )
 
+/** How each night went, by the day it began; [onRate] keeps an answer. */
+internal class NightAnswers(
+    val efforts: Map<LocalDate, Effort>,
+    val onRate: (LocalDate, Effort) -> Unit = { _, _ -> },
+)
+
 /**
  * What a guest cannot do: bring in history, save a copy of the log, change what is known about the [baby], and
- * keep [photos] on memories, [savedPhotos] from another app too.
+ * keep [photos] on memories, [savedPhotos] from another app too. [nights] is the parents' night plan.
  */
 class ParentTools(
     val imports: ImportFlow,
@@ -173,6 +183,7 @@ class ParentTools(
     val baby: BabyTools,
     val photos: PhotoStore?,
     val savedPhotos: SavedPhotosFlow?,
+    val nights: NightPlans,
 ) {
     /** Leaves nothing of the last parent's files for the next one. */
     fun forget() {
@@ -280,7 +291,7 @@ fun NestBabyApp(
 
 /** The time from [clock], read again every second while [ticking] so timers move. */
 @Composable
-private fun currentTime(
+internal fun currentTime(
     clock: () -> LocalDateTime,
     ticking: Boolean,
 ): LocalDateTime {

@@ -19,4 +19,5 @@ private const val BROKEN_RULE = "23514"
 private const val ONE_PHOTO_TOO_MANY =
     "A photo wasn't added: its memory already has $PHOTO_LIMIT. The picture is still where you picked it from."
 
-private val SHOWN_TABLES = setOf("entry", "memory", "import_batch", "child", "photo", "health_item")
+private val SHOWN_TABLES =
+    setOf("entry", "memory", "import_batch", "child", "photo", "health_item", "night_plan", "night_rating")

@@ -47,6 +47,16 @@ class RefusalsTest {
     }
 
     @Test
+    fun `a refused change to the night plan or a night's answer gets the message`() {
+        listOf("night_plan", "night_rating").forEach { table ->
+            assertEquals(
+                "A change couldn't be saved. It has been undone on this phone.",
+                refusalMessage(RejectedChange(table = table, id = "n1", errorCode = "23514")),
+            )
+        }
+    }
+
+    @Test
     fun `a photo refusal gets the message`() {
         assertEquals(
             "A change couldn't be saved. It has been undone on this phone.",
