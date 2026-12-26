@@ -122,6 +122,20 @@ fun TodayAfterMealScreenshot() {
 fun TodayNarrowLargerLettersScreenshot() =
     TodayAfter(Entry.Solids(now.minusMinutes(1439), YOU, "Egg, avocado", size = Portion.HALF))
 
+/** The day before beside today, on a narrow phone with larger letters. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 360, heightDp = 700, fontScale = 1.3f)
+@Composable
+fun TodayBesideYesterdayScreenshot() {
+    val before = now.minusDays(1)
+    TodayAfter(
+        Entry.Bottle(now.minusHours(2), YOU, 200, Milk.FORMULA),
+        Entry.Bottle(before.minusHours(1), YOU, 330, Milk.FORMULA),
+        Entry.Bottle(before.minusHours(5), "Sam", 200, Milk.FORMULA),
+        Entry.Nappy(before.minusHours(2), YOU, NappyKind.BOTH, rash = false),
+    )
+}
+
 /** Design, Today cards: a meal nobody measured says only the food; a card with every kind switched off has no +. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 600)
