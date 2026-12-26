@@ -36,22 +36,23 @@ class PowerSyncEntryTable(
 
     override suspend fun switch(
         id: String,
-        edit: (EntryRow) -> EntryEdit,
+        edit: (EntryRow) -> EntryEdit?,
         next: EntryRow,
     ) {
         database.writeTransaction { tx ->
-            tx.save(id, edit)
-            tx.execute(INSERT, next.values())
+            if (tx.save(id, edit)) tx.execute(INSERT, next.values())
         }
     }
 
+    /** Whether [edit] had a change for the row with [id], and it was saved. */
     private fun PowerSyncTransaction.save(
         id: String,
-        edit: (EntryRow) -> EntryEdit,
-    ) {
-        val row = getOptional("$SELECT WHERE id = ?", listOf(id), ::rowAt) ?: return
-        val (sql, values) = updateOf(edit(row))
+        edit: (EntryRow) -> EntryEdit?,
+    ): Boolean {
+        val change = getOptional("$SELECT WHERE id = ?", listOf(id), ::rowAt)?.let(edit) ?: return false
+        val (sql, values) = updateOf(change)
         execute(sql, values)
+        return true
     }
 
     private fun rowAt(cursor: SqlCursor) =

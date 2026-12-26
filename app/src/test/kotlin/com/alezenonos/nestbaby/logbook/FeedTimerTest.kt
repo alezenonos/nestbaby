@@ -312,6 +312,40 @@ class FeedTimerTest {
         )
     }
 
+    // Issue 188: the other parent ended or deleted the feed a moment before the tap.
+    @Test
+    fun `C4 switching a side the other parent just deleted leaves nothing running`() {
+        val left = timer.start(Side.LEFT, start)
+        timer.seen(store.book.value)
+        store.delete(left.id)
+        val right = timer.switch(left, Side.RIGHT, start.plusMinutes(5))
+        assertEquals(emptyList<Entry>(), entries())
+        assertNull(timer.current(store.book.value, right.id))
+    }
+
+    @Test
+    fun `C4 switching a side the other parent just ended leaves nothing running`() {
+        val left = Entry.Breastfeed(start, "Sam", Side.LEFT, null).also(store::add)
+        store.update(left.copy(minutes = 4, ended = start.plusMinutes(4)), by = "Sam")
+        val right = timer.switch(left, Side.RIGHT, start.plusMinutes(5))
+        assertEquals(4, only().minutes)
+        assertNull(timer.current(store.book.value, right.id))
+    }
+
+    @Test
+    fun `a switch before the first side shows keeps the new side on the screen`() {
+        val slow = SlowStore()
+        val timer = FeedTimer(slow)
+        val left = timer.start(Side.LEFT, start)
+        val right = timer.switch(left, Side.RIGHT, start.plusMinutes(5))
+        timer.seen(slow.book.value)
+        assertEquals(right, timer.current(slow.book.value, right.id))
+        slow.catchUp()
+        assertEquals(right, timer.current(slow.book.value, right.id))
+        val open = slow.book.value.openFeeds()
+        assertEquals(listOf(right.id), open.map { it.id })
+    }
+
     @Test
     fun `when the other parent switches side the clock still counts from the first side`() {
         val mine = timer.start(Side.LEFT, start)

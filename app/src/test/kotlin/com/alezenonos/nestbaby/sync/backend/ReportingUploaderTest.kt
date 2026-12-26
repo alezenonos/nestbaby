@@ -131,6 +131,44 @@ class ReportingUploaderTest {
         assertEquals(1, finished)
     }
 
+    // Issue 188: both parents switched one feed while apart, and a second side was left running.
+    @Test
+    fun `C4 a switch the other parent made first is not made again`() {
+        val sent = switch(here = RUNNING, Answer(200, body = ENDED), Answer(200, body = """[{"details":$RUNNING}]"""))
+        assertEquals(listOf("GET", "GET"), sent.map { it.method })
+        // Theirs is the side that began the moment they ended the one before it.
+        val asked = sent.last().query
+        for (part in listOf("occurred_at=eq.2026-12-26T10:03:00+00:00", "child_id=eq.baby", "type=eq.breastfeed")) {
+            assertTrue(part in asked, asked)
+        }
+        assertTrue("id=neq.next" in asked, asked)
+        assertEquals(1, finished)
+        assertEquals(emptyList<RejectedChange>(), rejected.events.replayCache)
+    }
+
+    @Test
+    fun `C4 a side switched to is kept when no other is running`() {
+        val saved = arrayOf(Answer(200, body = STORED), Answer(200, body = WRITTEN), Answer.TAKEN)
+        val upload = listOf("GET", "PATCH", "POST")
+        // The other parent stopped the feed, or has already stopped the side they switched to.
+        for (others in listOf("[]", """[{"details":{"side":"right","minutes":12}}]""")) {
+            val sent = switch(here = RUNNING, Answer(200, body = ENDED), Answer(200, body = others), *saved)
+            assertEquals(listOf("GET", "GET") + upload, sent.map { it.method })
+        }
+        // Nobody else touched the feed.
+        val alone = switch(here = RUNNING, Answer(200, body = STILL_RUNNING), *saved)
+        assertEquals(listOf("GET") + upload, alone.map { it.method })
+        assertEquals(3, finished)
+    }
+
+    // Stopped before the phone was online again, it is a finished feed: never lost, even beside another.
+    @Test
+    fun `C4 a side switched to and stopped while apart is kept`() {
+        val saved = arrayOf(Answer(200, body = STORED), Answer(200, body = WRITTEN), Answer.TAKEN)
+        val sent = switch(here = """{"side":"right","minutes":5}""", *saved)
+        assertEquals(listOf("GET", "PATCH", "POST"), sent.map { it.method })
+    }
+
     // An access rule that forbids the edit writes no row and says nothing; asking for ever would block the queue.
     @Test
     fun `an edit this person may not make does not hold up the queue`() {
@@ -191,18 +229,37 @@ class ReportingUploaderTest {
         return send(CrudEntry.fromRow(CrudRow("1", change, 1)), *answers)
     }
 
+    /** Uploads a switch from a left side to the side `next`, which is now as [here] on the phone; the requests. */
+    private fun switch(
+        here: String,
+        vararg answers: Answer,
+    ): List<Request> {
+        val (old, new) = listOf(RUNNING, """{"side":"left","minutes":5}""").map { JsonPrimitive(it).toString() }
+        val end = """{"op":"PATCH","type":"entry","id":"row","data":{"details":$new},"old":{"details":$old}}"""
+        val side = """"type":"breastfeed","child_id":"baby","details":${JsonPrimitive(RUNNING)}"""
+        val next = """{"op":"PUT","type":"entry","id":"next","data":{$side}}"""
+        val changes = listOf(end, next).map { CrudEntry.fromRow(CrudRow("1", it, 1)) }
+        return send(changes, answers.toList(), here)
+    }
+
     /** Uploads [change] to a server that gives [answers] in turn; the requests it made. */
     private fun send(
         change: CrudEntry,
         vararg answers: Answer,
+    ) = send(listOf(change), answers.toList(), here = null)
+
+    private fun send(
+        changes: List<CrudEntry>,
+        answers: List<Answer>,
+        here: String?,
     ): List<Request> {
         val sent = mutableListOf<Request>()
-        val left = ArrayDeque(answers.toList())
+        val left = ArrayDeque(answers)
         val answer = { request: Request ->
             sent += request
             left.removeFirst()
         }
-        serving(answer) { it.uploadMutations(databaseWith(CrudTransaction(1, listOf(change)) { finished++ })) }
+        serving(answer) { it.uploadMutations(databaseWith(CrudTransaction(1, changes) { finished++ }, here)) }
         assertEquals(emptyList<Answer>(), left.toList())
         return sent
     }
@@ -308,15 +365,26 @@ class ReportingUploaderTest {
         getOutputStream().write(reply.toByteArray())
     }
 
-    /** A database of which only the upload queue is used. */
-    private fun databaseWith(queue: CrudTransaction) =
-        Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PowerSyncDatabase::class.java)) { _, method, _ ->
-            check(method.name == "getNextCrudTransaction") { "not used: ${method.name}" }
-            queue
-        } as PowerSyncDatabase
+    /** A database of which only the upload [queue] is used, and the details of an entry, [here]. */
+    private fun databaseWith(
+        queue: CrudTransaction,
+        here: String? = null,
+    ) = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PowerSyncDatabase::class.java)) { _, method, _ ->
+        when (method.name) {
+            "getNextCrudTransaction" -> queue
+            "getOptional" -> here
+            else -> error("not used: ${method.name}")
+        }
+    } as PowerSyncDatabase
 
     private companion object {
         /** What the server answers to an edit that found its row. */
         const val WRITTEN = """[{"id":"row"}]"""
+
+        /** A side being timed, and what the server shows of the one before it: ended by the other parent, or not. */
+        const val RUNNING = """{"side":"left"}"""
+        const val ENDED = """[{"details":{"side":"left","minutes":3},"ended_at":"2026-12-26T10:03:00+00:00"}]"""
+        const val STILL_RUNNING = """[{"details":$RUNNING,"ended_at":null}]"""
+        const val STORED = """[{"details":$RUNNING,"updated_at":"2026-12-26T10:00:00+00:00"}]"""
     }
 }

@@ -78,7 +78,7 @@ class CopyFlowTest {
 
             override suspend fun switch(
                 id: String,
-                edit: (EntryRow) -> EntryEdit,
+                edit: (EntryRow) -> EntryEdit?,
                 next: EntryRow,
             ) = Unit
 
