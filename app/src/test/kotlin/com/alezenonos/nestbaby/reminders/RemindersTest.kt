@@ -6,6 +6,8 @@ import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.logbook.NappyKind
 import com.alezenonos.nestbaby.logbook.Side
+import com.alezenonos.nestbaby.night.OffTime
+import com.alezenonos.nestbaby.night.OffTurns
 import com.alezenonos.nestbaby.reminders.ReminderKind.FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.FORGOT_FEED
 import com.alezenonos.nestbaby.reminders.ReminderKind.FORGOT_NAPPY
@@ -254,5 +256,21 @@ class RemindersTest {
         // quiet hours then end at the second 03:30, which is 01:30 UTC.
         val rings = due(bottle(LocalDate.of(2027, 10, 31).atTime(1, 15)), settings = settings).single().at
         assertEquals(Instant.parse("2027-10-31T01:30:00Z"), rings)
+    }
+
+    /** The night plan: off until 03:00, a time that comes twice on 31 October 2027. */
+    @Test
+    fun `the other parent's turn holds a reminder on the nights the clocks change`() {
+        val off = OffTurns(OffTime(LocalTime.of(22, 0), LocalTime.of(3, 0)))
+        val settings = ReminderSettings(feedAfter = hours(3), off = off)
+        val ringsAt = { since: LocalDateTime -> due(bottle(since), settings = settings).single().at }
+        val autumn = LocalDate.of(2027, 10, 31)
+        // Due at 23:00 and at 02:30, held until 07:00: 05:00 UTC once the clocks have gone back.
+        assertEquals(Instant.parse("2027-10-31T05:00:00Z"), ringsAt(LocalDate.of(2027, 10, 30).atTime(20, 0)))
+        assertEquals(Instant.parse("2027-10-31T05:00:00Z"), ringsAt(LocalDate.of(2027, 10, 30).atTime(23, 30)))
+        // 01:30 is 22:30 UTC, three hours later 01:30 UTC: 03:30 for the second time, in this parent's own turn.
+        assertEquals(Instant.parse("2027-10-31T01:30:00Z"), ringsAt(autumn.atTime(1, 30)))
+        // 07:00 on 28 March is 04:00 UTC, the clocks having gone forward.
+        assertEquals(Instant.parse("2027-03-28T04:00:00Z"), ringsAt(LocalDate.of(2027, 3, 27).atTime(23, 0)))
     }
 }

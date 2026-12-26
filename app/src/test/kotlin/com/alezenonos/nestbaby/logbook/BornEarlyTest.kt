@@ -70,6 +70,16 @@ class BornEarlyTest {
     }
 
     @Test
+    fun `an age counts from the due date until its anniversary, then from birth again`() {
+        val baby = early(35)
+        assertEquals(due, baby.ageFrom(LocalDate.of(2026, 4, 1)))
+        assertEquals(due, baby.ageFrom(LocalDate.of(2027, 6, 1)))
+        assertEquals(baby.born, baby.ageFrom(LocalDate.of(2027, 6, 2)))
+        assertEquals(early(21).born, early(21).ageFrom(due))
+        assertEquals(early(-1).born, early(-1).ageFrom(due))
+    }
+
+    @Test
     fun `the curves stay as published for a baby born at 37 weeks or later`() {
         assertEquals(published, early(21).curve(published))
     }

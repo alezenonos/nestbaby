@@ -79,6 +79,9 @@ class FamilyViewTest {
         assertNull(familyView("alex", listOf(alex), listOf(child.copy(dueDate = "soon")))?.early)
         val view = familyView("alex", listOf(alex), listOf(child.copy(dueDate = "2026-11-20")))
         assertEquals(BornEarly(LocalDate.of(2026, 10, 16), LocalDate.of(2026, 11, 20)), view?.early)
+        assertEquals(LocalDate.of(2026, 11, 20), view?.ageFrom(LocalDate.of(2027, 1, 1)))
+        val term = familyView("alex", listOf(alex), listOf(child))
+        assertEquals(LocalDate.of(2026, 10, 16), term?.ageFrom(LocalDate.of(2027, 1, 1)))
     }
 
     @Test

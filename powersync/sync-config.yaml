@@ -4,7 +4,7 @@
 # Must stay in step with the backend's row-level security in supabase/migrations: a parent gets
 # every row of the family they are an active member of; a guest gets the family, the baby, the
 # entries, the imports, their own membership and what the health profile shares and is still current, so
-# no memories, no photos and no other member's name; nobody gets anything else.
+# no memories, no photos, no night plan and no other member's name; nobody gets anything else.
 
 config:
   edition: 3
@@ -27,3 +27,5 @@ streams:
       - SELECT * FROM photo WHERE family_id IN my_parent_families
       - SELECT * FROM health_item WHERE family_id IN my_parent_families
       - SELECT * FROM health_item WHERE family_id IN my_families AND audience = 'everyone' AND ended_on IS NULL
+      - SELECT * FROM night_plan WHERE family_id IN my_parent_families
+      - SELECT * FROM night_rating WHERE family_id IN my_parent_families

@@ -102,6 +102,38 @@ object SyncedTables {
                     "import_id",
                 ),
             ),
+            SyncedTable(
+                "night_plan",
+                listOf(
+                    "family_id",
+                    "first_on",
+                    "swap_at",
+                    "first_step",
+                    "then_step",
+                    "handed_to",
+                    "handed_at",
+                    "ready",
+                    "cot",
+                    "since",
+                    "author_id",
+                    "created_at",
+                    "updated_at",
+                    "updated_by",
+                ),
+            ),
+            SyncedTable(
+                "night_rating",
+                listOf(
+                    "family_id",
+                    "child_id",
+                    "night",
+                    "effort",
+                    "author_id",
+                    "created_at",
+                    "updated_at",
+                    "updated_by",
+                ),
+            ),
             SyncedTable("import_batch", listOf("family_id", "created_by", "created_at", "undone_at")),
         )
 }

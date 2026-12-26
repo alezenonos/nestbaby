@@ -32,7 +32,6 @@ import com.alezenonos.nestbaby.family.inviteLine
 import com.alezenonos.nestbaby.family.joinNotice
 import com.alezenonos.nestbaby.family.overTabs
 import com.alezenonos.nestbaby.importing.SetupImport
-import com.alezenonos.nestbaby.logbook.profileSummary
 import com.alezenonos.nestbaby.reminders.ReminderTap
 import com.alezenonos.nestbaby.reminders.reminderSummary
 import com.alezenonos.nestbaby.reports.Reports
@@ -56,6 +55,9 @@ import com.alezenonos.nestbaby.ui.family.HealthHost
 import com.alezenonos.nestbaby.ui.family.healthItems
 import com.alezenonos.nestbaby.ui.importing.ImportHost
 import com.alezenonos.nestbaby.ui.look.LocalScreen
+import com.alezenonos.nestbaby.ui.night.NightHost
+import com.alezenonos.nestbaby.ui.night.NightPlanHost
+import com.alezenonos.nestbaby.ui.night.rememberNightDoor
 import com.alezenonos.nestbaby.ui.reminders.RemindersHost
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.reports.ReportsHost
@@ -191,6 +193,7 @@ private fun Tabs(
     var reminders by rememberSaveable { mutableStateOf(false) }
     var over by rememberSaveable { mutableStateOf<ParentScreen?>(null) }
     var baby by rememberSaveable { mutableStateOf(false) }
+    val night = rememberNightDoor()
     val live = view?.takeIf { it.isOwner }?.let { liveInvite(it, flows) }
     val members = flows.leaving.members
     val changes by members.state.collectAsState()
@@ -202,7 +205,8 @@ private fun Tabs(
         view?.let {
             val summary = settings?.let(::reminderSummary) ?: "Off"
             val invites = invites(it.familyId, flows, live)
-            val health = healthItems(tools)
+            val onHealth = { over = ParentScreen.HEALTH }
+            val onNight = { over = ParentScreen.NIGHT }
             val open =
                 Openers(
                     onReminders = { reminders = true },
@@ -210,11 +214,7 @@ private fun Tabs(
                     onCopy = { over = ParentScreen.COPY },
                     onDeleteAccount = { flows.leaving.deletion.ask(it) },
                     baby =
-                        BabyLinks(
-                            onCorrect = { baby = true },
-                            health = HealthLink(health.profileSummary()) { over = ParentScreen.HEALTH },
-                            festive = tools?.baby?.festive,
-                        ),
+                        babyLinks(tools, it, { baby = true }, onHealth, onNight),
                     copies = copyNews(tools),
                 )
             FamilyTab(it, invites, signOut, summary, open, membership).counted(access)
@@ -226,6 +226,7 @@ private fun Tabs(
                 reminders = false
                 over = null
                 baby = false
+                night.close()
                 access?.onClose?.invoke()
                 screen?.onClose?.invoke()
                 flows.setup?.forget()
@@ -240,6 +241,7 @@ private fun Tabs(
     if (tools != null && view?.isGuest == false) {
         over?.let { ParentHost(it, tools, view) { over = null } }
         if (baby) BabyHost(tools.baby.correction, view) { baby = false }
+        NightHost(night, tools.nights, view, flows.logging.store.book)
     }
     view?.let { JoinedNotice(it, flows.joins) }
 }
@@ -271,7 +273,7 @@ private fun BabyHost(
 }
 
 /** The screens over the tabs that only a parent opens. */
-private enum class ParentScreen { IMPORT, COPY, HEALTH }
+private enum class ParentScreen { IMPORT, COPY, HEALTH, NIGHT }
 
 @Composable
 private fun ParentHost(
@@ -286,6 +288,7 @@ private fun ParentHost(
             val baby = CopiedBaby(view.childName, view.birthDate, view.sex, view.early?.due)
             CopyHost(tools.copies, baby, onBack)
         }
+        ParentScreen.NIGHT -> NightPlanHost(tools.nights, view, onBack)
         ParentScreen.HEALTH -> HealthHost(tools.baby, view, onBack)
     }
 }
