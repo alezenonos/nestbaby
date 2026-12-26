@@ -22,7 +22,9 @@ enum class PhotoSize(
 }
 
 private const val SMALL_SIDE = 960
-private const val FULL_SIDE = 2048
+
+/** The size phones take photos at, up to 27 megapixels. Larger ones would not fit in the memory of many phones. */
+private const val FULL_SIDE = 6000
 
 /**
  * The phone's copies of the family's photos in [folder], encrypted as they are in the store, which of them

@@ -104,6 +104,11 @@ select t.changes(t.add_photo(5, 1, 1, :'bob'), 1, 'and makes room for another');
 
 -- Files on the server ---------------------------------------------------------------------------
 
+reset role;
+select t.check((select file_size_limit = 10 * 1024 * 1024 from storage.buckets where id = 'photos'),
+  'a file may be 10 MB, for a photo at the size the camera took it');
+set role authenticated;
+
 select t.changes(t.add_file(1, 2, 'small'), 1, 'a file goes to an empty store');
 reset role;
 -- The store writes the size once the file is there.

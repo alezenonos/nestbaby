@@ -78,12 +78,13 @@ closes and shows on both phones, where either parent can switch side, stop or di
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
 changed it, and edits or deletes it; the Memories tab shows them as an album, month by month, with how old the baby
-was. A memory can carry a festive touch (birthday, Christmas, Easter or summer), a decoration above its photo: the
-form suggests one by the date and adds nothing by itself, and the Family tab says which are suggested and which Easter
-the family keeps; memories are saved and synced like entries, and the draft without
+was. While a new memory has no title, the form offers a few ideas for one, such as a new nappy size; once a size is
+saved, the next idea is the size after it. A memory can carry a festive touch (birthday, Christmas, Easter or summer), a
+decoration above its photo: the form suggests one by the date and adds nothing by itself, and the Family tab says which
+are suggested and which Easter the family keeps; memories are saved and synced like entries, and the draft without
 backend settings keeps its sample memories, without photos. A memory has one main photo and up to two more, picked with
 the phone's own photo picker: the first shows whole in the album, on the memory's page and on its form, and a tap opens one
-full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
+full screen. Photos are kept at the size the camera took them, up to 6,000 pixels on the longer side, so that they print sharp. The server holds the limit of three too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
 signing out warns first, and a card above the memories, once a week at most, says when new photos are in no saved copy. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
 change while it is open and tries again; signing out counts it among the changes that would be lost. A guest logs and sees the log, but the server gives them
