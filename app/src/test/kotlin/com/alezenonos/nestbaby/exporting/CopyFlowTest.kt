@@ -14,6 +14,7 @@ import com.alezenonos.nestbaby.photos.PhotoSize
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhoto
 import com.alezenonos.nestbaby.reminders.MemoryKeyValues
+import com.alezenonos.nestbaby.reports.ToldFailures
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +28,7 @@ import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -36,6 +38,8 @@ import java.util.zip.ZipInputStream
 /** Saving a copy from the parent's tap to the file: done, failed, and signed out meanwhile. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CopyFlowTest {
+    @RegisterExtension val told = ToldFailures()
+
     private data class Context(
         override val authorId: String = "user-me",
         override val familyId: String = "family-1",
@@ -223,6 +227,7 @@ class CopyFlowTest {
             photos.fetch = { id -> if (id == "p1") throw IOException("unreadable") else ByteArray(1) }
             flow.save(mia, file)
             assertEquals(done.copy(photos = 1, missing = 1), flow.state.value)
+            assertEquals(listOf("unreadable"), told.messages)
         }
 
     /** Design, "The reminder": only what a copy away from this phone really holds counts. */
