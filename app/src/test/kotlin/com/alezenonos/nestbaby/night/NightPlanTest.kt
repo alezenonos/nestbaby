@@ -84,9 +84,32 @@ class NightPlanTest {
         val rest = OffTime(LocalTime.of(1, 10), LocalTime.of(7, 0))
         assertEquals(OffTurns(usual, night, rest), swapped.offTurns("alex", parents))
         assertEquals(
-            OffTurns(OffTime(LocalTime.of(22, 0), LocalTime.of(3, 0)), night, null),
+            OffTurns(
+                OffTime(LocalTime.of(22, 0), LocalTime.of(3, 0)),
+                night,
+                OffTime(LocalTime.of(22, 0), LocalTime.of(1, 10)),
+            ),
             swapped.offTurns("sam", parents),
         )
+    }
+
+    /** A reminder from before the swap still waits for the morning (design, Rules). */
+    @Test
+    fun `whoever takes over was off until then`() {
+        fun offThatNight(
+            who: String,
+            handedAt: LocalDateTime,
+        ) = plan.copy(handedTo = who, handedAt = handedAt).offTurns(who, parents).thatNight
+        val ten = LocalTime.of(22, 0)
+        assertEquals(OffTime(ten, LocalTime.of(23, 30)), offThatNight("sam", at(23, 30)))
+        assertEquals(OffTime(ten, LocalTime.of(3, 0)), offThatNight("sam", at(3)))
+        assertEquals(OffTime(ten, LocalTime.of(3, 0)), offThatNight("sam", at(5)))
+        assertNull(offThatNight("sam", at(22)))
+        assertEquals(OffTime(LocalTime.of(3, 0), LocalTime.of(5, 0)), offThatNight("alex", at(5)))
+        assertNull(offThatNight("alex", at(3)))
+        assertNull(offThatNight("alex", at(2)))
+        assertNull(offThatNight("alex", at(23)))
+        assertNull(plan.copy(swapAt = null, handedTo = "alex", handedAt = at(2)).offTurns("alex", parents).thatNight)
     }
 
     @Test

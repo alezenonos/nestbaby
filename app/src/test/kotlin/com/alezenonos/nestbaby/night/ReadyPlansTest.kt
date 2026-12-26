@@ -90,6 +90,13 @@ class ReadyPlansTest {
     }
 
     @Test
+    fun `moving back to what was the second step brings another second step`() {
+        val back = plan.using(ReadyPlan.BACK).copy(thenStep = Soothe.CLOSE)
+        val moved = back.asks("Mia", born, morning)?.yes?.plan
+        assertEquals(Soothe.CLOSE to Soothe.CUDDLE, moved?.firstStep to moved?.thenStep)
+    }
+
+    @Test
     fun `it asks only in the morning, after three nights, about moving back`() {
         val back = plan.using(ReadyPlan.BACK)
         assertNull(back.copy(since = LocalDate.of(2026, 12, 23)).asks("Mia", born, morning))

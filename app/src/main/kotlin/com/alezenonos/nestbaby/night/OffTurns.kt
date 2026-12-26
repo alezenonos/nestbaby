@@ -9,7 +9,15 @@ import java.time.LocalTime
 data class OffTime(
     val from: LocalTime,
     val to: LocalTime,
-)
+) {
+    /** The part of this before [end], a time of the same night; null when none of it is. */
+    internal fun endingBy(end: LocalTime): OffTime? =
+        when {
+            end == from || end.within(NIGHT_BEGINS, from) -> null
+            end.within(from, to) -> copy(to = end)
+            else -> this
+        }
+}
 
 /**
  * When this phone's parent is off at night: [usual] every night, and in the night of [swapped] the time in

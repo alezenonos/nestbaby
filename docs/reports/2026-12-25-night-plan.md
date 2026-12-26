@@ -53,13 +53,14 @@ meant to be read half asleep. The design is in `docs/superpowers/specs/2026-12-2
 
 | Claim | Check | Status | Evidence class |
 |-------|-------|--------|----------------|
-| Turns, steps, ages, moving back, outgrown plans and answers follow the design | 1,286 unit tests, 0 failed; expected values from the design and the guidance's ages. The first ready-made tests were written before their code | PASS | ISOLATED |
+| Turns, steps, ages, moving back, outgrown plans and answers follow the design | 1,289 unit tests, 0 failed; expected values from the design and the guidance's ages. The first ready-made tests were written before their code | PASS | ISOLATED |
 | Tests notice wrong logic | Mutation testing: test strength 90% (bar 90%) | PASS | ISOLATED |
 | Line coverage of non-UI code is at least 80% | Kover | PASS | ISOLATED |
 | Only a family's active parents get or change the plan and the answers (C2); the server refuses unknown steps, plans and places | Schema tests and sync filter parity, on a throwaway database | PASS | INTEGRATED |
 | The screens look as approved, large text and dark look included | 19 night screenshots, and 14 of the Family tab with its new row, looked at | PASS | ISOLATED |
 | Style, code smells, Android Lint | ktlint, detekt, lint: no warnings | PASS | STATIC |
 | Reminders do not ring in the other parent's turn as the app starts | Regression test that failed before the fix | PASS | ISOLATED |
+| A reminder from before an early swap still waits for the morning; moving back never repeats a step (both found in review) | Regression tests that failed before the fixes | PASS | ISOLATED |
 | The taps lead on, and the set-up saves, on a device | `NightHostTest` on GitHub's emulator | NOT_ASSESSED until that run | INTEGRATED |
 | Two phones agree on the plan through the real services | Needs the migration and sync settings live | NOT_ASSESSED | DEPLOYED |
 | The ready-made plans are sound advice for a baby | Compared with the published guidance by the agent, through a page-reading tool; no health professional | NOT_ASSESSED | EXTERNAL |

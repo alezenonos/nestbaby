@@ -96,8 +96,10 @@ fun NightPlan.offTurns(
             shift.first == me -> swap?.let { OffTime(it, NIGHT_ENDS) }
             else -> OffTime(NIGHT_BEGINS, swap ?: NIGHT_ENDS)
         }
-    val rest = handedAt?.takeIf { handedTo != me }?.let { OffTime(it.toLocalTime(), NIGHT_ENDS) }
-    return handedNight(parents)?.let { OffTurns(usual, it, rest) } ?: OffTurns(usual)
+    val night = handedNight(parents)
+    val handed = handedAt?.toLocalTime()
+    if (night == null || handed == null) return OffTurns(usual)
+    return OffTurns(usual, night, if (handedTo == me) usual?.endingBy(handed) else OffTime(handed, NIGHT_ENDS))
 }
 
 /** Who is on and when they change over, as the Family tab says it; [nameOf] names a parent. */

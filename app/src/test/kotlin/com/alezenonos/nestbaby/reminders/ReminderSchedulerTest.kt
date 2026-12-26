@@ -265,6 +265,27 @@ class ReminderSchedulerTest {
         assertEquals(morning, alarms.alarm)
     }
 
+    /** Design, night plan: waking them at 03:00 for something from midnight helps nobody. */
+    @Test
+    fun `a reminder from the other parent's turn still waits once this parent is on`() {
+        prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
+        scheduler.offTurns(secondTurn)
+        now = at(3, 30)
+        scheduler.update(book(bottle(at(21, on = day.minusDays(1)))))
+        assertEquals(at(7), alarms.alarm)
+        assertNull(scheduler.fired())
+        now = at(1)
+        val untilNow = OffTime(LocalTime.of(22, 0), LocalTime.of(1, 0))
+        scheduler.offTurns(secondTurn.copy(swapped = day.minusDays(1), thatNight = untilNow))
+        scheduler.arm()
+        assertEquals(at(7), alarms.alarm)
+        scheduler.update(book(bottle(at(0))))
+        assertEquals(at(3), alarms.alarm)
+        now = at(7)
+        scheduler.update(book(bottle(at(21, on = day.minusDays(1)))))
+        assertEquals(at(21, on = day.minusDays(1)), scheduler.fired()?.reminder?.since)
+    }
+
     @Test
     fun `a swap during the night quiets the alarm at once, and stopping the plan frees it`() =
         runTest(UnconfinedTestDispatcher()) {

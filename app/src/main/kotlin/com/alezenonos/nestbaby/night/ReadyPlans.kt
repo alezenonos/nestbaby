@@ -139,7 +139,7 @@ fun NightPlan.asks(
             PlanAsk(
                 "Ready to move back a little?",
                 "From tonight, ${cot.goingTo(further)}.",
-                PlanAnswer("Yes", copy(firstStep = further, since = today)),
+                PlanAnswer("Yes", beginningWith(further).copy(since = today)),
                 PlanAnswer("Not yet", copy(since = today)),
             )
         else -> null
