@@ -8,8 +8,15 @@ internal val FIRST_SWAP: LocalTime = LocalTime.of(22, 30)
 internal val LAST_SWAP: LocalTime = LocalTime.of(6, 30)
 internal val USUAL_SWAP: LocalTime = LocalTime.of(3, 0)
 
-/** What the plan can begin with. */
-internal val firstChoices = listOf(Soothe.HAND, Soothe.CLOSE, Soothe.SONG, Soothe.CUDDLE)
+private val beginnings = listOf(Soothe.HAND, Soothe.CLOSE, Soothe.SONG, Soothe.CUDDLE)
+
+/** What this plan can begin with: milk only for the youngest, further away only when moving back. */
+internal fun NightPlan.firstChoices(): List<Soothe> =
+    when (ready) {
+        ReadyPlan.SHARE -> beginnings + Soothe.MILK
+        ReadyPlan.BACK -> beginnings + Soothe.FAR
+        else -> beginnings
+    }
 
 /** What can follow [first]: anything else. */
 internal fun thenChoices(first: Soothe): List<Soothe> {
@@ -26,14 +33,16 @@ internal fun stepSwap(
     return if (from == last) from else stepTime(from, up)
 }
 
-/** The plan the form starts from: the [saved] one, or a usual one with [me] on first. */
+/** The plan the form starts from: the [saved] one, or the first of the [ready] ones with [me] on first. */
 internal fun draftPlan(
     saved: NightPlan?,
     me: String,
     parents: List<String>,
+    ready: List<ReadyPlan>,
 ): NightPlan {
     val swap = USUAL_SWAP.takeIf { parents.size > 1 }
-    val plan = saved ?: NightPlan(me, swap, Soothe.HAND, Soothe.CUDDLE)
+    val own = NightPlan(me, swap, Soothe.HAND, Soothe.CUDDLE)
+    val plan = saved ?: ready.firstOrNull()?.let(own::using) ?: own
     return if (plan.firstOn in parents) plan else plan.copy(firstOn = me)
 }
 

@@ -115,7 +115,12 @@ internal val NightPicture.drawable: Int
         when (this) {
             NightPicture.HAND -> R.drawable.night_hand
             NightPicture.CLOSE -> R.drawable.night_close
+            NightPicture.FAR -> R.drawable.night_far
             NightPicture.SONG -> R.drawable.night_song
+            NightPicture.BED_HAND -> R.drawable.night_bed_hand
+            NightPicture.BED_CLOSE -> R.drawable.night_bed_close
+            NightPicture.BED_FAR -> R.drawable.night_bed_far
+            NightPicture.BED_SONG -> R.drawable.night_bed_song
             NightPicture.CUDDLE -> R.drawable.night_cuddle
             NightPicture.MILK -> R.drawable.night_milk
             NightPicture.SWAP -> R.drawable.night_swap

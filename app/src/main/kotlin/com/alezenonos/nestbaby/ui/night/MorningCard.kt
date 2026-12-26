@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.night.Effort
+import com.alezenonos.nestbaby.night.NightPlan
+import com.alezenonos.nestbaby.night.PlanAsk
 import com.alezenonos.nestbaby.night.RatedNight
 import com.alezenonos.nestbaby.night.weekOf
 import com.alezenonos.nestbaby.night.weekText
@@ -29,6 +34,7 @@ import com.alezenonos.nestbaby.ui.theme.FeedTint
 import com.alezenonos.nestbaby.ui.theme.Line
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
+import com.alezenonos.nestbaby.ui.theme.tealButton
 import java.time.LocalDate
 
 private const val NO_ANSWER = 0.06f
@@ -56,6 +62,30 @@ internal fun MorningCard(
                 }
             }
             Week(weekOf(night, answers))
+        }
+    }
+}
+
+/** Asks [ask] about the night plan; [onPlan] keeps the plan the answer leaves. */
+@Composable
+internal fun PlanCard(
+    ask: PlanAsk,
+    onPlan: (NightPlan) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(ask.question, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(ask.detail)
+            Button(
+                onClick = { onPlan(ask.yes.plan) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                colors = tealButton(),
+            ) {
+                Text(ask.yes.label, fontSize = 16.sp)
+            }
+            TextButton(onClick = { onPlan(ask.no.plan) }, modifier = Modifier.fillMaxWidth()) {
+                Text(ask.no.label, fontSize = 16.sp)
+            }
         }
     }
 }

@@ -105,7 +105,9 @@ class NightPlanTest {
 
     @Test
     fun `the second step is any but the first`() {
-        assertEquals(listOf(Soothe.HAND, Soothe.CLOSE, Soothe.SONG, Soothe.CUDDLE), firstChoices)
+        assertEquals(listOf(Soothe.HAND, Soothe.CLOSE, Soothe.SONG, Soothe.CUDDLE), plan.firstChoices())
+        assertEquals(Soothe.MILK, plan.using(ReadyPlan.SHARE).firstChoices().last())
+        assertEquals(Soothe.FAR, plan.using(ReadyPlan.BACK).firstChoices().last())
         assertEquals(listOf(Soothe.CUDDLE, Soothe.MILK, Soothe.SONG, Soothe.CLOSE), thenChoices(Soothe.HAND))
         assertEquals(listOf(Soothe.MILK, Soothe.HAND, Soothe.SONG, Soothe.CLOSE), thenChoices(Soothe.CUDDLE))
     }
@@ -119,12 +121,14 @@ class NightPlanTest {
     }
 
     @Test
-    fun `the form starts from the plan, or from a usual one`() {
+    fun `the form starts from the plan, or from the first that fits the age`() {
         val usual = NightPlan("sam", LocalTime.of(3, 0), Soothe.HAND, Soothe.CUDDLE)
-        assertEquals(usual, draftPlan(null, "sam", parents))
-        assertEquals(usual.copy(swapAt = null), draftPlan(null, "sam", listOf("sam")))
-        assertEquals(plan, draftPlan(plan, "sam", parents))
-        assertEquals(plan.copy(firstOn = "sam"), draftPlan(plan, "sam", listOf("sam")))
+        val young = usual.using(ReadyPlan.SHARE)
+        assertEquals(young, draftPlan(null, "sam", parents, listOf(ReadyPlan.SHARE)))
+        assertEquals(usual, draftPlan(null, "sam", parents, emptyList()))
+        assertEquals(usual.copy(swapAt = null), draftPlan(null, "sam", listOf("sam"), emptyList()))
+        assertEquals(plan, draftPlan(plan, "sam", parents, listOf(ReadyPlan.SHARE)))
+        assertEquals(plan.copy(firstOn = "sam"), draftPlan(plan, "sam", listOf("sam"), emptyList()))
     }
 
     @Test

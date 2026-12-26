@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +42,7 @@ import com.alezenonos.nestbaby.logbook.timerText
 import com.alezenonos.nestbaby.night.nightToRate
 import com.alezenonos.nestbaby.sync.HeldChanges
 import com.alezenonos.nestbaby.ui.night.MorningCard
+import com.alezenonos.nestbaby.ui.night.PlanCard
 import com.alezenonos.nestbaby.ui.reports.LocalReports
 import com.alezenonos.nestbaby.ui.reports.ReportsCard
 import com.alezenonos.nestbaby.ui.theme.NappyTint
@@ -103,10 +105,7 @@ internal fun TodayScreen(
             ConditionCareCard(item, book.lastCream(item.cream), now) { actions.onCream(item.cream) }
         }
         if (access != null && asking) item { ReportsCard(access.onOpen, access.reports::choose) }
-        val rated = nightToRate(now)
-        if (shown.nights != null && rated != null && !shown.guest) {
-            item { MorningCard(rated, shown.nights.efforts) { shown.nights.onRate(rated, it) } }
-        }
+        shown.nights?.takeUnless { shown.guest }?.let { nightCards(it, now) }
         item { DayCards(shown, actions) }
         if (book.growth().isNotEmpty()) item { GrowthCard(book, actions.onGrowth) }
         item { Text("Latest", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
@@ -116,6 +115,17 @@ internal fun TodayScreen(
             EntryRow(entry, day?.let { dayText(it, now.toLocalDate()) }) { onOpen(entry) }
         }
     }
+}
+
+/** How the night was, asked in the morning, and what there is to ask about the plan. */
+private fun LazyListScope.nightCards(
+    nights: NightAnswers,
+    now: LocalDateTime,
+) {
+    nightToRate(now)?.let { rated ->
+        item { MorningCard(rated, nights.efforts) { nights.onRate(rated, it) } }
+    }
+    nights.ask?.let { item { PlanCard(it, nights.onPlan) } }
 }
 
 /** Says that changes wait on this phone, for as long as they do. */

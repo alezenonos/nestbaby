@@ -10,12 +10,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyView
 import com.alezenonos.nestbaby.logbook.Logbook
+import com.alezenonos.nestbaby.night.Cot
 import com.alezenonos.nestbaby.night.NightPlan
 import com.alezenonos.nestbaby.night.NightPlanRow
 import com.alezenonos.nestbaby.night.NightPlans
 import com.alezenonos.nestbaby.night.NightRatingRow
 import com.alezenonos.nestbaby.night.NightTable
 import com.alezenonos.nestbaby.night.NightVisit
+import com.alezenonos.nestbaby.night.ReadyPlan
 import com.alezenonos.nestbaby.night.Soothe
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +47,7 @@ class NightHostTest {
             familyId = "family",
             childId = "child",
             childName = "Mia",
-            birthDate = LocalDate.of(2026, 10, 16),
+            birthDate = LocalDate.now().minusMonths(8),
             isOwner = true,
             members = listOf(FamilyMember("alex", "Alex", "owner", null), FamilyMember("sam", "Sam", "parent", null)),
         )
@@ -59,16 +61,16 @@ class NightHostTest {
     @Test
     fun theStepsLeadToASwapAndTheParentIsThenOff() {
         open()
-        composeRule.onNodeWithText("Sit by the cot. Hand on Mia's back.").assertIsDisplayed()
+        composeRule.onNodeWithText("Stay in bed. Rest a hand on Mia.").assertIsDisplayed()
         composeRule.onNodeWithText("Not working").performClick()
         composeRule.onNodeWithText("Pick Mia up. Cuddle until calm.").assertIsDisplayed()
         composeRule.onNodeWithText("Not working").performClick()
-        composeRule.onNodeWithText("Wake Sam. Swap.").assertIsDisplayed()
+        composeRule.onNodeWithText("Wake Sam. Swap sides.").assertIsDisplayed()
         composeRule.onNodeWithText("We swapped").performClick()
         composeRule.onNodeWithText("You're off. Go back to sleep.").assertIsDisplayed()
         assertEquals("sam", table.row.value?.handedTo)
         composeRule.onNodeWithText("I'm getting up instead").performClick()
-        composeRule.onNodeWithText("Sit by the cot. Hand on Mia's back.").assertIsDisplayed()
+        composeRule.onNodeWithText("Stay in bed. Rest a hand on Mia.").assertIsDisplayed()
         assertEquals("alex", table.row.value?.handedTo)
     }
 
@@ -83,19 +85,44 @@ class NightHostTest {
     }
 
     @Test
-    fun threeQuestionsMakeAPlan() {
+    fun threeQuestionsAndAChangedStepMakeAPlan() {
         var back = 0
         composeRule.setContent { NestBabyTheme { NightPlanHost(nights, view) { back++ } } }
         composeRule.onNodeWithText("Sam until 03:00, then Alex").performClick()
         composeRule.onNodeWithText("+").performScrollTo().performClick()
         composeRule.onNodeWithText("Next").performClick()
+        composeRule.onNodeWithText("In another room").performClick()
+        composeRule.onNodeWithText("Next").performClick()
+        composeRule.onNodeWithText("Move back bit by bit").performClick()
+        composeRule.onNodeWithText("Change a step").performScrollTo().performClick()
         composeRule.onNodeWithText("Hum or sing").performScrollTo().performClick()
         composeRule.onNodeWithText("Next").performClick()
         composeRule.onNodeWithText("Offer milk").performScrollTo().performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.runOnIdle {
-            assertEquals(NightPlan("sam", LocalTime.of(3, 30), Soothe.SONG, Soothe.MILK), nights.plan.value)
+            val plan =
+                NightPlan(
+                    "sam",
+                    LocalTime.of(3, 30),
+                    Soothe.SONG,
+                    Soothe.MILK,
+                    ready = ReadyPlan.BACK,
+                    cot = Cot.OWN_ROOM,
+                    since = LocalDate.now(),
+                )
+            assertEquals(plan, nights.plan.value)
             assertEquals(1, back)
+        }
+    }
+
+    @Test
+    fun aReadyMadePlanIsSavedAsItIs() {
+        composeRule.setContent { NestBabyTheme { NightPlanHost(nights, view) {} } }
+        repeat(2) { composeRule.onNodeWithText("Next").performClick() }
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.runOnIdle {
+            assertEquals(ReadyPlan.CLOSE, nights.plan.value?.ready)
+            assertEquals(Soothe.HAND to Soothe.CUDDLE, nights.plan.value?.run { firstStep to thenStep })
         }
     }
 

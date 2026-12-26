@@ -11,7 +11,7 @@ import java.time.ZoneId
 
 /**
  * A night plan as the phone's database keeps it, under its baby's id. [swapAt] is a time as text, and
- * [handedAt] one moment in UTC.
+ * [handedAt] one moment in UTC. [ready] is null for a plan that is the parents' own, and [since] is a day.
  */
 data class NightPlanRow(
     val childId: String,
@@ -23,6 +23,9 @@ data class NightPlanRow(
     val handedTo: String?,
     val handedAt: String?,
     val authorId: String,
+    val ready: String?,
+    val cot: String,
+    val since: String?,
 )
 
 /** How one night went, as the phone's database keeps it; [night] is the day it began. */
@@ -69,6 +72,9 @@ internal fun NightPlan.toRow(context: LogContext): NightPlanRow =
         handedTo = null,
         handedAt = null,
         authorId = context.authorId,
+        ready = ready?.key,
+        cot = cot.key,
+        since = since?.toString(),
     )
 
 /** The plan this row holds, its swap read on a phone in [zone]; null if this version cannot read it. */
@@ -77,9 +83,13 @@ internal fun NightPlanRow.toPlan(zone: ZoneId): NightPlan? {
     val then = Soothe.entries.find { it.key == thenStep }
     val swap = swapAt?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
     val swapsAtNight = swapAt == null || swap != null && (swap == LAST_SWAP || swap.within(FIRST_SWAP, LAST_SWAP))
-    if (first == null || then == null || !swapsAtNight) return null
+    val made = ReadyPlan.entries.find { it.key == ready }
+    val day = since?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val known = made?.key == ready && day?.toString() == since && swapsAtNight
+    val place = Cot.entries.find { it.key == cot }.takeIf { known }
+    if (first == null || then == null || place == null) return null
     val handed = instantOrNull(handedAt)?.let { LocalDateTime.ofInstant(it, zone) }
-    return NightPlan(firstOn, swap, first, then, handedTo, handed)
+    return NightPlan(firstOn, swap, first, then, handedTo, handed, made, place, day)
 }
 
 /** What setting the plan up may change, by the column it is in. */
@@ -89,6 +99,9 @@ internal fun NightPlan.columns(): Map<String, String?> =
         "swap_at" to swapAt?.toString(),
         "first_step" to firstStep.key,
         "then_step" to thenStep.key,
+        "ready" to ready?.key,
+        "cot" to cot.key,
+        "since" to since?.toString(),
     )
 
 /** The night and its answer, or null if this version cannot read them. */

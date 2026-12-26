@@ -11,7 +11,7 @@ private const val START_AGAIN_AFTER_MINUTES = 30L
 enum class NightStage { FIRST, THEN, SWAP, ASLEEP }
 
 /** The drawings of the night screen. */
-enum class NightPicture { HAND, CLOSE, SONG, CUDDLE, MILK, SWAP, SLEEP }
+enum class NightPicture { HAND, CLOSE, FAR, SONG, BED_HAND, BED_CLOSE, BED_FAR, BED_SONG, CUDDLE, MILK, SWAP, SLEEP }
 
 /** What a button of the night screen does. */
 sealed interface NightTap {
@@ -62,9 +62,10 @@ data class Night(
             NightStage.FIRST ->
                 step(plan.firstStep, asleep, NightStage.THEN)
             NightStage.THEN -> {
-                // Calm in their arms is not asleep in the cot, so the first step comes next.
+                // Calm in their arms is not asleep in the cot, so a first step at the cot comes next.
                 val calm = NightButton("$baby's calm", NightTap.Go(NightStage.FIRST))
-                step(plan.thenStep, if (plan.thenStep.inTheCot) asleep else calm, NightStage.SWAP)
+                val settled = plan.thenStep.inTheCot || !plan.firstStep.inTheCot
+                step(plan.thenStep, if (settled) asleep else calm, NightStage.SWAP)
             }
             NightStage.SWAP -> lastStep()
             NightStage.ASLEEP ->
@@ -86,20 +87,43 @@ data class Night(
         next: NightStage,
     ) = NightSays(
         "You're on until $until",
-        soothe.picture,
-        soothe.instruction(baby),
+        soothe.pictureAt(plan.cot),
+        instruction(soothe),
         main,
         NightButton("Not working", NightTap.Go(next)),
-        lastFed,
+        listOfNotNull(lastFed, backInTheCot.takeUnless { soothe.inTheCot }).joinToString("\n").ifEmpty { null },
     )
+
+    /** For a parent with the baby in their arms: nobody should fall asleep so. */
+    private val backInTheCot
+        get() =
+            when (plan.cot) {
+                Cot.BESIDE -> "Put $baby back in the cot before you lie down."
+                Cot.OWN_ROOM -> "Getting sleepy? Put $baby down first."
+            }
+
+    private fun instruction(soothe: Soothe): String {
+        val bed = plan.cot == Cot.BESIDE
+        val offer = "Offer $baby some milk."
+        val place = if (bed) "Stay in bed." else "Sit by the cot."
+        return when (soothe) {
+            Soothe.HAND -> "$place Rest a hand on $baby."
+            Soothe.CLOSE -> "$place No touching."
+            Soothe.FAR -> "${if (bed) place else "Sit nearer the door."} Just be there."
+            Soothe.SONG -> "$place Hum or sing."
+            Soothe.CUDDLE -> "Pick $baby up. Cuddle until calm."
+            Soothe.MILK -> if (plan.firstStep == soothe) "Hungry? Feed $baby, lights low." else offer
+        }
+    }
 
     private fun lastStep(): NightSays {
         val again = NightTap.Go(NightStage.FIRST)
         val alone = other == null
+        val swap = if (plan.cot == Cot.BESIDE) "Swap sides." else "Swap."
         return NightSays(
             "You've done enough",
             if (alone) NightPicture.SLEEP else NightPicture.SWAP,
-            if (alone) "Lay $baby in the cot. Take a short break." else "Wake $other. Swap.",
+            if (alone) "Lay $baby in the cot. Take a short break." else "Wake $other. $swap",
             if (alone) NightButton("Start again", again) else NightButton("We swapped", NightTap.Swapped),
             if (alone) null else NightButton("Try again from the start", again),
             "Seems ill or in pain? Stop the plan and get help.",
@@ -132,21 +156,15 @@ fun NightStage.reopened(
 
 private val Soothe.inTheCot get() = this != Soothe.CUDDLE && this != Soothe.MILK
 
-internal val Soothe.picture
-    get() =
-        when (this) {
-            Soothe.HAND -> NightPicture.HAND
-            Soothe.CLOSE -> NightPicture.CLOSE
-            Soothe.SONG -> NightPicture.SONG
-            Soothe.CUDDLE -> NightPicture.CUDDLE
-            Soothe.MILK -> NightPicture.MILK
-        }
-
-private fun Soothe.instruction(baby: String) =
-    when (this) {
-        Soothe.HAND -> "Sit by the cot. Hand on $baby's back."
-        Soothe.CLOSE -> "Sit close. Don't touch, just be there."
-        Soothe.SONG -> "Sit by the cot. Hum or sing."
-        Soothe.CUDDLE -> "Pick $baby up. Cuddle until calm."
-        Soothe.MILK -> "Offer $baby some milk."
+/** The drawing of this step where the cot is. */
+internal fun Soothe.pictureAt(cot: Cot): NightPicture {
+    val bed = cot == Cot.BESIDE
+    return when (this) {
+        Soothe.HAND -> if (bed) NightPicture.BED_HAND else NightPicture.HAND
+        Soothe.CLOSE -> if (bed) NightPicture.BED_CLOSE else NightPicture.CLOSE
+        Soothe.FAR -> if (bed) NightPicture.BED_FAR else NightPicture.FAR
+        Soothe.SONG -> if (bed) NightPicture.BED_SONG else NightPicture.SONG
+        Soothe.CUDDLE -> NightPicture.CUDDLE
+        Soothe.MILK -> NightPicture.MILK
     }
+}

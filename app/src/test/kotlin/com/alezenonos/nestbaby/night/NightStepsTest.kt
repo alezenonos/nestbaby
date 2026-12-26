@@ -9,8 +9,10 @@ import java.time.LocalTime
 /** What the night screen says and where each button leads, from the approved sketch. */
 class NightStepsTest {
     private val now = LocalDateTime.of(2026, 12, 25, 2, 31)
-    private val plan = NightPlan("alex", LocalTime.of(3, 0), Soothe.HAND, Soothe.CUDDLE)
+    private val plan = NightPlan("alex", LocalTime.of(3, 0), Soothe.HAND, Soothe.CUDDLE, cot = Cot.OWN_ROOM)
     private val night = Night("Mia", plan, LocalTime.of(3, 0), other = "Sam", lastFed = "Last fed 20:40, 240 ml")
+
+    private val bed = night.copy(plan = plan.copy(cot = Cot.BESIDE))
 
     private fun NightSays.buttons() = listOf(main?.label, quiet?.label)
 
@@ -18,7 +20,7 @@ class NightStepsTest {
     fun `it opens on one instruction with the last feed in small print`() {
         val says = night.says(NightStage.FIRST, now)
         assertEquals("You're on until 03:00", says.top)
-        assertEquals("Sit by the cot. Hand on Mia's back.", says.instruction)
+        assertEquals("Sit by the cot. Rest a hand on Mia.", says.instruction)
         assertEquals(NightPicture.HAND, says.picture)
         assertEquals(listOf("Mia's asleep", "Not working"), says.buttons())
         assertEquals("Last fed 20:40, 240 ml", says.note)
@@ -32,7 +34,7 @@ class NightStepsTest {
         assertEquals("Pick Mia up. Cuddle until calm.", then.instruction)
         assertEquals(NightPicture.CUDDLE, then.picture)
         assertEquals(listOf("Mia's calm", "Not working"), then.buttons())
-        assertEquals("Last fed 20:40, 240 ml", then.note)
+        assertEquals("Last fed 20:40, 240 ml\nGetting sleepy? Put Mia down first.", then.note)
         // Calm in their arms is not asleep in the cot: back to the first step.
         assertEquals(NightTap.Go(NightStage.FIRST), then.main?.tap)
         assertEquals(NightTap.Go(NightStage.SWAP), then.quiet?.tap)
@@ -76,13 +78,53 @@ class NightStepsTest {
             }
         val expected =
             mapOf(
-                Soothe.HAND to ("Sit by the cot. Hand on Mia's back." to NightPicture.HAND),
-                Soothe.CLOSE to ("Sit close. Don't touch, just be there." to NightPicture.CLOSE),
+                Soothe.HAND to ("Sit by the cot. Rest a hand on Mia." to NightPicture.HAND),
+                Soothe.CLOSE to ("Sit by the cot. No touching." to NightPicture.CLOSE),
+                Soothe.FAR to ("Sit nearer the door. Just be there." to NightPicture.FAR),
                 Soothe.SONG to ("Sit by the cot. Hum or sing." to NightPicture.SONG),
                 Soothe.CUDDLE to ("Pick Mia up. Cuddle until calm." to NightPicture.CUDDLE),
-                Soothe.MILK to ("Offer Mia some milk." to NightPicture.MILK),
+                Soothe.MILK to ("Hungry? Feed Mia, lights low." to NightPicture.MILK),
             )
         assertEquals(expected, said)
+    }
+
+    @Test
+    fun `with the cot by the bed the parent starts from bed`() {
+        val said =
+            listOf(Soothe.HAND, Soothe.CLOSE, Soothe.FAR, Soothe.SONG).map {
+                val says = bed.copy(plan = bed.plan.copy(firstStep = it)).says(NightStage.FIRST, now)
+                says.instruction to says.picture
+            }
+        val expected =
+            listOf(
+                "Stay in bed. Rest a hand on Mia." to NightPicture.BED_HAND,
+                "Stay in bed. No touching." to NightPicture.BED_CLOSE,
+                "Stay in bed. Just be there." to NightPicture.BED_FAR,
+                "Stay in bed. Hum or sing." to NightPicture.BED_SONG,
+            )
+        assertEquals(expected, said)
+        assertEquals("Wake Sam. Swap sides.", bed.says(NightStage.SWAP, now).instruction)
+        val cuddle = bed.copy(lastFed = null).says(NightStage.THEN, now)
+        assertEquals("Pick Mia up. Cuddle until calm." to NightPicture.CUDDLE, cuddle.instruction to cuddle.picture)
+        assertEquals("Put Mia back in the cot before you lie down.", cuddle.note)
+    }
+
+    /** Under 6 months the plan begins with a feed; calm after the cuddle, the baby goes down to sleep. */
+    @Test
+    fun `when the plan begins with milk, a cuddle ends with the baby asleep`() {
+        val share = night.copy(plan = plan.using(ReadyPlan.SHARE))
+        val fed = share.says(NightStage.FIRST, now)
+        assertEquals("Hungry? Feed Mia, lights low.", fed.instruction)
+        assertEquals("Last fed 20:40, 240 ml\nGetting sleepy? Put Mia down first.", fed.note)
+        val then = share.says(NightStage.THEN, now)
+        assertEquals(NightButton("Mia's asleep", NightTap.Go(NightStage.ASLEEP)), then.main)
+    }
+
+    @Test
+    fun `milk as the second step is an offer`() {
+        val milk = night.copy(plan = plan.using(ReadyPlan.CLOSE_MILK)).says(NightStage.THEN, now)
+        assertEquals("Offer Mia some milk.", milk.instruction)
+        assertEquals("Mia's calm", milk.main?.label)
     }
 
     @Test

@@ -70,7 +70,9 @@ import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.logbook.sampleMemories
 import com.alezenonos.nestbaby.logbook.withId
 import com.alezenonos.nestbaby.night.Effort
+import com.alezenonos.nestbaby.night.NightPlan
 import com.alezenonos.nestbaby.night.NightPlans
+import com.alezenonos.nestbaby.night.PlanAsk
 import com.alezenonos.nestbaby.photos.PhotoStore
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
 import com.alezenonos.nestbaby.quicklog.SheetKinds
@@ -167,10 +169,15 @@ class PhoneSettings(
     val kinds: SheetKinds? = null,
 )
 
-/** How each night went, by the day it began; [onRate] keeps an answer. */
+/**
+ * How each night went, by the day it began; [onRate] keeps an answer. [ask] is what there is to ask about the plan,
+ * and [onPlan] keeps the plan its answer leaves.
+ */
 internal class NightAnswers(
     val efforts: Map<LocalDate, Effort>,
     val onRate: (LocalDate, Effort) -> Unit = { _, _ -> },
+    val ask: PlanAsk? = null,
+    val onPlan: (NightPlan) -> Unit = {},
 )
 
 /**

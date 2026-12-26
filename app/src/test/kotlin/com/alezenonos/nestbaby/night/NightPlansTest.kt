@@ -68,7 +68,21 @@ class NightPlansTest {
     private val context = MutableStateFlow<LogContext?>(Context())
     private val athens = ZoneId.of("Europe/Athens")
     private val plan = NightPlan("alex", LocalTime.of(3, 0), Soothe.HAND, Soothe.CUDDLE)
-    private val row = NightPlanRow("child-1", "family-1", "alex", "03:00", "hand", "cuddle", null, null, "alex")
+    private val row =
+        NightPlanRow(
+            childId = "child-1",
+            familyId = "family-1",
+            firstOn = "alex",
+            swapAt = "03:00",
+            firstStep = "hand",
+            thenStep = "cuddle",
+            handedTo = null,
+            handedAt = null,
+            authorId = "alex",
+            ready = null,
+            cot = "beside",
+            since = null,
+        )
 
     private fun plansTest(body: suspend CoroutineScope.(NightPlans) -> Unit) =
         runTest(UnconfinedTestDispatcher()) {
@@ -92,6 +106,17 @@ class NightPlansTest {
             assertEquals(listOf(mapOf("swap_at" to null, "then_step" to "milk")), table.changes)
             plans.save(plan)
             assertEquals(1, table.changes.size)
+        }
+
+    @Test
+    fun `the ready-made plan, where the cot is and since when are kept too`() =
+        plansTest { plans ->
+            val back = plan.using(ReadyPlan.BACK).copy(cot = Cot.OWN_ROOM, since = LocalDate.of(2026, 12, 25))
+            plans.save(back)
+            assertEquals(row.copy(ready = "back", cot = "own_room", since = "2026-12-25"), table.plans.value["child-1"])
+            assertEquals(back, plans.plan.value)
+            plans.save(back.copy(ready = null, cot = Cot.BESIDE, since = null))
+            assertEquals(listOf(mapOf("ready" to null, "cot" to "beside", "since" to null)), table.changes)
         }
 
     @Test
@@ -122,6 +147,9 @@ class NightPlansTest {
                 row.copy(thenStep = "dance"),
                 row.copy(swapAt = "?"),
                 row.copy(swapAt = "15:00"),
+                row.copy(ready = "dance"),
+                row.copy(cot = "?"),
+                row.copy(since = "?"),
             ).forEach {
                 table.plans.value = mapOf("child-1" to it)
                 assertNull(plans.plan.value, it.toString())

@@ -95,7 +95,8 @@ These follow the first release for the first family, in the order set out in
 
 - **Fast entry.** The common case of each tracker takes a few taps. Detail fields are optional.
 - **Records, not advice.** Health entries are what a parent recorded, not a diagnosis. The app gives
-  no medical advice.
+  no medical advice. One exception, decided by the owner on 2026-12-26: the night plan offers ready-made plans that
+  follow named published guidance for the baby's age. The app says no health professional has checked them.
 - **Memories, not tests.** Milestones are the family's own record of moments. The app never judges
   whether a baby is on track.
 - **Attribution.** Every entry shows which parent logged it.
@@ -157,3 +158,4 @@ The build order, journeys and screen map are in `2026-12-18-app-blueprint.md`.
   from "Later" into the first release. Logging must take very little time and never ask a parent to measure.
 - 2026-12-25: the dark theme built, following the phone until a parent picks otherwise.
 - 2026-12-25: a night plan the parents share, asked for by the owner. Logging sleep stays in "Later".
+- 2026-12-26: ready-made night plans by age, an exception to "records, not advice".

@@ -112,14 +112,14 @@ select night.sign_in(:'carol');
 insert into night.vars
 select 'family_c', family_id::text
   from public.create_family(night.v('child_c')::uuid, 'Leo', '2026-09-15', 'Chris');
-insert into public.night_plan (id, family_id, first_on, first_step, then_step, author_id)
-values (night.v('child_c')::uuid, night.v('family_c')::uuid, :'carol', 'song', 'cuddle', :'carol');
+insert into public.night_plan (id, family_id, first_on, first_step, then_step, cot, author_id)
+values (night.v('child_c')::uuid, night.v('family_c')::uuid, :'carol', 'song', 'cuddle', 'beside', :'carol');
 insert into public.night_rating (id, family_id, child_id, night, effort, author_id)
 values (night.v('rating_c')::uuid, night.v('family_c')::uuid, night.v('child_c')::uuid, '2026-12-24', 'easy', :'carol');
 
 select night.sign_in(:'alice');
-insert into public.night_plan (id, family_id, first_on, swap_at, first_step, then_step, author_id)
-values (night.v('child')::uuid, night.v('family')::uuid, :'alice', '03:00', 'hand', 'cuddle', :'alice');
+insert into public.night_plan (id, family_id, first_on, swap_at, first_step, then_step, cot, author_id)
+values (night.v('child')::uuid, night.v('family')::uuid, :'alice', '03:00', 'hand', 'cuddle', 'beside', :'alice');
 insert into public.night_rating (id, family_id, child_id, night, effort, author_id)
 values (night.v('rating')::uuid, night.v('family')::uuid, night.v('child')::uuid, '2026-12-24', 'hard', :'alice');
 
@@ -166,16 +166,16 @@ select night.fails_with(
   '42501', 'C2 a parent cannot move theirs into another family');
 delete from public.night_plan where id = night.v('child_c')::uuid;
 select night.fails_with(
-  format('insert into public.night_plan (id, family_id, first_on, first_step, then_step, author_id)
-          values (%L, %L, %L, %L, %L, %L)',
-         night.v('child'), night.v('family_c'), :'carol', 'hand', 'song', :'carol'),
+  format('insert into public.night_plan (id, family_id, first_on, first_step, then_step, cot, author_id)
+          values (%L, %L, %L, %L, %L, %L, %L)',
+         night.v('child'), night.v('family_c'), :'carol', 'hand', 'song', 'beside', :'carol'),
   '23505', 'C2 a parent cannot take the place of another family''s plan');
 
 -- Both parents set it up, or answer, at the same moment --------------------------------------
 
 select night.sign_in(:'bob');
-insert into public.night_plan (id, family_id, first_on, swap_at, first_step, then_step, author_id)
-values (night.v('child')::uuid, night.v('family')::uuid, :'bob', '02:00', 'song', 'milk', :'bob')
+insert into public.night_plan (id, family_id, first_on, swap_at, first_step, then_step, cot, author_id)
+values (night.v('child')::uuid, night.v('family')::uuid, :'bob', '02:00', 'song', 'milk', 'beside', :'bob')
 on conflict (id) do update set first_on = excluded.first_on, swap_at = excluded.swap_at,
   first_step = excluded.first_step, then_step = excluded.then_step, author_id = excluded.author_id;
 select night.check(
@@ -200,8 +200,8 @@ update public.night_plan set handed_to = :'alice', handed_at = '2026-12-25T01:30
 select night.sign_in(:'alice');
 select night.check((select handed_to = :'alice' from public.night_plan), 'the other parent reads the swap');
 delete from public.night_plan where id = night.v('child')::uuid;
-insert into public.night_plan (id, family_id, first_on, first_step, then_step, author_id)
-values (night.v('child')::uuid, night.v('family')::uuid, :'alice', 'hand', 'cuddle', :'alice');
+insert into public.night_plan (id, family_id, first_on, first_step, then_step, cot, author_id)
+values (night.v('child')::uuid, night.v('family')::uuid, :'alice', 'hand', 'cuddle', 'beside', :'alice');
 select night.check((select count(*) = 1 from public.night_plan), 'a plan that was stopped can be made again');
 
 -- What the server refuses -------------------------------------------------------------------
@@ -212,6 +212,21 @@ select night.fails_with(
 select night.fails_with(
   format('update public.night_plan set then_step = %L where id = %L', 'wait', night.v('child')),
   '23514', 'only the steps the app offers, for the second too');
+select night.fails_with(
+  format('update public.night_plan set then_step = %L where id = %L', 'far', night.v('child')),
+  '23514', 'further away is only a first step');
+select night.fails_with(
+  format('update public.night_plan set ready = %L where id = %L', 'cry', night.v('child')),
+  '23514', 'only the ready-made plans the app offers');
+select night.fails_with(
+  format('update public.night_plan set cot = %L where id = %L', 'sofa', night.v('child')),
+  '23514', 'only the places the app asks about');
+update public.night_plan set ready = 'back', first_step = 'far', cot = 'own_room', since = '2026-12-25'
+ where id = night.v('child')::uuid;
+select night.check((select ready = 'back' and since = '2026-12-25' from public.night_plan),
+  'a ready-made plan is kept, with where the baby sleeps and since when');
+update public.night_plan set ready = null where id = night.v('child')::uuid;
+select night.check((select ready is null from public.night_plan), 'a plan can become the parents'' own');
 select night.fails_with(
   format('update public.night_plan set swap_at = %L where id = %L', '15:00', night.v('child')),
   '23514', 'parents swap at night');

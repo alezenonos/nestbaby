@@ -11,11 +11,16 @@ create table public.night_plan (
   first_on   uuid not null,
   swap_at    time check (swap_at >= '22:30' or swap_at <= '06:30'),
   -- What to do when the baby wakes, and if that does not work.
-  first_step text not null check (first_step in ('hand', 'close', 'song', 'cuddle', 'milk')),
+  first_step text not null check (first_step in ('hand', 'close', 'far', 'song', 'cuddle', 'milk')),
   then_step  text not null check (then_step in ('hand', 'close', 'song', 'cuddle', 'milk')),
   -- The last time the parents swapped during a night: who took over, and when.
   handed_to  uuid,
   handed_at  timestamptz,
+  -- The ready-made plan it began as (none: the parents' own), where the baby sleeps, and the day the first
+  -- step was chosen.
+  ready      text check (ready in ('share', 'close', 'close_milk', 'back')),
+  cot        text not null check (cot in ('beside', 'own_room')),
+  since      date,
   author_id  uuid not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

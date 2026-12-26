@@ -14,16 +14,28 @@ enum class Soothe(
     val key: String,
     val label: String,
 ) {
-    HAND("hand", "Hand on the back"),
-    CLOSE("close", "Sit close, no touch"),
+    HAND("hand", "Rest a hand"),
+    CLOSE("close", "Close, no touching"),
+    FAR("far", "Further away"),
     SONG("song", "Hum or sing"),
     CUDDLE("cuddle", "Pick up and cuddle"),
     MILK("milk", "Offer milk"),
 }
 
+/** Where the baby sleeps, with its [key] in the database: from bed or from a chair, the steps are the same. */
+enum class Cot(
+    val key: String,
+    val label: String,
+) {
+    BESIDE("beside", "Next to our bed"),
+    OWN_ROOM("own_room", "In another room"),
+}
+
 /**
  * What the parents agreed for the nights. [firstOn] gets up until [swapAt], then the other parent; without a
  * time, [firstOn] all night. [handedTo] took over at [handedAt], which counts for the rest of that night.
+ * [ready] is the ready-made plan it began as, null for the parents' own, and [since] the day its first step was
+ * chosen.
  */
 data class NightPlan(
     val firstOn: String,
@@ -32,6 +44,9 @@ data class NightPlan(
     val thenStep: Soothe,
     val handedTo: String? = null,
     val handedAt: LocalDateTime? = null,
+    val ready: ReadyPlan? = null,
+    val cot: Cot = Cot.BESIDE,
+    val since: LocalDate? = null,
 ) : Serializable {
     private companion object {
         private const val serialVersionUID = 1L

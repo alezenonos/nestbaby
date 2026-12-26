@@ -27,6 +27,7 @@ import com.alezenonos.nestbaby.logbook.allergyLine
 import com.alezenonos.nestbaby.logbook.creamNames
 import com.alezenonos.nestbaby.logbook.justApplied
 import com.alezenonos.nestbaby.logbook.momentText
+import com.alezenonos.nestbaby.night.asks
 import com.alezenonos.nestbaby.ui.theme.HealthTint
 import com.alezenonos.nestbaby.ui.theme.Muted
 import com.alezenonos.nestbaby.ui.theme.tealButton
@@ -125,14 +126,13 @@ internal fun Shown.following(logging: Logging?): Shown {
     val baby = logging?.parents?.baby ?: return shown
     val items by baby.health.items.collectAsState()
     val synced by baby.syncedAt.collectAsState()
-    val plan by logging.parents.nights.plan
-        .collectAsState()
-    val nights by logging.parents.nights.ratings
-        .collectAsState()
+    val nights = logging.parents.nights
+    val plan by nights.plan.collectAsState()
+    val efforts by nights.ratings.collectAsState()
     return shown.copy(
         curves = baby.curves,
         health = items,
         syncedAt = synced,
-        nights = plan?.let { NightAnswers(nights, logging.parents.nights::rate) },
+        nights = plan?.let { NightAnswers(efforts, nights::rate, it.asks(babyName, born, now), nights::save) },
     )
 }

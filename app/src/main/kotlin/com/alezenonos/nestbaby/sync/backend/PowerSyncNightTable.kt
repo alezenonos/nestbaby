@@ -16,8 +16,8 @@ class PowerSyncNightTable(
     override fun plan(childId: String): Flow<NightPlanRow?> =
         database
             .watch(
-                "SELECT id, family_id, first_on, swap_at, first_step, then_step, handed_to, handed_at, author_id " +
-                    "FROM night_plan WHERE id = ?",
+                "SELECT id, family_id, first_on, swap_at, first_step, then_step, handed_to, handed_at, author_id, " +
+                    "ready, cot, since FROM night_plan WHERE id = ?",
                 listOf(childId),
             ) { cursor ->
                 NightPlanRow(
@@ -30,14 +30,19 @@ class PowerSyncNightTable(
                     handedTo = cursor.getStringOptional("handed_to"),
                     handedAt = cursor.getStringOptional("handed_at"),
                     authorId = cursor.getStringOptional("author_id").orEmpty(),
+                    ready = cursor.getStringOptional("ready"),
+                    cot = cursor.getStringOptional("cot").orEmpty(),
+                    since = cursor.getStringOptional("since"),
                 )
             }.map { it.firstOrNull() }
 
     override suspend fun insertPlan(row: NightPlanRow) {
         database.execute(
-            "INSERT INTO night_plan (id, family_id, first_on, swap_at, first_step, then_step, author_id) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            with(row) { listOf(childId, familyId, firstOn, swapAt, firstStep, thenStep, authorId) },
+            "INSERT INTO night_plan (id, family_id, first_on, swap_at, first_step, then_step, author_id, ready, " +
+                "cot, since) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            with(row) {
+                listOf(childId, familyId, firstOn, swapAt, firstStep, thenStep, authorId, ready, cot, since)
+            },
         )
     }
 
