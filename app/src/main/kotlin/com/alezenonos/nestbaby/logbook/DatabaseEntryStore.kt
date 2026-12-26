@@ -33,10 +33,10 @@ interface EntryTable {
         edit: (EntryRow) -> EntryEdit,
     )
 
-    /** Saves [edit] as [update] does and the new row [next], or neither. */
+    /** Saves [edit] as [update] does and the new row [next], or neither, as when [edit] is null or its row is gone. */
     suspend fun switch(
         id: String,
-        edit: (EntryRow) -> EntryEdit,
+        edit: (EntryRow) -> EntryEdit?,
         next: EntryRow,
     )
 
@@ -114,7 +114,11 @@ class DatabaseEntryStore(
     ) {
         val zone = zone()
         writes.write(ended.id, next.id) { ctx ->
-            table.switch(ended.id, { row -> editOf(ended, original, row, ctx, zone) }, next.toRow(ctx, zone))
+            val edit = { row: EntryRow ->
+                val running = (row.toEntry(ctx, zone) as? Entry.Breastfeed)?.running == true
+                if (running) editOf(ended, original, row, ctx, zone) else null
+            }
+            table.switch(ended.id, edit, next.toRow(ctx, zone))
         }
     }
 

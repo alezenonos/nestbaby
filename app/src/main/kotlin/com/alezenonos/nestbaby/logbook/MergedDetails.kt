@@ -29,4 +29,16 @@ internal fun mergedDetails(
     return JsonObject(if ((merged - IMPORTED).isEmpty()) merged + new else merged).toString()
 }
 
+/** Whether a breastfeed that was running in [before] and is ended by [after] has already been ended in [stored]. */
+internal fun endedMeanwhile(
+    stored: String,
+    before: String,
+    after: String,
+): Boolean = isRunningSide(before) && listOf(stored, after).all { MINUTES in fieldsOf(it).orEmpty() }
+
+/** Whether these [details] of a breastfeed are of a side still being timed: it has no minutes yet. */
+internal fun isRunningSide(details: String): Boolean = fieldsOf(details)?.let { MINUTES !in it } == true
+
+private const val MINUTES = "minutes"
+
 private fun fieldsOf(text: String) = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()

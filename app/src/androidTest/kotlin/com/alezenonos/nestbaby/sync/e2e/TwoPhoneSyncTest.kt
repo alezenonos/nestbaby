@@ -357,6 +357,46 @@ class TwoPhoneSyncTest {
             listOf(left, right).forEach { goneFromTheServer(it.id) }
         }
 
+    // Issue 188: two right sides were left running.
+    @Test
+    fun `C4_aSideSwitchedOnBothPhonesWhileApartLeavesOneRunning`() =
+        runBlocking<Unit> {
+            val began = LocalDateTime.now().withNano(0).minusMinutes(9)
+            val left = Entry.Breastfeed(began, YOU, Side.LEFT, null)
+            writtenEntries += left.id
+            phoneA.entryStore().add(left)
+            val onB = waitFor("phone B to show the feed") { phoneB.shownEntry(left.id) as? Entry.Breastfeed }
+
+            phoneA.disconnect()
+            phoneB.disconnect()
+            val right = FeedTimer(phoneA.entryStore()).switch(left, Side.RIGHT, began.plusMinutes(3))
+            val again = FeedTimer(phoneB.entryStore()).switch(onB, Side.RIGHT, began.plusMinutes(5))
+            writtenEntries += listOf(right.id, again.id)
+            // Each switch is two changes: one side's end and the other's start.
+            waitFor("both phones to hold their switch") {
+                (phoneA.pendingCount() to phoneB.pendingCount()).takeIf { it == 2 to 2 }
+            }
+            phoneA.connect()
+            waitFor("phone A to upload its switch") { phoneA.pendingCount().takeIf { it == 0 } }
+            phoneB.connect()
+            waitFor("phone B to upload its switch") { phoneB.pendingCount().takeIf { it == 0 } }
+
+            for ((name, phone) in listOf("A" to phoneA, "B" to phoneB)) {
+                val book =
+                    waitFor("phone $name to show phone A's switch") {
+                        phone
+                            .entryStore()
+                            .book.value
+                            .takeIf { (it.find(left.id) as? Entry.Breastfeed)?.minutes == 3 }
+                    }
+                val sides = book.entries.filterIsInstance<Entry.Breastfeed>().filter { !it.at.isBefore(began) }
+                assertEquals(listOf(right.id), sides.filter { it.running }.map { it.id })
+                assertEquals(began.plusMinutes(3), book.find(right.id)?.at)
+            }
+            listOf(left, right).forEach { phoneA.entryStore().delete(it.id) }
+            listOf(left, right).forEach { goneFromTheServer(it.id) }
+        }
+
     @Test
     fun `C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`() =
         runBlocking<Unit> {

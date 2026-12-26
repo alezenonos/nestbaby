@@ -83,7 +83,8 @@ saved in the phone's synced database and reaches the other parent's phone; each 
 on its own clock. When both parents change the same entry, also while
 one of them has no signal, both changes stay, unless they changed the same thing: then the later one counts.
 A breastfeed being timed is saved as it starts, so it keeps running when the app
-closes and shows on both phones, where either parent can switch side, stop or discard it; after an
+closes and shows on both phones, where either parent can switch side, stop or discard it, and what one
+has ended the other cannot switch; after an
 hour its card asks "Still feeding?". A parent writes a memory (a title, a date no later than today
 and an optional note) from the Memories tab or the + sheet, opens it to see who wrote it and who last
 changed it, and edits or deletes it; the Memories tab shows them as an album, month by month, with how old the baby

@@ -2,6 +2,8 @@ package com.alezenonos.nestbaby.logbook
 
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Issue 185: each parent's change is kept, and fields that say one thing between them never mix. */
@@ -87,6 +89,18 @@ class MergedDetailsTest {
             after = weightOnly,
             expected = """{"grams":5240,"imported":{"note":"x"}}""",
         )
+    }
+
+    @Test
+    fun `a side was ended meanwhile only when both ended one that was running`() {
+        val running = """{"side":"left"}"""
+        val five = """{"side":"left","minutes":5}"""
+        val ten = """{"side":"left","minutes":10}"""
+        assertTrue(endedMeanwhile(stored = five, before = running, after = ten))
+        assertFalse(endedMeanwhile(stored = running, before = running, after = ten))
+        assertFalse(endedMeanwhile(stored = five, before = running, after = """{"side":"right"}"""))
+        assertFalse(endedMeanwhile(stored = five, before = five, after = ten))
+        assertFalse(endedMeanwhile(stored = "broken", before = running, after = ten))
     }
 
     @Test

@@ -26,6 +26,10 @@ class FeedTimer(
     // the side this timer opened last, until the book has it, and the sides it stopped.
     private var opened: Entry.Breastfeed? = null
     private var openedShown = false
+
+    // The side that one was switched from, and whether a book has shown it.
+    private var before: String? = null
+    private var beforeShown = false
     private val stopped = mutableSetOf<String>()
 
     /**
@@ -34,6 +38,7 @@ class FeedTimer(
      */
     fun seen(book: Logbook) {
         if (opened?.let { book.find(it.id) } != null) openedShown = true
+        if (before?.let(book::find) != null) beforeShown = true
     }
 
     /** Starts a feed on [side] at [now], or, when one is open already, returns that one and starts nothing. */
@@ -42,7 +47,7 @@ class FeedTimer(
         now: LocalDateTime,
     ): Entry.Breastfeed {
         current(store.book.value, null)?.let { return it }
-        return open(Entry.Breastfeed(now.withNano(0), by, side, null)).also(store::add)
+        return open(Entry.Breastfeed(now.withNano(0), by, side, null), after = null).also(store::add)
     }
 
     /**
@@ -55,11 +60,26 @@ class FeedTimer(
     ): Entry.Breastfeed? {
         val open = book.openFeeds().filterNot { it.id in stopped || (ownOnly && it.by != by) }
         return open.firstOrNull { it.id == wanted }
-            ?: opened?.takeIf { !openedShown && it.id !in stopped && book.find(it.id) == null }
+            ?: opened?.takeIf { !openedShown && it.id !in stopped && book.find(it.id) == null && awaited(book) }
             ?: open.firstOrNull()
     }
 
-    private fun open(side: Entry.Breastfeed): Entry.Breastfeed {
+    /**
+     * Whether [book] may still show the side opened last. Not once the side it was switched from has ended or is gone
+     * without it: the other parent ended or deleted that one first, and the switch was not saved.
+     */
+    private fun awaited(book: Logbook): Boolean {
+        val from = before ?: return true
+        return book.isRunning(from) || (!beforeShown && book.find(from) == null)
+    }
+
+    private fun open(
+        side: Entry.Breastfeed,
+        after: Entry.Breastfeed?,
+    ): Entry.Breastfeed {
+        before = after?.id
+        // A side this timer did not just open itself came from a book.
+        beforeShown = after?.id != opened?.id || openedShown
         opened = side
         openedShown = false
         return side
@@ -78,7 +98,8 @@ class FeedTimer(
             else -> {
                 val at = now.withNano(0)
                 stopped += open.id
-                open(Entry.Breastfeed(at, by, side, null)).also { store.switchSide(open.endedAt(at), by, open, it) }
+                open(Entry.Breastfeed(at, by, side, null), after = open)
+                    .also { store.switchSide(open.endedAt(at), by, open, it) }
             }
         }
     }
@@ -120,6 +141,9 @@ fun Entry.Breastfeed.edited(
     val end = if ((running || ended != null) && moved) at.plusMinutes(minutes.toLong()) else ended
     return copy(at = at, side = side, minutes = minutes, ended = end)
 }
+
+/** Whether the entry with [id] is a breastfeed being timed. */
+internal fun Logbook.isRunning(id: String): Boolean = (find(id) as? Entry.Breastfeed)?.running == true
 
 /** The breastfeeds being timed now, newest first. */
 fun Logbook.openFeeds(): List<Entry.Breastfeed> = entries.filterIsInstance<Entry.Breastfeed>().filter { it.running }

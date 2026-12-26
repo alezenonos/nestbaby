@@ -90,12 +90,12 @@ class DatabaseEntryStoreTest {
 
         override suspend fun switch(
             id: String,
-            edit: (EntryRow) -> EntryEdit,
+            edit: (EntryRow) -> EntryEdit?,
             next: EntryRow,
         ) {
-            update(id, edit)
-            insert(next)
-            repeat(2) { writes.removeLast() }
+            val change = stored.value.find { it.id == id }?.let(edit) ?: return
+            save(change)
+            stored.value += next
             writes += "switch $id to ${next.id}"
         }
 
@@ -511,6 +511,32 @@ class DatabaseEntryStoreTest {
             assertEquals(10, saved.minutes)
             assertEquals(at.plusMinutes(10), saved.ended)
         }
+
+    // Issue 188: the other parent's change reached this phone just before the tap; the switch left a side running.
+    @Test
+    fun `C4 switching a side that has just ended or been deleted starts nothing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val left = Entry.Breastfeed(at, YOU, Side.LEFT, null)
+            val right = Entry.Breastfeed(at.plusMinutes(10), YOU, Side.RIGHT, null)
+            val byThem = left.copy(minutes = 5, ended = at.plusMinutes(5))
+            val switch = {
+                val ended = left.copy(minutes = 10, ended = at.plusMinutes(10))
+                store.switchSide(ended, YOU, original = left, next = right)
+            }
+            store.add(left)
+            store.update(byThem, by = YOU, original = left)
+            switch()
+            val kept = store.book.value.entries
+            assertEquals(listOf(byThem), kept.map { it.withoutChange() })
+
+            store.delete(left.id)
+            switch()
+            assertEquals(emptyList<Entry>(), store.book.value.entries)
+        }
+
+    private fun Entry.withoutChange() = (this as Entry.Breastfeed).copy(changedBy = null)
 
     // Issue 136: a corrected time, too, is the one on the clock it was corrected on.
     @Test
