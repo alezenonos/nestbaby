@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks that updating from an earlier version keeps the phone's data: entries, a memory's photo, and a
-# change logged offline that was not sent yet (app/src/androidTest/.../update/UpdateKeepsDataTest.kt).
+# Checks that updating from an earlier version keeps the phone's data: entries, a memory's photo, and
+# changes made offline that were not sent yet, a new entry and a correction (app/src/androidTest/.../update/UpdateKeepsDataTest.kt).
 #
 #   PREVIOUS=<commit or tag> SYNC_TEST_EMAIL_A=... SYNC_TEST_PASSWORD_A=... \
 #     NESTBABY_SUPABASE_URL=... NESTBABY_SUPABASE_PUBLISHABLE_KEY=... NESTBABY_POWERSYNC_URL=... \
