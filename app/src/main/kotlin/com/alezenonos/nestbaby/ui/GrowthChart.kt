@@ -32,6 +32,7 @@ import com.alezenonos.nestbaby.logbook.GrowthMeasure
 import com.alezenonos.nestbaby.logbook.GrowthPoint
 import com.alezenonos.nestbaby.logbook.ageAxisMonths
 import com.alezenonos.nestbaby.logbook.axisSteps
+import com.alezenonos.nestbaby.logbook.within
 import com.alezenonos.nestbaby.ui.theme.Ink
 import com.alezenonos.nestbaby.ui.theme.Line
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -45,17 +46,18 @@ private val valueText = TextStyle(fontSize = 13.sp, color = Ink, fontWeight = Fo
 
 /**
  * [points] (at least one, oldest first) of [measure] as a line over the baby's age, the newest value named,
- * over the published [curves] when there are any.
+ * over the published [curves] when there are any. [ages] says what the age is counted from.
  */
 @Composable
 internal fun GrowthChart(
     measure: GrowthMeasure,
     points: List<GrowthPoint>,
     curves: List<GrowthCurve> = emptyList(),
+    ages: String = "Age in months",
 ) {
     val text = rememberTextMeasurer()
     val months = ageAxisMonths(points.last().ageDays)
-    val drawn = curves.map { it.until(months.last() * DAYS_PER_MONTH) }
+    val drawn = curves.within(months.last() * DAYS_PER_MONTH)
     val values = (points + drawn.flatMap { it.points }).map { it.value }
     val steps = axisSteps(values.min(), values.max(), measure.axisStep)
     val summary = "${measure.label} by age, latest ${measure.text(points.last().value)}"
@@ -81,7 +83,7 @@ internal fun GrowthChart(
             drawPoints(points.map(plot::at))
             drawLatest(text, measure.text(points.last().value), plot, points.last())
         }
-        Text("Age in months", style = axisText, modifier = Modifier.padding(top = 4.dp))
+        Text(ages, style = axisText, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

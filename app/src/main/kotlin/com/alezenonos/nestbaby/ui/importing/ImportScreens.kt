@@ -32,6 +32,7 @@ import com.alezenonos.nestbaby.importing.ImportFlow
 import com.alezenonos.nestbaby.importing.ImportState
 import com.alezenonos.nestbaby.importing.ImportStep
 import com.alezenonos.nestbaby.importing.ImportSummary
+import com.alezenonos.nestbaby.importing.comingBackText
 import com.alezenonos.nestbaby.importing.doneText
 import com.alezenonos.nestbaby.importing.importDetail
 import com.alezenonos.nestbaby.importing.importTitle
@@ -280,7 +281,7 @@ private fun Summary(
         Quiet("${recordsText(summary.alreadyHere)} already here. They stay as they are.")
     }
     if (summary.comingBack > 0) {
-        Quiet("${recordsText(summary.comingBack)} from an import you undid will show again.")
+        Quiet(comingBackText(summary.comingBack, summary.notInFile))
     }
     if (summary.unsaidMilk > 0) {
         val question =

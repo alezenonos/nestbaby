@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.family
 
+import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.Easter
 import com.alezenonos.nestbaby.logbook.Festive
 import com.alezenonos.nestbaby.logbook.FestiveChoice
@@ -70,6 +71,14 @@ class FamilyViewTest {
     fun `the view says which growth curves the baby has, none until a parent says`() {
         assertNull(familyView("alex", listOf(alex), listOf(child))?.sex)
         assertEquals(Sex.BOY, familyView("alex", listOf(alex), listOf(child.copy(sex = "boy")))?.sex)
+    }
+
+    @Test
+    fun `the due date is there once a parent gave one the phone can read`() {
+        assertNull(familyView("alex", listOf(alex), listOf(child))?.early)
+        assertNull(familyView("alex", listOf(alex), listOf(child.copy(dueDate = "soon")))?.early)
+        val view = familyView("alex", listOf(alex), listOf(child.copy(dueDate = "2026-11-20")))
+        assertEquals(BornEarly(LocalDate.of(2026, 10, 16), LocalDate.of(2026, 11, 20)), view?.early)
     }
 
     @Test

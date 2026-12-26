@@ -73,6 +73,11 @@ class CopyFlowTest {
 
             override suspend fun update(edit: EntryEdit) = Unit
 
+            override suspend fun switch(
+                edit: EntryEdit,
+                row: EntryRow,
+            ) = Unit
+
             override suspend fun delete(id: String) = Unit
         }
 

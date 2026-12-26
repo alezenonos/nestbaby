@@ -429,7 +429,7 @@ class SavedPhotosFlowTest {
             memories.rows.value = listOf(memory("m1", "Party", """["a.jpg"]"""))
             val flow = backgroundScope.flow()
             flow.choose(Folder(listOf(file("a.jpg"))))
-            store.photos.value = mapOf("m1" to List(5) { Photo("p$it", "m1") })
+            store.photos.value = mapOf("m1" to List(3) { Photo("p$it", "m1") })
             flow.add()
             assertEquals(emptyList<SavedPhoto>(), store.added)
             assertEquals(0 to 1, flow.done().added to flow.done().noRoom)

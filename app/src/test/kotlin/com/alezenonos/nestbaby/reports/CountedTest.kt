@@ -8,6 +8,7 @@ import com.alezenonos.nestbaby.logbook.InMemoryMemoryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.NappyKind
+import com.alezenonos.nestbaby.logbook.Side
 import com.alezenonos.nestbaby.reminders.MemoryKeyValues
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -49,6 +50,18 @@ class CountedTest {
         CountedEntries(entries, reports).add(nappy)
         assertEquals(1, entries.book.value.entries.size)
         assertEquals(before.saved(nappy), week())
+    }
+
+    @Test
+    fun `the side a feed switches to is saved and counted`() {
+        val at = LocalDateTime.of(2027, 1, 11, 3, 40)
+        val left = Entry.Breastfeed(at, "You", Side.LEFT, null)
+        val entries = InMemoryEntryStore(Logbook(listOf(left)))
+        val before = week()
+        val right = Entry.Breastfeed(at.plusMinutes(10), "You", Side.RIGHT, null)
+        CountedEntries(entries, reports).switchSide(left.copy(minutes = 10), "You", left, right)
+        assertEquals(2, entries.book.value.entries.size)
+        assertEquals(before.saved(right), week())
     }
 
     @Test
