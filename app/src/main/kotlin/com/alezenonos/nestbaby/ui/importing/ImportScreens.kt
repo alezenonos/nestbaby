@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,12 +33,16 @@ import com.alezenonos.nestbaby.importing.ImportState
 import com.alezenonos.nestbaby.importing.ImportStep
 import com.alezenonos.nestbaby.importing.ImportSummary
 import com.alezenonos.nestbaby.importing.doneText
+import com.alezenonos.nestbaby.importing.doublesText
+import com.alezenonos.nestbaby.importing.fileText
+import com.alezenonos.nestbaby.importing.hereText
 import com.alezenonos.nestbaby.importing.importDetail
 import com.alezenonos.nestbaby.importing.importTitle
 import com.alezenonos.nestbaby.importing.messageText
 import com.alezenonos.nestbaby.importing.readImportFile
 import com.alezenonos.nestbaby.importing.recordsText
 import com.alezenonos.nestbaby.importing.saveLabel
+import com.alezenonos.nestbaby.importing.title
 import com.alezenonos.nestbaby.logbook.Milk
 import com.alezenonos.nestbaby.photos.PhoneFolder
 import com.alezenonos.nestbaby.photos.SavedPhotosFlow
@@ -99,7 +106,7 @@ internal fun ImportHost(
         ImportActions(
             onBack = back,
             onChoose = { picker.launch(ANY_FILE) },
-            onMilk = flow::answer,
+            answers = ImportAnswers(flow::answer, flow::leaveOut),
             onSave = flow::save,
             onUndo = { if (it.undoneAt == null) flow.undo(it.id) else flow.bringBack(it.id) },
             photos = PhotosOffer(missing, photos.message) { folder.launch(null) },
@@ -116,6 +123,12 @@ internal suspend fun ContentResolver.read(
             ?: throw IOException("No file at the picked place")
     }
 
+/** What the parent says on the summary: which milk, and whether to leave a likely double out. */
+internal class ImportAnswers(
+    val onMilk: (Milk) -> Unit = {},
+    val onLeaveOut: (id: String, leave: Boolean) -> Unit = { _, _ -> },
+)
+
 /**
  * What the import screen's buttons do; [onUndo] undoes an import, or brings an undone one back, and [photos]
  * offers to add saved photos.
@@ -123,7 +136,7 @@ internal suspend fun ContentResolver.read(
 internal class ImportActions(
     val onBack: () -> Unit = {},
     val onChoose: () -> Unit = {},
-    val onMilk: (Milk) -> Unit = {},
+    val answers: ImportAnswers = ImportAnswers(),
     val onSave: () -> Unit = {},
     val onUndo: (ImportBatch) -> Unit = {},
     val photos: PhotosOffer? = null,
@@ -149,7 +162,7 @@ internal fun ImportScreen(
             }
             ImportStep.Reading -> Working("Reading the file…")
             ImportStep.Saving -> Working("Saving on this phone…")
-            is ImportStep.Summary -> Summary(step.summary, baby, actions.onMilk)
+            is ImportStep.Summary -> Summary(step.summary, baby, actions.answers)
             is ImportStep.Done -> Done(step)
         }
     }
@@ -219,7 +232,7 @@ internal fun Working(text: String) {
 private fun Summary(
     summary: ImportSummary,
     baby: String,
-    onMilk: (Milk) -> Unit,
+    answers: ImportAnswers,
 ) {
     summary.babyInFile?.let { Text("The file is about $it. It goes into $baby's log.", fontSize = 15.sp) }
     if (summary.counts.isNotEmpty()) Counts("New", summary.counts)
@@ -229,17 +242,18 @@ private fun Summary(
     if (summary.comingBack > 0) {
         Quiet("${recordsText(summary.comingBack)} from an import you undid will show again.")
     }
-    if (summary.unsaidMilk > 0) {
+    if (summary.milkToAsk > 0) {
         val question =
-            if (summary.unsaidMilk == 1) {
+            if (summary.milkToAsk == 1) {
                 "1 bottle does not say which milk it held. Which was it?"
             } else {
-                "${summary.unsaidMilk} bottles do not say which milk they held. Which was it usually?"
+                "${summary.milkToAsk} bottles do not say which milk they held. Which was it usually?"
             }
         SectionLabel("Which milk?")
         Text(question, fontSize = 15.sp)
-        Choices(Milk.entries.map { it to it.label }, summary.milk) { milk -> milk?.let(onMilk) }
+        Choices(Milk.entries.map { it to it.label }, summary.milk) { milk -> milk?.let(answers.onMilk) }
     }
+    if (summary.doubles.isNotEmpty()) Doubles(summary, answers.onLeaveOut)
     if (summary.leftOut.isNotEmpty()) Counts("Left out", summary.leftOut)
     if (summary.photos > 0) {
         val photos = if (summary.photos == 1) "1 photo is" else "${summary.photos} photos are"
@@ -248,6 +262,44 @@ private fun Summary(
                 "again to add them from a folder.",
         )
     }
+}
+
+// More would make the screen slow; it takes bringing the same history in from two places to get there.
+private const val MOST_SHOWN = 100
+
+/** The new records that look like ones already in the log, each with a tick while it is left out. */
+@Composable
+private fun Doubles(
+    summary: ImportSummary,
+    onLeaveOut: (id: String, leave: Boolean) -> Unit,
+) {
+    SectionLabel("Already in the log?")
+    Text(doublesText(summary.doubles.size), fontSize = 15.sp, lineHeight = 22.sp)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            summary.doubles.take(MOST_SHOWN).forEach { double ->
+                val left = double.id !in summary.separate
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(left, role = Role.Checkbox) { onLeaveOut(double.id, it) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = left, onCheckedChange = null)
+                    Column {
+                        Text(double.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Quiet(double.fileText)
+                        Quiet(double.hereText)
+                    }
+                }
+            }
+        }
+    }
+    val more = summary.doubles.size - MOST_SHOWN
+    if (more > 0) Quiet("And $more more like these, left out too.")
 }
 
 /** A card of names and how many there are of each. */

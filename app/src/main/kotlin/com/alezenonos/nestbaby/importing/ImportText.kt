@@ -1,7 +1,9 @@
 package com.alezenonos.nestbaby.importing
 
+import com.alezenonos.nestbaby.logbook.Entry
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.instantOrNull
+import com.alezenonos.nestbaby.logbook.timeText
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -46,7 +48,33 @@ fun doneText(done: ImportStep.Done): String =
         "${recordsText(done.added)} brought in".takeIf { done.added > 0 },
         "${recordsText(done.broughtBack)} ${if (done.broughtBack == 1) "is" else "are"} back"
             .takeIf { done.broughtBack > 0 },
+        "${done.leftOut} left out".takeIf { done.leftOut > 0 },
     ).joinToString(", ").ifEmpty { "Everything in this file is already here" }
+
+/** What the summary says over [count] likely doubles. */
+fun doublesText(count: Int): String =
+    if (count == 1) {
+        "1 of the new records looks like one already in the log, at nearly the same time. A ticked record is left " +
+            "out, so nothing counts twice. Untick it if it was separate."
+    } else {
+        "$count of the new records look like ones already in the log, at nearly the same time. Ticked records are " +
+            "left out, so nothing counts twice. Untick any that were separate."
+    }
+
+/** The new record, without a milk the file does not say. */
+val LikelyDouble.title: String get() = if (saysMilk) inFile.line else inFile.title
+
+/** When the new record was, by the file. */
+val LikelyDouble.fileText: String get() = "In the file: ${dateText(inFile.at.toLocalDate())}, ${timeText(inFile.at)}"
+
+/** The record in the log it looks like; its date only when that is another one. */
+val LikelyDouble.hereText: String
+    get() {
+        val day = here.at.toLocalDate().takeIf { it != inFile.at.toLocalDate() }
+        return "Here: ${listOfNotNull(day?.let(::dateText), timeText(here.at), here.line).joinToString(", ")}"
+    }
+
+private val Entry.line get() = "$title · $detail"
 
 /** What the import screen says for [message]: with [photosMissing], it also offers a folder of photos to point to. */
 fun messageText(
