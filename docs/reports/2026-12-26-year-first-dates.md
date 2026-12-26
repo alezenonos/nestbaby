@@ -43,7 +43,7 @@ as dd/mm/yyyy on English phones.
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | Dates are written year first | unit tests, 15 seen failing before the change | 1 February 2026 is "2026-02-01" | as expected after it | ISOLATED | PASS |
 | The calendar's typing field is year first | a throwaway screenshot of it | "2025-12-03" | as expected; "03/12/2025" before | ISOLATED | PASS |
-| A date typed on a phone is read year first | `DateDialogTest` (emulator, GitHub only; not seen failing first, as there is no emulator here) | 20260201 gives 1 February 2026 | not run yet | INTEGRATED | NOT_ASSESSED |
+| A date typed on a phone is read year first | `DateDialogTest` (emulator on GitHub, US English, run 51940234515) | the field asks for YYYY-MM-DD; 20260201 gives 1 February 2026 | as expected; the first run failed because the test looked for a hint that tests cannot see | INTEGRATED | PASS |
 | Style and code smells | `ktlintCheck`, `detektMain`, `detektTest` | no findings | none | STATIC | PASS |
 | Only dates changed on the screens | old and new screenshots compared, eight looked at, large text included | differences only where a date stands | as expected | ISOLATED | PASS |
 | No day-first date is left | search of the app's code and tests | none | none | STATIC | PASS |
@@ -59,4 +59,4 @@ as dd/mm/yyyy on English phones.
 
 ## Change log
 
-- 2026-12-26: created.
+- 2026-12-26: created; the emulator result added.
