@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.importing
 
+import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.sameAs
 import com.alezenonos.nestbaby.reports.HandledFailures
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 import com.alezenonos.nestbaby.logbook.Milk as LoggedMilk
 
@@ -42,15 +44,26 @@ data class ImportSummary(
     val unsaidMilk: Int,
     /** The parent's answer for those. */
     val milk: LoggedMilk? = null,
+    /** New records that look like ones already in the log. */
+    val doubles: List<LikelyDouble> = emptyList(),
+    /** The ids of those the parent wants added all the same. */
+    val separate: Set<String> = emptySet(),
     /** Whether the file is a copy saved from this app, which holds the pictures too. */
     val savedCopy: Boolean = false,
     /** How many of [comingBack] this file does not have. */
     val notInFile: Int = 0,
 ) {
-    val fresh: Int get() = counts.sumOf { it.second }
+    /** The likely doubles that will not be brought in. */
+    val leaving: Set<String> get() = doubles.map { it.id }.toSet() - separate
+
+    /** How many new records will be brought in. */
+    val fresh: Int get() = counts.sumOf { it.second } - leaving.size
+
+    /** The bottles to be brought in that do not say which milk they held. */
+    val milkToAsk: Int get() = unsaidMilk - doubles.count { !it.saysMilk && it.id in leaving }
 
     /** Whether there is something to save and every question is answered. */
-    val canSave: Boolean get() = fresh + comingBack > 0 && (unsaidMilk == 0 || milk != null)
+    val canSave: Boolean get() = fresh + comingBack > 0 && (milkToAsk == 0 || milk != null)
 }
 
 /** Where the parent is in bringing in a file. */
@@ -68,6 +81,8 @@ sealed interface ImportStep {
     data class Done(
         val added: Int,
         val broughtBack: Int,
+        /** Likely doubles that were not brought in. */
+        val leftOut: Int = 0,
         val savedCopy: Boolean = false,
     ) : ImportStep
 }
@@ -89,6 +104,7 @@ class ImportFlow(
     internal val scope: CoroutineScope,
     private val now: () -> Instant = Instant::now,
     private val newImportId: () -> String = { UUID.randomUUID().toString() },
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
     private val steps = MutableStateFlow(ImportState())
     val state: StateFlow<ImportState> = steps.asStateFlow()
@@ -120,7 +136,8 @@ class ImportFlow(
         scope.launch {
             val next =
                 readOneBaby(open, refused = { ImportState(message = it) }) { file ->
-                    val summary = Plan(file, context, table.known(context.familyId)).summary()
+                    val logged = table.logged(context.familyId, context.childId)
+                    val summary = Plan(file, context, table.known(context.familyId)).summary(logged, zone())
                     if (mine == turn) read = Read(file, context)
                     ImportState(ImportStep.Summary(summary))
                 }
@@ -129,11 +146,13 @@ class ImportFlow(
     }
 
     /** The parent's answer for the bottles that do not say which milk they held. */
-    fun answer(milk: LoggedMilk) =
-        steps.update { state ->
-            (state.step as? ImportStep.Summary)?.let { ImportState(ImportStep.Summary(it.summary.copy(milk = milk))) }
-                ?: state
-        }
+    fun answer(milk: LoggedMilk) = steps.change { it.copy(milk = milk) }
+
+    /** Whether to [leave] out the likely double [id], as the summary does at first, or to add it as well. */
+    fun leaveOut(
+        id: String,
+        leave: Boolean,
+    ) = steps.change { it.copy(separate = if (leave) it.separate - id else it.separate + id) }
 
     /** Saves what the summary shows. */
     fun save() {
@@ -154,11 +173,13 @@ class ImportFlow(
                 try {
                     // Looked up again: the other parent's import may have arrived since the summary.
                     val plan = Plan(read.file, read.context, table.known(read.context.familyId))
-                    val changes = changes(plan, read.context, shown.summary.milk)
+                    val changes = plan.changes(newImportId(), now(), shown.summary)
                     // The parent may have signed out meanwhile, which clears this phone.
                     if (read.context.sameAs(current.value)) {
                         table.save(changes)
-                        ImportState(ImportStep.Done(changes.rows.size, plan.comingBack, read.file.savedCopy))
+                        val leftOut = plan.fresh(shown.summary.leaving)
+                        val done = ImportStep.Done(changes.rows.size, plan.comingBack, leftOut, read.file.savedCopy)
+                        ImportState(done)
                     } else {
                         ImportState(message = FAMILY_CHANGED)
                     }
@@ -206,21 +227,15 @@ class ImportFlow(
         }
     }
 
-    private fun changes(
-        plan: Plan,
-        context: LogContext,
-        milk: LoggedMilk?,
-    ): ImportChanges {
-        val id = newImportId()
-        val rows = plan.fresh(id, milk)
-        val batch = ImportBatch(id, context.familyId, context.authorId, now().toString()).takeIf { rows.size > 0 }
-        return ImportChanges(batch, rows, plan.bringBack)
-    }
-
     private fun show(state: ImportState) {
         steps.value = state
     }
 }
+
+private fun MutableStateFlow<ImportState>.change(change: (ImportSummary) -> ImportSummary) =
+    update { state ->
+        (state.step as? ImportStep.Summary)?.let { ImportState(ImportStep.Summary(change(it.summary))) } ?: state
+    }
 
 /** What [use] makes of the file [open] gives, or what [refused] makes of the reason it can't be used. */
 internal suspend fun <T> readOneBaby(
@@ -252,21 +267,43 @@ private class Plan(
 ) {
     // Which milk an unsaid bottle held changes neither its id nor the counts.
     private val all = file.rows(context, importId = "", LoggedMilk.FORMULA, known.keys)
+    private val inFile = all.ids.toSet()
     private val undone = all.ids.mapNotNull(known::get)
 
     /** The undone imports this file's records belong to. */
-    val bringBack: Set<String> = undone.toSet()
+    private val bringBack: Set<String> = undone.toSet()
 
     /** How many records those imports hold, in this file or not: an import comes back whole. */
     val comingBack: Int = known.values.count { it in bringBack }
 
-    fun fresh(
+    private fun fresh(
         importId: String,
         milk: LoggedMilk?,
     ): ImportedRows = file.rows(context, importId, milk, known.keys).without(known.keys)
 
-    fun summary(): ImportSummary {
+    /** What saving writes as the import [importId], [at] this moment, with the parent's answers in [summary]. */
+    fun changes(
+        importId: String,
+        at: Instant,
+        summary: ImportSummary,
+    ): ImportChanges {
+        val rows = fresh(importId, summary.milk).without(summary.leaving)
+        val batch = ImportBatch(importId, context.familyId, context.authorId, at.toString()).takeIf { rows.size > 0 }
+        return ImportChanges(batch, rows, bringBack)
+    }
+
+    /** How many of [ids] are still new here. */
+    fun fresh(ids: Set<String>): Int = (ids - known.keys).size
+
+    /** What the file holds that is new, some of it perhaps [logged] already in this app too. */
+    fun summary(
+        logged: List<EntryRow>,
+        zone: ZoneId,
+    ): ImportSummary {
         val fresh = all.without(known.keys)
+        val unsaid = fresh.ids - fresh("", milk = null).ids.toSet()
+        // The file tells its own records apart, so one that it has too is no double of another.
+        val others = logged.filterNot { it.id in inFile }
         val byType = fresh.entries.groupingBy { it.type }.eachCount()
         val counts = KINDS.map { (type, label) -> label to (byType[type] ?: 0) } + fresh.others
         return ImportSummary(
@@ -276,7 +313,8 @@ private class Plan(
             comingBack = comingBack,
             leftOut = all.leftOut.toList().sortedByDescending { it.second },
             photos = file.photos,
-            unsaidMilk = fresh.size - fresh("", milk = null).size,
+            unsaidMilk = unsaid.size,
+            doubles = likelyDoubles(fresh.entries, others, context, zone, unsaid.toSet()),
             savedCopy = file.savedCopy,
             notInFile = comingBack - undone.size,
         )

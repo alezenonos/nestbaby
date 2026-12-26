@@ -117,7 +117,7 @@ internal fun ImportHost(
         ImportActions(
             onBack = back,
             onChoose = { picker.launch(ANY_FILE) },
-            onMilk = flow::answer,
+            answers = ImportAnswers(flow::answer, flow::leaveOut),
             onSave = flow::save,
             onUndo = { if (it.undoneAt == null) flow.undo(it.id) else flow.bringBack(it.id) },
             photos =
@@ -144,6 +144,12 @@ internal suspend fun ContentResolver.read(
             ?: throw IOException("No file at the picked place")
     }
 
+/** What the parent says on the summary: which milk, and whether to leave a likely double out. */
+internal class ImportAnswers(
+    val onMilk: (Milk) -> Unit = {},
+    val onLeaveOut: (id: String, leave: Boolean) -> Unit = { _, _ -> },
+)
+
 /**
  * What the import screen's buttons do; [onUndo] undoes an import, or brings an undone one back, and [photos]
  * offers to add saved photos.
@@ -151,7 +157,7 @@ internal suspend fun ContentResolver.read(
 internal class ImportActions(
     val onBack: () -> Unit = {},
     val onChoose: () -> Unit = {},
-    val onMilk: (Milk) -> Unit = {},
+    val answers: ImportAnswers = ImportAnswers(),
     val onSave: () -> Unit = {},
     val onUndo: (ImportBatch) -> Unit = {},
     val photos: PhotosOffer? = null,
@@ -178,7 +184,7 @@ internal fun ImportScreen(
             ImportStep.Reading -> Working("Reading the file…")
             ImportStep.Saving -> Working("Saving on this phone…")
             is ImportStep.Summary -> {
-                Summary(step.summary, baby, actions.onMilk)
+                Summary(step.summary, baby, actions.answers)
                 photosOf(step, actions)?.let { SamePhotos(it) }
             }
             is ImportStep.Done -> {
@@ -273,7 +279,7 @@ internal fun Working(text: String) {
 private fun Summary(
     summary: ImportSummary,
     baby: String,
-    onMilk: (Milk) -> Unit,
+    answers: ImportAnswers,
 ) {
     summary.babyInFile?.let { Text("The file is about $it. It goes into $baby's log.", fontSize = 15.sp) }
     if (summary.counts.isNotEmpty()) Counts("New", summary.counts)
@@ -283,17 +289,18 @@ private fun Summary(
     if (summary.comingBack > 0) {
         Quiet(comingBackText(summary.comingBack, summary.notInFile))
     }
-    if (summary.unsaidMilk > 0) {
+    if (summary.milkToAsk > 0) {
         val question =
-            if (summary.unsaidMilk == 1) {
+            if (summary.milkToAsk == 1) {
                 "1 bottle does not say which milk it held. Which was it?"
             } else {
-                "${summary.unsaidMilk} bottles do not say which milk they held. Which was it usually?"
+                "${summary.milkToAsk} bottles do not say which milk they held. Which was it usually?"
             }
         SectionLabel("Which milk?")
         Text(question, fontSize = 15.sp)
-        Choices(Milk.entries.map { it to it.label }, summary.milk) { milk -> milk?.let(onMilk) }
+        Choices(Milk.entries.map { it to it.label }, summary.milk) { milk -> milk?.let(answers.onMilk) }
     }
+    if (summary.doubles.isNotEmpty()) Doubles(summary, answers.onLeaveOut)
     if (summary.leftOut.isNotEmpty()) Counts("Left out", summary.leftOut)
     if (summary.photos > 0) {
         val photos = if (summary.photos == 1) "1 photo is" else "${summary.photos} photos are"

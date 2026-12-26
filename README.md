@@ -103,7 +103,9 @@ Underneath the screens:
 - The backend schema, its access rules and the sync filter have their own tests (`supabase/`,
   `powersync/`).
 - Bringing in history (`importing/`): a parent picks the other app's export file, sees how many records
-  are new, already here or left out and why, and confirms. The file is read on the phone and its records
+  are new, already here or left out and why, and confirms. A new record that looks like
+  one already in the log (the same kind, at most 15 minutes apart, such as a feed logged in both apps) is shown next to
+  it and left out, unless the parent unticks it. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
   changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
