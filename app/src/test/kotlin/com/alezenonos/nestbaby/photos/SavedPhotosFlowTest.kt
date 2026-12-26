@@ -4,6 +4,7 @@ import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.MemoryEdit
 import com.alezenonos.nestbaby.logbook.MemoryRow
 import com.alezenonos.nestbaby.logbook.MemoryTable
+import com.alezenonos.nestbaby.reports.ToldFailures
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,11 +17,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.io.IOException
 
 /** Design (2026-12-23-photos-on-memories-design.md): saved photos attach to imported memories by file name. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPhotosFlowTest {
+    @RegisterExtension val told = ToldFailures()
+
     private data class Parent(
         override val authorId: String = "user-me",
         override val familyId: String = "fam1",
@@ -454,6 +458,7 @@ class SavedPhotosFlowTest {
             assertEquals(listOf("content://a.jpg", "content://b.jpg", "content://c.jpg"), asked)
             assertEquals(listOf("file://content://a.jpg", "file://content://c.jpg"), store.added.map { it.address })
             assertEquals(SavedPhotosStep.Done(added = 2, failed = 1), flow.state.value.step)
+            assertEquals(listOf("damaged"), told.messages)
         }
 
     @Test
@@ -462,6 +467,7 @@ class SavedPhotosFlowTest {
             val flow = backgroundScope.flow()
             flow.choose(Folder(unreadable = COPY_UNREADABLE) { throw IOException("not a zip") })
             assertEquals(SavedPhotosState(message = COPY_UNREADABLE), flow.state.value)
+            assertEquals(listOf("not a zip"), told.messages)
         }
 
     @Test
