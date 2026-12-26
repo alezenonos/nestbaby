@@ -66,6 +66,12 @@ internal fun EntryScreen(
                     .replaceFirstChar { it.uppercase() }
             Text("$day ${dateText(entry.at.toLocalDate())}, ${timeText(entry.at)}", fontSize = 16.sp)
         }
+        if (entry is Entry.Solids && entry.marks.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SectionLabel("How it went down")
+                entry.marks.forEach { Text("${it.food}: ${it.text}", fontSize = 16.sp) }
+            }
+        }
         Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             entry.authorLines().forEach { Text(it, fontSize = 15.sp, color = Muted) }
             if (change == null) Text("As a guest you can change only what you logged.", fontSize = 15.sp, color = Muted)

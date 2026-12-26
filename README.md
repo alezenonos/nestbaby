@@ -22,7 +22,7 @@ The first release covers, in priority order:
 
 | Area | What a parent can log |
 |---|---|
-| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight) |
+| Feeding | Bottle (amount, formula or expressed milk, and for formula its brand and variation), breastfeeding (side and duration), timed live or entered afterwards, and solids (the food, with an optional rough size or weight, and how each food went down) |
 | Nappies | Wet, dirty, both or dry, with a rash flag and a note; a dirty one can also have a texture and colour |
 | Health | Medicine and dose, temperature, vaccines, and growth (weight, length and head size, with a line by age over the published percentile curves) |
 | Memories | Free-form moments: a first smile, a first word, any family moment, with up to three photos each, kept as an album by month with the baby's age, and an optional festive touch; printed one to a page, or saved as a PDF |
@@ -30,6 +30,7 @@ The first release covers, in priority order:
 | Offline use | Every entry is saved on the phone first and syncs when there is a connection |
 | History from another app | Bring in another baby app's export file: a summary first, no duplicates when a file is brought in again, and an undo (right after signing up, or on the Family tab, for parents) |
 | Reminders | Feed and nappy reminders, and a "forgot to log?" question after a long gap, chosen on each phone, with quiet hours (Family tab, Reminders) |
+| Dark screen | A dim, warm look for night feeds: the phone's own choice, always, never, or between hours a parent picks, on each phone (Family tab, Screen) |
 
 The full scope, including what nestbaby will not do, is in
 [the product scope](docs/superpowers/specs/2026-12-18-product-scope.md), and the build order is in
@@ -64,6 +65,8 @@ profile there: allergies with what to do, and conditions with a care note (which
 allergies unless a parent turns that off, and a condition only while it is current and a parent shares it: both are on a guest's Today, which says "Ask the
 parents" rather than that there are no allergies. While a condition has a cream, Today shows its care note with a
 "Cream applied" button and an Undo, for parents too. The solids and medicine forms name the allergies at the top.
+When a parent notes a reaction to a food, the app asks whether to add it to the allergies; it adds nothing
+by itself and gives no advice.
 The profile also takes the due date of a baby born early: for one born before 37 weeks the growth curves then count
 from it for one year, or two if born before 32 weeks, with a note that no health professional has checked this.
 Anyone in the family can change

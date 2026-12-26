@@ -34,6 +34,7 @@ internal fun Entry.details(): JsonObject =
                 put("food", entry.food)
                 putWord("size", entry.size)
                 entry.grams?.let { put("grams", it) }
+                putMarks(entry.marks)
             }
             is Entry.Nappy -> {
                 put("kind", entry.kind.word())
@@ -88,7 +89,8 @@ internal fun JsonObject.toEntryOrNull(
         }
         "solids" -> {
             val grams = this["grams"]?.let { int("grams") }
-            Entry.Solids(s.at, s.by, text("food"), grams, s.id, s.changedBy, enumOrNull<Portion>("size"))
+            val size = enumOrNull<Portion>("size")
+            Entry.Solids(s.at, s.by, text("food"), grams, s.id, s.changedBy, size, toMarks())
         }
         "nappy" -> {
             val kind = enumOf<NappyKind>(text("kind"))

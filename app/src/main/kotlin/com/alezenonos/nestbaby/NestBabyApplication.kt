@@ -23,6 +23,7 @@ import com.alezenonos.nestbaby.logbook.FestiveSettings
 import com.alezenonos.nestbaby.logbook.HealthProfile
 import com.alezenonos.nestbaby.logbook.PhoneSaves
 import com.alezenonos.nestbaby.logbook.refusalMessage
+import com.alezenonos.nestbaby.look.ScreenPrefs
 import com.alezenonos.nestbaby.photos.FamilyPhotos
 import com.alezenonos.nestbaby.photos.KeystoreSafe
 import com.alezenonos.nestbaby.photos.PhonePictures
@@ -137,6 +138,9 @@ class NestBabyApplication : Application() {
     private val sheetKinds: SheetKinds by lazy {
         SheetKinds(PreferenceKeyValues(getSharedPreferences("sheet", MODE_PRIVATE)))
     }
+
+    /** Whether this phone's screens are dark. Kept at sign-out: it says nothing about the family. */
+    val screen: ScreenPrefs by lazy { ScreenPrefs(PreferenceKeyValues(getSharedPreferences("screen", MODE_PRIVATE))) }
 
     /**
      * Keeps the reminders told of each finished sync, for the offline line, and forgets this phone's

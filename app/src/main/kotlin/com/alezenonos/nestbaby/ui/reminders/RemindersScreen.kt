@@ -199,7 +199,7 @@ private fun Interval(
 
 /** A value between − and + buttons, half an hour a step. */
 @Composable
-private fun StepRow(
+internal fun StepRow(
     label: String,
     value: String,
     onStep: (up: Boolean) -> Unit,
