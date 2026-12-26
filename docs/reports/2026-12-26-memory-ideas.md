@@ -1,0 +1,65 @@
+# Report: ideas for a memory's title
+
+| | |
+|---|---|
+| Date created | 2026-12-26 |
+| Last edited | 2026-12-26 |
+| Author | Claude (Claude Code) |
+| Human partner | alezenonos |
+| Status | In progress: waits for the owner's review and the emulator tests |
+| Related | Design `docs/superpowers/specs/2026-12-26-memory-ideas-design.md` |
+
+## Task
+
+"Suggestions for memories would be nice e.g. changed pumber size etc" (read as Pampers: the nappy size). The goal: a
+parent who opens a new memory gets a few ideas for its title, a new nappy size among them.
+
+## Context
+
+The memory form opened on an empty title box. The nappy size is not kept anywhere in the app.
+
+## Decisions
+
+| Decision | Options | Chosen | Why | Decided by |
+|----------|---------|--------|-----|------------|
+| Where to suggest | In the memory form; also after logging a new food | The memory form only | Picked from clickable sketches | Human |
+| Which nappy size comes next | Store the size; read it from the title of a saved memory | Read it from the title | No change to the database or the sync settings | Agent |
+| Sizes offered | 1 to 8 | 1 to 8 | Others, such as "5+", can be typed | Agent |
+| Wording | The sketch's "What made us laugh today" and "A song she loves" | "What made us laugh" and "A favourite song" | A memory can have an earlier date, and the words must fit any baby | Agent |
+| Leaving the size question | No way back, as sketched; a button | An "Other ideas" button | A tap by mistake would have hidden the ideas | Agent |
+
+## What was done
+
+- `logbook/MemoryIdeas.kt`: three sets of four ideas, and the size after the newest "Nappy size" memory.
+- `ui/MemoryIdeaViews.kt`: the buttons, and the question "Which size?".
+- `ui/MemoryScreens.kt`: the form shows them for a new memory while its title is empty.
+- Unit tests, emulator tests, two new screenshots and one changed, the README and the design.
+
+## Verification / evidence
+
+| Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
+|-------|------------------|--------------------------------|--------|----------------|--------|
+| The ideas and the next nappy size follow the design | `MemoryIdeasTest`, written first (8 of 9 failed against stubs; the ninth checks that no idea names a first, an age, he or she) | All pass | 9 passed | ISOLATED | PASS |
+| Nothing else broke | `./gradlew ci` on main at e47051e plus this change, all but the last README wording and one extra test assertion | Success | Success | ISOLATED | PASS |
+| The last edits are sound | `MemoryIdeasTest` and `ktlintCheck` again | Success | Success | ISOLATED | PASS |
+| The screens match the sketch, also at the largest font | Looked at the three screenshots, drawn on Linux | Ideas under the title, nothing cut off | As expected, with the short name Mia | STATIC | PASS |
+| Tapping, going back and typing work on a phone | `MemoryIdeasScreenTest` on the emulator | All pass | Compiled and linted, not run: no emulator here | INTEGRATED | NOT_ASSESSED |
+| It works together with the changes merged to main since e47051e | `scripts/local-ci.sh` after merging main | Success | Not run yet | ISOLATED | NOT_ASSESSED |
+| A screen reader says "Size 5" for the button 5 | By hand with a screen reader | Spoken as such | Not tried | INTEGRATED | NOT_ASSESSED |
+
+A code review of the change found nothing to fix.
+
+## Outstanding / next steps
+
+- The emulator tests run on GitHub once the branch is pushed; start the CI workflow by hand.
+- Merge after the full test build, as the owner chose.
+- A very long baby name at the largest font was not drawn.
+- When the dark screen (PR 155) merges, look at the buttons on it.
+
+## References
+
+The design named above.
+
+## Change log
+
+- 2026-12-26: created.
