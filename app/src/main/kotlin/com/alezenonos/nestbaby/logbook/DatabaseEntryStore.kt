@@ -24,13 +24,20 @@ interface EntryTable {
 
     suspend fun insert(row: EntryRow)
 
-    /** Saves [edit] over the row with its id. Family, child and author never change. */
-    suspend fun update(edit: EntryEdit)
+    /**
+     * Saves what [edit] makes of the row with [id] as it is at that moment, with no other change in between; a row
+     * that is gone stays gone. Family, child and author never change.
+     */
+    suspend fun update(
+        id: String,
+        edit: (EntryRow) -> EntryEdit,
+    )
 
-    /** Saves [edit] as [update] does and the new [row], or neither. */
+    /** Saves [edit] as [update] does and the new row [next], or neither. */
     suspend fun switch(
-        edit: EntryEdit,
-        row: EntryRow,
+        id: String,
+        edit: (EntryRow) -> EntryEdit,
+        next: EntryRow,
     )
 
     suspend fun delete(id: String)
@@ -71,9 +78,6 @@ class DatabaseEntryStore(
 ) : EntryStore {
     private val writes = FamilyWrites(context, scope)
 
-    // The rows on show, by id, so an edit can tell which columns changed.
-    @Volatile private var shown = emptyMap<String, EntryRow>()
-
     override val book: StateFlow<Logbook> =
         writes.current
             .flatMapLatest { ctx ->
@@ -99,7 +103,7 @@ class DatabaseEntryStore(
         original: Entry?,
     ) {
         val zone = zone()
-        writes.write(entry.id) { ctx -> table.update(editOf(entry, original, ctx, zone)) }
+        writes.write(entry.id) { ctx -> table.update(entry.id) { row -> editOf(entry, original, row, ctx, zone) } }
     }
 
     override fun switchSide(
@@ -110,7 +114,7 @@ class DatabaseEntryStore(
     ) {
         val zone = zone()
         writes.write(ended.id, next.id) { ctx ->
-            table.switch(editOf(ended, original, ctx, zone), next.toRow(ctx, zone))
+            table.switch(ended.id, { row -> editOf(ended, original, row, ctx, zone) }, next.toRow(ctx, zone))
         }
     }
 
@@ -119,34 +123,30 @@ class DatabaseEntryStore(
     private fun show(
         rows: List<EntryRow>,
         ctx: LogContext,
-    ): Logbook {
-        shown = rows.associateBy { it.id }
-        return Logbook(rows.mapNotNull { it.toEntry(ctx, zone()) })
-    }
+    ): Logbook = Logbook(rows.mapNotNull { it.toEntry(ctx, zone()) })
 
     // Compared with the entry as the edit began, so a change the other parent made meanwhile to another
-    // field is not overwritten; without it, with the row on show now.
+    // field is not overwritten; without it, with the [stored] row as it is now.
     private fun editOf(
         entry: Entry,
         original: Entry?,
+        stored: EntryRow,
         ctx: LogContext,
         zone: ZoneId,
     ): EntryEdit {
         val row = entry.toRow(ctx, zone)
-        val before = original ?: shown[entry.id]?.toEntry(ctx, zone)
+        val before = original ?: stored.toEntry(ctx, zone)
         // Comparing the shown clock time, not the moment, keeps a dose-only edit from moving the entry on
         // the night the clocks go back, when one clock time is two moments.
         val sameTime = before?.at == entry.at
         val old = before?.toRow(ctx, zone)
-        val sameDetails = old != null && sameJson(old.details, row.details)
-        // What an import kept for later is not on the form, so an edit carries it over.
-        val kept = importedExtras(shown[entry.id]?.details.orEmpty())
+        val details = mergedDetails(stored.details, before = old?.details, after = row.details)
         return EntryEdit(
             id = row.id,
             type = row.type,
             occurredAt = row.occurredAt.takeUnless { sameTime },
             timeZone = row.timeZone.takeUnless { sameTime },
-            details = withImported(row.details, kept).takeUnless { sameDetails },
+            details = details.takeUnless { sameJson(it, stored.details) },
             updatedBy = ctx.authorId,
             updatedAt = now().toString(),
             endedAt = row.endedAt.takeUnless { it == old?.endedAt },

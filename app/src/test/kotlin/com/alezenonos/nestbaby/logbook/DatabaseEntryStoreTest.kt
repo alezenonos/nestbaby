@@ -60,8 +60,15 @@ class DatabaseEntryStoreTest {
             stored.value += row
         }
 
-        override suspend fun update(edit: EntryEdit) {
-            writes += "update ${edit.id}"
+        override suspend fun update(
+            id: String,
+            edit: (EntryRow) -> EntryEdit,
+        ) {
+            writes += "update $id"
+            stored.value.find { it.id == id }?.let { save(edit(it)) }
+        }
+
+        private fun save(edit: EntryEdit) {
             edits += edit
             stored.value =
                 stored.value.map { old ->
@@ -82,13 +89,14 @@ class DatabaseEntryStoreTest {
         }
 
         override suspend fun switch(
-            edit: EntryEdit,
-            row: EntryRow,
+            id: String,
+            edit: (EntryRow) -> EntryEdit,
+            next: EntryRow,
         ) {
-            update(edit)
-            insert(row)
+            update(id, edit)
+            insert(next)
             repeat(2) { writes.removeLast() }
-            writes += "switch ${edit.id} to ${row.id}"
+            writes += "switch $id to ${next.id}"
         }
 
         override suspend fun delete(id: String) {
@@ -380,6 +388,50 @@ class DatabaseEntryStoreTest {
             )
         }
 
+    // Issue 185: the form saves the fields it changed, not the ones it only showed.
+    @Test
+    fun `C4 a name edit keeps the other parent's dose correction made while the form was open`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val table = FakeEntryTable()
+            val store = backgroundScope.store(table, MutableStateFlow(me))
+            val opened = Entry.Medicine(at, YOU, "Calpol", "5", DoseUnit.ML)
+            store.add(opened)
+            table.stored.value =
+                table.stored.value.map { it.copy(details = """{"name":"Calpol","amount":"2","unit":"ml"}""") }
+            store.update(opened.copy(name = "Calpol Infant"), by = YOU, original = opened)
+            val dose = store.book.value.find(opened.id) as Entry.Medicine
+            assertEquals(listOf("Calpol Infant", "2", DoseUnit.ML), listOf(dose.name, dose.amount, dose.unit))
+        }
+
+    // The correction may reach the phone after the save was tapped but before it is written.
+    @Test
+    fun `C4 an edit saved late is merged with the entry as it is by then`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var full = false
+            val table =
+                object : FakeEntryTable() {
+                    override suspend fun update(
+                        id: String,
+                        edit: (EntryRow) -> EntryEdit,
+                    ) {
+                        if (full) error("disk full")
+                        super.update(id, edit)
+                    }
+                }
+            val saves = PhoneSaves()
+            val store = (backgroundScope + saves).store(table, MutableStateFlow(me))
+            val opened = Entry.Medicine(at, YOU, "Calpol", "5", DoseUnit.ML)
+            store.add(opened)
+            full = true
+            store.update(opened.copy(name = "Calpol Infant"), by = YOU, original = opened)
+            table.stored.value =
+                table.stored.value.map { it.copy(details = """{"name":"Calpol","amount":"2","unit":"ml"}""") }
+            full = false
+            saves.retry()
+            val dose = store.book.value.find(opened.id) as Entry.Medicine
+            assertEquals(listOf("Calpol Infant", "2"), listOf(dose.name, dose.amount))
+        }
+
     @Test
     fun `a change made before the store has run is saved when the signed-in family is already known`() =
         runTest {
@@ -468,9 +520,12 @@ class DatabaseEntryStoreTest {
             var zone = nicosia
             val table =
                 object : FakeEntryTable() {
-                    override suspend fun update(edit: EntryEdit) {
+                    override suspend fun update(
+                        id: String,
+                        edit: (EntryRow) -> EntryEdit,
+                    ) {
                         if (full) error("disk full")
-                        super.update(edit)
+                        super.update(id, edit)
                     }
                 }
             val saves = PhoneSaves()

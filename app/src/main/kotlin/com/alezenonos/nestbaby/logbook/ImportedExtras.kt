@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Where a row's details keep what an import read but no form shows. */
-private const val IMPORTED = "imported"
+internal const val IMPORTED = "imported"
 
 /** The field that keeps the user id of who logged a record brought back from this app's own copy. */
 private const val LOGGED_BY = "by"
