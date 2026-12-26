@@ -10,7 +10,7 @@ import java.util.Locale
 private const val MINUTES_PER_HOUR = 60
 private const val SECONDS_PER_MINUTE = 60
 private const val DAYS_PER_WEEK = 7
-private val DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy")
+private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
 /** A gap since the last entry, as "5 min", "2 h" or "1 h 10 min". */
@@ -37,7 +37,7 @@ fun timerText(seconds: Long): String {
     }
 }
 
-/** A date as the app shows it: day first, "18-12-2026". */
+/** A date as the app shows it: year first, "2026-12-18", so day and month cannot be mixed up. */
 fun dateText(date: LocalDate): String = date.format(DATE)
 
 /** A time on the 24-hour clock, "09:05". */

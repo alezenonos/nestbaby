@@ -31,7 +31,7 @@ fun justApplied(
     now: LocalDateTime,
 ): Boolean = last != null && Duration.between(last, now).toMinutes() == 0L
 
-/** When something was, inside a sentence: "at 11:42", "yesterday at 11:42" or "on 20-12-2026 at 11:42". */
+/** When something was, inside a sentence: "at 11:42", "yesterday at 11:42" or "on 2026-12-20 at 11:42". */
 fun momentText(
     at: LocalDateTime,
     now: LocalDateTime,

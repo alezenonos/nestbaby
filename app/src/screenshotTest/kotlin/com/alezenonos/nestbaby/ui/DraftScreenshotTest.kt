@@ -497,7 +497,7 @@ fun GrowthFormScreenshot() = NestBabyTheme { GrowthFormScreen(null, now, born, {
 fun GrowthEditScreenshot() =
     NestBabyTheme { GrowthFormScreen(Entry.Growth(now, YOU, grams = 5240, headMm = 385), now, born, {}) {} }
 
-/** Issue 106: on a US phone too the calendar puts the day first, as the rest of the app does. */
+/** Issue 106: on a US phone too the calendar goes by the app's English, with weeks from Monday. */
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844, locale = "en-rUS")
 @Composable

@@ -171,7 +171,7 @@ class ReportJsonTest {
                 "IllegalStateException",
                 "GrowthScreens.kt, line 88",
                 "The app closed",
-                "14-01-2027 at 09:31",
+                "2027-01-14 at 09:31",
                 "NestBaby 0.4.0, Android 16",
                 "Google Pixel 9",
             )
@@ -190,7 +190,7 @@ class ReportJsonTest {
     fun `a parent reads a summary in plain lines`() {
         val expected =
             listOf(
-                "Week of 11-01-2027",
+                "Week of 2027-01-11",
                 "Days opened: 1 to 2",
                 "Entries saved: more than 50",
                 "Used: feeding, save a copy",

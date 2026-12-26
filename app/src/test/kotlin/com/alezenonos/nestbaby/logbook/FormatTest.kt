@@ -34,8 +34,8 @@ class FormatTest {
     }
 
     @Test
-    fun `dates read day first`() {
-        assertEquals("18-12-2026", dateText(LocalDate.of(2026, 12, 18)))
+    fun `dates read year first, so day and month cannot be mixed up`() {
+        assertEquals("2026-02-01", dateText(LocalDate.of(2026, 2, 1)))
     }
 
     @Test
@@ -75,7 +75,7 @@ class FormatTest {
         val today = LocalDate.of(2026, 12, 18)
         assertEquals("Today", dayText(today, today))
         assertEquals("Yesterday", dayText(LocalDate.of(2026, 12, 17), today))
-        assertEquals("16-12-2026", dayText(LocalDate.of(2026, 12, 16), today))
+        assertEquals("2026-12-16", dayText(LocalDate.of(2026, 12, 16), today))
     }
 
     // Issue 101, with its own example: fed at 23:50, looked at 00:30.
@@ -139,7 +139,7 @@ class FormatTest {
     @Test
     fun `a time before the birth date is refused with the date, the day itself is not`() {
         val born = LocalDate.of(2026, 10, 16)
-        val why = "This is before the birth date, 16-10-2026."
+        val why = "This is before the birth date, 2026-10-16."
         assertEquals(why, beforeBirth(LocalDate.of(2026, 10, 15).atTime(23, 59), born))
         assertNull(beforeBirth(born.atStartOfDay(), born))
     }

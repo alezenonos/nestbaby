@@ -52,6 +52,6 @@ class CareTest {
     fun `a moment names its day once it is not today`() {
         assertEquals("at 09:05", momentText(LocalDateTime.of(2026, 12, 20, 9, 5), now))
         assertEquals("yesterday at 23:38", momentText(LocalDateTime.of(2026, 12, 19, 23, 38), now))
-        assertEquals("on 18-12-2026 at 11:42", momentText(LocalDateTime.of(2026, 12, 18, 11, 42), now))
+        assertEquals("on 2026-12-18 at 11:42", momentText(LocalDateTime.of(2026, 12, 18, 11, 42), now))
     }
 }

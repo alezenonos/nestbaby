@@ -241,7 +241,7 @@ internal fun NappyPhotosScreen(
     }
 }
 
-/** "Sat 26-12-2026, 08:10". */
+/** "Sat 2026-12-26, 08:10". */
 internal fun whenText(entry: Entry): String {
     val day =
         entry.at.dayOfWeek.name

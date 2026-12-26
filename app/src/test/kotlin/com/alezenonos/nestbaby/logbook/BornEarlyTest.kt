@@ -105,7 +105,7 @@ class BornEarlyTest {
     fun `the note says until when the curves count from the due date, and that nobody checked it`() {
         assertEquals(
             "Born 5 weeks and 4 days early, at 34 weeks and 3 days. The growth curves start two weeks after the " +
-                "due date and count from it until 01-06-2027, then from birth again.",
+                "due date and count from it until 2027-06-01, then from birth again.",
             early(39).effect,
         )
         assertEquals(

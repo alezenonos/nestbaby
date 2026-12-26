@@ -58,8 +58,8 @@ internal fun FamilyScreen(family: FamilyTab? = null) {
         var asking by remember { mutableStateOf<Ending?>(null) }
         if (family == null) {
             Group("Parents") {
-                Setting("Alex (you)", "Owner · joined 16-10-2026", trailing = "You")
-                Setting("Sam", "Parent · joined 17-10-2026")
+                Setting("Alex (you)", "Owner · joined 2026-10-16", trailing = "You")
+                Setting("Sam", "Parent · joined 2026-10-17")
                 Setting("Invite code", "None active")
             }
         } else {

@@ -26,9 +26,9 @@ class ImportTextTest {
 
     @Test
     fun `an import is named by its day on the phone's clock`() {
-        assertEquals("Brought in on 22-12-2026", importTitle(batch, nicosia))
+        assertEquals("Brought in on 2026-12-22", importTitle(batch, nicosia))
         // As the server writes it.
-        assertEquals("Brought in on 21-12-2026", importTitle(batch.copy(createdAt = "2026-12-21 10:00:00.5Z"), nicosia))
+        assertEquals("Brought in on 2026-12-21", importTitle(batch.copy(createdAt = "2026-12-21 10:00:00.5Z"), nicosia))
         assertEquals("Brought in earlier", importTitle(batch.copy(createdAt = ""), nicosia))
     }
 
@@ -81,10 +81,10 @@ class ImportTextTest {
         val inFile = here.copy(at = here.at.plusMinutes(5), millilitres = 120, id = "f")
         val double = LikelyDouble("f", inFile, here, saysMilk = true)
         assertEquals("Bottle · 120 ml · Expressed milk", double.title)
-        assertEquals("In the file: 25-12-2026, 10:05", double.fileText)
+        assertEquals("In the file: 2026-12-25, 10:05", double.fileText)
         assertEquals("Here: 10:00, Bottle · 110 ml · Expressed milk", double.hereText)
         assertEquals("Bottle · 120 ml", double.copy(saysMilk = false).title, "no milk the file does not say")
-        assertEquals("Here: 24-12-2026, 23:58, Vaccine · MMR", double.copy(here = lateVaccine).hereText)
+        assertEquals("Here: 2026-12-24, 23:58, Vaccine · MMR", double.copy(here = lateVaccine).hereText)
     }
 
     private val lateVaccine = Entry.Vaccine(LocalDateTime.of(2026, 12, 24, 23, 58), YOU, "MMR")

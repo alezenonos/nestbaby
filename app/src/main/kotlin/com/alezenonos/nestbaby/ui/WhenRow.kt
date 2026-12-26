@@ -42,6 +42,14 @@ import java.util.Locale
 
 private enum class Picking { DATE, TIME }
 
+// English as written in Sweden: a date is typed year first there, as dateText writes it, and weeks start on Monday.
+private val YEAR_FIRST_ENGLISH: Locale =
+    Locale
+        .Builder()
+        .setLanguage("en")
+        .setRegion("SE")
+        .build()
+
 /**
  * When the entry happened, as two buttons: the day, and the time. Picking a day goes on to its time. Days
  * after today cannot be picked, nor days before the baby was [born] when that is given. Until a day is picked,
@@ -89,8 +97,8 @@ internal fun WhenRow(
 }
 
 /**
- * A date picker starting on [date] where only [days] can be picked; [confirm] names its button. In English it
- * writes the day first, as the rest of the app does, also on a phone set to the United States.
+ * A date picker starting on [date] where only [days] can be picked; [confirm] names its button. In English a
+ * date is typed year first, as the rest of the app writes it, also on a phone set to the United States.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,7 +116,7 @@ internal fun DateDialog(
             override fun isSelectableDate(utcTimeMillis: Long) = dayOf(utcTimeMillis) in days
         }
     val phone = LocalLocale.current.platformLocale
-    val locale = if (phone.language == Locale.ENGLISH.language) Locale.UK else phone
+    val locale = if (phone.language == Locale.ENGLISH.language) YEAR_FIRST_ENGLISH else phone
     val state =
         rememberSaveable(saver = pickerSaver(locale, selectable)) {
             val start = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
