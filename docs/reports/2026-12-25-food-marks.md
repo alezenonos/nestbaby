@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | Date created | 2026-12-25 |
-| Last edited | 2026-12-25 |
+| Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review and CI) |
-| Related | Built on the dark screen, PR 155 |
+| Related | PR 161, built on the dark screen, PR 155 |
 
 ## Task
 
@@ -54,8 +54,8 @@ profile, which only parents change.
 | The cards fit, also at the largest text and in the dark | Screenshots, looked at | Nothing cut off or unreadable | As expected | ISOLATED | PASS |
 | Style, Lint, unit tests, coverage, mutation testing, screenshots, debug build, schema, backup and photo tests | `scripts/local-ci.sh` | Green | All green | ISOLATED | PASS |
 | Code smells | `./gradlew :app:detektMain :app:detektTest` | Green | Failed once on a long line in a phone test; green after the fix | ISOLATED | PASS |
-| Marking foods by hand on the form | `QuickLoggingTest` on an emulator | As the plan says | Pending; no emulator in this environment | INTEGRATED | NOT_ASSESSED |
-| The question, the form, "Not now", and that a guest is not asked | `FoodReactionTest` on an emulator | As the plan says | Pending; no emulator in this environment | INTEGRATED | NOT_ASSESSED |
+| Marking foods by hand on the form | `QuickLoggingTest` on an emulator | As the plan says | As expected, at commit `d5549f9` | INTEGRATED | PASS |
+| The question, the form, "Not now", and that a guest is not asked | `FoodReactionTest` on an emulator | As the plan says | As expected, at commit `d5549f9` | INTEGRATED | PASS |
 | Two phones on this version share the marks | By hand | Both show them | Not tried | DEPLOYED | NOT_ASSESSED |
 
 The unit tests were run before the code they cover was written, and failed for the missing feature.
@@ -72,3 +72,4 @@ The unit tests were run before the code they cover was written, and failed for t
 ## Change log
 
 - 2026-12-25: created.
+- 2026-12-26: emulator results added; main merged.
