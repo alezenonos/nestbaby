@@ -16,14 +16,16 @@ create or replace function public.prepare_photo() returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
+declare nappy_kind text;
 begin
   if exists (select 1 from public.deleted_record d where d.id in (new.id, new.memory_id, new.entry_id)) then
     return null;
   end if;
-  -- Sent late, for a nappy that turned out not to be dirty.
-  if exists (select 1 from public.entry e
-              where e.id = new.entry_id and e.family_id = new.family_id
-                and e.type = 'nappy' and e.details ->> 'kind' not in ('dirty', 'both')) then
+  -- Sent late, for a nappy that turned out not to be dirty. The lock makes a correction under way finish first, or wait
+  -- for this photo and then take it off.
+  select e.details ->> 'kind' into nappy_kind from public.entry e
+   where e.id = new.entry_id and e.family_id = new.family_id and e.type = 'nappy' for share;
+  if nappy_kind not in ('dirty', 'both') then
     return null;
   end if;
   -- One at a time per memory or entry: two parents adding at once would both see room for one more.

@@ -35,7 +35,8 @@ parents have them. Guests see the log, so a nappy photo must not reach them thro
 
 ## What was done
 
-- Database: `20261226010000_nappy_photo.sql` and `supabase/tests/nappy_photo.test.sql`. Not applied live.
+- Database: `20261226010000_nappy_photo.sql` and `supabase/tests/nappy_photo.test.sql`, `nappy_photo_race.test.sql`.
+  Not applied live.
 - Photos (`photos/`): a photo goes to a memory or a nappy by the same path; the camera's file (`CameraPhotos`); which
   nappies have a photo and when to ask about old ones (`NappyPhotos`).
 - Screens: the nappy form, "Add a photo", the nappy's own screen, the mark, row and question on the Timeline, and the
@@ -48,6 +49,7 @@ parents have them. Guests see the log, so a nappy photo must not reach them thro
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | One photo on a nappy, for parents only, gone with the nappy or once it is not dirty | `nappy_photo.test.sql`, seen failing without the migration, in full `supabase/tests/run.sh` | the design's rules, with two parents, a guest and another family | as expected | ISOLATED | PASS |
+| No photo is left on a nappy corrected at the same moment as the photo is added | `nappy_photo_race.test.sql`, seen failing first | none, whichever comes first | none | ISOLATED | PASS |
 | A photo on a memory works as before | the existing schema and unit tests | as before | as expected | ISOLATED | PASS |
 | A photo goes to its nappy; a camera's file is deleted once saved or given up; a signed-out phone keeps none | `SavedPhotosFlowTest`, `NappyPhotosTest`, `CameraPhotosTest`, `FamilyPhotosTest` | the design's rules | as expected | ISOLATED | PASS |
 | The call-the-doctor note shows for red, black after day 3, and pale or grey only | `ColourAdviceTest` | the colours in the sources below | as expected; no doctor has checked it | ISOLATED | PARTIAL |
@@ -64,7 +66,8 @@ that they notice a fault. The later fixes to the server rule were test first.
 A code review of the diff found four faults, now fixed or written down: a guest's correction left the photo on a nappy
 that was not dirty (now a server rule); a photo taken without the family's key was lost (now asked for before the
 camera opens); a refused second photo did not say what became of it (now it does); an older app closes on a nappy
-photo (see the order of release below).
+photo (see the order of release below). The review on the pull request found a fifth: a photo added at the moment of such a
+correction could stay (now one waits for the other).
 
 ## Outstanding / next steps
 
