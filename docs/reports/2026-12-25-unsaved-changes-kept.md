@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date created | 2026-12-25 |
-| Last edited | 2026-12-25 |
+| Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review) |
@@ -35,7 +35,7 @@ refuses a change (a full phone, say), the form has already closed, and the chang
 - `logbook/PhoneSaves.kt` (new), `logbook/FamilyWrites.kt`: a change that fails is kept in order, counted and tried
   again. Signing out forgets it, and it is never saved in another family.
 - `logbook/DatabaseEntryStore.kt`, `DatabaseMemoryStore.kt`, `HealthProfile.kt`: each change names what it is about. An
-  entry keeps the clock it was logged on, however late it is saved.
+  entry, and an edit of one, keeps the clock it was made on, however late it is saved.
 - `ui/NotSaved.kt` (new), `ui/SavedBar.kt`: the question.
 - README: what happens when the phone cannot save.
 
@@ -44,7 +44,7 @@ refuses a change (a full phone, say), the form has already closed, and the chang
 | Claim | Command or check | Expected (from spec, not code) | Actual | Evidence class | Status |
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | A change that fails is kept, told of, tried again in order, and never saved in another family or after a sign-out | `PhoneSavesTest` | as in issue 136 | as expected | ISOLATED | PASS |
-| An entry saved late keeps its id, time and time zone | `DatabaseEntryStoreTest` | 14:00 in Nicosia is 12:00 UTC | as expected | ISOLATED | PASS |
+| An entry or a corrected time saved late keeps its id, time and time zone | `DatabaseEntryStoreTest` | 14:00 in Nicosia is 12:00 UTC | as expected | ISOLATED | PASS |
 | The question asks until the change is saved | `NotSavedTest` (emulator, GitHub only; not seen failing first, as there is no emulator here) | asks again; then goes | see the pull request | INTEGRATED | NOT_ASSESSED |
 | The other suites | `scripts/local-ci.sh` | pass | see the pull request | ISOLATED | NOT_ASSESSED |
 | A phone that is really full | by hand | the question shows | not run | DEPLOYED | NOT_ASSESSED |
@@ -62,3 +62,4 @@ refuses a change (a full phone, say), the form has already closed, and the chang
 ## Change log
 
 - 2026-12-25: created.
+- 2026-12-26: an edit saved late also keeps the clock it was made on (review of PR 159).

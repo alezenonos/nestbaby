@@ -300,6 +300,29 @@ class TwoPhoneSyncTest {
             goneFromTheServer(open.id)
         }
 
+    // Issue 142: the side that ended and the one that began reach the other parent together.
+    @Test
+    fun `C4_aSwitchOfSideShowsOnTheOtherPhoneWithOnlyTheNewSideRunning`() =
+        runBlocking<Unit> {
+            val began = LocalDateTime.now().withNano(0).minusMinutes(5)
+            val left = Entry.Breastfeed(began, YOU, Side.LEFT, null)
+            writtenEntries += left.id
+            phoneA.entryStore().add(left)
+            val right = FeedTimer(phoneA.entryStore()).switch(left, Side.RIGHT, began.plusMinutes(3))
+            writtenEntries += right.id
+            val book =
+                waitFor("phone B to show the new side") {
+                    phoneB
+                        .entryStore()
+                        .book.value
+                        .takeIf { it.find(right.id) != null }
+                }
+            assertTrue((book.find(right.id) as Entry.Breastfeed).running)
+            assertEquals(3, (book.find(left.id) as Entry.Breastfeed).minutes)
+            listOf(left, right).forEach { phoneA.entryStore().delete(it.id) }
+            listOf(left, right).forEach { goneFromTheServer(it.id) }
+        }
+
     @Test
     fun `C1_aMemoryWrittenOnOnePhoneShowsOnTheOther`() =
         runBlocking<Unit> {
