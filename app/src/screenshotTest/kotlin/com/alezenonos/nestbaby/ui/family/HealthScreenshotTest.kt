@@ -2,6 +2,7 @@ package com.alezenonos.nestbaby.ui.family
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.HealthItem
 import com.alezenonos.nestbaby.logbook.HealthKind
 import com.alezenonos.nestbaby.ui.theme.NestBabyTheme
@@ -25,8 +26,10 @@ private val reflux =
     HealthItem(HealthKind.CONDITION, "Reflux", shared = false, endedOn = LocalDate.of(2026, 11, 30), id = "5")
 
 @Composable
-private fun Profile(items: List<HealthItem>) =
-    NestBabyTheme { HealthProfileScreen(items, LocalDate.of(2026, 12, 20), {}, HealthActions()) }
+private fun Profile(
+    items: List<HealthItem>,
+    early: BornEarly? = null,
+) = NestBabyTheme { HealthProfileScreen(items, LocalDate.of(2026, 12, 20), early, {}, HealthActions()) }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
@@ -68,3 +71,29 @@ fun PastConditionScreenshot() = NestBabyTheme { HealthItemScreen(reflux, {}, {})
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 320, heightDp = 1500, fontScale = 2f)
 @Composable
 fun HealthProfileLargeTextScreenshot() = Profile(listOf(egg, rash))
+
+private val born = LocalDate.of(2026, 10, 16)
+
+/** Born 5 weeks and 4 days early. */
+private val due = LocalDate.of(2026, 11, 24)
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun HealthProfileBornEarlyScreenshot() = Profile(emptyList(), BornEarly(born, due))
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BornEarlyScreenshot() = NestBabyTheme { BornEarlyScreen(born, due, {}) {} }
+
+/** A new due date that is before the birth: Save is off and the card says why. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
+@Composable
+fun BornEarlyWrongDateScreenshot() = NestBabyTheme { BornEarlyScreen(born, born.minusDays(3), {}) {} }
+
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 320, heightDp = 1300, fontScale = 2f)
+@Composable
+fun BornEarlyLargeTextScreenshot() = NestBabyTheme { BornEarlyScreen(born, due, {}) {} }

@@ -32,6 +32,9 @@ data class GrowthCurve(
     }
 }
 
+/** The curves up to [days], where the chart ends, without those that only begin after it. */
+fun List<GrowthCurve>.within(days: Double): List<GrowthCurve> = map { it.until(days) }.filter { it.points.size > 1 }
+
 /**
  * The published curves, read from [csv]: a header, then a row per sex, measure and day. Its own comments,
  * which start with #, say where the numbers are from.
