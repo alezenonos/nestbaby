@@ -39,6 +39,7 @@ import com.alezenonos.nestbaby.sync.SyncNews
 import com.alezenonos.nestbaby.sync.heldChanges
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -332,7 +333,7 @@ fun NappyDirtyScreenshot() =
 fun FeedTimerScreenshot() =
     NestBabyTheme {
         val side = Entry.Breastfeed(now.minusSeconds(754), YOU, Side.LEFT, null)
-        FeedTimerScreen(now, OpenFeed(side, side.at), {}, {}, {})
+        FeedTimerScreen(OpenFeed(side, side.at, Duration.ofSeconds(754)), {}, {}, {})
     }
 
 @PreviewTest
@@ -375,7 +376,7 @@ fun VaccineScreenshot() = NestBabyTheme { VaccineScreen(null, Shown(now, Logbook
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)
 @Composable
-fun BreastfeedScreenshot() = NestBabyTheme { BreastfeedScreen(null, now, {}) {} }
+fun BreastfeedScreenshot() = NestBabyTheme { BreastfeedScreen(null, now, Logbook(emptyList()), {}) {} }
 
 @PreviewTest
 @Preview(showBackground = true, backgroundColor = 0xFFFAF7F2, widthDp = 390, heightDp = 844)

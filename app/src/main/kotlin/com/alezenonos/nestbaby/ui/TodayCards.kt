@@ -47,6 +47,7 @@ import com.alezenonos.nestbaby.logbook.byThisTimeText
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.feedTimeText
 import com.alezenonos.nestbaby.logbook.lastFeed
+import com.alezenonos.nestbaby.logbook.passed
 import com.alezenonos.nestbaby.logbook.plural
 import com.alezenonos.nestbaby.logbook.timeText
 import com.alezenonos.nestbaby.logbook.yesterdaySoFar
@@ -97,7 +98,8 @@ internal fun DayCards(
     val last = remember(book) { book.lastFeed() }
     val before = remember(book, now) { book.yesterdaySoFar(now) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LastFeedCard(last, summary to before, now, actions.adding(Category.FEED))
+        val ago = last?.let { agoText(it.at, now, book.passed(it.first, now)) }
+        LastFeedCard(last, ago, summary to before, now, actions.adding(Category.FEED))
         // Both as high as the higher one: yesterday's count can give Nappies a line more.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
@@ -130,12 +132,13 @@ internal fun DayCards(
 }
 
 /**
- * How long ago the [last] feed was and how much, readable at arm's length, over the day's totals beside
+ * How long [ago] the [last] feed was and how much, readable at arm's length, over the day's totals beside
  * yesterday's.
  */
 @Composable
 private fun LastFeedCard(
     last: LastFeed?,
+    ago: String?,
     totals: Pair<DaySummary, YesterdaySoFar>,
     now: LocalDateTime,
     onAdd: (() -> Unit)?,
@@ -154,7 +157,7 @@ private fun LastFeedCard(
                 onAdd?.let { AddTo("a feed", FeedTint, it) }
             }
             if (last == null) Text("None yet", fontSize = bigSize, fontWeight = FontWeight.ExtraBold)
-            last?.let { WhenAndHowMuch(it, now) }
+            last?.let { WhenAndHowMuch(it, ago, now) }
             HorizontalDivider(color = Line)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Total("${plural(summary.feeds.toLong(), "feed")} today", before.feeds?.let { byThisTimeText(it) })
@@ -169,11 +172,12 @@ private fun LastFeedCard(
 @Composable
 private fun WhenAndHowMuch(
     last: LastFeed,
+    since: String?,
     now: LocalDateTime,
 ) {
     val measurer = rememberTextMeasurer()
     val style = LocalTextStyle.current.copy(fontSize = bigSize, fontWeight = FontWeight.ExtraBold)
-    val ago = whenText(last, now)
+    val ago = whenText(last, since)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fits =
             with(LocalDensity.current) {
@@ -208,10 +212,9 @@ private fun WhenAndHowMuch(
 /** "2 h 15 min ago" with a small "ago", or the date of an older feed. */
 private fun whenText(
     last: LastFeed,
-    now: LocalDateTime,
+    ago: String?,
 ): AnnotatedString =
     buildAnnotatedString {
-        val ago = agoText(last.at, now)
         append(ago ?: dateText(last.at.toLocalDate()))
         if (ago != null) {
             withStyle(SpanStyle(fontSize = 0.55.em, fontWeight = FontWeight.SemiBold)) { append(" ago") }

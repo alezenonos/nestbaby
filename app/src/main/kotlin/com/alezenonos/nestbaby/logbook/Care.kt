@@ -25,11 +25,8 @@ fun Logbook.lastCream(cream: String): Entry.Cream? =
 /** The cream names already logged, newest first, each once. */
 fun Logbook.creamNames(): List<String> = entries.filterIsInstance<Entry.Cream>().map { it.name }.distinct()
 
-/** Whether a cream was put on [last] less than a minute before [now], so a second tap is taken as a slip. */
-fun justApplied(
-    last: LocalDateTime?,
-    now: LocalDateTime,
-): Boolean = last != null && Duration.between(last, now).toMinutes() == 0L
+/** Whether less than a minute has [passed] since a cream was put on, so a second tap is taken as a slip. */
+fun justApplied(passed: Duration?): Boolean = passed != null && passed.toMinutes() == 0L
 
 /** When something was, inside a sentence: "at 11:42", "yesterday at 11:42" or "on 2026-12-20 at 11:42". */
 fun momentText(

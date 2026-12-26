@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.logbook
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -21,7 +22,7 @@ class LastFeedTest {
         start: LocalDateTime,
         side: Side,
         end: LocalDateTime?,
-    ) = Entry.Breastfeed(start, YOU, side, end?.let { minutesBetween(start, it) }, ended = end)
+    ) = Entry.Breastfeed(start, YOU, side, end?.let { minutesIn(Duration.between(start, it)) }, ended = end)
 
     private fun told(feed: LastFeed?) = listOf(feed?.at, feed?.amount, feed?.kind)
 
@@ -115,14 +116,15 @@ class LastFeedTest {
     @Test
     fun `how long ago counts from the feed's start, whichever day it was on`() {
         val now = today.plusDays(1).atTime(0, 30)
-        assertEquals("40 min", agoText(at(23, 50), now))
-        assertEquals("24 h 30 min", agoText(at(0), now))
-        assertNull(agoText(today.minusDays(1).atTime(23, 59), now))
+        assertEquals("40 min", agoText(at(23, 50), now, Duration.between(at(23, 50), now)))
+        assertEquals("24 h 30 min", agoText(at(0), now, Duration.between(at(0), now)))
+        val before = today.minusDays(1).atTime(23, 59)
+        assertNull(agoText(before, now, Duration.between(before, now)))
     }
 
     @Test
     fun `a feed logged a little ahead of the clock was just now`() {
-        assertEquals("0 min", agoText(at(12, 10), at(12)))
+        assertEquals("0 min", agoText(at(12, 10), at(12), Duration.ofMinutes(-10)))
     }
 
     @Test
