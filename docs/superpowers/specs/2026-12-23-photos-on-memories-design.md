@@ -119,7 +119,7 @@ Set by the human partner on 2026-12-23. The server holds both, so an app that wa
   - Two parents who add at the same time can go over it. The photos that arrive last are refused, and that parent
     reads that the photo was not added and that the picture is still where they picked it from.
   - Photos of a saved folder that do not fit are counted on the screen as left out. The folder keeps them.
-- **200 MB per family on the server at once** (50 MB until 2026-12-25), about 40 photos on their way. A file over it stays on the phone as
+- **50 MB per family on the server at once**, about 13 full-size photos on their way. A file over it stays on the phone as
   "Waiting to upload" and is tried again, at least every ten minutes while the app is open. Room comes as the other
   parent's phone gets the photos. The last file that fits may go up to 10 MB over.
 

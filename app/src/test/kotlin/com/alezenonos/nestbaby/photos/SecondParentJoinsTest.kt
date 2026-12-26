@@ -21,7 +21,7 @@ import java.io.File
 
 /**
  * A parent who logged alone for months, a photo on each of sixty memories, is joined by the other parent. Two
- * phones, each with its own files, over a store that behaves as the server does: 200 MB of waiting files at
+ * phones, each with its own files, over a store that behaves as the server does: 50 MB of waiting files at
  * most, and an hourly clean-up that takes away what both parents have.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +34,7 @@ class SecondParentJoinsTest {
     @Test
     fun `every older photo reaches a parent who joins later, on its own memory`() =
         test {
-            store.fullSize = 3 * MB
+            store.fullSize = 500_000L
             val first = Phone("first")
             first.open(this)
             first.addPhotos()
@@ -44,7 +44,7 @@ class SecondParentJoinsTest {
             val second = join(first)
             advanceTimeBy(TEN_MINUTES)
             second.assertHasEveryPhoto()
-            assertEquals(2 * PHOTOS, store.uploads, "180 MB fits at once, and each file goes up once")
+            assertEquals(2 * PHOTOS, store.uploads, "30 MB fits at once, and each file goes up once")
             advanceTimeBy(HOUR)
             assertEquals(emptySet<String>(), store.files.keys, "the server keeps none")
             first.assertHasEveryPhoto()
@@ -59,12 +59,13 @@ class SecondParentJoinsTest {
             first.addPhotos()
             val second = join(first)
 
-            // Of sixty photos of 4 MB, fifty reach the limit. The clean-up is not due yet.
+            // Of sixty photos of 4 MB, thirteen reach the limit. The clean-up is not due yet.
             advanceTimeBy(HALF_AN_HOUR)
-            assertEquals(50, second.files.here(PhotoSize.FULL).size)
-            assertEquals(10, first.files.waiting().size)
+            assertEquals(13, second.files.here(PhotoSize.FULL).size)
+            assertEquals(47, first.files.waiting().size)
 
-            advanceTimeBy(HOUR)
+            // The other 47 take four more clean-ups.
+            advanceTimeBy(4 * HOUR)
             second.assertHasEveryPhoto()
             first.assertHasEveryPhoto()
             assertEquals(emptySet<String>(), first.files.waiting())
@@ -98,7 +99,7 @@ class SecondParentJoinsTest {
             assertTrue(first.files.waiting().isNotEmpty(), "the store is full until the second phone has some more")
 
             second.open(this)
-            advanceTimeBy(3 * HOUR)
+            advanceTimeBy(6 * HOUR)
             second.assertHasEveryPhoto()
             first.assertHasEveryPhoto()
             assertEquals(emptySet<String>(), store.files.keys)
@@ -201,7 +202,7 @@ class SecondParentJoinsTest {
             ): Boolean {
                 delay(STEP)
                 val open = records.stored.value.any { it.id == path.split("/")[1] && it.deliveredAt == null }
-                val room = files.keys.count { it.endsWith("/full") } * fullSize < 200 * MB
+                val room = files.keys.count { it.endsWith("/full") } * fullSize < 50 * MB
                 if (path !in files && open && room) {
                     files[path] = bytes
                     uploads++

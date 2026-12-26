@@ -132,7 +132,7 @@ fun PrintedSmallPaperScreenshot() =
     )
 
 private val sky = Brush.verticalGradient(listOf(Color(0xFF8EC5E8), Color(0xFFF2DFB3)))
-private val art = PhotoArt({ _, _, modifier -> Box(modifier.background(sky)) }, { _, _ -> }, { _, _ -> })
+private val art = PhotoArt({ _, _, modifier -> Box(modifier.background(sky)) }, { _, _ -> }, { _, _ -> }, { _, _ -> })
 private val memories = listOf(beach, cake, tree, word, long)
 private val photos = ShownPhotos(mapOf(beach.id to listOf(Photo("p", beach.id))), art)
 
