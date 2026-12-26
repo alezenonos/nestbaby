@@ -57,8 +57,8 @@ The app works the age out from the birth date and never asks for it.
 - **Changed:** a plan with another step says that the advice behind it no longer covers it.
 - **Where the baby sleeps** changes the words and drawings, not the plan. By the parents' bed, the parent stays in bed
   for the first step. Swapping sides at a swap, and more space instead of a chair moved back, are our own ideas.
-- **Born early:** the age should count from the due date, which the app does not keep yet (PR 156 adds it). To be
-  joined before either ships.
+- **Born early:** for a baby born before 37 weeks the age counts from the due date, for as long as the growth curves
+  do: a year, or two for one born before 32 weeks. The screen with the plans says so, and until when.
 - **Left out:** timed crying, patting a baby on their side, comforters, and cutting night milk down.
 
 ## How it is kept

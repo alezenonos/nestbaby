@@ -34,6 +34,7 @@ meant to be read half asleep. The design is in `docs/superpowers/specs/2026-12-2
 | Entry point | The + sheet; Today; the Family tab | A row on the Family tab | It is set once and rarely changed | Agent |
 | Ready-made plans | Parents' own steps only; ready-made by age, to edit | Ready-made, following named guidance | The owner asked for them | Human |
 | Asking the age | Pick a range; work it out | Worked out from the birth date | The app knows it | Human |
+| A baby born early | From birth; from the due date, for as long as the growth curves count so | From the due date | The same rule in both places, already compared with published guidance (report of the due date) | Agent, shown to the owner |
 | A health professional's review | Before other families; a note instead | A note on the screen and in the terms | Owner's choice | Human |
 | Where the baby sleeps | One wording; ask once | Ask once: by the bed, or another room | The owner's family sleeps next to the cot | Human (need), agent (question) |
 | Outgrown or ready to move back | Change by itself; ask on Today | Ask, by day | Nothing should change in the night | Agent, shown to the owner |
@@ -69,7 +70,6 @@ meant to be read half asleep. The design is in `docs/superpowers/specs/2026-12-2
 
 - **Order of release:** the migration, then the sync settings, then the app. An app with these tables before the server
   has them would queue changes the server refuses. Each live step waits for the owner's yes.
-- **Born early:** the age counts from the birth date until the due date of PR 156 is in; join them before a version ships.
 - `POLICY_VERSION` and the policy's date are set on the day a version ships.
 - An older version of the app ignores the plan: its parent sees no night screen and their reminders ring.
 - The phones agree once both have synced. A swap made offline reaches the other phone later.

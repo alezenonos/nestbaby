@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.night.Cot
 import com.alezenonos.nestbaby.night.NightPlan
 import com.alezenonos.nestbaby.night.NightPlans
@@ -84,7 +85,7 @@ internal fun NightPlanHost(
 ) {
     val saved by nights.plan.collectAsState()
     val today = currentTime(LocalDateTime::now, ticking = false).toLocalDate()
-    val ready = readyPlans(view.birthDate, today)
+    val ready = readyPlans(view.ageFrom(today), today)
     var changing by rememberSaveable { mutableStateOf(false) }
     val questions = questionsFor(view, ready, changing)
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -175,7 +176,7 @@ internal fun NightSetUpScreen(
         when (question) {
             NightQuestion.WHO -> WhoIsOn(plan, view, onChange)
             NightQuestion.WHERE -> WhereTheCotIs(plan, view, onChange)
-            NightQuestion.PLAN -> PlansToPick(page, plan, view.childName, onChange)
+            NightQuestion.PLAN -> PlansToPick(page, plan, view, onChange)
             NightQuestion.FIRST ->
                 Steps(plan.firstChoices(), plan.firstStep, plan.cot) { onChange(plan.beginningWith(it)) }
             NightQuestion.THEN ->
@@ -255,9 +256,10 @@ private fun WhereTheCotIs(
 private fun PlansToPick(
     page: SetUpPage,
     plan: NightPlan,
-    baby: String,
+    view: FamilyView,
     onChange: (NightPlan) -> Unit,
 ) {
+    val baby = view.childName
     // One the baby has outgrown stays pickable while the parents still use it.
     val outgrown = listOfNotNull(plan.ready).filterNot { it in page.ready }
     Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -280,6 +282,9 @@ private fun PlansToPick(
             else -> plan.ready.guidance
         }
     Text(about)
+    view.early?.takeIf { it.corrected }?.let {
+        Text("$baby was born early, so until ${dateText(it.until)} these plans go by the age from the due date.")
+    }
     if (NightQuestion.FIRST !in page.questions) {
         TextButton(onClick = page.moves.onSteps) { Text("Change a step", fontSize = 16.sp) }
     }

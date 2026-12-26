@@ -78,6 +78,9 @@ data class FamilyView(
     /** Whether another parent can still be invited: a family has at most two, the owner included. */
     val canInviteParent get() = members.count { !it.isGuest } < MAX_PARENTS
 
+    /** The date the baby's age counts from on [day], for what follows guidance by age: later for one born early. */
+    fun ageFrom(day: LocalDate): LocalDate = early?.ageFrom(day) ?: birthDate
+
     /** The user ids of the family's parents, the owner first. */
     val parentIds get() = members.filterNot { it.isGuest }.map { it.userId }
 

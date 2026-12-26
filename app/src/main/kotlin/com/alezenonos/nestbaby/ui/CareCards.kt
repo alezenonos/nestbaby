@@ -129,10 +129,11 @@ internal fun Shown.following(logging: Logging?): Shown {
     val nights = logging.parents.nights
     val plan by nights.plan.collectAsState()
     val efforts by nights.ratings.collectAsState()
+    val from = family?.view?.ageFrom(now.toLocalDate()) ?: born
     return shown.copy(
         curves = baby.curves,
         health = items,
         syncedAt = synced,
-        nights = plan?.let { NightAnswers(efforts, nights::rate, it.asks(babyName, born, now), nights::save) },
+        nights = plan?.let { NightAnswers(efforts, nights::rate, it.asks(babyName, from, now), nights::save) },
     )
 }

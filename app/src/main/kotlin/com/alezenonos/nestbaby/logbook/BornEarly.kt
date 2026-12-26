@@ -51,6 +51,9 @@ data class BornEarly(
     /** The last day they do: one year after the due date, or two for a baby born before 32 weeks. */
     val until: LocalDate get() = due.plusYears(if (atBirth < VERY_EARLY) 2 else 1)
 
+    /** The date the baby's age counts from on [day]: the due date while [corrected], for as long as the curves do. */
+    fun ageFrom(day: LocalDate): LocalDate = if (corrected && !day.isAfter(until)) due else born
+
     /** How early, "5 weeks and 4 days early, at 34 weeks and 3 days". */
     val text get() = "${weeksText(days)} early, at ${weeksText(atBirth)}"
 

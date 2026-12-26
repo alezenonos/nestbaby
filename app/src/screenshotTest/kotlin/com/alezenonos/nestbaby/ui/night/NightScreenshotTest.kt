@@ -10,6 +10,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alezenonos.nestbaby.family.FamilyMember
 import com.alezenonos.nestbaby.family.FamilyView
+import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.sampleLogbook
 import com.alezenonos.nestbaby.night.Cot
 import com.alezenonos.nestbaby.night.Effort
@@ -37,6 +38,7 @@ import java.time.LocalTime
 
 private const val NIGHT = 0xFF14120F
 private const val DAY = 0xFFFAF7F2
+private const val EARLY_WEEKS = 5L
 private val plan = NightPlan("alex", LocalTime.of(3, 0), Soothe.HAND, Soothe.CUDDLE, cot = Cot.OWN_ROOM)
 private val night = Night("Mia", plan, LocalTime.of(3, 0), "Sam", "Last fed 20:40, 240 ml")
 private val inBed = night.copy(plan = plan.copy(cot = Cot.BESIDE))
@@ -144,6 +146,16 @@ fun NightPlanWhereScreenshot() = SetUp(NightQuestion.WHERE)
 @Preview(showBackground = true, backgroundColor = DAY, widthDp = 390, heightDp = 780)
 @Composable
 fun NightPlanReadyScreenshot() = SetUp(NightQuestion.PLAN)
+
+/** Five weeks early: the plans go by the age from the due date for a year. */
+@PreviewTest
+@Preview(showBackground = true, backgroundColor = DAY, widthDp = 390, heightDp = 780)
+@Composable
+fun NightPlanBornEarlyScreenshot() {
+    val family = view("Alex", "Sam")
+    val due = family.birthDate.plusWeeks(EARLY_WEEKS)
+    SetUp(NightQuestion.PLAN, family.copy(early = BornEarly(family.birthDate, due)))
+}
 
 /** A changed plan says the advice no longer covers it. */
 @PreviewTest
