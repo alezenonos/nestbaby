@@ -91,7 +91,7 @@ class PrintButtonsTest {
         }
         composeRule.onNodeWithText("Mia's first year").performClick()
 
-        composeRule.onNodeWithContentDescription("The page as it prints: 1 feed").assertExists()
+        composeRule.onNodeWithContentDescription(PAGE).assertExists()
         composeRule.onNodeWithText("Print").assertIsEnabled()
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Print memories").assertExists()
@@ -99,5 +99,8 @@ class PrintButtonsTest {
 
     private companion object {
         const val WAIT = 5_000L
+
+        // One bottle of 120 ml.
+        const val PAGE = "The page as it prints: 1 feed, Under 1 litre of milk from bottles"
     }
 }
