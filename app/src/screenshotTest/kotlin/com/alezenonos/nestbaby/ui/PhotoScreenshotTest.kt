@@ -84,7 +84,8 @@ private fun Album(
     name: String = "Mia",
     reminder: CopyReminder? = null,
 ) {
-    MemoriesScreen(memories.album(name, born, today), born, ShownPhotos(saved, art), rememberAlbumPlace(), reminder) {}
+    val page = ShownAlbum(memories.album(name, born, today), born, reminder)
+    MemoriesScreen(page, ShownPhotos(saved, art), rememberAlbumPlace()) {}
 }
 
 /**

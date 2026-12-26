@@ -31,7 +31,6 @@ import com.alezenonos.nestbaby.logbook.Memory
 import com.alezenonos.nestbaby.logbook.ageAt
 import com.alezenonos.nestbaby.logbook.placeOf
 import com.alezenonos.nestbaby.photos.Photo
-import com.alezenonos.nestbaby.ui.exporting.CopyReminder
 import com.alezenonos.nestbaby.ui.exporting.CopyReminderCard
 import com.alezenonos.nestbaby.ui.theme.MemoryTint
 import com.alezenonos.nestbaby.ui.theme.Muted
@@ -39,19 +38,19 @@ import com.alezenonos.nestbaby.ui.theme.Tint
 import java.time.LocalDate
 
 /**
- * The parents' own record of moments as an album: the memories of each of the [months] side by side, each under
- * the first of its [photos], whole, with how old the baby [born] then was, from the [place] scrolled to. [onOpen]
- * opens one. The [reminder] to save a copy of the photos stands above them.
+ * The parents' own record of moments as an [album]: the memories of each of its months side by side, each under
+ * the first of its [photos], whole, with how old the baby then was, from the [place] scrolled to. [onOpen]
+ * opens one.
  */
 @Composable
 internal fun MemoriesScreen(
-    months: List<AlbumMonth>,
-    born: LocalDate,
+    album: ShownAlbum,
     photos: ShownPhotos?,
     place: AlbumPlace,
-    reminder: CopyReminder? = null,
     onOpen: (Memory) -> Unit,
 ) {
+    val months = album.months
+    val reminder = album.reminder
     if (months.isEmpty()) {
         Text(
             "Nothing here yet. Add a first smile, a first word or any moment you want to keep, in your own words.",
@@ -88,7 +87,7 @@ internal fun MemoriesScreen(
         months.forEach { month ->
             heading(month)
             items(month.memories, key = { it.id }) { memory ->
-                Tile(memory, born, photos, Modifier.clickable(onClickLabel = "Open") { onOpen(memory) })
+                Tile(memory, album.born, photos, Modifier.clickable(onClickLabel = "Open") { onOpen(memory) })
             }
         }
     }

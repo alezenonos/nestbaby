@@ -1,7 +1,7 @@
 package com.alezenonos.nestbaby.photos
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -113,7 +113,7 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
             table.stored.value = listOf(row("p1"))
             context.value = null
             val photos = backgroundScope.photos()
-            val all = backgroundScope.async(Dispatchers.Unconfined) { photos.all() }
+            val all = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { photos.all() }
             assertFalse(all.isCompleted)
             context.value = Parent()
             assertEquals(listOf("p1"), all.await().getValue("m1").map { it.id })

@@ -120,6 +120,9 @@ internal data class Shown(
 
     /** The memories, month by month. */
     fun album(): List<AlbumMonth> = memories.album(babyName, born, now.toLocalDate())
+
+    /** What the Memories tab shows. */
+    fun page() = ShownAlbum(album(), born, family?.copyReminder(now.toLocalDate()))
 }
 
 /**
@@ -499,13 +502,7 @@ private fun MainScreen(
                     TodayScreen(shown, actions.feedActions, onOpen, onCream) { actions.onOver(Over.GROWTH) }
                 Tab.TIMELINE -> TimelineScreen(book, now.toLocalDate(), onOpen)
                 Tab.MEMORIES ->
-                    MemoriesScreen(
-                        shown.album(),
-                        shown.born,
-                        shown.photos,
-                        album,
-                        shown.family?.copyReminder(shown.now.toLocalDate()),
-                    ) { actions.onOpen(it.id) }
+                    MemoriesScreen(shown.page(), shown.photos, album) { actions.onOpen(it.id) }
                 Tab.FAMILY -> FamilyScreen(shown.family)
             }
         }
