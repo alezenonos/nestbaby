@@ -54,8 +54,22 @@ class Logbook(
     internal fun isFeed(entry: Entry) =
         when (entry) {
             is Entry.Breastfeed -> startsAFeed(entry)
+            is Entry.Bottle -> !isRestOfABottle(entry)
             else -> entry.category == Category.FEED
         }
+
+    // An import brings in a bottle of both milks as two entries of one moment; the breast milk counts for both.
+    private fun isRestOfABottle(bottle: Entry.Bottle) =
+        bottle.imported &&
+            bottle.milk == Milk.FORMULA &&
+            entries.any { it is Entry.Bottle && it.imported && it.milk == Milk.EXPRESSED && it.at == bottle.at }
+
+    /** All of the bottle that [bottle] counts for: itself, and the formula an import brought in with it. */
+    internal fun wholeBottle(bottle: Entry.Bottle): List<Entry.Bottle> {
+        val mixed = bottle.imported && bottle.milk == Milk.EXPRESSED
+        val rest = entries.filterIsInstance<Entry.Bottle>().filter { it.at == bottle.at && isRestOfABottle(it) }
+        return listOf(bottle) + if (mixed) rest else emptyList()
+    }
 
     /** The counts for [date]. */
     fun summary(date: LocalDate): DaySummary {

@@ -27,6 +27,12 @@ interface EntryTable {
     /** Saves [edit] over the row with its id. Family, child and author never change. */
     suspend fun update(edit: EntryEdit)
 
+    /** Saves [edit] as [update] does and the new [row], or neither. */
+    suspend fun switch(
+        edit: EntryEdit,
+        row: EntryRow,
+    )
+
     suspend fun delete(id: String)
 }
 
@@ -51,7 +57,8 @@ data class EntryEdit(
  * a moment for the family and is otherwise ignored.
  * Times are shown on the clock of [zone], read afresh each time the book is rebuilt, which [zoneChanges]
  * also does: after the phone's time zone changes, entries show on the new clock.
- * Changes are saved one at a time, in the order they were made; one that fails does not stop the rest.
+ * Changes are saved one at a time, in the order they were made; one that fails is kept and tried again
+ * ([PhoneSaves]).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseEntryStore(
@@ -79,16 +86,35 @@ class DatabaseEntryStore(
                 }
             }.stateIn(scope, SharingStarted.Eagerly, EMPTY)
 
-    override fun add(entry: Entry) = writes.write { table.insert(entry.toRow(it, zone())) }
+    override fun add(entry: Entry) {
+        // The clock it was logged on, also when it is saved only later.
+        val zone = zone()
+        writes.write(entry.id) { table.insert(entry.toRow(it, zone)) }
+    }
 
     // Who changed it is the signed-in parent, whatever [by] says; the server records the same on upload.
     override fun update(
         entry: Entry,
         by: String,
         original: Entry?,
-    ) = writes.write { ctx -> table.update(editOf(entry, original, ctx)) }
+    ) {
+        val zone = zone()
+        writes.write(entry.id) { ctx -> table.update(editOf(entry, original, ctx, zone)) }
+    }
 
-    override fun delete(id: String) = writes.write { table.delete(id) }
+    override fun switchSide(
+        ended: Entry.Breastfeed,
+        by: String,
+        original: Entry.Breastfeed,
+        next: Entry.Breastfeed,
+    ) {
+        val zone = zone()
+        writes.write(ended.id, next.id) { ctx ->
+            table.switch(editOf(ended, original, ctx, zone), next.toRow(ctx, zone))
+        }
+    }
+
+    override fun delete(id: String) = writes.write(id) { table.delete(id) }
 
     private fun show(
         rows: List<EntryRow>,
@@ -104,13 +130,14 @@ class DatabaseEntryStore(
         entry: Entry,
         original: Entry?,
         ctx: LogContext,
+        zone: ZoneId,
     ): EntryEdit {
-        val row = entry.toRow(ctx, zone())
-        val before = original ?: shown[entry.id]?.toEntry(ctx, zone())
+        val row = entry.toRow(ctx, zone)
+        val before = original ?: shown[entry.id]?.toEntry(ctx, zone)
         // Comparing the shown clock time, not the moment, keeps a dose-only edit from moving the entry on
         // the night the clocks go back, when one clock time is two moments.
         val sameTime = before?.at == entry.at
-        val old = before?.toRow(ctx, zone())
+        val old = before?.toRow(ctx, zone)
         val sameDetails = old != null && sameJson(old.details, row.details)
         // What an import kept for later is not on the form, so an edit carries it over.
         val kept = importedExtras(shown[entry.id]?.details.orEmpty())

@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | Date created | 2026-12-25 |
-| Last edited | 2026-12-25 |
+| Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review and CI) |
-| Related | Branch `claude/project-thread-2ql7f6` |
+| Related | PR 155 |
 
 ## Task
 
@@ -46,6 +46,9 @@ as the worst case.
   provider's own dark colours.
 - The time window check moved out of the reminders' quiet hours into `LocalTime.within`, used by both.
 - README, product scope, blueprint and design guide updated. No database change.
+- `SignOutTest`, which this change does not otherwise touch, failed now and then (once in the checks on
+  GitHub, once locally): it could sign in before the client had finished starting, which then set it to
+  signed out. In a loop, 18 of 3,000 tries failed; with the test waiting for the client, none did.
 
 ## Verification / evidence
 
@@ -57,8 +60,8 @@ as the worst case.
 | The light look did not change | All screenshot references from before this change | No difference | No reference changed | ISOLATED | PASS |
 | Every screen is readable in the dark | Every screenshot test drawn once in the dark and looked at | Nothing unreadable; photos keep their colours; printed pages white | Three faults found (switches that are off, the selected tab's name, bright filled buttons) and fixed; ten dark references kept | ISOLATED | PASS |
 | Style, code smells, Lint, unit tests, coverage, screenshots, debug build | `./gradlew ciQuick` | Green | All green | ISOLATED | PASS |
-| Mutation testing | `./gradlew :app:pitestDebug` | At least 90% | See the local checks table on the pull request | ISOLATED | NOT_ASSESSED at the time of writing |
-| Picking a choice turns the screens and the start of the app dark, it survives a restart, and it goes back to the phone's own | `DarkScreenTest` on an emulator, in the hand-started CI run | As the plan says | Pending at the time of writing; no emulator in this environment | INTEGRATED | NOT_ASSESSED |
+| Mutation testing | `./gradlew :app:pitestDebug` | At least 90% | 90% | ISOLATED | PASS |
+| Picking a choice turns the screens and the start of the app dark, it survives a restart, and it goes back to the phone's own | `DarkScreenTest` on an emulator, in the hand-started CI run | As the plan says | As expected, at commit `cdd03db` | INTEGRATED | PASS |
 | No white flash when opening the app at night on a real phone | By hand | None | Not tried | DEPLOYED | NOT_ASSESSED |
 
 The tests were written before the code, but the code was also written before the tests first ran: that
@@ -80,3 +83,4 @@ failing for the missing feature. The palette's tests did fail, and led to change
 ## Change log
 
 - 2026-12-25: created.
+- 2026-12-26: mutation and emulator results added; main merged again.

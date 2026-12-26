@@ -20,11 +20,18 @@ fun Logbook.lastFeed(): LastFeed? =
     entries.asSequence().filter(::isFeed).firstNotNullOfOrNull { feed ->
         when (feed) {
             is Entry.Breastfeed -> sidesFrom(feed).takeIf { sides -> sides.none { it.running } }?.let(::breastfeed)
-            is Entry.Bottle -> LastFeed(feed, feed.millilitres.takeIf { it > 0 }?.let { "$it ml" }, feed.milk.label)
+            is Entry.Bottle -> bottle(wholeBottle(feed))
             is Entry.Solids -> LastFeed(feed, feed.eaten, feed.food.ifBlank { feed.title })
             else -> null
         }
     }
+
+private fun bottle(parts: List<Entry.Bottle>): LastFeed {
+    val millilitres = parts.sumOf { it.millilitres }
+    val milks = parts.map { it.milk.label }.distinct()
+    val kind = if (milks.size > 1) "${milks[0]} and ${milks[1].lowercase()}" else milks[0]
+    return LastFeed(parts.first(), "$millilitres ml".takeIf { millilitres > 0 }, kind)
+}
 
 private fun breastfeed(sides: List<Entry.Breastfeed>): LastFeed {
     val minutes = sides.sumOf { it.minutes ?: 0 }

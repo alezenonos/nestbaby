@@ -63,10 +63,12 @@ internal class SavedCopy(
     private val memories = table(memoriesCsv, setOf(RECORD_ID, DATA))
     private val health = healthCsv?.let { table(it, setOf(RECORD_ID, DATA)) }.orEmpty()
 
-    override val baby = (entries + memories + health).firstNotNullOfOrNull { row -> row[BABY]?.ifEmpty { null } }
+    private val names = (entries + memories + health).mapNotNull { row -> row[BABY]?.ifBlank { null } }.distinct()
 
-    // A family has one baby, and a copy is of one family.
-    override val babies = 1
+    override val baby = names.firstOrNull()
+
+    // A family has one baby and a copy names it on every record: two names are two copies put together.
+    override val babies = names.size.coerceAtLeast(1)
 
     override val photos: Int
         get() = memories.sumOf { row -> photoNames(json(row)).orEmpty().size }

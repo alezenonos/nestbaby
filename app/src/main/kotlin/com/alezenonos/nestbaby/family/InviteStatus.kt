@@ -77,11 +77,12 @@ class InviteStatus(
         }
 }
 
-private const val HOURS_IN_DAY = 24L
+private const val HALF_HOUR = 30L
 
 /**
- * The line on the owner's Family tab while an invite works; null once it has ended. [forWhom] is who can
- * use the code ([InviteState.forWhom]).
+ * The line on the owner's Family tab while an invite works; null once it has ended. The time left is to the
+ * nearest hour, so a new code says the 72 hours it was given. [forWhom] is who can use the code
+ * ([InviteState.forWhom]).
  */
 fun inviteLine(
     endsAt: Instant,
@@ -89,16 +90,13 @@ fun inviteLine(
     forWhom: String? = null,
 ): String? {
     val left = Duration.between(now, endsAt)
-    val hours = left.toHours()
-    val days = hours / HOURS_IN_DAY
+    val hours = left.plusMinutes(HALF_HOUR).toHours()
     val time =
         when {
             left <= Duration.ZERO -> return null
-            days > 1 -> "$days days"
-            days == 1L -> "1 day"
-            hours > 1 -> "$hours hours"
+            left < Duration.ofHours(1) -> "under an hour"
             hours == 1L -> "1 hour"
-            else -> "under an hour"
+            else -> "$hours hours"
         }
     val guest = relationshipLabel(forWhom)?.lowercase()
     val whom =

@@ -67,6 +67,8 @@ profile there: allergies with what to do, and conditions with a care note (which
 allergies unless a parent turns that off, and a condition only while it is current and a parent shares it: both are on a guest's Today, which says "Ask the
 parents" rather than that there are no allergies. While a condition has a cream, Today shows its care note with a
 "Cream applied" button and an Undo, for parents too. The solids and medicine forms name the allergies at the top.
+The profile also takes the due date of a baby born early: for one born before 37 weeks the growth curves then count
+from it for one year, or two if born before 32 weeks, with a note that no health professional has checked this.
 Anyone in the family can change
 their own name by tapping it there, and delete their account from the bottom of it: the log
 stays while another parent remains, who then becomes the owner, and goes with the only parent's account.
@@ -83,10 +85,11 @@ was. A memory can carry a festive touch (birthday, Christmas, Easter or summer),
 form suggests one by the date and adds nothing by itself, and the Family tab says which are suggested and which Easter
 the family keeps; memories are saved and synced like entries, and the draft without
 backend settings keeps its sample memories, without photos. A memory has one main photo and up to two more, picked with
-the phone's own photo picker: the first shows whole in the album and on the memory's page, and a tap opens one
+the phone's own photo picker: the first shows whole in the album, on the memory's page and on its form, and a tap opens one
 full screen. The server holds that limit too, and at most 50 MB of a family's photos at once: the rest wait on the phone. A photo added without signal shows at once and says "Waiting to upload". The server only passes photos
 to the other parent's phone, so one that is on neither the phone nor the server says how a saved copy brings it back,
-and signing out warns first. A guest logs and sees the log, but the server gives them
+and signing out warns first. If the phone cannot save a change (its storage is full, say), the app says so, keeps the
+change while it is open and tries again; signing out counts it among the changes that would be lost. A guest logs and sees the log, but the server gives them
 no memories and no other member's name; a family has at most two parents. To stop abuse, the server takes at most
 500 new entries a day from a family, and 50,000 imported ones: an entry counts for the day it happened, so days logged
 without signal can arrive together. One over the limit stays on the phone, is sent when there is room again, and Today
@@ -234,7 +237,9 @@ A release goes through the release gate. Before tagging, commit the version's QA
 needed, the owner's sign-off for gaps) in `docs/releases/`; the formats are in its README. Then
 push a tag such as `v0.1.0`. The Release workflow (`.github/workflows/release.yml`) runs every
 suite on that commit, nothing skipped, and its last job decides: the run page shows the evidence
-report and the job fails if the release is blocked. One of the suites updates the previous version to this one on an emulator
+report and the job fails if the release is blocked. In a run started by hand, a version whose only
+gap is its QA record shows "Waiting for your check" instead of a failure; nothing is built for
+Google Play until the record exists. One of the suites updates the previous version to this one on an emulator
 (`scripts/update-test.sh`) and checks that entries, photos and changes not sent yet are all still there. To check a branch without tagging it, start
 the workflow by hand (Actions > Release > Run workflow) with the version it would be.
 
