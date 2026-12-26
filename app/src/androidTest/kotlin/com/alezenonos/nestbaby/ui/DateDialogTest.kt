@@ -30,7 +30,10 @@ class DateDialogTest {
             }
         }
         composeRule.onNodeWithContentDescription("Switch to text input mode").performClick()
-        composeRule.onNodeWithText("YYYY-MM-DD", substring = true, useUnmergedTree = true).assertExists()
+        // The field's label tells a screen reader the order to type in.
+        composeRule
+            .onNodeWithContentDescription("YYYY-MM-DD", substring = true, useUnmergedTree = true)
+            .assertExists()
         composeRule.onNode(hasSetTextAction()).performTextReplacement("20260201")
         composeRule.onNodeWithText("Next").performClick()
         composeRule.runOnIdle { assertEquals(LocalDate.of(2026, 2, 1), picked) }
