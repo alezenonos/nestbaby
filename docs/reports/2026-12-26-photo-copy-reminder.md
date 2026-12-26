@@ -48,6 +48,7 @@ approved sketches of a calmer reminder: only when there are new photos in no cop
 | The other parent's photos are not counted; those of one who left, and only of memories on show, are | `CopyFlowTest`, `FamilyPhotosTest`, `FamilyViewTest` | As in the design | As expected | ISOLATED | PASS |
 | The parent is not told to delete older copies while a memory names a photo that is not in the app | `CopyFlowTest`, failed before the fix; the screen's wording read in the code | As in the design | As expected | ISOLATED (state), STATIC (wording) | PASS |
 | A full photo that arrives later is counted at once | `CopyFlowTest`, `FamilyPhotosTest`, failed before the fix | Counted when the file is here | As expected | ISOLATED | PASS |
+| The card's count and buttons, and that it stays away in the quiet week; a guest gets no nappy photos or printing | `ShownTest`, added after the code | As in the designs | As expected | ISOLATED | PASS |
 | Words, sizes and places | `CopySizeTest` | As sketched | As expected | ISOLATED | PASS |
 | The screens | Screenshot tests, looked at | As sketched | As expected | ISOLATED | PASS |
 | It is forgotten when the photos leave this phone, and not when the server ends a session | `PhotosOwnerTest` | As in the design | As expected | ISOLATED | PASS |
@@ -61,4 +62,4 @@ approved sketches of a calmer reminder: only when there are new photos in no cop
 
 ## Change log
 
-- 2026-12-26: created.
+- 2026-12-26: created; the same day two findings of the automated review, and nappy photos left out of the count.

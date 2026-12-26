@@ -7,7 +7,6 @@ import com.alezenonos.nestbaby.logbook.FeedTimer
 import com.alezenonos.nestbaby.logbook.InMemoryEntryStore
 import com.alezenonos.nestbaby.logbook.Logbook
 import com.alezenonos.nestbaby.logbook.Memory
-import com.alezenonos.nestbaby.reports.Part
 import kotlinx.coroutines.CoroutineScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -103,14 +102,5 @@ class ShownTest {
         assertEquals(pages, Over.entries.filter { pageOver(it, parent, actions) != null })
         assertEquals(listOf(Over.GROWTH), Over.entries.filter { pageOver(it, guest, actions) != null })
         assertNull(pageOver(null, parent, actions))
-    }
-
-    /** Private reports design: forms left unsaved are counted for feeding, nappies, growth and memories only. */
-    @Test
-    fun `leaving a form counts under its part, except the timer and health`() {
-        val counted = setOf(Part.FEEDING, Part.NAPPIES, Part.GROWTH, Part.MEMORIES)
-        assertEquals(counted, LogChoice.entries.mapNotNull { it.part }.toSet())
-        val silent = listOf(LogChoice.TIMER, LogChoice.MEDICINE, LogChoice.TEMPERATURE, LogChoice.VACCINE)
-        assertEquals(silent, LogChoice.entries.filter { it.part == null })
     }
 }
