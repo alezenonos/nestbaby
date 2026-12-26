@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.importing
 import com.alezenonos.nestbaby.logbook.ANOTHER_APP
 import com.alezenonos.nestbaby.logbook.DoseUnit
 import com.alezenonos.nestbaby.logbook.Entry
+import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.LogContext
 import com.alezenonos.nestbaby.logbook.lastFeed
 import com.alezenonos.nestbaby.logbook.startsAFeed
@@ -10,6 +11,7 @@ import com.alezenonos.nestbaby.logbook.toEntry
 import com.alezenonos.nestbaby.logbook.toMemory
 import com.alezenonos.nestbaby.logbook.withLogger
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -116,6 +118,39 @@ class ImportedRowsTest {
         assertEquals(2, feeds(expressed.copy(at = shownNoon.plusMinutes(1))))
         assertEquals(2, feeds(expressed.copy(imported = false)), "logged here, so a feed of its own")
         assertEquals(1, Book(listOf(bottle)).summary(shownNoon.toLocalDate()).feeds)
+    }
+
+    // Issue 191.
+    @Test
+    fun `C3 two bottles of the file at one moment are two feeds, and one of both milks is one`() {
+        val breast = Bottle(listOf(MilkPortion(Milk.BREAST_MILK, 90.0)), null)
+        val formula = Bottle(listOf(MilkPortion(Milk.FORMULA, 90.0)), null)
+        val mixed = Bottle(listOf(MilkPortion(Milk.BREAST_MILK, 20.0), MilkPortion(Milk.FORMULA, 40.0)), null)
+        val counts = { rows: List<EntryRow> ->
+            val day = Book(rows.map { it.toEntry(me, athens)!! }).summary(shownNoon.toLocalDate())
+            day.feeds to day.bottleMillilitres
+        }
+        val two = rows(event(breast, id = "1"), event(formula, id = "2")).entries
+        assertEquals(2 to 180, counts(two))
+        assertEquals(3 to 240, counts(two + rows(event(mixed, id = "3")).entries))
+        assertEquals("90 ml", Book(two.map { it.toEntry(me, athens)!! }).lastFeed()?.amount)
+
+        // Brought in before the app kept which bottle was which: only the time is known, so they stay one.
+        assertEquals(1 to 180, counts(two.map { it.copy(details = withoutExtras(it.details)) }))
+    }
+
+    @Test
+    fun `an edited bottle of both milks is still one feed`() {
+        val mixed = Bottle(listOf(MilkPortion(Milk.BREAST_MILK, 20.0), MilkPortion(Milk.FORMULA, 90.0)), null)
+        val (breast, formula) = entries(event(mixed)).map { it as Entry.Bottle }
+        val book = Book(listOf(breast, formula)).replace(formula.copy(millilitres = 100))
+        assertEquals("120 ml", book.lastFeed()?.amount)
+        assertEquals(1, book.summary(shownNoon.toLocalDate()).feeds)
+    }
+
+    private fun withoutExtras(details: String): String {
+        val fields = Json.parseToJsonElement(details).jsonObject
+        return JsonObject(fields - "imported").toString()
     }
 
     // A saved copy names who logged each bottle here, so its two bottles of one moment are two, as before.

@@ -69,7 +69,10 @@ fun EntryRow.toEntry(
         when (it) {
             is Entry.Breastfeed -> it.copy(imported = importId != null)
             // One logged here that came back from a saved copy names its logger.
-            is Entry.Bottle -> it.copy(imported = importId != null && importedLogger(details) == null)
+            is Entry.Bottle -> {
+                val imported = importId != null && importedLogger(details) == null
+                it.copy(imported = imported, event = importedEvent(details).takeIf { imported })
+            }
             else -> it
         }
     }
