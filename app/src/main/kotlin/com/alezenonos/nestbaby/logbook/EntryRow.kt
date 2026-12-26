@@ -51,7 +51,7 @@ fun Entry.toRow(
         timeZone = zone.id,
         details = details().toString(),
         authorId = context.authorId,
-        endedAt = (this as? Entry.Breastfeed)?.ended?.let { it.endBy(now, zone, began).toString() },
+        endedAt = (this as? Entry.Breastfeed)?.run { ended?.endOf(began, minutes ?: 0, zone)?.toString() },
     )
 
 /** The entry this row holds, its time shown on a phone in [zone]; null if the row cannot be read. */

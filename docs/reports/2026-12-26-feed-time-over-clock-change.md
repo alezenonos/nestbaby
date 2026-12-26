@@ -36,6 +36,7 @@ The length of a timed feed was the difference between two times on the clock. Te
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | C3: a feed from 00:55 to 01:05 UTC on 2026-03-29 and on 2026-10-25 in Cyprus is ten minutes, stopped or switched | `ClockChangeTest`; 6 of its 7 cases failed with the old code put back | 10 minutes, no question | 10 minutes, no question | ISOLATED | PASS |
 | C3: a feed of an hour that ends at the clock time it began is an hour | Same | 60 minutes | 60 minutes | ISOLATED | PASS |
+| C4: a feed made an hour longer over the clock change ends an hour later, though the clock shows the same time | `DatabaseEntryStoreTest`; failed before the end was found from the minutes | 01:30 UTC for 70 minutes from 00:20 UTC | 01:30 UTC | ISOLATED | PASS |
 | Style, lint, unit tests, coverage, mutation and screenshots | `scripts/local-ci.sh` | No failure | See the table on the PR | STATIC, ISOLATED | See the PR |
 | It works on a device | Emulator tests on GitHub, on all the audit's fixes together | Green | See the PR | INTEGRATED | See the PR |
 | It works on a real phone | Not tried |  |  | DEPLOYED | NOT_ASSESSED |
@@ -49,3 +50,4 @@ The length of a timed feed was the difference between two times on the clock. Te
 ## Change log
 
 - 2026-12-26: created.
+- 2026-12-26: after the review of the pull request, a side's end is the moment that fits its start and minutes.
