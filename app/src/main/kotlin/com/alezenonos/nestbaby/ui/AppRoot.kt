@@ -47,6 +47,7 @@ import com.alezenonos.nestbaby.ui.account.Finishing
 import com.alezenonos.nestbaby.ui.account.LoadingScreen
 import com.alezenonos.nestbaby.ui.account.askingGoogle
 import com.alezenonos.nestbaby.ui.exporting.CopyHost
+import com.alezenonos.nestbaby.ui.family.AskingAboutReactions
 import com.alezenonos.nestbaby.ui.family.BabyDialog
 import com.alezenonos.nestbaby.ui.family.FamilyHost
 import com.alezenonos.nestbaby.ui.family.HealthHost
@@ -227,10 +228,10 @@ private fun Tabs(
                 access?.onClose?.invoke()
                 screen?.onClose?.invoke()
                 flows.setup?.forget()
-                tools?.copies?.leave()
+                tools?.leave()
             }
         }
-    NestBabyApp(start = Start(taps = routed), family = tab, logging = flows.logging)
+    AskingAboutReactions(flows.logging, view) { NestBabyApp(start = Start(taps = routed), family = tab, logging = it) }
     if (reminders && scheduler != null) {
         BackHandler { reminders = false }
         FullScreen { RemindersHost(scheduler, onBack = { reminders = false }) }

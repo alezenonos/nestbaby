@@ -3,6 +3,7 @@ package com.alezenonos.nestbaby.family
 import com.alezenonos.nestbaby.logbook.BornEarly
 import com.alezenonos.nestbaby.logbook.FestiveChoice
 import com.alezenonos.nestbaby.logbook.LogContext
+import com.alezenonos.nestbaby.logbook.SOMEONE
 import com.alezenonos.nestbaby.logbook.Sex
 import com.alezenonos.nestbaby.logbook.dateText
 import com.alezenonos.nestbaby.logbook.festiveChoice
@@ -104,7 +105,7 @@ data class FamilyView(
      * guest's phone holds no name but their own, so everyone else reads "Family".
      */
     override fun nameOf(userId: String): String =
-        members.firstOrNull { it.userId == userId }?.displayName ?: if (isGuest) "Family" else "Someone"
+        members.firstOrNull { it.userId == userId }?.displayName ?: if (isGuest) "Family" else SOMEONE
 
     override fun memberNamed(name: String): String? = members.singleOrNull { it.displayName == name }?.userId
 }

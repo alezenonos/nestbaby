@@ -39,6 +39,15 @@ class LastFeedTest {
         assertEquals(listOf(at(13), null, "Expressed milk"), told(last(bottle)))
     }
 
+    // Issue 143: an import keeps a bottle of both milks as two entries of one feed.
+    @Test
+    fun `an imported bottle of both milks tells all of it`() {
+        val milk = Entry.Bottle(at(12), YOU, 20, Milk.EXPRESSED, imported = true)
+        val formula = Entry.Bottle(at(12), YOU, 90, Milk.FORMULA, imported = true)
+        assertEquals(listOf(at(12), "110 ml", "Expressed milk and formula"), told(last(milk, formula)))
+        assertEquals(milk, last(formula, milk)?.first)
+    }
+
     @Test
     fun `a breastfeed tells its minutes and side`() {
         val logged = Entry.Breastfeed(at(15), YOU, Side.LEFT, 25)

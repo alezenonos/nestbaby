@@ -25,7 +25,6 @@ The family has about 5,000 records in another app. Until they are here, nobody c
 - The "Save a copy" export (step 6b).
 - Sleep rows. They are counted as left out; importing the same file again after that feature exists
   adds them. Growth rows came in this way on 2026-12-22.
-- Matching records logged by hand in nestbaby with the same event in the file.
 
 ## Anti-goals
 
@@ -111,6 +110,27 @@ The first was set in the blueprint, agreed 2026-12-18.
 - Undone records are kept, hidden, with no automatic removal yet. That belongs with account deletion.
 - The photo folder is not asked for until photos exist (step 7).
 
+## Records in both apps (added 2026-12-26)
+
+A family that uses both apps for a while has the same feed in each. A new record of the file is a likely double when
+the log has a record of the same kind at most 15 minutes away, which the file does not have itself, and:
+
+| Kind | Also the same |
+|---|---|
+| Bottle | The milk, when the file says it |
+| Breastfeed | The side |
+| Nappy | Whether it was dirty |
+| Medicine, vaccine, cream | The name, whatever its capitals |
+| Temperature | The reading |
+| Solids, growth | Nothing more |
+
+Amounts may differ, as they are typed twice. Each record in the log answers for one in the file, the nearest in
+time, so two feeds close together stay two.
+
+The summary lists every likely double beside the record it looks like, ticked. Ticked ones are left out, and the end
+says how many. Unticking one brings it in. Nothing in the log is changed, and the choice is not kept: choosing a file
+again asks again, so a wrong one can be put right.
+
 ## Order of release
 
 The database change first, then the sync configuration, then the app. An app with this change against
@@ -120,7 +140,10 @@ a database without it cannot upload an import.
 
 - A mixed bottle counts as two feeds in that day's total.
 - A record deleted in nestbaby and imported again shows until the next sync, then goes.
-- Events logged in both apps on the same days appear twice.
+- Events logged in both apps are recognised only as "Records in both apps" says. Ones further apart, or with another
+  medicine name, appear twice. Memories, allergies and conditions are not compared.
+- An import made before 2026-12-26 may hold doubles. Undoing it and choosing the file again brings it back
+  whole, doubles included.
 - A row corrected in the other app after it was imported keeps its first version here, and a row
   deleted there stays here. Told to the human partner 2026-12-21.
 - A file with records of more than one baby is refused: a family has one baby here, and the records
@@ -133,5 +156,6 @@ a database without it cannot upload an import.
 
 ## Change log
 
+- 2026-12-26: likely doubles are pointed out and left out unless the parent unticks them.
 - 2026-12-21: created and approved.
 - 2026-12-22: growth rows come in (step 3 of `2026-12-21-growth-design.md`).

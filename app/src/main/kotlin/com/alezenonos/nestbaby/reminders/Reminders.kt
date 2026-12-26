@@ -97,7 +97,7 @@ fun dueReminders(
     shown: Set<Pair<ReminderKind, LocalDateTime>>,
     zone: ZoneId,
 ): List<Reminder> {
-    val lastFeed = book.lastFeed()
+    val lastFeed = book.entries.firstOrNull(book::isFeed)?.at
     val lastNappy = book.entries.firstOrNull { it is Entry.Nappy }?.at
     val candidates =
         listOf(

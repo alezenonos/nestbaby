@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date created | 2026-12-25 |
-| Last edited | 2026-12-25 |
+| Last edited | 2026-12-26 |
 | Author | Claude (Claude Code) |
 | Human partner | Alexandros |
 | Status | In progress (awaiting review and CI) |
@@ -71,3 +71,6 @@ The second got a test that failed first.
 ## Change log
 
 - 2026-12-25: created.
+- 2026-12-26: merged the updated dark screen and the bug fixes on `main`. Feed reminders still count a feed being timed
+  from its start; an imported bottle of both milks shows all its millilitres. New test in `LastFeedTest`; `RemindersTest`
+  passes unchanged.

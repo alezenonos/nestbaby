@@ -64,6 +64,13 @@ class Logbook(
             bottle.milk == Milk.FORMULA &&
             entries.any { it is Entry.Bottle && it.imported && it.milk == Milk.EXPRESSED && it.at == bottle.at }
 
+    /** All of the bottle that [bottle] counts for: itself, and the formula an import brought in with it. */
+    internal fun wholeBottle(bottle: Entry.Bottle): List<Entry.Bottle> {
+        val mixed = bottle.imported && bottle.milk == Milk.EXPRESSED
+        val rest = entries.filterIsInstance<Entry.Bottle>().filter { it.at == bottle.at && isRestOfABottle(it) }
+        return listOf(bottle) + if (mixed) rest else emptyList()
+    }
+
     /** The counts for [date]. */
     fun summary(date: LocalDate): DaySummary {
         val day = entries.filter { it.at.toLocalDate() == date }

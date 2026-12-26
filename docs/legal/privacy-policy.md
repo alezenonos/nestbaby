@@ -20,14 +20,17 @@ question or request, write to azenresearchlabs@gmail.com.
 | Your family | Who is in it, whether each person is a parent or a guest, a guest's relationship to the baby, and when they joined or left |
 | Your baby | Name and date of birth, whether the baby is a girl or a boy if a parent chooses it for the growth curves, and the due date if a parent adds it for a baby born early |
 | The baby's health profile, only what parents add | Allergies and what to do about them, and conditions with a care note (which cream and when), whether guests see each, and the date a condition got better |
-| The log | Feeds (including breastfeeding side and length), solids, nappies, medicines, creams, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
+| The log | Feeds (including breastfeeding side and length), solids and, if you add it, how the baby liked each food and any reaction you saw, nappies, medicines, creams, temperatures, vaccines, weight, length, head size, notes, and who logged or changed each entry |
+| Nappy photos, only if a parent adds one | One photo on a dirty nappy, to show a doctor, with who added it and when. It is health data about the baby |
 | The night plan, only if parents make one | Which parent is on when, where the baby sleeps (by your bed or in another room), what parents do when the baby wakes, the last time they swapped, and how hard each night was if a parent says |
 | Memories | Title, date and note, and the photos you add, with who added each and when. For a photo saved from another app, also its file name |
 | Technical records | Records our providers make when your phone connects, such as IP address and time, and failed attempts to use an invite code |
 | Crash reports and usage summaries, only if you switch them on | A crash report has the type of error and where in our code, whether the app closed, when, the app and Android versions and the phone's make and model. A usage summary, once a week, has rough counts of days opened, entries saved, forms left unsaved and sync problems, which parts of the app were used, and the app version. Both carry a random number made on your phone, not linked to your account. They never contain names, notes, photos or what you log |
 
 Reminder settings stay on your phone and are not sent to us. The app does not ask for your location,
-contacts, camera or microphone.
+contacts, camera or microphone. If you choose to take a nappy photo, your phone's own camera app takes it and
+hands it to NestBaby, which keeps an encrypted copy and deletes the file it was handed. Some camera apps may keep a
+copy of their own.
 
 The app sees only the photos, or the folder of photos, that you choose. Before a photo leaves your phone,
 the app makes its own copy of it without the place and other details your camera stored in it, and
@@ -52,12 +55,13 @@ health data we cannot open an account. We make no automated decisions about you 
 
 ## Who can see it
 
-- **Parents in your family** see the whole log, the memories with their photos, and who logged what.
+- **Parents in your family** see the whole log, nappy photos, the memories with their photos, and who logged what.
 - **Guests**, such as a grandparent or carer, see your baby's name, date of birth, sex and due date, and the full
-  log, including health entries. From the health profile they see allergies unless a parent turns that off,
+  log, including health entries and any reaction noted to a food, even when allergies are hidden from
+  them. From the health profile they see allergies unless a parent turns that off,
   and a condition only while the baby has it and a parent shares it. Hiding a condition does not hide
   medicines, creams or nappies in the log. They do not see memories, photos, the night plan or the names of
-  other members.
+  other members, and the app does not tell them that a nappy has a photo.
 - **People you remove, or who leave,** stop seeing the log. What they logged stays with the family.
 - **We** can reach the database to run, repair and back up the service. A photo passes through our server
   encrypted and leaves it once both parents have it (see below). Our server keeps the key, so that the other
@@ -88,10 +92,13 @@ disclose data when the law requires it.
   have the photo. It stays with us longer only while the other parent's phone has not fetched it. We keep a record of the photo: who added it,
   when, its file name in another app if it had one, and the key that opens it.
 - **A photo you delete:** disappears from your family's phones once they have synced. If its encrypted file is
-  still with us, we remove it within about an hour.
+  still with us, we remove it within about an hour. A nappy's photo goes with the nappy too, or if you change the
+  nappy to one that is not dirty.
+- **Nappy photos over 30 days old:** the app asks you whether they can go. It does not delete them by itself.
 - **Your phones have the only copies of your photos.** If you sign out, remove the app or change phones, the
   photos on that phone go. If your sign-in ends by itself, they stay on the phone, encrypted, until you sign in
   again or another parent signs in there. Save a copy of those you want to be sure to keep.
+  Nappy photos are not in a saved copy.
 - **Backups:** we do not back up photos. Each copy of the database is deleted after 40 days. Deleted data
   stays in these encrypted copies until they expire.
 - **Providers' system logs:** for the provider's own period. Supabase may keep some for up to 365
@@ -115,8 +122,9 @@ azenresearchlabs@gmail.com from the email address on your account, and we delete
 
 ## Your rights
 
-A parent can save a copy of the family's log, with its photos, from the Family tab at any time. That file
-is not encrypted, so keep it somewhere private. You can also ask us for a copy of your data, including in
+A parent can save a copy of the family's log, with the memories' photos, from the Family tab at any time. That file
+is not encrypted, so keep it somewhere private, and for that reason nappy photos are left out of it: a parent can
+open them in the app. You can also ask us for a copy of your data, including in
 a format you can take elsewhere. You can ask us to correct it, delete it or limit how we use it, and you
 can object to uses based on our legitimate interest. You can correct or delete log entries, and delete
 photos, yourself in the app. As a parent you can use these rights for your baby.

@@ -53,7 +53,8 @@ class MemoryPrintTest {
     private fun adapter(load: suspend (Photo, PhotoSize) -> ByteArray? = { _, _ -> red }): MemoryPrintAdapter {
         val withPhoto = PrintedMemory(beach, listOf(PrintedPhoto(photo, PhotoSize.FULL, 4f / 3)))
         val memories = listOf(withPhoto, PrintedMemory(long, emptyList()))
-        return MemoryPrintAdapter(memories, PrintedFor(LocalDate.of(2025, 12, 14), "Alex"), "memories.pdf", load)
+        val layout = memoryLayout(PrintedFor(LocalDate.of(2025, 12, 14), "Alex"))
+        return MemoryPrintAdapter(memories, layout, "memories.pdf", load)
     }
 
     private fun MemoryPrintAdapter.layOut(size: MediaSize): String? {

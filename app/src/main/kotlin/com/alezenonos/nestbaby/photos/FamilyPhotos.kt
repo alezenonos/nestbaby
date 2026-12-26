@@ -75,11 +75,15 @@ class FamilyPhotos(
 
     private val adding = AtomicInteger()
 
+    override val canAdd: suspend () -> Boolean = { current.value?.let { saver.keyFor(it) } != null }
+
     // A photo may take the place of one being removed, which the server must hear of first.
     private var removing: Job? = null
 
     init {
-        scope.launch { keepInStep() }
+        val changed = Channel<Unit>(Channel.CONFLATED)
+        scope.launch { known.collect { changed.trySend(Unit) } }
+        scope.launch { keepInStep(changed, ::inStep) }
     }
 
     /**
@@ -88,17 +92,25 @@ class FamilyPhotos(
      */
     suspend fun waitingCount(): Int {
         val waiting = if (current.value?.hasOtherParent == true) files.waiting() else emptySet()
-        return adding.get() + saved(waiting)
+        return adding.get() + table.savedOf(waiting)
     }
 
     /** How many photos this phone would lose if it were cleared now, counted in the same way. */
-    suspend fun leavingCount(): Int = adding.get() + saved(files.here(PhotoSize.FULL))
-
-    private suspend fun saved(ids: Set<String>) = (ids.intersect(table.ids()) - table.unsentIds()).size
+    suspend fun leavingCount(): Int = adding.get() + table.savedOf(files.here(PhotoSize.FULL))
 
     override fun add(
         memoryId: String,
         picked: List<String>,
+    ) = addAll(picked) { NewPhoto(it, memoryId = memoryId) }
+
+    override fun addToNappy(
+        entryId: String,
+        picked: String,
+    ) = addAll(listOf(picked)) { NewPhoto(it, entryId = entryId) }
+
+    private fun addAll(
+        picked: List<String>,
+        photoAt: (String) -> NewPhoto,
     ) {
         val family = current.value ?: return
         adding.addAndGet(picked.size)
@@ -107,8 +119,10 @@ class FamilyPhotos(
             before?.join()
             val problems =
                 picked.mapNotNull { address ->
-                    val photo = SavedPhoto(memoryId, null, address)
-                    attempt(NOT_ADDED) { saver.add(family, photo) }.also { adding.decrementAndGet() }
+                    val problem = attempt(NOT_ADDED) { saver.add(family, photoAt(address)) }
+                    attempt(Unit) { parts.pictures.drop(address) }
+                    adding.decrementAndGet()
+                    problem
                 }
             problems.firstOrNull { it != MEMORY_GONE }?.let(said::trySend)
         }
@@ -120,7 +134,7 @@ class FamilyPhotos(
         try {
             return attempt(NOT_ADDED) {
                 if (photo.id == null) {
-                    saver.add(family, photo)
+                    saver.add(family, NewPhoto(photo.address, photo.name, memoryId = photo.memoryId))
                 } else {
                     val row = known.value?.rows?.firstOrNull { it.id == photo.id }
                     if (row == null) MEMORY_GONE else saver.bringBack(family, row, photo.address)
@@ -133,6 +147,10 @@ class FamilyPhotos(
 
     override fun remove(ids: Set<String>) {
         removing = scope.launch { ids.forEach { attempt(Unit) { table.delete(it) } } }
+    }
+
+    override fun drop(picked: String) {
+        scope.launch { attempt(Unit) { parts.pictures.drop(picked) } }
     }
 
     override suspend fun preview(picked: String): ByteArray? = attempt(null) { parts.pictures.preview(picked) }
@@ -151,22 +169,6 @@ class FamilyPhotos(
         }
     }
 
-    // Runs again whenever the records change; while something is left to do, also after a wait that doubles.
-    private suspend fun keepInStep() {
-        val changed = Channel<Unit>(Channel.CONFLATED)
-        scope.launch { known.collect { changed.trySend(Unit) } }
-        var wait = FIRST_WAIT
-        while (true) {
-            val news =
-                if (inStep()) {
-                    changed.receive()
-                } else {
-                    withTimeoutOrNull(wait) { changed.receive() }
-                }
-            wait = if (news == null) (wait * 2).coerceAtMost(LONGEST_WAIT) else FIRST_WAIT
-        }
-    }
-
     /** One round of cleaning up, uploading and downloading; false when something is left for later. */
     private suspend fun inStep(): Boolean {
         val known = known.value ?: return true
@@ -182,19 +184,37 @@ class FamilyPhotos(
             sent && told && fetched.all { it }
         }
     }
+}
 
-    private companion object {
-        const val FIRST_WAIT = 3_000L
-        const val LONGEST_WAIT = 600_000L
+private const val FIRST_WAIT = 3_000L
+private const val LONGEST_WAIT = 600_000L
+
+/** Takes a [step] whenever the records [changed]; while one leaves something to do, also after a wait that doubles. */
+private suspend fun keepInStep(
+    changed: Channel<Unit>,
+    step: suspend () -> Boolean,
+) {
+    var wait = FIRST_WAIT
+    while (true) {
+        val news =
+            if (step()) {
+                changed.receive()
+            } else {
+                withTimeoutOrNull(wait) { changed.receive() }
+            }
+        wait = if (news == null) (wait * 2).coerceAtMost(LONGEST_WAIT) else FIRST_WAIT
     }
 }
+
+/** How many of the photos with these [ids] have a record that reached the server. */
+private suspend fun PhotoTable.savedOf(ids: Set<String>) = (ids.intersect(ids()) - unsentIds()).size
 
 private class Known(
     val family: LogContext,
     val rows: List<PhotoRow>,
 )
 
-/** The photos [known] by memory, in the order they were added. */
+/** The photos [known] by the memory or nappy they are on, in the order they were added. */
 private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
     val here = here()
     val shared = known?.family?.hasOtherParent == true
@@ -206,8 +226,9 @@ private fun PhotoFiles.shown(known: Known?): Map<String, List<Photo>> {
         .map { row ->
             // An only parent's photos were never sent anywhere, so nothing is on its way.
             val gone = row.id !in here && (row.deliveredAt != null || !shared)
-            Photo(row.id, row.memoryId, row.id in here, row.id in waiting, row.sourceName, gone)
-        }.groupBy { it.memoryId }
+            val on = row.memoryId ?: row.entryId.orEmpty()
+            Photo(row.id, on, row.id in here, row.id in waiting, row.sourceName, gone)
+        }.groupBy { it.recordId }
 }
 
 /** What [step] gives, or [otherwise] when it fails: no signal, or the phone's own database refused it. */

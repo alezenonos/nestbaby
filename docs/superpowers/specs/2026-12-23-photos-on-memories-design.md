@@ -119,15 +119,17 @@ Set by the human partner on 2026-12-23. The server holds both, so an app that wa
   - Two parents who add at the same time can go over it. The photos that arrive last are refused, and that parent
     reads that the photo was not added and that the picture is still where they picked it from.
   - Photos of a saved folder that do not fit are counted on the screen as left out. The folder keeps them.
-- **50 MB per family on the server at once**, about 100 photos on their way. A file over it stays on the phone as
+- **50 MB per family on the server at once**, about 13 full-size photos on their way. A file over it stays on the phone as
   "Waiting to upload" and is tried again, at least every ten minutes while the app is open. Room comes as the other
-  parent's phone gets the photos. The last file that fits may go up to 3 MB over.
+  parent's phone gets the photos. The last file that fits may go up to 10 MB over.
 
 ## The author's calls, for the human partner to check
 
-- Two sizes: at most 2,048 pixels on the long side, and a small one of at most 960, sharp
-  enough across a card. Both are drawn afresh, which drops the location and other hidden details. About
-  half a megabyte per photo is an estimate.
+- Two sizes: the size the camera took it (the human partner's choice of 2026-12-25, so that memories print sharp at a
+  print studio; it was at most 2,048 pixels), and a small one of at most 960 pixels on the long side, sharp enough
+  across a card. Both are drawn afresh, which drops the location and other hidden details. Photos over 6,000 pixels
+  are made smaller, for they would not fit in the memory of many phones; the cameras' usual 12 and 24 megapixels
+  stay whole. Three to five megabytes per photo is an estimate.
 - No video. No photos on nappies for now.
 - Stay on the free plan (1 GB of files) and look again when 700 MB is used.
 - The privacy policy, its version, and "Save a copy" change before photos are released.

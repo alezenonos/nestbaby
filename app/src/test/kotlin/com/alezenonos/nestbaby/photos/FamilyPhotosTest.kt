@@ -1,5 +1,6 @@
 package com.alezenonos.nestbaby.photos
 
+import com.alezenonos.nestbaby.reports.ToldFailures
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -12,11 +13,14 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.io.File
 import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FamilyPhotosTest : FamilyPhotosSetup() {
+    @RegisterExtension val told = ToldFailures()
+
     @Test
     fun `an added photo shows at once and its files follow its record to the store`() =
         test {
@@ -247,6 +251,20 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
         }
 
     @Test
+    fun `a photo can be taken with the family's key on the phone, or once the server gives it`() =
+        test {
+            server.offline = true
+            val photos = backgroundScope.photos()
+            assertFalse(photos.canAdd(), "no key yet: a photo taken now would be lost")
+            server.offline = false
+            assertTrue(photos.canAdd(), "the server has one")
+            server.offline = true
+            assertTrue(photos.canAdd(), "and it stays on the phone")
+            context.value = null
+            assertFalse(photos.canAdd(), "signed out")
+        }
+
+    @Test
     fun `a phone that never had the family's key says so, and adds nothing`() =
         test {
             server.offline = true
@@ -400,6 +418,7 @@ class FamilyPhotosTest : FamilyPhotosSetup() {
         test {
             pictures.meanwhile = { error("the other app failed") }
             assertNull(backgroundScope.photos().preview("beach"))
+            assertEquals(listOf("the other app failed"), told.messages)
         }
 
     @Test

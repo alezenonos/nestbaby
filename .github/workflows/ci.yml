@@ -196,6 +196,11 @@ jobs:
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordB=$SYNC_TEST_PASSWORD_B"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestEmailC=$SYNC_TEST_EMAIL_C"
           "-Pandroid.testInstrumentationRunnerArguments.syncTestPasswordC=$SYNC_TEST_PASSWORD_C"
+      # Also after a cancelled run, which skips the test's own clean-up: an earlier version of the app closes at
+      # every start in a family with a nappy photo, and the release's update test starts one.
+      - name: Delete a nappy photo the test left behind
+        if: always() && steps.secrets.outputs.ready == 'true'
+        run: scripts/clear-test-nappies.sh
       # Prints each failing test's message and first stack lines. The reports themselves are not
       # uploaded: they can hold the test accounts' passwords, and the log masks secrets.
       - name: Show failing tests
