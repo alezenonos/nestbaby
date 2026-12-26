@@ -1,8 +1,10 @@
 package com.alezenonos.nestbaby.importing
 
 import com.alezenonos.nestbaby.exporting.CopiedBaby
+import com.alezenonos.nestbaby.exporting.ENTRIES_FILE
 import com.alezenonos.nestbaby.exporting.FamilyCopy
 import com.alezenonos.nestbaby.exporting.LogRows
+import com.alezenonos.nestbaby.exporting.MEMORIES_FILE
 import com.alezenonos.nestbaby.logbook.EntryRow
 import com.alezenonos.nestbaby.logbook.HealthRow
 import com.alezenonos.nestbaby.logbook.LogContext
@@ -27,6 +29,7 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneOffset.UTC
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** Reading a saved copy back (export design, "Bringing a copy back"). Every record here is made up. */
@@ -109,6 +112,26 @@ class SavedCopyTest {
         }
         return out.toByteArray()
     }
+
+    // Issue 144: the tables of two babies' copies put together by hand.
+    @Test
+    fun `a copy that names two babies says so, whichever table names the second`() {
+        val file = { text: Map<String, String> -> readImportFile(zip(*text.toList().toTypedArray()).inputStream()) }
+        val mia = tables(read = bytes(every, listOf(smile)))
+        val other = tables(read = bytes(every, listOf(smile))).mapValues { it.value.replace("Mia", "Leo") }
+        assertEquals(1, file(mia).babies)
+        assertEquals("Mia", file(mia).baby)
+        assertEquals(2, file(mia + (MEMORIES_FILE to other.getValue(MEMORIES_FILE))).babies)
+        assertEquals(2, file(other + (MEMORIES_FILE to mia.getValue(MEMORIES_FILE))).babies)
+        assertEquals(1, read().babies, "an empty copy")
+    }
+
+    private fun tables(read: ByteArray): Map<String, String> =
+        ZipInputStream(read.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }
+                .filter { it.name in setOf(ENTRIES_FILE, MEMORIES_FILE) }
+                .associate { it.name to zip.readBytes().toString(Charsets.UTF_8) }
+        }
 
     @Test
     fun `a memory's festive touch comes back, one this version does not know is left out`() {
