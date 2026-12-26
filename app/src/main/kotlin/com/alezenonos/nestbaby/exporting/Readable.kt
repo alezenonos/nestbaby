@@ -17,7 +17,7 @@ internal fun Entry.readable(details: String): Readable =
     when (this) {
         is Entry.Bottle -> Readable(copy(note = "").detail, volume, note)
         is Entry.Breastfeed -> Readable(side.label.capitalised(), length)
-        is Entry.Solids -> Readable(food, listOfNotNull(size?.label, grams?.let { "$it g" }).joinToString(", "))
+        is Entry.Solids -> Readable(food, eaten, marksAnd(importedNote(details)))
         is Entry.Nappy -> Readable("${kind.label.capitalised()} · ${copy(note = "").detail}", note = note)
         is Entry.Medicine -> Readable(name, dose)
         is Entry.Temperature -> Readable(amount = detail)
@@ -27,6 +27,11 @@ internal fun Entry.readable(details: String): Readable =
     }.let { if (it.note.isBlank()) it.copy(note = importedNote(details)) else it }
 
 private val Entry.Bottle.volume get() = if (millilitres > 0) "$millilitres ml" else ""
+
+private val Entry.Solids.eaten get() = listOfNotNull(size?.label, grams?.let { "$it g" }).joinToString(", ")
+
+private fun Entry.Solids.marksAnd(note: String) =
+    (marks.map { "${it.food}: ${it.text}" } + note).filter { it.isNotBlank() }.joinToString(". ")
 
 private val Entry.Breastfeed.length get() = if (minutes == 0 && ended == null) "" else detail
 

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,14 +20,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alezenonos.nestbaby.feeding.FoodCatalogue
 import com.alezenonos.nestbaby.feeding.brandsUsed
 import com.alezenonos.nestbaby.feeding.foodChoices
 import com.alezenonos.nestbaby.feeding.foodText
+import com.alezenonos.nestbaby.feeding.foodsBefore
 import com.alezenonos.nestbaby.feeding.foodsIn
 import com.alezenonos.nestbaby.feeding.foodsUsed
+import com.alezenonos.nestbaby.feeding.forMeal
 import com.alezenonos.nestbaby.feeding.hasFood
 import com.alezenonos.nestbaby.feeding.suggest
 import com.alezenonos.nestbaby.feeding.toggled
@@ -94,7 +99,8 @@ internal fun BreastfeedScreen(
 /**
  * Logs solids: one or more foods, tapped or typed, are all it needs, with an optional rough size. Grams wait
  * under "More detail", open when the entry already has them. Foods logged before, in the [shown] log,
- * are offered first, under the baby's allergies. With [initial] it edits it.
+ * are offered first, under the baby's allergies. Each picked food can say how it went down. With [initial] it
+ * edits it.
  */
 @Composable
 internal fun SolidsScreen(
@@ -107,6 +113,7 @@ internal fun SolidsScreen(
     var picked by rememberSaveable { mutableStateOf(foodsIn(initial?.food.orEmpty())) }
     var typed by rememberSaveable { mutableStateOf("") }
     val food = foodText(picked, typed, before = initial?.food.orEmpty())
+    var marks by rememberSaveable { mutableStateOf(initial?.marks.orEmpty()) }
     var size by rememberSaveable { mutableStateOf(initial?.size) }
     var grams by rememberSaveable { mutableStateOf(initial?.grams) }
     var detailed by rememberSaveable { mutableStateOf(initial?.grams != null) }
@@ -117,15 +124,26 @@ internal fun SolidsScreen(
         bottom = {
             SaveButton(enabled = food.isNotBlank() || initial?.food == "") {
                 val solids = initial ?: Entry.Solids(at, YOU, food)
-                onSave(solids.copy(at = at, food = food, size = size, grams = grams))
+                onSave(solids.copy(at = at, food = food, size = size, grams = grams, marks = marks.forMeal(food)))
             }
         },
     ) {
         AllergyLine(shown.health)
-        FoodsField(picked, typed, book, onType = { typed = it }) {
-            picked = picked.toggled(it)
-            typed = typedAfter(it, typed, allSolids)
+        val onAdd = {
+            picked = foodsIn(foodText(picked, typed))
+            typed = ""
         }
+        FoodsField(
+            picked,
+            typed,
+            book,
+            FoodTaps({ typed = it }, onAdd) {
+                picked = picked.toggled(it)
+                typed = typedAfter(it, typed, allSolids)
+            },
+        )
+        val before = remember(book, at) { book.foodsBefore(at, except = initial?.id) }
+        FoodMarks(picked, before, marks) { marks = it }
         SectionLabel("How much (optional)")
         OptionalChoices(Portion.entries.map { it to it.label.capitalised() }, size) { size = it }
         WhenRow(at, now, onChange = { at = it })
@@ -137,17 +155,23 @@ internal fun SolidsScreen(
     }
 }
 
+/** What the foods of a meal do: typing one, adding what was typed, and picking a food or taking it back ([onTap]). */
+private class FoodTaps(
+    val onType: (String) -> Unit,
+    val onAdd: () -> Unit,
+    val onTap: (String) -> Unit,
+)
+
 /**
  * The foods of a meal as chips, the [picked] ones selected, over a field to search for or type another
- * ([typed]). Foods logged before, in [book], come first. [onTap] picks a food or takes it back.
+ * ([typed]). Foods logged before, in [book], come first.
  */
 @Composable
 private fun FoodsField(
     picked: List<String>,
     typed: String,
     book: Logbook,
-    onType: (String) -> Unit,
-    onTap: (String) -> Unit,
+    taps: FoodTaps,
 ) {
     val used = remember(book) { book.foodsUsed() }
     SectionLabel(if (used.isEmpty()) "Foods, tap all that apply" else "Your foods, tap all that apply")
@@ -155,16 +179,19 @@ private fun FoodsField(
         foodChoices(picked, typed, used, allSolids, FOODS).forEach { name ->
             FilterChip(
                 selected = picked.hasFood(name),
-                onClick = { onTap(name) },
+                onClick = { taps.onTap(name) },
                 label = { Text(name, fontSize = 15.sp) },
             )
         }
     }
     OutlinedTextField(
         value = typed,
-        onValueChange = onType,
+        onValueChange = taps.onType,
         label = { Text("Search or type another food") },
         singleLine = true,
+        trailingIcon = { if (typed.isNotBlank()) TextButton(onClick = taps.onAdd) { Text("Add") } },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions { taps.onAdd() },
         modifier = Modifier.fillMaxWidth(),
     )
 }
