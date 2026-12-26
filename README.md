@@ -118,7 +118,7 @@ Underneath the screens:
   one already in the log (the same kind, at most 15 minutes apart, such as a feed logged in both apps) is shown next to
   it and left out, unless the parent unticks it. The file is read on the phone and its records
   are saved in one step under one import, then sync like any other. Records already here are never
-  changed, undoing an import hides its records on every phone, and bringing it back, or bringing the same
+  changed; a bottle of both milks counts as one feed, and two bottles at one time as two; undoing an import hides its records on every phone, and bringing it back, or bringing the same
   file in again, shows them again. Entries say "Another app" instead of a name; memories say nothing about it. Sleep
   is not brought in yet. The file holds only the names of photos: a parent then chooses the folder they saved
   the photos in, and each goes to the memory that names it. Photos already here are skipped. The screen lists the
