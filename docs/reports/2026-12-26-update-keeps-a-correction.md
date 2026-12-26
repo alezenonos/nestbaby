@@ -32,6 +32,9 @@ before; one queued by an older version has no such record and must still be sent
 - `UpdateKeepsDataTest`: before the update, the entry already on the server is corrected offline from 90 to
   95 ml. After it, the phone must show 95, the change must still wait, and the server must then hold 95.
 - The comment in `scripts/update-test.sh` says so.
+- `scripts/update-test.sh`: a temporary folder it cannot delete no longer fails the check. In run 51997421549
+  both halves passed ("The update kept everything."), then the clean-up failed because the emulator was still
+  writing to its folder as it stopped, and the job went red.
 
 ## Verification / evidence
 
@@ -39,11 +42,12 @@ before; one queued by an older version has no such record and must still be sent
 |-------|------------------|--------------------------------|--------|----------------|--------|
 | The test builds in this version and in the one on the owner's phone (3cd3723) | `:app:compileDebugAndroidTestKotlin` in both | Builds | Builds in both | STATIC | PASS |
 | Style and code smells | `:app:ktlintCheck :app:detektMain :app:detektTest` | Clean | Clean | STATIC | PASS |
-| A correction waiting in 3cd3723 survives the update and reaches the server | The `update` job of a Release run | 95 ml on the phone and on the server | Not run yet: the cloud machine here has no emulator | DEPLOYED | NOT_ASSESSED |
+| A correction waiting in 3cd3723 survives the update and reaches the server | The `update` job of a Release run | 95 ml on the phone and on the server | Both halves passed in run 51997421549 with #196 in; that run was red because of the clean-up, so a green one is awaited | DEPLOYED | NOT_ASSESSED |
+| A passed check stays passed when the clean-up fails, and a failed one still fails | The script's own `finish`, run with a stand-in that keeps writing for 3 s | Exit 0 after a pass, 1 after a failure | Old script: 1 after a pass, 4 times of 4. New: 0, 4 of 4, and 1 after a failure | ISOLATED | PASS |
 
 ## Outstanding / next steps
 
-- Run it with #196 merged in, which is the case it is for.
+- A green Release run with the clean-up fix.
 
 ## References
 

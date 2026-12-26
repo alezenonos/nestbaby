@@ -47,7 +47,9 @@ finish() {
   } > "$out/results.xml"
   adb emu kill >/dev/null 2>&1 || true
   git -C "$repo" worktree remove --force "$previous" >/dev/null 2>&1 || true
-  rm -rf "$work"
+  # The emulator may still be writing here as it stops. A folder left behind is not a failed check, and
+  # without this it would turn one that passed into a failure.
+  rm -rf "$work" || true
 }
 trap finish EXIT
 
