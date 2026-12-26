@@ -80,14 +80,13 @@ class NightPlanTest {
             allNight.offTurns("sam", parents),
         )
         val swapped = plan.copy(handedTo = "sam", handedAt = at(1, 10))
-        val night = LocalDate.of(2026, 12, 24)
         val rest = OffTime(LocalTime.of(1, 10), LocalTime.of(7, 0))
-        assertEquals(OffTurns(usual, night, rest), swapped.offTurns("alex", parents))
+        assertEquals(OffTurns(usual, at(1, 10), listOf(rest)), swapped.offTurns("alex", parents))
         assertEquals(
             OffTurns(
                 OffTime(LocalTime.of(22, 0), LocalTime.of(3, 0)),
-                night,
-                OffTime(LocalTime.of(22, 0), LocalTime.of(1, 10)),
+                at(1, 10),
+                listOf(OffTime(LocalTime.of(22, 0), LocalTime.of(1, 10))),
             ),
             swapped.offTurns("sam", parents),
         )
@@ -99,7 +98,11 @@ class NightPlanTest {
         fun offThatNight(
             who: String,
             handedAt: LocalDateTime,
-        ) = plan.copy(handedTo = who, handedAt = handedAt).offTurns(who, parents).thatNight
+        ) = plan
+            .copy(handedTo = who, handedAt = handedAt)
+            .offTurns(who, parents)
+            .thatNight
+            .singleOrNull()
         val ten = LocalTime.of(22, 0)
         assertEquals(OffTime(ten, LocalTime.of(23, 30)), offThatNight("sam", at(23, 30)))
         assertEquals(OffTime(ten, LocalTime.of(3, 0)), offThatNight("sam", at(3)))
@@ -109,7 +112,8 @@ class NightPlanTest {
         assertNull(offThatNight("alex", at(3)))
         assertNull(offThatNight("alex", at(2)))
         assertNull(offThatNight("alex", at(23)))
-        assertNull(plan.copy(swapAt = null, handedTo = "alex", handedAt = at(2)).offTurns("alex", parents).thatNight)
+        val neverOff = plan.copy(swapAt = null, handedTo = "alex", handedAt = at(2)).offTurns("alex", parents)
+        assertEquals(emptyList<OffTime>(), neverOff.thatNight)
     }
 
     @Test

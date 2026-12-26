@@ -2,7 +2,6 @@ package com.alezenonos.nestbaby.night
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -39,23 +38,61 @@ class OffTurnsTest {
 
     @Test
     fun `a swap counts for its own night only`() {
-        val night = LocalDate.of(2026, 12, 24)
-        val handedOver = OffTurns(off(3, 7), night, off(1, 7))
+        val handedOver = OffTurns(off(3, 7), at(1), listOf(off(1, 7)))
         assertEquals(at(7), handedOver.ringTime(at(1, 30)))
         assertEquals(at(1, 30, day = 26), handedOver.ringTime(at(1, 30, day = 26)))
-        val tookOver = OffTurns(off(22, 3), night, null)
+        val tookOver = OffTurns(off(22, 3), at(1))
         assertEquals(at(2), tookOver.ringTime(at(2)))
         assertEquals(at(7, day = 26), tookOver.ringTime(at(23)))
     }
 
+    /** Alex, on until 03:00, hands over at 01:00, takes over at 02:00 and hands over again at 04:00. */
+    @Test
+    fun `swapping again keeps the time off from before`() {
+        val usual = off(3, 7)
+        val first = OffTurns(usual, at(1), listOf(off(1, 7))).following(OffTurns(usual))
+        assertEquals(listOf(off(1, 7)), first.thatNight)
+        val second = OffTurns(usual, at(2)).following(first)
+        assertEquals(listOf(off(1, 2)), second.thatNight)
+        assertEquals(at(7), second.ringTime(at(1, 30)))
+        assertEquals(at(2), second.ringTime(at(2)))
+        val third = OffTurns(usual, at(4), listOf(off(4, 7))).following(second)
+        assertEquals(listOf(off(1, 2), off(4, 7)), third.thatNight)
+        assertEquals(at(3), third.ringTime(at(3)))
+        assertEquals(at(7), third.ringTime(at(4)))
+    }
+
+    /** Sam, off until 03:00, takes over at 01:00, hands back at 02:00 and takes over again at 04:00. */
+    @Test
+    fun `a turn taken early is not off time again after a later swap`() {
+        val usual = off(22, 3)
+        val first = OffTurns(usual, at(1), listOf(off(22, 1)))
+        val back = OffTurns(usual, at(2), listOf(off(2, 7))).following(first)
+        assertEquals(listOf(off(22, 1), off(2, 7)), back.thatNight)
+        val again = OffTurns(usual, at(4), listOf(usual)).following(back)
+        assertEquals(listOf(off(22, 1), off(2, 4)), again.thatNight)
+        assertEquals(at(1, 30), again.ringTime(at(1, 30)))
+    }
+
+    @Test
+    fun `the same swap told again changes nothing, and another night's swap starts afresh`() {
+        val usual = off(3, 7)
+        val twice = OffTurns(usual, at(2), listOf(off(1, 2)))
+        assertEquals(twice, OffTurns(usual, at(2)).following(twice))
+        val nextNight = OffTurns(usual, at(1, day = 26), listOf(off(1, 7)))
+        assertEquals(nextNight, nextNight.following(twice))
+        assertEquals(OffTurns(usual), OffTurns(usual).following(twice))
+        assertEquals(twice, twice.following(null))
+    }
+
     @Test
     fun `it is kept as text and read back`() {
-        val night = LocalDate.of(2026, 12, 24)
         listOf(
             OffTurns(null),
             OffTurns(off(22, 3)),
-            OffTurns(null, night, off(1, 7)),
-            OffTurns(off(3, 7), night, null),
+            OffTurns(null, at(1), listOf(off(1, 7))),
+            OffTurns(off(3, 7), at(4), listOf(off(1, 2), off(4, 7))),
+            OffTurns(off(3, 7), at(1)),
         ).forEach { assertEquals(it, OffTurns.of(it.text())) }
         assertEquals(null, OffTurns.of(null))
         assertEquals(null, OffTurns.of("nonsense"))

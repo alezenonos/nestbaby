@@ -278,7 +278,7 @@ class ReminderSchedulerTest {
         assertNull(scheduler.fired())
         now = at(1)
         val untilNow = OffTime(LocalTime.of(22, 0), LocalTime.of(1, 0))
-        scheduler.offTurns(secondTurn.copy(swapped = day.minusDays(1), thatNight = untilNow))
+        scheduler.offTurns(secondTurn.copy(swapped = day.atTime(1, 0), thatNight = listOf(untilNow)))
         scheduler.arm()
         assertEquals(at(7), alarms.alarm)
         scheduler.update(book(bottle(at(0))))
@@ -295,11 +295,28 @@ class ReminderSchedulerTest {
             prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
             backgroundScope.launch { scheduler.follow(MutableStateFlow(book(bottle(at(0))))) }
             assertEquals(at(3), alarms.alarm)
-            scheduler.offTurns(OffTurns(null, day.minusDays(1), OffTime(LocalTime.of(1, 0), LocalTime.of(7, 0))))
+            val rest = OffTime(LocalTime.of(1, 0), LocalTime.of(7, 0))
+            scheduler.offTurns(OffTurns(null, day.atTime(1, 0), listOf(rest)))
             assertEquals(at(7), alarms.alarm)
             scheduler.offTurns(null)
             assertEquals(at(3), alarms.alarm)
         }
+
+    /** On until 03:00, this parent hands over at 01:00 and takes over again at 02:00. */
+    @Test
+    fun `swapping back in the same night still holds a reminder from the time off`() {
+        prefs.save(ReminderSettings(feedAfter = Duration.ofHours(3)))
+        val usual = OffTime(LocalTime.of(3, 0), LocalTime.of(7, 0))
+        now = at(1)
+        scheduler.offTurns(OffTurns(usual, at(1), listOf(OffTime(LocalTime.of(1, 0), LocalTime.of(7, 0)))))
+        scheduler.update(book(bottle(at(22, 30, on = day.minusDays(1)))))
+        assertEquals(at(7), alarms.alarm)
+        now = at(2)
+        scheduler.offTurns(OffTurns(usual, at(2)))
+        scheduler.arm()
+        assertNull(scheduler.fired())
+        assertEquals(at(7), alarms.alarm)
+    }
 
     @Test
     fun `quiet hours that begin when the other parent's turn ends still count`() {
