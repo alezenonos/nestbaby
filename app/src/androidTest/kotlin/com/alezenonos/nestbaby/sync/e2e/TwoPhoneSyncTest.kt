@@ -279,16 +279,7 @@ class TwoPhoneSyncTest {
             assertEquals("Parent A", onB.by)
             assertEquals(started, onB.at)
             FeedTimer(phoneB.entryStore()).stop(onB, started.plusMinutes(4).plusSeconds(30))
-            val stopped =
-                waitFor("phone A to show the feed stopped") {
-                    (
-                        phoneA
-                            .entryStore()
-                            .book.value
-                            .find(open.id) as? Entry.Breastfeed
-                    )?.takeIf { !it.running }
-                }
-            assertEquals(5, stopped.minutes)
+            val stopped = phoneA.bookOnceEnded(open.id, minutes = 5, "A").find(open.id) as Entry.Breastfeed
             assertEquals(started.plusMinutes(4).plusSeconds(30), stopped.ended)
             assertTrue(
                 phoneA
@@ -405,7 +396,11 @@ class TwoPhoneSyncTest {
             val right = FeedTimer(phoneB.entryStore()).switch(onB, Side.RIGHT, began.plusMinutes(5))
             writtenEntries += right.id
             waitFor("phone B to hold its switch") { phoneB.pendingCount().takeIf { it == 2 } }
+            // Held back until it is queued, so an empty queue below means that the server has it.
+            phoneA.disconnect()
             FeedTimer(phoneA.entryStore()).stop(left, began.plusMinutes(3))
+            waitFor("phone A to hold its stop") { phoneA.pendingCount().takeIf { it == 1 } }
+            phoneA.connect()
             waitFor("phone A to upload its stop") { phoneA.pendingCount().takeIf { it == 0 } }
             phoneB.connect()
             waitFor("phone B to upload its switch") { phoneB.pendingCount().takeIf { it == 0 } }

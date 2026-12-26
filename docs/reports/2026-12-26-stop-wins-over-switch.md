@@ -46,10 +46,11 @@ Both changes are to the same feed, and the phone without signal cannot know of t
 ## Outstanding / next steps
 
 - If the feed really went on, the new side's start time is lost when it is dropped while still running; the parent starts it again. The app does not say that it was dropped.
-- The other way round is unchanged: if the phone that stops has no signal and the other has switched, the new side keeps running.
+- The other way round is unchanged: if the switch reaches the server first, because the phone that stops has no signal or stops a moment later without having seen the switch, the new side keeps running.
 - If the phone without signal switched twice, the first new side is a finished feed and is kept, and the second still runs.
 - If both parents end the feed in the same second, the new side is kept.
 
 ## Change log
 
 - 2026-12-26: created.
+- 2026-12-26: the two-phone test failed on GitHub because it did not wait for the stop to be queued, so the switch could reach the server first; it now holds the stop back until it is queued.
