@@ -54,11 +54,11 @@ meant to be read half asleep. The design is in `docs/superpowers/specs/2026-12-2
 
 | Claim | Check | Status | Evidence class |
 |-------|-------|--------|----------------|
-| Turns, steps, ages, moving back, outgrown plans and answers follow the design | 1,289 unit tests, 0 failed; expected values from the design and the guidance's ages. The first ready-made tests were written before their code | PASS | ISOLATED |
-| Tests notice wrong logic | Mutation testing: test strength 90% (bar 90%) | PASS | ISOLATED |
-| Line coverage of non-UI code is at least 80% | Kover | PASS | ISOLATED |
+| Turns, steps, ages, moving back, outgrown plans and answers follow the design | 1,535 unit tests, 0 failed; expected values from the design and the guidance's ages. The first ready-made tests were written before their code | PASS | ISOLATED |
+| Tests notice wrong logic | Mutation testing: test strength 90% (bar 90%) at 807dd4e; run again after joining the PRs before this one, see the PR | PASS | ISOLATED |
+| Line coverage of non-UI code is at least 80% | Kover: 82.4% | PASS | ISOLATED |
 | Only a family's active parents get or change the plan and the answers (C2); the server refuses unknown steps, plans and places | Schema tests and sync filter parity, on a throwaway database | PASS | INTEGRATED |
-| The screens look as approved, large text and dark look included | 20 night screenshots, and 14 of the Family tab with its new row, looked at | PASS | ISOLATED |
+| The screens look as approved, large text and dark look included | 20 night screenshots, and 15 of the Family tab with its new row, looked at | PASS | ISOLATED |
 | Style, code smells, Android Lint | ktlint, detekt, lint: no warnings | PASS | STATIC |
 | Reminders do not ring in the other parent's turn as the app starts | Regression test that failed before the fix | PASS | ISOLATED |
 | A reminder from before an early swap still waits for the morning; moving back never repeats a step (both found in review) | Regression tests that failed before the fixes | PASS | ISOLATED |
